@@ -49,7 +49,7 @@ A block effect's re-run keeps its branch children (they are paused, resumed or d
 CreateEffect(kind, fn)
 1. Let parent be ActiveEffect.
 2. Let effect be a new effect with [[Kind]] kind, [[Fn]] fn, [[Deps]] a new empty List, [[Status]] dirty, [[Parent]] parent,
-   [[Children]] a new empty List, [[Teardown]] null, [[Inert]] (true if parent is not null and parent.[[Inert]] is true, false otherwise),
+   [[Children]] a new empty List, [[Teardown]] null, [[Inert]] (true if kind is not root, parent is not null and parent.[[Inert]] is true, false otherwise),
    [[Destroyed]] false, [[HasRun]] false, [[Context]] the current component context, [[AbortController]] null.
 3. If ActiveReaction is a derived and kind is not root, append effect to ActiveReaction.[[OwnedEffects]].
 4. If kind is user, then
@@ -61,13 +61,19 @@ CreateEffect(kind, fn)
    c. If result is an abrupt completion, perform ? DestroyEffect(effect) and return ? result. (An exception that DestroyEffect throws replaces the one of the run.)
 6. If parent is not null, then
    a. Append effect to parent.[[Children]].
-   b. If step 5 was performed, FlushCount is not flushes, and effect.[[Destroyed]] is false, then for each descendant d of effect, in tree order, that is not a branch or root effect, has not been destroyed and whose [[Status]] is not clean, perform ScheduleEffect(d, d.[[Status]]) ([[ref:sec-scheduleeffect]]).
+   b. If step 5 was performed, FlushCount is not flushes, and effect.[[Destroyed]] is false, then
+      i. For effect and each descendant b of effect with no root effect on the path from effect to b, if it is a branch effect, set its [[Status]] to clean.
+      ii. For each descendant d of effect, in tree order, that is not a branch or root effect, has not been destroyed and whose [[Status]] is not clean, perform ScheduleEffect(d, d.[[Status]]) ([[ref:sec-scheduleeffect]]).
 7. Return effect.
 ```
 
 An effect is appended to the children of its parent only after its first run (step 6). Effects that are created during that run as children of the same parent (for example by a derived that the run reads for the first time, whose owner is the parent) therefore come before it in tree order.
 
-A flush performed during the first run (a `flushSync()` called by the run, which increments FlushCount, [[ref:sec-flushbatch]]) cannot reach the effects scheduled below effect, because the traversal starts from the tree and effect is not in it yet; ResolveRoots empties the list of scheduled effects anyway. Step 6.b schedules those effects again once effect is in the tree, so that they are not lost ([[ref:reactivity.inv.no-lost-updates]]).
+A flush performed during the first run (a `flushSync()` called by the run, which increments FlushCount, [[ref:sec-flushbatch]]) cannot reach the effects scheduled below effect, because the traversal starts from the tree and effect is not in it yet; ResolveRoots empties the list of scheduled effects anyway. Step 6.b schedules those effects again once effect is in the tree, so that they are not lost ([[ref:reactivity.inv.no-lost-updates]]). ResolveRoots has also marked the branch effects between them and effect; step 6.b.i removes these marks, since ResolveRoots would otherwise take the effects for covered by a traversal that will not come.
+
+A root effect does not depend on the branch in which it is created ([[ref:reactivity.effect.root-independent]]), so step 2 does not make it inert when an effect of a paused branch creates it.
+
+> NOTE: The reference implementation copies the inert flag of the parent to root effects too, so the effects of such a root never run ([[ref:sec-annex-f-root-created-in-outro]]).
 
 The rune-level rules for creating effects (`effect_orphan`, `effect_in_teardown`, `effect_in_unowned_derived`, and the deferral of a component's top-level `$effect` until the component has been initialized) are specified by [[ref:sec-effects]].
 
@@ -75,7 +81,7 @@ The rune-level rules for creating effects (`effect_orphan`, `effect_in_teardown`
 - [[req:reactivity.effect.user-after-mount]] A `user` effect MUST NOT run when it is created; it runs in the next flush, after the template effects of the flush have run, so the DOM it sees is up to date.
 - [[req:reactivity.effect.children]] An effect created while another effect runs is a child of it. A child effect has its own dependencies and re-runs independently of its parent.
 - [[req:reactivity.effect.tree-position]] An effect that runs when it is created MUST take its place among the children of its parent when its first run completes, after the children that were added to the parent during that run.
-- [[req:reactivity.effect.no-dependencies]] An effect whose run reads no signal never re-runs after that run, also when a signal that only an earlier run read changes during the run; its teardown, if any, runs when it is destroyed.
+- [[req:reactivity.effect.no-dependencies]] An effect whose run reads no signal never re-runs after that run, also when a signal that only an earlier run read changes during the run, and also when the run throws; its teardown, if any, runs when it is destroyed. There are two exceptions. An effect owned by a derived runs again when it is resumed after a suspension ([[ref:reactivity.derived.disconnect-owned-effects]]). When the run was nested in another run of the same effect (by a `flushSync()` that the outer run called), the dependencies are those of the outer run once it ends.
 
 ### RunEffect ( effect ) {#sec-runeffect}
 
@@ -83,7 +89,7 @@ The rune-level rules for creating effects (`effect_orphan`, `effect_in_teardown`
 RunEffect(effect)
 1. If effect.[[Destroyed]] is true, return unused.
 2. Let previousEffect be ActiveEffect. Set ActiveEffect to effect.
-3. If effect is a block effect, perform ? DestroyEffect(c) for each child c of effect that is not a branch effect; otherwise, perform ? DestroyEffectChildren(effect).
+3. If effect is a block effect, then for each child c of effect that is not a branch effect: if c is a root effect, set c.[[Parent]] to null and remove c from effect.[[Children]]; otherwise, perform ? DestroyEffect(c). If effect is not a block effect, perform ? DestroyEffectChildren(effect).
 4. Perform ? RunTeardown(effect). Then, if effect.[[Destroyed]] is true (an error boundary that handled an exception of step 3 or 4 destroyed it), set ActiveEffect to previousEffect and return unused.
 5. Set effect.[[Status]] to clean.
 6. Let result be Completion(UpdateReaction(effect)).
@@ -121,13 +127,15 @@ UpdateReaction(reaction)
    a. Set reaction.[[HasRun]] to true.
    b. Perform CommitDependencies(reaction, run, completion's value, false). If reaction is an effect, perform WeakenPreviousMarks(reaction, run).
    c. If reaction is an effect, the runes flag is true, run.[[Reads]] is not empty, run.[[Writes]] is not empty, Untracking is false and reaction.[[Status]] is clean, perform ScheduleSelfInvalidation(reaction, run.[[Writes]]).
-   d. If reaction is an effect, reaction.[[Destroyed]] is false, reaction.[[Status]] is clean, and for some (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, dirty).
-   e. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to the [[Writes]] of the saved run record ([[ref:reactivity.set.self-invalidation.nested]]).
+   d. If reaction is an effect, the runes flag is true, reaction.[[Destroyed]] is false, reaction.[[Status]] is clean, and for some (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, dirty).
+   e. If reaction is an effect, the runes flag is true, reaction.[[Destroyed]] is false, reaction.[[Status]] is clean, and for some derived dep of reaction.[[Deps]], dep.[[Status]] is not clean and ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, maybe-dirty).
+   f. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to the [[Writes]] of the saved run record ([[ref:reactivity.set.self-invalidation.nested]]).
 8. Else,
    a. Let error be completion's value.
    b. Let handled be Completion(HandleError(error)) ([[ref:sec-handleerror]]).
    c. If handled is a normal completion, perform CommitDependencies(reaction, run, handled's value, handled's value is error); let completion be handled.
    d. Else, perform CommitDependencies(reaction, run, error, true); let completion be handled.
+   e. If reaction is an effect, perform WeakenPreviousMarks(reaction, run).
 9. Restore the values saved in step 1.
 10. Return ? completion.
 ```
@@ -142,9 +150,11 @@ ChangedByOthers(signal, run)
    a. If signal.[[Version]] is not greater than run.[[Start]], return false.
    b. If experimental async mode is off and signal is an element of run.[[Owned]], return false.
    c. Return true.
-2. For each (dep, version) of signal.[[Deps]], if ChangedByOthers(dep, run) is true, return true.
+2. For each (dep, version) of signal.[[Deps]] for which no ChangedByOthers operation is in progress, if ChangedByOthers(dep, run) is true, return true.
 3. Return false.
 ```
+
+(An operation for dep is in progress only if a derived depends on itself, [[ref:reactivity.derived.self-reference]].)
 
 ### WeakenPreviousMarks ( effect, run ) {#sec-weakenpreviousmarks}
 
@@ -183,7 +193,7 @@ run.[[Disconnected]] is true if reaction is a derived that was disconnected duri
 
 > NOTE: The reference implementation marks the derived `dirty` when it is disconnected (`remove_reaction` in `runtime.js`), but replaces the status when it stores the value of the run, so the next read returns the value of the aborted run ([[ref:sec-annex-f-abort-disconnect-own-run]]).
 
-The version that an effect records for a dependency is the version that the first read of it in the run saw (step 4 of Get); a derived records the version that the dependency has when the run ends. A dependency of an effect that changed during the run after it was read therefore has a version different from the recorded one: IsDirty finds the reaction dirty if a write marked it, and step 7.d of UpdateReaction schedules an effect that nothing marked (for example because the edge did not exist yet, or because a `flushSync()` called by the run processed the write), unless only writes to owned sources of the run changed it. A derived can change a dependency during its run only in `untrack` ([[ref:reactivity.set.unsafe-mutation.untracked]]) or in code that runs with ActiveReaction null, such as a managed listener. Such a change does not make it run again: the recorded versions are those after the change, and it is evaluated again only when a dependency changes later.
+The version that an effect records for a dependency is the version that the first read of it in the run saw (step 4 of Get); a derived records the version that the dependency has when the run ends. A dependency of an effect that changed during the run after it was read therefore has a version different from the recorded one: IsDirty finds the reaction dirty if a write marked it, and step 7.d of UpdateReaction schedules an effect that nothing marked (for example because the edge did not exist yet, or because a `flushSync()` called by the run processed the write), unless only writes to owned sources of the run changed it. The steps 7.c to 7.e apply only in runes mode: a callback of a legacy component does not run again because of its own writes ([[ref:legacy.lifecycle.self-write]]). Step 7.e does the same as step 7.d for a derived that such a write marked and that has not been evaluated since, so that its version is still the recorded one: for example, the first run of an effect reads a derived and then creates an effect root in which a `pre` effect writes a source of the derived. A derived can change a dependency during its run only in `untrack` ([[ref:reactivity.set.unsafe-mutation.untracked]]) or in code that runs with ActiveReaction null, such as a managed listener. Such a change does not make it run again: the recorded versions are those after the change, and it is evaluated again only when a dependency changes later.
 
 In step 3, run.[[ReadVersions]] of an effect has no entry for a signal only if every tracked read of it in the run completed abruptly in step 3 of Get (for example a derived that throws `derived_references_self`, [[ref:reactivity.derived.self-reference]], in a run that catches the exception and goes on, or that ends with it); the version recorded is then the one the signal has when the run ends.
 
@@ -256,7 +266,7 @@ TeardownValue(signal)
 4. Return empty.
 ```
 
-- [[req:reactivity.effect.teardown-previous-values]] A teardown that runs during a flush (because its effect re-runs or is destroyed by the flush) MUST see, when it reads sources and deriveds, the values they had before the writes of the batch being flushed, except for sources written by teardowns ([[ref:reactivity.effect.teardown-own-writes]]) and by the user effects of the batch, and except in a flush that an effect started with `flushSync()`, which also reverts writes of the enclosing flush ([[ref:reactivity.inv.teardown-view]]).
+- [[req:reactivity.effect.teardown-previous-values]] A teardown that runs during a flush (because its effect re-runs or is destroyed by the flush) MUST see, when it reads sources and deriveds, the values they had before the writes of the batch being flushed, except for sources written by teardowns ([[ref:reactivity.effect.teardown-own-writes]]) and by the user effects of the batch, except for the teardowns that an eager re-run of a block effect, or a commit action that it recorded, runs ([[ref:reactivity.effect.eager-block]]), and except when an effect calls `flushSync()` during the flush: the flush that this starts also reverts writes of the enclosing flush, the writes made by the effects that it runs are visible to the teardowns that the enclosing flush calls afterwards, and a source that an effect writes after the call shows the value from before the batch that this write starts ([[ref:reactivity.inv.teardown-view]]).
 - [[req:reactivity.effect.teardown-own-writes]] Writes made by a teardown MUST be visible to it and to the teardowns that run after it in the batch, including a write of a value equal to the source's current value (after which the teardown sees the current value instead of the value from before the batch); deriveds that it reads afterwards are computed from these values. If an effect writes the source again afterwards in the same flush, or if the later teardown runs in a flush that an effect started with `flushSync()`, the source shows the value that [[ref:reactivity.inv.teardown-view]] gives instead.
 - [[req:reactivity.effect.teardown-view-batches]] A teardown run by a batch that is processed after other batches in the same flush MUST see the writes of those earlier batches: only the writes of its own batch are reverted.
 - [[req:reactivity.effect.teardown-current-values-outside-flush]] A teardown that runs outside a flush (for example because an effect root is destroyed by an event handler, or a component is unmounted) MUST see the current values, including writes that have not been flushed yet.

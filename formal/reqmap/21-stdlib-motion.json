@@ -408,24 +408,15 @@
 		"note": "In the server variant, for every answer of the host to matchMedia and every program, current is false, matchMedia is not called, and every read in a function gives false. Generated test: 90-formal-pkg-21-stdlib-motion-02/server, on a host whose media queries match."
 	},
 	"lib.motion.reduced.reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Pkg21StdlibMotion02.construct",
-			"SvelteStdlib.Pkg21StdlibMotion02.dispatch",
-			"SvelteStdlib.Pkg21StdlibMotion02.refresh",
-			"SvelteStdlib.Pkg21StdlibMotion02.flush",
-			"SvelteStdlib.Pkg21StdlibMotion02.run"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion15.reduced_reruns_effect",
+			"SvelteStdlib.Pkg21StdlibMotion15.reduced_reruns_derived",
+			"SvelteStdlib.Pkg21StdlibMotion15.reduced_reread_derived",
+			"SvelteStdlib.Pkg21StdlibMotion15.reduced_read",
+			"SvelteStdlib.Pkg21StdlibMotion15.reduced_object"
 		],
-		"tests": [
-			"90-formal-pkg-21-stdlib-motion-02/reactive",
-			"90-formal-pkg-21-stdlib-motion-02/derived",
-			"90-formal-pkg-21-stdlib-motion-02/random-0",
-			"90-formal-pkg-21-stdlib-motion-02/random-1",
-			"90-formal-pkg-21-stdlib-motion-02/random-2",
-			"90-formal-pkg-21-stdlib-motion-02/random-3",
-			"90-formal-pkg-21-stdlib-motion-02/random-4"
-		],
-		"note": "Proved for events that are dispatched while no function runs (Pkg21StdlibMotion02): reduced_reactive, reduced_reactive_now, change_reruns, change_stale for effects, reduced_reactive_derived and reduced_reactive_through for deriveds, reduced_reactive_observed and reduced_reactive_derived_observed on the program and its log, and effect_reads for their hypothesis. Not covered: an event that a running effect dispatches after it read `current`, deriveds that read deriveds, nested effects, and effects that write state."
+		"note": "For every program of the command reduced-motion without a stack overflow whose last flush ends normally. reduced_reruns_effect: an effect (user, or one that runs when it is created; at any depth of the tree of effects) that read prefersReducedMotion.current and is alive at the end begins to run again after a change event of its list, whoever dispatched it, also the run that read current (the first run included, where svelte 5.59.2 has the known defect sec-annex-f-inv-read-version), its parent or its child. reduced_reruns_derived: a derived whose evaluation read current and ended before the event, and that an effect reaches at the end, is evaluated again, if no evaluation in progress had read it (the exception of the requirement); reduced_reread_derived: its next read evaluates it in any case. (In the excepted case the model evaluates it again also without such a read, which chapter 7 and 5.59.2 do not do; the theorem and the generated programs leave the case out, and the hand-written test is 20-stdlib-reactivity/mediaquery-change-in-derived-dependency.) reduced_read, reduced_object: these events are the reads of the export and the changes of its MediaQueryList. Not modelled: effects created in deriveds, flushSync() called by an effect, blocks, teardown functions of effects (also as the code that dispatches the event). Generated tests: 90-formal-pkg-21-stdlib-motion-15/dispatch-in-run, nested, derived, random-programs, and 90-formal-pkg-21-stdlib-motion-02 (the first-run case is the hand-written expected failure 20-stdlib-reactivity/mediaquery-change-in-first-run)."
 	},
 	"lib.transition.params-default": {
 		"kind": "proved",

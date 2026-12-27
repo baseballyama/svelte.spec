@@ -915,21 +915,24 @@ structure OStep (S S' : UState F) (p : Nat) (M : List Nat) (k n : Int) : Prop wh
   rmono : RunsMono S S'
   anm : ∀ (e r : Nat), (e, r) ∈ S'.anims → (e, r) ∈ S.anims
   oro : ∀ (m' : Nat) (y' : UMgr), S'.mgrs[m']? = some y' → ∃ y, S.mgrs[m']? = some y ∧
-    (y'.outroRun = y.outroRun ∨ (m' ∈ M ∧ ∃ r z, y'.outroRun = some r ∧ S'.runs[r]? = some z ∧ z.pend = some p))
+    (y'.outroRun = y.outroRun ∨ (m' ∈ M ∧ ∃ r z, y'.outroRun = some r ∧ S'.runs[r]? = some z ∧ z.pend = some p ∧ z.mgr = some m'))
   ncp : ∀ (i : Nat) (z : URun F) (c : Nat), S.runs.length ≤ i → S'.runs[i]? = some z → z.cp = some c →
     c < i ∧ ∃ w, S'.runs[c]? = some w ∧ w.active = false
+  nmg : ∀ (i : Nat) (z : URun F), S.runs.length ≤ i → S'.runs[i]? = some z → z.pend = some p ∧ ∃ m ∈ M, z.mgr = some m
 
 theorem OStep.of_step {S S' : UState F} {p : Nat} {M : List Nat} (hf : S.failed = false)
     (h : Step S S' (at1 p 1)) (hr : S'.runs.length = S.runs.length) : OStep S S' p M 1 1 :=
   ⟨h.bal, h.good, h.ml, h.pl, (fun _ => ⟨hf, rfl⟩), (fun e => by rw [hf] at e; cases e), h.rmono, h.anm,
     (fun m' y' hy => by obtain ⟨y, h1, h2⟩ := h.oro m' y' hy; exact ⟨y, h1, Or.inl h2⟩),
-    (fun i z c hi hz _ => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩
+    (fun i z c hi hz _ => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz),
+    (fun i z hi hz => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩
 
 theorem OStep.refl {S : UState F} {p : Nat} {M : List Nat} (g : Good S) (n : Int) (hf : S.failed = true) :
     OStep S S p M 0 n :=
   ⟨(Bal.refl S).mono' (fun q _ _ => by simp [at1]), g, rfl, rfl, (fun e => by rw [hf] at e; cases e),
     (fun _ => rfl), RunsMono.refl S, fun _ _ h => h, fun _ y h => ⟨y, h, Or.inl rfl⟩,
-    fun i z c hi hz _ => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz⟩
+    (fun i z c hi hz _ => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz),
+    (fun i z hi hz => by rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩
 
 theorem OStep.transitionOut {S : UState F} (g : Good S) (m p : Nat) (M : List Nat) (hmM : m ∈ M)
     (hm : (S.mgrs[m]?).isSome)
@@ -986,6 +989,8 @@ theorem OStep.transitionOut {S : UState F} (g : Good S) (m p : Nat) (M : List Na
         (fun e => by rw [hf] at e; cases e), s3.rmono.trans (RunsMono.of_eq rfl), s3.anm,
         (fun m' y' hy => by obtain ⟨y, h1, h2⟩ := s3.oro m' y' hy; exact ⟨y, h1, Or.inl h2⟩),
         (fun i z c hi hz _ => by
+          simp only [hr3] at hz; rw [List.getElem?_eq_none (by omega)] at hz; cases hz),
+        (fun i z hi hz => by
           simp only [hr3] at hz; rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩⟩
       exact (s3.bal.trans (Bal.of_eq (S' := { S3 with failed := true }) rfl rfl)).mono'
         (fun q _ _ => by simp [at1])
@@ -1017,7 +1022,7 @@ theorem OStep.transitionOut {S : UState F} (g : Good S) (m p : Nat) (M : List Na
       subst f1
       refine ⟨1, ⟨?_, s4.good.setMgr m _ (fun _ => Or.inl rfl), by simp [UState.setMgr, s4.ml], s4.pl,
         (fun _ => ⟨hf, rfl⟩), (fun e => by rw [hf] at e; cases e), s4.rmono.trans (RunsMono.of_eq rfl), s4.anm,
-        ?_, ?_⟩⟩
+        ?_, ?_, ?_⟩⟩
       · refine (s4.bal.trans (Bal.of_eq (S' := S4.setMgr m _) rfl rfl)).mono' ?_
         intro q _ _
         by_cases e : q = p
@@ -1035,7 +1040,7 @@ theorem OStep.transitionOut {S : UState F} (g : Good S) (m p : Nat) (M : List Na
           · subst e
             simp only [ite_true, Option.map_eq_map, Option.map_some, Option.some.injEq] at hy'
             subst hy'
-            exact Or.inr ⟨hmM, _, z0, rfl, by simpa [UState.setMgr, hr3] using hz0, mz0.pend⟩
+            exact Or.inr ⟨hmM, _, z0, rfl, by simpa [UState.setMgr, hr3] using hz0, mz0.pend, mz0.mgr⟩
           · simp only [e, ite_false, Option.map_eq_map, Option.map_some, Option.some.injEq] at hy'
             subst hy'; exact Or.inl h2
       · intro i z c' hi hz hc
@@ -1052,11 +1057,20 @@ theorem OStep.transitionOut {S : UState F} (g : Good S) (m p : Nat) (M : List Na
         rw [mz0.cp] at hc
         obtain ⟨h1, -⟩ := hcp c' hc
         exact ⟨h1, f4 c' hc⟩
+      · intro i z hi hz
+        simp only [UState.setMgr] at hz
+        have hiL : i = S3.runs.length := by
+          have := (List.getElem?_eq_some_iff.mp hz).1
+          rw [f2, hr3] at this; rw [hr3]; omega
+        subst hiL
+        rw [hz0, Option.some.injEq] at hz
+        subst hz
+        exact ⟨mz0.pend, m, hmM, mz0.mgr⟩
 
 theorem OStep.trans {S1 S2 S3 : UState F} {p : Nat} {M : List Nat} {k1 n1 k2 n2 : Int}
     (h1 : OStep S1 S2 p M k1 n1) (h2 : OStep S2 S3 p M k2 n2) : OStep S1 S3 p M (k1 + k2) (n1 + n2) := by
   refine ⟨(h1.bal.trans h2.bal).mono' (fun q _ _ => ?_), h2.good, by rw [h2.ml, h1.ml],
-    by rw [h2.pl, h1.pl], ?_, ?_, h1.rmono.trans h2.rmono, fun e r h => h1.anm e r (h2.anm e r h), ?_, ?_⟩
+    by rw [h2.pl, h1.pl], ?_, ?_, h1.rmono.trans h2.rmono, fun e r h => h1.anm e r (h2.anm e r h), ?_, ?_, ?_⟩
   · simp only [at1]; split <;> omega
   · intro e
     obtain ⟨e2, k2e⟩ := h2.ok e
@@ -1071,10 +1085,10 @@ theorem OStep.trans {S1 S2 S3 : UState F} {p : Nat} {M : List Nat} {k1 n1 k2 n2 
     obtain ⟨y1, hy1, o1⟩ := h1.oro m' y2 hy2
     refine ⟨y1, hy1, ?_⟩
     rcases o2 with o2 | o2
-    · rcases o1 with o1 | ⟨hM, r, z, hr, hz, hzp⟩
+    · rcases o1 with o1 | ⟨hM, r, z, hr, hz, hzp, hzm⟩
       · exact Or.inl (o2.trans o1)
       · obtain ⟨z', hz', mz⟩ := h2.rmono.2 r z hz
-        exact Or.inr ⟨hM, r, z', by rw [o2]; exact hr, hz', by rw [mz.pend]; exact hzp⟩
+        exact Or.inr ⟨hM, r, z', by rw [o2]; exact hr, hz', by rw [mz.pend]; exact hzp, by rw [mz.mgr]; exact hzm⟩
     · exact Or.inr o2
   · intro i z c hi hz hc
     rcases Nat.lt_or_ge i S2.runs.length with h | h
@@ -1089,6 +1103,13 @@ theorem OStep.trans {S1 S2 S3 : UState F} {p : Nat} {M : List Nat} {k1 n1 k2 n2 
       · rfl
       · have := mw.act e; rw [aw] at this; cases this
     · exact h2.ncp i z c h hz hc
+  · intro i z hi hz
+    rcases Nat.lt_or_ge i S2.runs.length with h | h
+    · obtain ⟨z2, hz2⟩ : ∃ z2, S2.runs[i]? = some z2 := ⟨_, List.getElem?_eq_getElem h⟩
+      obtain ⟨z3, hz3, mz⟩ := h2.rmono.2 i z2 hz2
+      rw [hz] at hz3; cases hz3
+      rw [mz.pend, mz.mgr]; exact h1.nmg i z2 hi hz2
+    · exact h2.nmg i z h hz
 
 theorem OStep.fold (p : Nat) (M : List Nat) : ∀ (ms : List Nat) (S : UState F), Good S →
     (∀ m ∈ ms, (S.mgrs[m]?).isSome) → (∀ m ∈ ms, m ∈ M) → p < S.pends.length →
@@ -1096,7 +1117,8 @@ theorem OStep.fold (p : Nat) (M : List Nat) : ∀ (ms : List Nat) (S : UState F)
     ∃ k, OStep S (ms.foldl (fun S m => MotionU.transitionOut C S m p) S) p M k ms.length
   | [], S, g, _, _, _, _ => ⟨0, (Bal.refl S).mono' (fun q _ _ => by simp [at1]), g, rfl, rfl,
       (fun e => ⟨e, rfl⟩), (fun _ => rfl), RunsMono.refl S, (fun _ _ h => h), (fun _ y h => ⟨y, h, Or.inl rfl⟩),
-      (fun i z c hi hz _ => by simp at hz; rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩
+      (fun i z c hi hz _ => by simp at hz; rw [List.getElem?_eq_none (by omega)] at hz; cases hz),
+      (fun i z hi hz => by simp at hz; rw [List.getElem?_eq_none (by omega)] at hz; cases hz)⟩
   | m :: ms, S, g, hm, hM, hp, hr => by
     have hpp : liveb S p = true → pendb S p = true ∧ 1 ≤ rem S p := by
       intro hv
@@ -1110,7 +1132,7 @@ theorem OStep.fold (p : Nat) (M : List Nat) : ∀ (ms : List Nat) (S : UState F)
       simp only [List.foldl_cons, List.length_cons]
       rw [e]
       exact ⟨h1.bal, h1.good, h1.ml, h1.pl, (fun e' => by rw [hf1] at e'; cases e'), h1.stuck, h1.rmono,
-        h1.anm, h1.oro, h1.ncp⟩
+        h1.anm, h1.oro, h1.ncp, h1.nmg⟩
     have hf1' : (MotionU.transitionOut C S m p).failed = false := by simpa using hf1
     obtain ⟨-, hk1⟩ := h1.ok hf1'
     obtain ⟨k2, h2⟩ := OStep.fold p M ms (MotionU.transitionOut C S m p) h1.good

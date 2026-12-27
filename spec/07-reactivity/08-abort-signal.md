@@ -19,6 +19,8 @@ On the client, `getAbortSignal()` called while no reaction runs throws a runtime
 - [[req:reactivity.abort.rerun]] The signal of a run MUST be aborted before the next run of the same reaction that starts after its end (step 5 of [[ref:sec-updatereaction]]). If the reaction runs again while the run is in progress (because the run calls `flushSync()`), the signal of the outer run is not aborted by the inner run ([[ref:reactivity.abort.same-run]]), and the signal of the inner run MUST be aborted when the outer run ends.
 - [[req:reactivity.abort.reason]] The abort reason MUST be the stale reaction error: `reason instanceof Error` is true.
 
+> NOTE: In the reference implementation, `getAbortSignal()` throws after a nested run of the same effect ([[ref:sec-annex-f-abort-signal-after-nested-run]]).
+
 > NOTE: Which `Error` object is used, and its `name` and `message`, are implementation-defined ([[ref:sec-annex-e-async-list]]). The reference implementation uses a single shared instance of a subclass of `Error` whose `name` is `"StaleReactionError"`.
 
 - [[req:reactivity.abort.destroy]] The signal of an effect MUST be aborted when the effect is destroyed as a child of an effect that is destroyed or re-runs (DestroyEffectChildren, [[ref:sec-destroyeffectchildren]]), before its teardown and the teardowns of its descendants run. This covers every effect destroyed with its branch, its component or its parent effect. If the effect is destroyed during its own run (for example by a `flushSync()` that the run calls), the signal that this run requested MUST be aborted when the run ends, before the teardown that the run returns is called ([[ref:reactivity.abort.same-run]]).

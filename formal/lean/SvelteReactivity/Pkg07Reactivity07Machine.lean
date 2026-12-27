@@ -410,7 +410,7 @@ def select (e : Nat) (ks : List Nat) (st : St V X) : St V X :=
 
 /-- Call(effect.[[Fn]]) for effect `e` (step 6 of sec-updatereaction) with the run record `r`. The effects that it
   creates run at once, except user effects (steps 4 and 5 of sec-createeffect); the writes of a nested run are
-  added to those of the run around it (step 7.e). A block creates the branches it selects and does not have, in
+  added to those of the run around it (step 7.f). A block creates the branches it selects and does not have, in
   the order of their keys, before it selects. -/
 def exec : Fn V X → Nat → Run V X → St V X → St V X × Run V X
   | .ret td, e, r, st => (st.up e (fun x => { x with td := td }), r)

@@ -164,6 +164,9 @@ import SvelteRender.MotionFix
 /-- info: 'SvelteRender.Motion.abortOpt_pends' does not depend on any axioms -/
 #guard_msgs in #print axioms SvelteRender.Motion.abortOpt_pends
 
+/-- info: 'SvelteRender.Motion.stopRuns_pends' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.Motion.stopRuns_pends
+
 /-- info: 'SvelteRender.Motion.getConfig_pends' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteRender.Motion.getConfig_pends
 

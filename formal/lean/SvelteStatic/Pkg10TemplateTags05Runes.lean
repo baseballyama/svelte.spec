@@ -121,7 +121,8 @@ theorem ruleSites_nodup {p : Prog} (hw : p.ok = true) {f : Frag} (hf : f ∈ p.f
 theorem isRune_core {p : Prog} {r r0 : SiteRef} (h : core r0 = core r) :
     p.isRune r0 = p.isRune r := by
   simp only [core, Prod.mk.injEq] at h
-  simp only [Prog.isRune, Prog.resolve, h.1, h.2.2.1]
+  simp only [Prog.isRune, Prog.resolve, Prog.outsideInstance,
+    SvelteStatic.Pkg05DerivedEffects01.isCalleeSite, h.1, h.2.2.1, h.2.2.2]
 
 /-- The diagnostics of `checkRunes` at a rune reference are those of its site. -/
 theorem mem_ruleDiags {custom : Bool} {p : Prog} (hw : p.ok = true) {f : Frag} (hf : f ∈ p.frags)

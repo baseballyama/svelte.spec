@@ -1046,19 +1046,14 @@ theorem abortOpt_failed (S : UState F) (o : Option Nat) : (MotionU.abortOpt S o)
 theorem destroyEl_failed (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     (destroyEl S v iid ms).failed = S.failed := by
   have hf : ∀ (ms : List Nat) (S : UState F), (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S).failed = S.failed := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).failed = S.failed := by
     intro ms
     induction ms with
     | nil => intro S; rfl
     | cons m ms ih =>
       intro S
       simp only [List.foldl_cons]
-      rw [ih]
-      simp only [UState.setMgr]
-      split <;> simp [abortOpt_failed]
+      rw [ih, stopRuns_eq]; rfl
   unfold destroyEl
   simp only
   rw [← hf ms S]
@@ -1150,22 +1145,15 @@ theorem unitDone_mono {S S' : UState F} (h : NoNewDone S S') (u : IUnit) (hu : u
 
 theorem destroyEl_pends (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     (destroyEl S v iid ms).pends = S.pends := by
-  have ha : ∀ (S : UState F) (o : Option Nat), (MotionU.abortOpt S o).pends = S.pends := by
-    intro S o; cases o <;> rfl
   have hf : ∀ (ms : List Nat) (S : UState F), (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S).pends = S.pends := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).pends = S.pends := by
     intro ms
     induction ms with
     | nil => intro S; rfl
     | cons m ms ih =>
       intro S
       simp only [List.foldl_cons]
-      rw [ih]
-      simp only [UState.setMgr]
-      split <;> simp [ha]
+      rw [ih, stopRuns_eq]; rfl
   unfold destroyEl
   simp only
   rw [← hf ms S]

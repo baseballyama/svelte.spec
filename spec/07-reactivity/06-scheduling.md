@@ -19,7 +19,9 @@ A **batch** is a record that collects the writes made between two flushes and th
 
 Outside experimental async mode, at most one batch receives writes at any time (CurrentBatch), and a batch is discarded once it has been flushed. With async work in flight, several batches can coexist; their interaction is specified by [[ref:sec-async]].
 
-An effect is **skipped by** a batch if it is a branch effect in the batch's [[Skipped]] or a descendant of one.
+An effect is **skipped by** a batch if it is a branch effect in the batch's [[Skipped]], or a descendant of one with no root effect on the path between them. (A root effect does not depend on the branch in which it was created, [[ref:reactivity.effect.root-independent]].)
+
+> NOTE: The reference implementation also takes the effects of such a root effect for skipped, so they miss a change ([[ref:sec-annex-f-root-in-skipped-branch]]).
 
 ### CurrentBatch ( ) {#sec-currentbatch}
 
@@ -84,13 +86,17 @@ FlushBatch(batch)
 2. Set FlushCount to FlushCount + 1. Let next be batch.
 3. Repeat, while next is not null,
    a. Let result be Completion(ProcessBatch(next)).
-   b. If result is an abrupt completion, perform step 4 and return ? result.
+   b. If result is an abrupt completion, then
+      i. Set the [[Status]] of every branch or root effect that a ResolveRoots operation of a batch processed by this FlushBatch marked, and that has not been destroyed, to clean.
+      ii. Perform step 4 and return ? result.
    c. Set next to result's value.
 4. If no other FlushBatch is in progress, set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
 5. Return unused.
 ```
 
-When an exception propagates out of ProcessBatch (an exception of an effect, a teardown or a derived that no error boundary handled, or `effect_update_depth_exceeded`), the flush ends: the batch being processed and any batch created during the flush are dropped, without running their remaining effects. Effects keep their status, so an effect that did not run is run when it is next scheduled ([[ref:reactivity.error.effect-no-boundary-ends-flush]]).
+When an exception propagates out of ProcessBatch (an exception of an effect, a teardown or a derived that no error boundary handled, or `effect_update_depth_exceeded`), the flush ends: the batch being processed and any batch created during the flush are dropped, without running their remaining effects. Effects other than branch and root effects keep their status, so an effect that did not run is run when it is next scheduled ([[ref:reactivity.error.effect-no-boundary-ends-flush]]). Step 3.b.i removes the marks of the branch and root effects that the traversal did not reach: with them, ResolveRoots would take every effect that is scheduled below them later for covered, and it would never run again.
+
+> NOTE: The reference implementation (5.59.2) removes the marks only from the root effect that was being traversed ([[ref:sec-annex-f-root-error-siblings]]).
 
 A FlushBatch performed by a `flushSync()` inside an effect (a nested flush) does not reset the round counter of the flush that runs the effect: its rounds count towards the same limit. Otherwise an effect that invalidates itself in every run and calls `flushSync()` in every run would never reach the limit, and the flush would not end ([[ref:reactivity.inv.termination]]).
 

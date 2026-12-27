@@ -223,7 +223,8 @@ theorem textL_chars (cs : List Nat) : textL (cs.map .char) = cs := by
     (sec-white-space-syntax: "white space is allowed only where a production uses `_` or `__`"). -/
 def solidNts : List Nat :=
   [2, 3, 4, 5, 7, 8, 11, 12, 17, 18, 20, 22, 30, 57, 60, 63, 97, 98, 99, 100, 103, 104, 105, 108,
-   112, 115]
+   112, 115, 134, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 157, 160, 161, 162, 163, 164,
+   165, 168, 170, 171, 178, 179]
 
 /-- Whether `e` uses only nonterminals of `solidNts`; the lookaheads consume nothing
     (sec-white-space-syntax). -/

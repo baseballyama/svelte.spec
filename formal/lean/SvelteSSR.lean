@@ -201,6 +201,11 @@ import SvelteSSR.Pkg91AnnexBLegacy15Axioms
 import SvelteSSR.Pkg02Markup15Command
 import SvelteSSR.Pkg02Markup15Examples
 import SvelteSSR.Pkg02Markup15Axioms
+import SvelteSSR.Pkg00Front15Command
+import SvelteSSR.Pkg00Front15Examples
+import SvelteSSR.Pkg00Front15Axioms
+import SvelteSSR.Pkg00Front16Same
+import SvelteSSR.Pkg00Front16Axioms
 
 namespace SvelteSSR
 

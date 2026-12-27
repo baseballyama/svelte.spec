@@ -43,6 +43,8 @@ import SvelteLegacy.Pkg91AnnexBLegacy13Command
 import SvelteLegacy.Pkg91AnnexBLegacy13Axioms
 import SvelteLegacy.Pkg91AnnexBLegacy14Command
 import SvelteLegacy.Pkg91AnnexBLegacy14Axioms
+import SvelteLegacy.Pkg91AnnexBLegacy16Command
+import SvelteLegacy.Pkg91AnnexBLegacy16Axioms
 
 
 /-!
@@ -69,6 +71,7 @@ def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList 
     Pkg91AnnexBLegacy08.legacyPropForms, Pkg91AnnexBLegacy09.legacyOnListeners,
     Pkg91AnnexBLegacy09.legacyOnComponents, Pkg91AnnexBLegacy10.legacyComponentEvents,
     Pkg91AnnexBLegacy13.legacyUpdateCallbacks, Pkg91AnnexBLegacy13.legacyDynamicElements,
-    Pkg91AnnexBLegacy14.legacyComponentApi, Pkg91AnnexBLegacy14.Run.legacyRun, Pkg91AnnexBLegacy14.Reads.legacyRunReads]
+    Pkg91AnnexBLegacy14.legacyComponentApi, Pkg91AnnexBLegacy14.Run.legacyRun, Pkg91AnnexBLegacy14.Reads.legacyRunReads,
+    Pkg91AnnexBLegacy16.legacyUpdateSignals]
 
 end SvelteLegacy

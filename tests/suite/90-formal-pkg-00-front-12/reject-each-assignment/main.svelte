@@ -1,0 +1,1 @@
+{#each [1] as x}<button onclick={() => (x = 2)}>{x}</button>{/each}

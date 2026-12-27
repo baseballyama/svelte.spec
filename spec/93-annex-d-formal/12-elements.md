@@ -1638,3 +1638,47 @@ Simplifications:
 - Each update evaluates the whole component again, and `updL` keeps the nodes with the same position or key.
 - Which white space characters are removed when white space is not preserved is the subject of [[ref:sec-whitespace]]; `SNodes` leaves it open there.
 - The operations of `ErrCase` come from the models of other chapters; reading a global variable outside Svelte code (`readGlobal`) is defined here.
+
+## The outcome of the compiler {#sec-annex-d-elements-pkg-00-front-12}
+
+`compile` is the whole early phase for the source text of a component, and `compileModule` for a Svelte module ([[ref:sec-conformance-compiler]]). They run in the subcommand `compile-verdict`; generated tests `90-formal-pkg-00-front-12` (`node tools/lean-packages/00-front-12.js`).
+
+| File | Contents |
+| --- | --- |
+| `SvelteSyntax/Pkg00Front12.lean` | `syntaxCode`: one classifier of syntax errors for all chapters; `ErrorCondition` |
+| `SvelteStatic/Pkg00Front12*.lean` | the conditions of the early errors that had no declarative statement: components, special elements, stores, slots, `bind:`, reactive statements, rune calls, assignments |
+| `SvelteStatic/Pkg00Front12Closed.lean` | what a match implies for the end tags and the style sheets |
+| `SvelteElements/Pkg00Front12Ext.lean`, `Pkg00Front12Verdict.lean` | `earlyVerdict` and `EarlyErr`: the early errors of a component |
+| `SvelteElements/Pkg00Front12Module.lean` | `moduleVerdict` and `ModErr`: those of a Svelte module |
+| `SvelteElements/Pkg00Front12Compile.lean` | `compile`, `Required`, and the theorems |
+| `SvelteElements/Pkg00Front12Command.lean`, `Pkg00Front12Examples.lean`, the three `Pkg00Front12Axioms.lean` | the subcommand, satisfiability of the hypotheses, axiom audit |
+
+- **Acceptance and rejection.** `compile_accept` ([[ref:conformance.compiler.accept]]), `compile_reject` ([[ref:conformance.compiler.reject]]), `no_extra_syntax` and `unknown_block_rejected` ([[ref:conformance.extensions.no-extra-syntax]]): a component is accepted if and only if the goal symbol matches its source text and no early error applies. `module_accept`, `module_reject`, `module_no_extra_syntax`: the same for modules. `early_severity` and `module_severity`: warnings are no part of the conditions. `codes_covered`, `ext_codes_covered` and `other_codes_covered`: no compile error of the static models is without a condition.
+- **Codes.** `compile_code`, `compile_code_only`, `module_code`, `module_code_only` ([[ref:conformance.compiler.error-code]]): the code is that of an error that the clauses require, and the only one where they require one.
+- **Syntax errors.** `compile_unmatched`: the outcome for a source text that the grammar does not match is the code of `classify`, changed only by [[ref:notation.syntax-error.ts-retry]]. `code_condition` and `code_only`: this code is that of an error condition of the paths on which Match fails. `markup_code`, `block_code`, `continuation_code` and `style_code` carry over the clauses that are proved for the classifiers of the chapters. `reserved_iff`, `unknownTag_iff`, `runsOn_iff`, `debug_iff` and `brace_iff` state the conditions of the rules that no chapter classifier has. `default_code`: where no clause applies, the code is that of a default, or `expected_token`. `irregular_code`: in an open title element or legacy slot element, the end of the source text gives `block_unclosed`. `defaults_code`: without a clause rule, the code is that of the classifiers of chapters 00 and 09. `carried_code`: a code proved for `syntaxErrorBlk` is that of the compiler; `unknown_block_code` is the example `{#unless x}`.
+
+**Simplifications.** Positions are left out; they are implementation-defined. The ECMAScript and TypeScript parsers are parameters: whether they accept a text, and their syntax trees. The generator takes the answers from the parsers of the reference, for ASCII source texts only; where these reject syntax that TypeScript has, as in the head of `for`-`of` ([[ref:sec-annex-f-ts-for-head]]), the model rejects the component too. The clauses about component elements ([[ref:sec-component-elements-syntax]]) are not carried over from the classifier of their chapter; the theorems of chapter 02 about open elements of every kind give their codes. When the source text ends in a debug tag, the code is that of the missing part ([[ref:sec-grammar-notation-syntax-errors]]).
+
+## All compile warnings {#sec-annex-d-elements-warnings}
+
+`SvelteStatic/Pkg00Front13*.lean` and `SvelteElements/Pkg00Front13*.lean` are about the two requirements of [[ref:sec-conformance-compiler]] that speak about all compile warnings together: [[ref:conformance.compiler.warnings]] and [[ref:conformance.compiler.no-other-warnings]].
+
+**Definitions.** The clause of a warning names a kind of place and a condition. `occ sites pos P` lists the positions of the places for which the condition `P` holds, one for each place; `hits sites pos test` is what the executable computes with a test. `clauses` has one row for each code that is about a component, with the condition of its clause, in the predicates of the packages that prove the single clauses; `a11yOcc` has the accessibility warnings, `missingOcc` [[ref:options.element.missing-custom-element]], `Unused` [[ref:css.unused.warning]] for the selectors that [[ref:sec-prunestylesheet]] does not mark as used, `optionOcc` the warnings of [[ref:sec-compile-options-warnings]], and `clausesM` those of a Svelte module. `Required` is false for an occurrence that a `svelte-ignore` comment suppresses or that a custom renderer exempts, and `Passes` is the `warningFilter` option. `run` compiles a source: it is rejected when the checks of the compiler report an error, and has a list of warnings otherwise. `session` is a compiler instance that compiles sources one after another; its `Policy` says whether it emits each warning about compile options once (`once`), and whether an occurrence that it does not report, because the compilation is rejected or `warningFilter` returns false, counts for this (`counts`), which are implementation-defined ([[ref:sec-compile-options-warnings]]). `template` computes the analyzed template ([[ref:sec-css-analysis-template]]) from the abstract syntax of the component, with the snippets that render sites can refer to, and `usedSelectors` runs the analysis of `Pkg17Styling06` on it, with the clones of `selectedcontent` elements. `required` is the number of warnings that the document requires for a code and a place. The command `pkg-00-front-13` runs `session`.
+
+**Theorems.**
+
+- `session_warnings`: for every sequence of sources, every accepted source of it, every code and every place, the number of reported warnings is `required`. This is [[ref:conformance.compiler.warnings]] and [[ref:conformance.compiler.no-other-warnings]].
+- `compWarnings_times`, `modWarnings_times`: the same for the warnings of one source, whatever the checks say about its acceptance.
+- `no_other`: a reported warning has an occurrence of its condition, and nothing suppresses it.
+- `codes_covered`, `conditions_code`, `occurrencesM_code`: every compile warning of Annex C has a condition, and no other code has one.
+- `options_once`: an instance with `once` does not repeat a warning about compile options that it has emitted. `options_reported`: an accepted source has each other required warning about compile options; the only exception is a code that an earlier source used (`Used`). `reported_used`: a reported warning is used under every policy.
+- `rejected_component`, `rejected_module`: a source is rejected exactly for an error of the checks.
+- `table_eq`, `raw_times`, `rawM_times`, `css_times`, `a11y_times`, `optionHits_times`: each rule computes the occurrences of its condition with their multiplicity.
+
+**Simplifications.**
+
+- The syntax trees and the comments of the JavaScript are an input, and so are the forms of the expressions in attributes ([[ref:sec-possibleattributevalues]]). An attribute expression without a form has unknown values. No theorem relates `template` to a declarative description of the analyzed template: it is a transcription of that clause, which the generated tests `styles`, `styles-template` and `styles-selectedcontent` check. If the trees are not those of one source text (`wellFormed`), the result is `malformed`.
+- An unused selector is identified by its start position.
+- `session` rejects a source when the checks of the other packages do. Where these differ from the document, `compWarnings_times` still gives the warnings.
+- In a Svelte module, `svelte-ignore` comments have the effect that they have in a script.
+- Where the document leaves a warning implementation-defined (for example [[ref:state.warn.non-reactive-update-handler]]), the model does not report it.

@@ -23,7 +23,8 @@
  * would close a legacy slot element or a title element of `svelte:head` implicitly is an error of `closing`
  * (`check-structure`, Pkg02Markup06.lean): the grammar alone accepts it. A Svelte module is read by acorn
  * (a source text that acorn rejects is a `js_parse_error`), and `check-module-unified` gives every
- * code.
+ * code; the warnings of a module with `svelte-ignore` comments or bidirectional control characters come
+ * from `pkg-00-front-13` (tools/lean-check/module-warnings.js).
  *
  * Comparison over every compile code but `css_unused_selector` (decided by SvelteStyle): a
  * `compile-error` test agrees when the expected code is among the model's errors; any other test
@@ -133,7 +134,7 @@ async function main() {
 	}
 
 	// ---- Svelte modules: check-module-unified ----
-	await unifiedModules(mods, { warnings });
+	await unifiedModules(mods, { warnings, ignores: true });
 	for (const r of mods) {
 		const group = r.rel.startsWith('90-formal-') ? 'generated' : 'independent';
 		if (r.acornRejects) {

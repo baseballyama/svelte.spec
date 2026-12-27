@@ -306,7 +306,7 @@ def sameVal (c : Cfg V) : Option (Except (Err V) V) → Except (Err V) V → Boo
   | some (.ok w), .ok v => c.eqv v w
   | _, _ => false
 
-/-- Step 7.e of UpdateReaction: [[Writes]] of a run that ends are appended to those of the enclosing run. -/
+/-- Step 7.f of UpdateReaction: [[Writes]] of a run that ends are appended to those of the enclosing run. -/
 def pass (ws : List Nat) : List Run → List Run
   | G :: rest => { G with ws := G.ws ++ ws } :: rest
   | [] => []
@@ -350,7 +350,7 @@ def endStatus (st : St V) (F : Run) (s : Status) : Status :=
     else if F.acc.any (fun p => decide (st.curVer p.sig ≠ p.ver) && foreign st F (st.nd + 1) p.sig) then .dirty
     else .clean
 
-/-- The end of the innermost run, a run of an effect whose function returned (steps 7.b to 7.e of sec-updatereaction): the
+/-- The end of the innermost run, a run of an effect whose function returned (steps 7.b to 7.f of sec-updatereaction): the
   effect gets the reads of the run as [[Deps]], and is scheduled if it is not clean. An eager effect is not
   scheduled. -/
 def endE (st : St V) : St V :=

@@ -288,6 +288,7 @@ import SvelteStatic.Pkg12Events06Axioms
 import SvelteStatic.Pkg00Front08
 import SvelteStatic.Pkg00Front08Examples
 import SvelteStatic.Pkg00Front08Axioms
+import SvelteStatic.Pkg00Front13Axioms
 import SvelteStatic.Pkg01SourceText07
 import SvelteStatic.Pkg01SourceText07Examples
 import SvelteStatic.Pkg01SourceText07Axioms
@@ -334,6 +335,27 @@ import SvelteStatic.Pkg03Scoping09Examples
 import SvelteStatic.Pkg03Scoping09Axioms
 import SvelteStatic.Pkg01SourceText11
 import SvelteStatic.Pkg01SourceText11Axioms
+import SvelteStatic.Pkg03Scoping10
+import SvelteStatic.Pkg03Scoping10Tree
+import SvelteStatic.Pkg03Scoping10Examples
+import SvelteStatic.Pkg03Scoping10Axioms
+import SvelteStatic.Pkg00Front12
+import SvelteStatic.Pkg00Front12Prog
+import SvelteStatic.Pkg00Front12Rules
+import SvelteStatic.Pkg00Front12Runes
+import SvelteStatic.Pkg00Front12Closed
+import SvelteStatic.Pkg00Front12Axioms
+import SvelteStatic.Pkg00Front14
+import SvelteStatic.Pkg00Front14Check
+import SvelteStatic.Pkg00Front14Source
+import SvelteStatic.Pkg00Front14Examples
+import SvelteStatic.Pkg00Front14Axioms
+import SvelteStatic.Pkg00Front16More
+import SvelteStatic.Pkg00Front16Ignore
+import SvelteStatic.Pkg00Front16
+import SvelteStatic.Pkg00Front16Command
+import SvelteStatic.Pkg00Front16Examples
+import SvelteStatic.Pkg00Front16Axioms
 
 namespace SvelteStatic
 
@@ -350,6 +372,6 @@ def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, check
     Pkg13Transitions01.checkTransitionsCommand, Pkg14ElementDirectives01.directivesCommand,
     Pkg09ControlFlow04.checkBlocksCommand, Pkg02Markup05.checkIgnoresCommand,
     Pkg01SourceText06.checkScriptsCommand, Pkg02Markup06.checkStructureCommand,
-    Pkg02Markup07.checkAttrsCommand]
+    Pkg02Markup07.checkAttrsCommand, Pkg00Front16.whiteSpaceBehaviorCommand]
 
 end SvelteStatic

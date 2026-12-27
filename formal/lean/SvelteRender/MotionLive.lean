@@ -329,18 +329,12 @@ theorem startRun_evo (S : UState F) (r : Nat) (x : URun F) (hx : S.runs[r]? = so
 /-! ## Destruction and the sweep (sec-destroyeffect, sec-stoptransitions, sec-outros) -/
 
 theorem evo_stopFold : ∀ (l : List Nat) (S : UState F), REvo S (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S)
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S)
   | [], S => REvo.refl S
   | m :: l, S => by
     simp only [List.foldl_cons]
     refine REvo.trans ?_ (evo_stopFold l _)
-    refine REvo.trans ?_ (REvo.setMgr _ _ _)
-    split
-    · exact (REvo.abortOpt _ _).trans (REvo.abortOpt _ _)
-    · exact REvo.refl _
+    exact REvo.trans (stopRuns_rel REvo.refl REvo.trans REvo.abortRun S m) (REvo.setMgr _ _ _)
 
 /-- The destruction of an element (sec-destroyeffect with StopTransitions, sec-stoptransitions)
     only aborts runs. -/

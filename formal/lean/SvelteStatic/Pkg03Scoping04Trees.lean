@@ -497,20 +497,21 @@ theorem last_var_rune {sc : Script} (hi : instanceScript c = some sc) {l₁ l₂
 
 /-- **store.sub.rune-name-declared for `var`**: the same declaration without an initializer, with one
     that is no rune call, or with `$props()` for a name other than `props`, makes the reference a
-    store subscription. -/
+    store subscription (`hc`: it is not a callee of store.sub.module-script-rune-callee). -/
 theorem last_var_store {sc : Script} (hi : instanceScript c = some sc) {l₁ l₂ : List Decl} {d : Decl}
     (hd : scriptDecls gs sc = l₁ ++ d :: l₂) (hf : d.form = .var_) (hsc : d.scope.tag = .outer)
     (hl : ∀ d' ∈ l₂, d'.form = .var_ → d'.scope.tag = .outer → d'.name ≠ d.name) {r : RefOcc}
     (hn : isBaseRuneName r.name = true) (hb : r.binding = none) (hs : storeName r.name = d.name)
     (hr : ∀ e, d.init.head? = some e → ∀ ru, getRuneName (uSyn gs t)
       (declaredScopeEnv (scopeComponent gs c)) (initJs sc e) = some ru →
-        ru = .props ∧ d.name ≠ "props") :
+        ru = .props ∧ d.name ≠ "props")
+    (hc : r.isModuleRuneCallee (storeSt gs t s) = false) :
     ∃ b, meaning (uSyn gs t) (storeSt gs t s) o (scopeComponent gs c) r =
       .store d.name (some b) ∧ b.span = d.sp := by
   have h := last_var_resolves (storeSt gs t s) hi hd hf hsc hl
   rw [← resolve_iff, ← hs] at h
   refine ⟨_, meaning_store_iff.mpr ⟨isStoreSub_iff.mpr ⟨isDollar_of_rune hn hb, .inr (.inr ⟨_, h,
-    fun ru h' => ?_, fun h' => by cases h'.2.1⟩)⟩, hs.symm, h.symm⟩, rfl⟩
+    fun ru h' => ?_, fun h' => by cases h'.2.1⟩)⟩, hc, hs.symm, h.symm⟩, rfl⟩
   cases he : d.init.head? with
   | none => simp [bindingRune, he] at h'
   | some e =>

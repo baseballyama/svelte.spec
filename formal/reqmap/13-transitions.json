@@ -383,21 +383,21 @@
 		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. When a flush selects a unit again, the intro of each global directive with an intro starts for every element in it, whatever scoping blocks enclose the element. Elements in content that was being removed on its own are left out (transition.outro.resume-removed). Generated tests: tests/suite/90-formal-pkg-13-transitions-09/nested-global, tests/suite/90-formal-pkg-13-transitions-09/nested-removed, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.stop": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.destroyEl",
-			"SvelteRender.MotionU.destroyL",
-			"SvelteRender.MotionU.abortRun",
-			"SvelteRender.MotionU.nextDue",
-			"SvelteRender.MotionU.Rows091321.tickRuns"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions11.stop",
+			"SvelteRender.Pkg13Transitions11.stop_replaced",
+			"SvelteRender.Pkg13Transitions11.stop_later",
+			"SvelteRender.Pkg13Transitions11.stop_destroyed",
+			"SvelteRender.Pkg13Transitions11.stop_unmount",
+			"SvelteRender.Pkg13Transitions11.destroyL_stops",
+			"SvelteRender.Pkg13Transitions11.sweep_stops",
+			"SvelteRender.Pkg13Transitions11.failCheck_stops",
+			"SvelteRender.Pkg13Transitions11.exists_iff",
+			"SvelteRender.Pkg13Transitions11.stop_sweep",
+			"SvelteRender.Pkg13Transitions11.stop_failed"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-008",
-			"90-formal-render-motion/motion-016",
-			"90-formal-render-motion/motion-022",
-			"90-formal-render-motion/motion-037"
-		],
-		"note": "In the machine, StopTransitions aborts the last intro and outro of each manager only (`stop_held`); a waiting run that the last one replaces, and the run that this one waits to replace, go on, which the clause forbids. Found by reading the expected logs: elements that leave the document in a flush while a run is in progress and have no later entry. The removal of the styles of an element that is out of the document is not observed."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-stop` computes these states. Content is destroyed when its managers are not in the content `mL S.u.tree` any more (`exists_iff`: exactly then they do not exist). `stop`: every run of destroyed content is aborted, gives no property a value, and its log gets no entry in any later state, so no call of `tick` and no transition event; `stop_replaced` is the second sentence, about a run that a waiting run was to replace. `destroyL_stops`, `sweep_stops` and `failCheck_stops`: the destruction itself aborts all runs, in every state. `stop_sweep` and `stop_failed`: nothing happens for them in the rest of the flush or frame either. `stop_unmount`: `unmount` of the component in any reachable state aborts every run that exists, and in every later state they do nothing; `stop_destroyed` says the same for the destruction of any content at such a state, as `<svelte:element>` does with its element when its tag changes. Tests: `90-formal-pkg-13-transitions-11`; `defect-*` are expected failures (sec-annex-f-stop-waiting-reversal)."
 	},
 	"transition.svelte-element.replace": {
 		"kind": "proved",

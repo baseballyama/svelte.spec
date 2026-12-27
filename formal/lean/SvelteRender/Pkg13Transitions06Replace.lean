@@ -109,17 +109,12 @@ theorem sig_start (u : UState F) (r : Nat) : sig (MotionU.startRun C.u u r) = si
     · rw [sig_setRun, sig_abortOpt, h1]; exact fun _ => ⟨rfl, rfl⟩
 
 theorem sig_stopFold : ∀ (l : List Nat) (u : UState F), sig (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u) = sig u
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u) = sig u
   | [], u => rfl
   | m :: l, u => by
     simp only [List.foldl_cons]
     rw [sig_stopFold l, sig_setMgr]
-    split
-    · rw [sig_abortOpt, sig_abortOpt]
-    · rfl
+    exact MotionU.stopRuns_rel (P := fun u u' => sig u' = sig u) (fun _ => rfl) (fun h1 h2 => h2.trans h1) sig_abort u m
 
 theorem sig_destroyEl (u : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     sig (MotionU.destroyEl u v iid ms) = sig u := by

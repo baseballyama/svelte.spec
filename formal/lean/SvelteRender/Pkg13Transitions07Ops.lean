@@ -117,9 +117,9 @@ theorem D.config {u : UState F} {X Z : Option Nat} (h : D C u X Z) (cps : Cps u)
 /-! ## RunTransition -/
 
 /-- The new run (sec-runtransition steps 1 to 4). -/
-theorem D.push {S : St F} {Z : Option Nat} (h : D C S.u none Z) (cps : Cps S.u) (mi : Mi S.u) (mo : Mo S.u)
+theorem D.push {S : St F} {Z : Option Nat} (h : D C S.u none Z) (cps : Cps S.u) (mi : Mi S.u)
     (an : ∀ d ∈ S.u.anims, ∃ w, S.u.runs[d.2]? = some w ∧ w.intro = true) (el : Nat) (m : Option Nat) (c : Nat) (d intro : Bool) (cp pend : Option Nat)
-    (ho : ∀ k, m = some k → ∃ y, S.u.mgrs[k]? = some y ∧ (intro = false → y.dir.isOut = true))
+    (ho : ∀ k, m = some k → ∃ y, S.u.mgrs[k]? = some y ∧ y.alive = true ∧ (intro = false → y.dir.isOut = true))
     (hb : intro = false → ∀ q, cp = some q → (∀ (r : Nat) (x : URun F), S.u.runs[r]? = some x → x.cp ≠ some q) ∧
       ∀ w, S.u.runs[q]? = some w → w.aborted = false ∨ Done C w)
     (hq : ∀ q, cp = some q → q < S.u.runs.length)
@@ -234,7 +234,7 @@ theorem D.push {S : St F} {Z : Option Nat} (h : D C S.u none Z) (cps : Cps S.u) 
     rcases hr r x' hx' with ⟨x, hx, a1, a2, -⟩ | ⟨e, a1, a2, -⟩
     · obtain ⟨y, hy, b⟩ := h.o r x k hx (a1 ▸ hk)
       exact ⟨y, hy, fun hi => b (a2 ▸ hi)⟩
-    · obtain ⟨y, hy, b⟩ := ho k (a1 ▸ hk)
+    · obtain ⟨y, hy, -, b⟩ := ho k (a1 ▸ hk)
       exact ⟨y, hy, fun hi => b (a2 ▸ hi)⟩
   · intro r x' k y hx' hi hk hy hout hal hfl hab _
     rw [hm] at hy
@@ -247,14 +247,12 @@ theorem D.push {S : St F} {Z : Option Nat} (h : D C S.u none Z) (cps : Cps S.u) 
         · obtain ⟨z', hz', b, -⟩ := hfw r' z h2
           exact .inr ⟨r', z', h1, hz', b.trans h3⟩
     · rw [a4] at hab; cases hab
-  · intro k y i w' hy hal hi hw'
+  · intro i x' k y hx' hk hy hal
     rw [hm] at hy
-    have hl : i < S.u.runs.length := by
-      rcases hi with hi | hi
-      · obtain ⟨w, hw, -⟩ := mi k y i hy hi; exact (List.getElem?_eq_some_iff.mp hw).1
-      · obtain ⟨w, hw, -⟩ := mo k y i hy hi; exact (List.getElem?_eq_some_iff.mp hw).1
-    obtain ⟨w, hw, -, -, -, -, a, -⟩ := hold i w' hw' hl
-    exact a.trans (h.h k y i w hy hal hi hw)
+    rcases hr i x' hx' with ⟨x, hx, a1, -, -, -, a5, -⟩ | ⟨-, a1, -⟩
+    · exact a5.trans (h.h i x k y hx (a1 ▸ hk) hy hal)
+    · obtain ⟨y2, hy2, b, -⟩ := ho k (a1 ▸ hk)
+      rw [hy] at hy2; cases hy2; rw [b] at hal; cases hal
   · intro k y i w' hy hal hout hi hw'
     rw [hm] at hy
     obtain ⟨w0, hw0, -⟩ := mi k y i hy hi
@@ -339,12 +337,12 @@ theorem launch_self {S : St F} (cps : Cps S.u) {r : Nat} {x : URun F} (hx : S.u.
 theorem D.runTransition {S : St F} {Z : Option Nat} (hI : I C S S.tasks none) (h : D C S.u none Z)
     (an : ∀ d ∈ S.u.anims, ∃ w, S.u.runs[d.2]? = some w ∧ w.intro = true) (el : Nat) (m : Option Nat) (c : Nat) (d intro : Bool) (cp pend : Option Nat)
     (hcp : ∀ q, cp = some q → ∃ w, S.u.runs[q]? = some w ∧ w.el = el ∧ w.mgr = m ∧ m.isSome = true ∧ w.intro = !intro)
-    (ho : ∀ k, m = some k → ∃ y, S.u.mgrs[k]? = some y ∧ (intro = false → y.dir.isOut = true) ∧ (intro = true → cp = y.outroRun))
+    (ho : ∀ k, m = some k → ∃ y, S.u.mgrs[k]? = some y ∧ y.alive = true ∧ (intro = false → y.dir.isOut = true) ∧ (intro = true → cp = y.outroRun))
     (hb : intro = false → ∀ q, cp = some q → (∀ (r : Nat) (x : URun F), S.u.runs[r]? = some x → x.cp ≠ some q) ∧
       ∀ w, S.u.runs[q]? = some w → w.aborted = false ∨ Done C w)
     (hZ : ∀ k, Z = some k → m = some k) : D C (runTransition C S el m c d intro cp pend).u (some S.u.runs.length) none ∧
       (m ≠ none → ∀ w, (runTransition C S el m c d intro cp pend).u.runs[S.u.runs.length]? = some w → w.aborted = false) := by
-  have h1 := h.push (I.cps hI) (I.Mi hI) (I.Mo hI) an el m c d intro cp pend (fun k hk => by obtain ⟨y, a, b, -⟩ := ho k hk; exact ⟨y, a, b⟩) hb
+  have h1 := h.push (I.cps hI) (I.Mi hI) an el m c d intro cp pend (fun k hk => by obtain ⟨y, a, a', b, -⟩ := ho k hk; exact ⟨y, a, a', b⟩) hb
     (fun q hq => by obtain ⟨w, hw, -⟩ := hcp q hq; exact (List.getElem?_eq_some_iff.mp hw).1) hZ
   obtain ⟨i1, -, hx, -⟩ := pushRun_ok hI el m c d intro cp pend hcp
   have hm : (pushRun C S el m c d intro cp pend).u.mgrs = S.u.mgrs := by
@@ -365,7 +363,7 @@ theorem D.runTransition {S : St F} {Z : Option Nat} (hI : I C S S.tasks none) (h
   · refine ⟨h1.launch (I.cps i1) (I.Mi i1) hx ⟨_, rfl⟩ rfl (fun _ hin k y i hk hy hi => .inr ⟨lt k y i hy hi, fun q z a hz hzi hzc hzp => .inr ?_⟩),
       fun hn => launch_self (I.cps i1) hx (by simp) rfl (fun k y _ hy e => absurd (lt k y _ hy e) (Nat.lt_irrefl _)) hn⟩
     have hin : intro = true := hin
-    obtain ⟨y', hy', -, a⟩ := ho k hk
+    obtain ⟨y', hy', -, -, a⟩ := ho k hk
     rw [hm, hy'] at hy; cases hy
     refine (a hin).trans (h1.c k y i q z (by rw [hm]; assumption) hi hz hzi hzc (fun e => ?_))
     cases e; rw [hx] at hz; cases hz
@@ -376,7 +374,7 @@ theorem D.runTransition {S : St F} {Z : Option Nat} (hI : I C S S.tasks none) (h
 
 /-- The new intro becomes [[IntroRun]] (sec-transitionin step 6). -/
 theorem D.setIn {u : UState F} {r m : Nat} (h : D C u (some r) none) (hn : ∀ (i : Nat) (x : URun F), u.runs[i]? = some x → x.cp ≠ some r)
-    (hr : ∀ w, u.runs[r]? = some w → w.intro = true ∧ w.aborted = false ∧ w.mgr = some m) (hlast : ∃ w, u.runs[r]? = some w ∧ u.runs.length = r + 1) (hal : ∀ y, u.mgrs[m]? = some y → y.alive = true)
+    (hr : ∀ w, u.runs[r]? = some w → w.intro = true ∧ w.aborted = false ∧ w.mgr = some m) (hlast : ∃ w, u.runs[r]? = some w ∧ u.runs.length = r + 1)
     (hcp : ∀ w y, u.runs[r]? = some w → u.mgrs[m]? = some y → w.cp = y.outroRun) :
     D C (u.setMgr m (fun y => { y with introRun := some r })) none none := by
   have mgs : ∀ {k : Nat} {y' : UMgr}, (u.setMgr m (fun y => { y with introRun := some r })).mgrs[k]? = some y' →
@@ -389,7 +387,7 @@ theorem D.setIn {u : UState F} {r m : Nat} (h : D C u (some r) none) (hn : ∀ (
       | none => rw [hy] at h; cases h
       | some y => rw [hy] at h; simp at h; subst h; exact ⟨y, rfl, rfl, rfl, rfl, .inl ⟨e, rfl⟩⟩
     · exact ⟨y', h, rfl, rfl, rfl, .inr rfl⟩
-  refine ⟨h.a, h.b, fun k y' i q x hy' hi hx hin hc _ => ?_, h.d, fun q x k hx hk => ?_, fun q x k y' hx hi hk hy' ho hal' hf hab _ => ?_, fun k y' i w hy' hal' hi hw => ?_,
+  refine ⟨h.a, h.b, fun k y' i q x hy' hi hx hin hc _ => ?_, h.d, fun q x k hx hk => ?_, fun q x k y' hx hi hk hy' ho hal' hf hab _ => ?_, fun i w k y' hw hk hy' hal' => ?_,
     fun k y' i w hy' hal' ho hi hw => ?_,
     fun i x k y' hx hin hk hy' _ => ?_, fun i x k y' hx hin hk hy' _ => ?_, fun i x k y' o hx hin hk hy' ho hl _ => ?_⟩
   · obtain ⟨y, hy, a, -, -, b⟩ := mgs hy'
@@ -406,9 +404,7 @@ theorem D.setIn {u : UState F} {r m : Nat} (h : D C u (some r) none) (hn : ∀ (
   · obtain ⟨y, hy, a, b, c, -⟩ := mgs hy'
     exact h.g q x k y hx hi hk hy (b ▸ ho) (c ▸ hal') hf hab (by simp)
   · obtain ⟨y, hy, a, b, c, d⟩ := mgs hy'
-    rcases d with ⟨e, -⟩ | d
-    · subst e; rw [c, hal y hy] at hal'; cases hal'
-    · exact h.h k y i w hy (c ▸ hal') (by rw [← d, ← a]; exact hi) hw
+    exact h.h i w k y hw hk hy (c ▸ hal')
   · obtain ⟨y, hy, a, b, c, d⟩ := mgs hy'
     rcases d with ⟨-, d⟩ | d
     · rw [d] at hi; cases hi; exact .inl (hr w hw).2.1
@@ -450,7 +446,7 @@ theorem D.setOut {u : UState F} {r m : Nat} {x : URun F} (h : D C u (some r) non
       | none => rw [hy] at h; cases h
       | some y => rw [hy] at h; simp at h; subst h; exact ⟨y, rfl, rfl, rfl, rfl, .inl ⟨e, rfl⟩⟩
     · rename_i e; exact ⟨y', h, rfl, rfl, rfl, .inr ⟨e, rfl⟩⟩
-  refine ⟨h.a, h.b, fun k y' i q z hy' hi hz hzi hzc _ => ?_, h.d, fun q x k hx hk => ?_, fun q x k y' hx hi hk hy' ho hal' hf hab _ => ?_, fun k y' i w hy' hal' hi hw => ?_,
+  refine ⟨h.a, h.b, fun k y' i q z hy' hi hz hzi hzc _ => ?_, h.d, fun q x k hx hk => ?_, fun q x k y' hx hi hk hy' ho hal' hf hab _ => ?_, fun i w k y' hw hk hy' hal' => ?_,
     fun k y' i w hy' hal' ho hi hw => ?_,
     fun i x' k y' hx' hin' hk hy' _ => ?_, fun i x' k y' hx' hin' hk hy' _ => ?_, fun i x' k y' o hx' hin' hk hy' ho hl _ => ?_⟩
   · obtain ⟨y, hy, a, -, -, b⟩ := mgs hy'
@@ -473,9 +469,7 @@ theorem D.setOut {u : UState F} {r m : Nat} {x : URun F} (h : D C u (some r) non
   · obtain ⟨y, hy, a, b, c, -⟩ := mgs hy'
     exact h.g q x k y hx hi hk hy (b ▸ ho) (c ▸ hal') hf hab (by simp)
   · obtain ⟨y, hy, a, b, c, d⟩ := mgs hy'
-    rcases d with ⟨e, -⟩ | ⟨-, d⟩
-    · subst e; rw [c, (hc y hy).1] at hal'; cases hal'
-    · exact h.h k y i w hy (c ▸ hal') (by rw [← d, ← a]; exact hi) hw
+    exact h.h i w k y hw hk hy (c ▸ hal')
   · obtain ⟨y, hy, a, b, c, d⟩ := mgs hy'
     exact h.k k y i w hy (c ▸ hal') (b ▸ ho) (a ▸ hi) hw
   · obtain ⟨y, hy, a, b, c, d⟩ := mgs hy'
@@ -733,7 +727,7 @@ theorem D.transitionIn {S : St F} (h : Ok7 C S) {m : Nat} (hal : ∀ y, S.u.mgrs
           exact ⟨w, hw, c1.trans el2, c2, rfl, c3⟩
         have hl : u1.runs.length = (MotionU.getConfig C.u u1 m).1.runs.length := by rw [MotionU.Rows091321.getConfig_runs (C := C.u) u1 m]
         obtain ⟨d3, na⟩ := D.runTransition (S := { S with u := (MotionU.getConfig C.u u1 m).1 }) I1 d2 an2 x.el (some m) cd.1 cd.2 true x.outroRun none hcp
-          (fun k hk => by cases hk; exact ⟨x2, hx2, (fun h => by cases h), fun _ => b2.symm⟩) (fun h => by cases h) (fun k hk => hk)
+          (fun k hk => by cases hk; exact ⟨x2, hx2, al2.trans (hal x hx), (fun h => by cases h), fun _ => b2.symm⟩) (fun h => by cases h) (fun k hk => hk)
         have rt := rt_of (S := { S with u := (MotionU.getConfig C.u u1 m).1 }) I1 (nn_of q2 h.v.nn) x.el (some m) cd.1 cd.2 true x.outroRun none (fun h => by cases h) hcp
         have I2 := (runTransition_ok (S := { S with u := (MotionU.getConfig C.u u1 m).1 }) I1 x.el (some m) cd.1 cd.2 true x.outroRun none hcp).1
         dsimp only
@@ -752,9 +746,8 @@ theorem D.transitionIn {S : St F} (h : Ok7 C S) {m : Nat} (hal : ∀ y, S.u.mgrs
           have h1 := (I.cps I2 i x' _ hx' hc).1
           have h2 := (List.getElem?_eq_some_iff.mp hx').1
           omega
-        refine ⟨d3.setIn nocp (fun w' hw' => ⟨by rw [hw] at hw'; cases hw'; exact hwi, na (by simp) w' hw', by rw [hw] at hw'; cases hw'; exact hwm⟩) ⟨w, hw, rl⟩ (fun y hy => ?_)
+        refine ⟨d3.setIn nocp (fun w' hw' => ⟨by rw [hw] at hw'; cases hw'; exact hwi, na (by simp) w' hw', by rw [hw] at hw'; cases hw'; exact hwm⟩) ⟨w, hw, rl⟩
           (fun w' y hw' hy => by rw [hw] at hw'; cases hw'; rw [hy3] at hy; cases hy; rw [hwc, c4, b2]), fun _ => ?_⟩
-        · rw [hy3] at hy; cases hy; rw [c3, al2]; exact hal x hx
         · have hy4 : ∀ y, (S2.u.setMgr m (fun y => { y with introRun := some r })).mgrs[m]? = some y → y = { y3 with introRun := some r } := by
             intro y a; rw [mgr_set, hy3] at a; simp at a; exact a.symm
           rintro ⟨y0, a0, ⟨y, i, q, z, a, b, c, d⟩ | ⟨h1, -⟩ | ⟨-, o, h1, h2⟩ | ⟨-, -, -, h2⟩ | ⟨-, o, h1, h2⟩⟩
@@ -838,7 +831,7 @@ theorem D.transitionOut {S : St F} (h : Ok7 C S) {m : Nat} (p : Nat) (hal : ∀ 
           · exact .inr h1
           · exact absurd h2 (nb r z h1)
         obtain ⟨d3, -⟩ := D.runTransition (S := { S with u := (MotionU.getConfig C.u u0 m).1 }) I1 d2 an2 x.el (some m) cd.1 cd.2 false x.introRun (some p) hcp
-          (fun k hk => by cases hk; exact ⟨x2, hx2, fun _ => by rw [b3]; exact ho, (fun h => by cases h)⟩) (fun _ => hb2) (fun k hk => by cases hk)
+          (fun k hk => by cases hk; exact ⟨x2, hx2, al2.trans (hal x hx), fun _ => by rw [b3]; exact ho, (fun h => by cases h)⟩) (fun _ => hb2) (fun k hk => by cases hk)
         have rt := rt_of (S := { S with u := (MotionU.getConfig C.u u0 m).1 }) I1 (nn_of q2 h.v.nn) x.el (some m) cd.1 cd.2 false x.introRun (some p) (fun h => by cases h) hcp
         have I2 := (runTransition_ok (S := { S with u := (MotionU.getConfig C.u u0 m).1 }) I1 x.el (some m) cd.1 cd.2 false x.introRun (some p) hcp).1
         rw [hl]
@@ -976,92 +969,57 @@ theorem DD.of_eq {u u' : UState F} (h1 : u'.runs = u.runs) (h2 : u'.mgrs = u.mgr
 theorem DD.refl (u : UState F) : DD C u u := .of_eq rfl rfl rfl id
 
 /-- **StopTransitions keeps the invariant** (sec-stoptransitions). -/
-theorem dd_stop (u : UState F) (m : Nat) : DD C u ((match u.mgr? m with
-    | some x => MotionU.abortOpt (MotionU.abortOpt u x.introRun) x.outroRun
-    | none => u).setMgr m (fun x => { x with alive := false })) := by
-  cases hy : u.mgr? m with
-  | none =>
-    have hy : u.mgrs[m]? = none := hy
-    refine .of_eq rfl ?_ rfl id
-    apply List.ext_getElem?
-    intro k
-    dsimp only
-    rw [mgr_set]
-    split
-    · rename_i e; subst e; rw [hy]; rfl
-    · rfl
-  | some y =>
-    have hy : u.mgrs[m]? = some y := hy
-    dsimp only
-    have s1 := (Sp.abortOpt u y.introRun).trans (.abortOpt _ y.outroRun)
-    have m1 : (MotionU.abortOpt (MotionU.abortOpt u y.introRun) y.outroRun).mgrs = u.mgrs := by cases y.introRun <;> cases y.outroRun <;> rfl
-    have n1 : ∀ c, New u (MotionU.abortOpt (MotionU.abortOpt u y.introRun) y.outroRun) c → y.introRun = some c ∨ y.outroRun = some c := by
-      intro c hc
-      exact (hc.split (.abortOpt u y.introRun)).imp new_abortOpt new_abortOpt
-    have ab : ∀ c, (y.introRun = some c ∨ y.outroRun = some c) → ∀ w, (MotionU.abortOpt (MotionU.abortOpt u y.introRun) y.outroRun).runs[c]? = some w → w.aborted = true := by
-      intro c hc w hw
-      obtain ⟨v, hv, -, b⟩ := run_abortOpt _ y.outroRun c hw
-      rcases hc with hc | hc
-      · obtain ⟨v2, -, -, b2⟩ := run_abortOpt u y.introRun c hv
-        obtain ⟨v3, hv3, hid, -⟩ := (Sp.abortOpt (MotionU.abortOpt u y.introRun) y.outroRun).back hw
-        rw [hv] at hv3; cases hv3
-        exact hid.2.2.2.2.2.2 (b2 hc)
-      · exact b hc
-    generalize MotionU.abortOpt (MotionU.abortOpt u y.introRun) y.outroRun = u1 at s1 m1 n1 ab
-    have s := s1.trans (.setMgr u1 m (fun x => { x with alive := false }) (fun _ => ⟨rfl, rfl, .inl rfl, (fun h => by cases h)⟩))
-    have mg : ∀ k y', (u1.setMgr m (fun x => { x with alive := false })).mgrs[k]? = some y' → (m = k ∧ y' = { y with alive := false }) ∨ (m ≠ k ∧ u.mgrs[k]? = some y') := by
-      intro k y' h
-      rw [mgr_set, m1] at h
-      split at h
-      · rename_i e; subst e; rw [hy] at h; simp at h; exact .inl ⟨rfl, h.symm⟩
-      · rename_i e; exact .inr ⟨e, h⟩
-    refine ⟨s, fun d cps mi mo => ?_⟩
-    have mo' : ∀ c w' , y.outroRun = some c → u1.runs[c]? = some w' → Mo u → w'.intro = false := by
-      intro c w' hc hw' mo
-      obtain ⟨w, hw, -, a⟩ := mo m y c hy hc
-      obtain ⟨w2, hw2, hid, -⟩ := s1.rf c w hw
-      rw [hw'] at hw2; cases hw2; exact hid.2.2.1.trans a
-    refine d.step s (fun c w' hc hw' hin q z' a hz' hzi hzc _ hza => ?_) (fun c w' hc hw' hin k y' hk hy' _ hal _ _ => ?_)
-      (fun c hc k y' hy' hi hal _ => ?_) (fun k y0 y' h1 h2 h3 h4 i w hi hw => ?_) (fun k y0 y' i z h1 h2 h3 h4 _ => ?_) cps
-    · exfalso
-      have hw' : u1.runs[c]? = some w' := hw'
-      have hz' : u1.runs[q]? = some z' := hz'
-      obtain ⟨z, hz, hid, -⟩ := s1.back hz'
-      have ho : y.outroRun = some q := by
-        rcases n1 c hc with e | e
-        · exact d.c m y c q z hy e hz (hid.2.2.1 ▸ hzi) (hid.2.2.2.2.1 ▸ hzc) (by simp)
-        · rw [mo' c w' e hw' mo] at hin; cases hin
-      rw [ab q (.inr ho) z' hz'] at hza; cases hza
-    · exfalso
-      have hw' : u1.runs[c]? = some w' := hw'
-      have hm : ∃ w, u.runs[c]? = some w ∧ w.mgr = some m := by
-        rcases n1 c hc with e | e
-        · obtain ⟨w, hw, a, -⟩ := mi m y c hy e; exact ⟨w, hw, a⟩
-        · obtain ⟨w, hw, a, -⟩ := mo m y c hy e; exact ⟨w, hw, a⟩
-      obtain ⟨w, hw, a⟩ := hm
-      obtain ⟨w2, hw2, hid, -⟩ := s1.rf c w hw
-      rw [hw'] at hw2; cases hw2
-      rw [hid.2.1, a] at hk; cases hk
-      rcases mg m y' hy' with ⟨-, e⟩ | ⟨e, -⟩
-      · rw [e] at hal; cases hal
-      · exact e rfl
-    · exfalso
-      rcases mg k y' hy' with ⟨-, e⟩ | ⟨e, hy0⟩
-      · rw [e] at hal; cases hal
-      · obtain ⟨w0, hw0, a0, b0⟩ := mi k y' c hy0 hi
-        rcases n1 c hc with e' | e'
-        · obtain ⟨w, hw, a, -⟩ := mi m y c hy e'
-          rw [hw0] at hw; cases hw; rw [a0] at a; cases a; exact e rfl
-        · obtain ⟨w, hw, a, b⟩ := mo m y c hy e'
-          rw [hw0] at hw; cases hw; rw [b0] at b; cases b
-    · rcases mg k y' h2 with ⟨-, e⟩ | ⟨-, hy0⟩
-      · subst e; exact ab i hi w hw
-      · rw [h1] at hy0; cases hy0; rw [h3] at h4; cases h4
-    · rcases mg k y' h2 with ⟨e', e⟩ | ⟨-, hy0⟩
-      · subst e e'; rw [hy] at h1; cases h1
-        have h4 : y.introRun = none := h4
-        rw [h3] at h4; cases h4
-      · rw [h1] at hy0; cases hy0; rw [h3] at h4; cases h4
+theorem dd_stop (u : UState F) (m : Nat) : DD C u ((MotionU.stopRuns u m).setMgr m (fun x => { x with alive := false })) := by
+  have s1 : Sp u (MotionU.stopRuns u m) := MotionU.stopRuns_rel Sp.refl Sp.trans Sp.abort u m
+  have m1 : (MotionU.stopRuns u m).mgrs = u.mgrs := by rw [MotionU.stopRuns_eq]
+  have ab : ∀ (c : Nat) (w' : URun F), (MotionU.stopRuns u m).runs[c]? = some w' → w'.mgr = some m → w'.aborted = true := MotionU.Live.ab_stopRuns u m
+  have n1 : ∀ (c : Nat) (w' : URun F), New u (MotionU.stopRuns u m) c → (MotionU.stopRuns u m).runs[c]? = some w' → w'.mgr = some m := by
+    rintro c w' ⟨w, w1, h1, h2, h3, h4⟩ hw'
+    rw [hw'] at h2; cases h2
+    rw [MotionU.stopRuns_get, h1] at hw'
+    simp only [Option.map_some, Option.some.injEq] at hw'
+    subst hw'
+    split at h4
+    · rename_i e; rw [ite_eq_left e]; exact e
+    · rw [h3] at h4; cases h4
+  generalize MotionU.stopRuns u m = u1 at s1 m1 ab n1
+  have s := s1.trans (.setMgr u1 m (fun x => { x with alive := false }) (fun _ => ⟨rfl, rfl, .inl rfl, (fun h => by cases h)⟩))
+  have mg : ∀ k y', (u1.setMgr m (fun x => { x with alive := false })).mgrs[k]? = some y' →
+      (m = k ∧ ∃ y, u.mgrs[k]? = some y ∧ y' = { y with alive := false }) ∨ (m ≠ k ∧ u.mgrs[k]? = some y') := by
+    intro k y' h
+    rw [mgr_set, m1] at h
+    split at h
+    · rename_i e
+      cases hy : u.mgrs[k]? with
+      | none => rw [hy] at h; cases h
+      | some y => rw [hy] at h; simp at h; exact .inl ⟨e, y, rfl, h.symm⟩
+    · rename_i e; exact .inr ⟨e, h⟩
+  refine ⟨s, fun d cps mi _ => d.step s (fun c w' hc hw' hin q z' a hz' hzi hzc _ hza => ?_) (fun c w' hc hw' hin k y' hk hy' _ hal _ _ => ?_)
+    (fun c hc k y' hy' hi hal _ => ?_) (fun k y0 y' h1 h2 h3 h4 i w hw hwm => ?_) (fun k y0 y' i z h1 h2 h3 h4 _ => ?_) cps⟩
+  · exfalso
+    have hz' : u1.runs[q]? = some z' := hz'
+    obtain ⟨-, w2, hw2, a2, -⟩ := s1.cps cps q z' c hz' hzc
+    rw [ab q z' hz' (a2.symm.trans (n1 c w2 hc hw2))] at hza; cases hza
+  · exfalso
+    rw [n1 c w' hc hw'] at hk; cases hk
+    rcases mg m y' hy' with ⟨-, y, -, e⟩ | ⟨e, -⟩
+    · rw [e] at hal; cases hal
+    · exact e rfl
+  · exfalso
+    rcases mg k y' hy' with ⟨-, y, -, e⟩ | ⟨e, hy0⟩
+    · rw [e] at hal; cases hal
+    · obtain ⟨w0, hw0, a0, -⟩ := mi k y' c hy0 hi
+      obtain ⟨w', hw', hid, -⟩ := s1.rf c w0 hw0
+      have := n1 c w' hc hw'
+      rw [hid.2.1, a0] at this; cases this; exact e rfl
+  · rcases mg k y' h2 with ⟨e, -⟩ | ⟨-, hy0⟩
+    · subst e; exact ab i w hw hwm
+    · rw [h1] at hy0; cases hy0; rw [h3] at h4; cases h4
+  · rcases mg k y' h2 with ⟨-, y, hy, e⟩ | ⟨-, hy0⟩
+    · rw [h1] at hy; cases hy; subst e
+      have h4 : y0.introRun = none := h4
+      rw [h3] at h4; cases h4
+    · rw [h1] at hy0; cases hy0; rw [h3] at h4; cases h4
 
 theorem dd_anim (u : UState F) (iid : Nat) : DD C u (stopAnim u iid) := by
   refine ⟨?_, fun d c m _ => (d.stopAnim c m iid).1⟩
@@ -1074,10 +1032,7 @@ theorem dd_anim (u : UState F) (iid : Nat) : DD C u (stopAnim u iid) := by
 theorem dd_el (u : UState F) (view : List (Nat × Val)) (iid : Nat) (ms : List Nat) : DD C u (MotionU.destroyEl u view iid ms) := by
   rw [MotionU.Live.destroyEl_eq]
   have loop : ∀ (l : List Nat) (u : UState F), DD C u (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u) := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u) := by
     intro l
     induction l with
     | nil => intro u; exact .refl u

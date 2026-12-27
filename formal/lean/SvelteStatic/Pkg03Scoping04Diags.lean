@@ -757,7 +757,7 @@ theorem declared_store_accepted {r : RefOcc} {d : Binding} (hd : r.isDollar = tr
       diag .store_invalid_scoped_subscription r.ref.span ∉ checkCtx x ∧
       diag .global_reference_invalid r.ref.span ∉ checkCtx x ∧
       diag .store_invalid_subscription r.ref.span ∉ checkCtx x := by
-  obtain ⟨h1, h2⟩ := declared_store hd hb hn
+  obtain ⟨h1, h2⟩ := declared_store hd hb hn (notCallee_place hp)
   exact ⟨h2, store_reference_accepted h1 ha hp hsc hN fun h => by
     have h' : topDecl x.st x.c r.name = none := h.2.1
     rw [hb] at h'; cases h'⟩
@@ -777,7 +777,7 @@ theorem global_store_accepted {V : Type} (top : Binding → V) (global : String 
       diag .store_invalid_scoped_subscription r.ref.span ∉ checkCtx x ∧
       diag .global_reference_invalid r.ref.span ∉ checkCtx x ∧
       diag .store_invalid_subscription r.ref.span ∉ checkCtx x := by
-  obtain ⟨h1, h2⟩ := global_store top global hd hb hn
+  obtain ⟨h1, h2⟩ := global_store top global hd hb hn (notCallee_place hp)
   refine ⟨h2, store_reference_accepted h1 ha hp hsc hN fun h => ?_⟩
   obtain ⟨h3, _, ch, h4, h5⟩ := h
   rcases hl with hl | hl

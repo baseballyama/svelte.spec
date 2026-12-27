@@ -52,9 +52,9 @@ structure D (C : Ctx F) (u : UState F) (X Z : Option Nat) : Prop where
   g : ∀ (r : Nat) (x : URun F) (m : Nat) (y : UMgr), u.runs[r]? = some x → x.intro = true → x.mgr = some m → u.mgrs[m]? = some y →
     y.dir.isOut = false → y.alive = true → u.failed = false → x.aborted = true → Z ≠ some m →
     x.phase = .fin ∨ ∃ r' x', r < r' ∧ u.runs[r']? = some x' ∧ x'.mgr = some m
-  /-- The runs that a destroyed manager holds are aborted. -/
-  h : ∀ (m : Nat) (y : UMgr) (i : Nat) (w : URun F), u.mgrs[m]? = some y → y.alive = false → (y.introRun = some i ∨ y.outroRun = some i) →
-    u.runs[i]? = some w → w.aborted = true
+  /-- Every run of a destroyed manager is aborted (transition.stop). -/
+  h : ∀ (i : Nat) (w : URun F) (m : Nat) (y : UMgr), u.runs[i]? = some w → w.mgr = some m → u.mgrs[m]? = some y → y.alive = false →
+    w.aborted = true
   /-- [[IntroRun]] is not aborted while no outro replaces it. -/
   k : ∀ (m : Nat) (y : UMgr) (i : Nat) (w : URun F), u.mgrs[m]? = some y → y.alive = true → y.dir.isOut = true → y.introRun = some i →
     u.runs[i]? = some w → w.aborted = false ∨ Done C w ∨ ∃ (q : Nat) (x : URun F), u.runs[q]? = some x ∧ x.cp = some i
@@ -229,7 +229,7 @@ theorem D.step {u u' : UState F} {X Z : Option Nat} (h : D C u X Z) (s : Sp u u'
     (hk : ∀ c, New u u' c → ∀ (m : Nat) (y' : UMgr), u'.mgrs[m]? = some y' → y'.introRun = some c → y'.alive = true → y'.dir.isOut = true →
       ∃ (q : Nat) (x : URun F), u'.runs[q]? = some x ∧ x.cp = some c)
     (hh : ∀ (m : Nat) (y y' : UMgr), u.mgrs[m]? = some y → u'.mgrs[m]? = some y' → y.alive = true → y'.alive = false →
-      ∀ i w, (y'.introRun = some i ∨ y'.outroRun = some i) → u'.runs[i]? = some w → w.aborted = true)
+      ∀ (i : Nat) (w : URun F), u'.runs[i]? = some w → w.mgr = some m → w.aborted = true)
     (hl : ∀ (m : Nat) (y y' : UMgr) (i : Nat) (x' : URun F), u.mgrs[m]? = some y → u'.mgrs[m]? = some y' → y.introRun = some i → y'.introRun = none →
       u'.runs[i]? = some x' → x'.phase = .fin ∨ ∃ (j : Nat) (z : URun F), i < j ∧ u'.runs[j]? = some z ∧ z.intro = true ∧ z.mgr = some m) (cps : Cps u) : D C u' X Z := by
   have new : ∀ {c : Nat} {w w' : URun F}, u.runs[c]? = some w → u'.runs[c]? = some w' → w'.aborted = true → w.aborted = true ∨ New u u' c := by
@@ -296,21 +296,14 @@ theorem D.step {u u' : UState F} {X Z : Option Nat} (h : D C u X Z) (s : Sp u u'
           exact .inr ⟨r', w', h2, hw', hiw.2.1.trans h4⟩
       · rw [hy] at e; cases e
     · exact hg r x' h1 hx' hi m y' hm hy' ho hal hf hZ
-  · intro m y' i w' hy' hal hi hw'
+  · intro i w' m y' hw' hm hy' hal
     obtain ⟨w, hw, hiw, -⟩ := s.back hw'
-    rcases s.mb m y' hy' with ⟨y, hy, -, b1, b2, b3⟩ | ⟨-, b1, b2⟩
+    rcases s.mb m y' hy' with ⟨y, hy, -⟩ | ⟨e, -⟩
     · cases ha' : y.alive with
-      | true => exact hh m y y' hy hy' ha' hal i w' hi hw'
-      | false =>
-        refine hiw.2.2.2.2.2.2 (h.h m y i w hy ha' ?_ hw)
-        rcases hi with hi | hi
-        · rcases b2 with b2 | b2
-          · exact .inl (b2 ▸ hi)
-          · rw [b2] at hi; cases hi
-        · exact .inr (b1 ▸ hi)
-    · rcases hi with hi | hi
-      · rw [b1] at hi; cases hi
-      · rw [b2] at hi; cases hi
+      | true => exact hh m y y' hy hy' ha' hal i w' hw' hm
+      | false => exact hiw.2.2.2.2.2.2 (h.h i w m y hw (hiw.2.1 ▸ hm) hy ha')
+    · obtain ⟨y, hy, -⟩ := h.o i w m hw (hiw.2.1 ▸ hm)
+      rw [hy] at e; cases e
   · intro m y' i w' hy' hal ho hi hw'
     obtain ⟨w, hw, hiw, hpw⟩ := s.back hw'
     rcases s.mb m y' hy' with ⟨y, hy, b0, b1, b2, b3⟩ | ⟨-, b1, b2⟩

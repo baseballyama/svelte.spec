@@ -176,11 +176,13 @@ theorem componentCall06 {u : UInput} {c : Component} (hm : (u.ctx c).mode = .run
 
 /-- **Only a name that resolves to no binding is that of a call of `Call06`** (state.rune.shadowed), for
     a component: the component is in runes mode, and its reference at the name of the call resolves to
-    no binding and is not a store subscription. -/
+    no binding and is not a store subscription, or is the callee of a call in the module script
+    (store.sub.module-script-rune-callee). -/
 theorem call06_unbound {u : UInput} {c : Component} {g : PlacedGroup} {r : Rune} {s : Span}
     {args : List Es} {path : List PathStep} (h : Call06 (compEnv u c) g r s args path) :
     (u.ctx c).mode = .runes ∧ ∃ x ∈ (u.ctx c).refs, x.ref.span = s ∧ x.binding = none ∧
-      x.isStoreSub (u.ctx c).syn (u.ctx c).st (u.ctx c).opts (u.ctx c).c = false := by
+      (x.isStoreSub (u.ctx c).syn (u.ctx c).st (u.ctx c).opts (u.ctx c).c = false ∨
+        x.isModuleRuneCallee (u.ctx c).st = true) := by
   obtain ⟨_, _, _, _, n, _, hr⟩ := h
   obtain ⟨hm, x, hx, _, hs, _, hb, hst⟩ := (compEnv_rune_iff _ _ _ _).mp hr
   exact ⟨hm, x, hx, hs, hb, hst⟩

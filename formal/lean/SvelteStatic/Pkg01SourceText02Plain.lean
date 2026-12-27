@@ -211,7 +211,7 @@ theorem plain_storeSub (r : RefOcc) : r.isStoreSub syn (withDollar st d) o (plai
 
 theorem plain_isRune (r : RefOcc) : r.isRune syn (withDollar st d) o (plainLabels c) =
     r.isRune syn st o c := by
-  unfold RefOcc.isRune; rw [plain_storeSub]
+  unfold RefOcc.isRune; rw [plain_storeSub, plain_effective]; rfl
 
 end Frames
 

@@ -258,6 +258,9 @@ def runesOption (opt : Option Bool) (c : Component) : Option Bool :=
 def componentProg (opt : Option Bool) (c : Component) : Prog where
   frags := moduleFrags tree c ++ instanceFrags tree c ++
     nodesFrags tree [templateScope, instanceScope, moduleScope] c.fragment
+  runesOn := (runesOption tree opt c).getD
+    ((moduleFrags tree c ++ instanceFrags tree c ++
+      nodesFrags tree [templateScope, instanceScope, moduleScope] c.fragment).any Frag.hasTopAwait)
   illegalDefaults := c.scripts.flatMap (fun s => s.body.flatMap defaultExports)
   runesOff := runesOption tree opt c == some false
   storeChain := some [instanceScope, moduleScope]

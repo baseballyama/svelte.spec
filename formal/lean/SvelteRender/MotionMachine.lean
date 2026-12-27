@@ -230,17 +230,20 @@ def cfgOfRun (S : MSt F) (x : MRun F) : Config F :=
 /-- The element of the manager `m` (its [[Element]], sec-transition-manager). -/
 def elOf (S : MSt F) (m : Nat) : Nat := match S.mgr? m with | some x => x.el | none => 0
 
+/-- StopTransitions (sec-stoptransitions): AbortRun for each run that TransitionIn or TransitionOut has created for
+    manager `m` (transition.stop), not only for [[IntroRun]] and [[OutroRun]]. -/
+def stopRuns (S : MSt F) (m : Nat) : MSt F :=
+  (List.range S.runs.length).foldl (fun S r => match S.run? r with
+    | some x => if x.mgr = m then abortRun S r else S
+    | none => S) S
+
 /-- Removes the elements of the content `ts` (sec-destroyeffect with StopTransitions,
-    sec-stoptransitions): every manager of a removed element aborts its runs and ceases to exist,
+    sec-stoptransitions): every run of the managers of a removed element is aborted and they cease to exist,
     nested blocks cease to exist and their pending removals are cancelled. -/
 def destroyList (S : MSt F) : List TNode → MSt F
   | [] => S
   | .el id _ kids :: rest =>
-    let S := (mgrsOf S id).foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => abortOpt (abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S
+    let S := (mgrsOf S id).foldl (fun S m => (stopRuns S m).setMgr m (fun x => { x with alive := false })) S
     let S := { S with els := S.els.filter (· != id), inert := S.inert.filter (· != id) }
     destroyList (destroyList S kids) rest
   | .ifb b _ kids :: rest =>

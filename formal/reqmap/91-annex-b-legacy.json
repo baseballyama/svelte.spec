@@ -634,17 +634,31 @@
 		"note": "afterUpdate runs for every change of a subscription, wherever the component subscribes. The beforeUpdate effect becomes dirty if and only if the subscription existed at the last run of the callbacks (`store_before`); at the first run it does not exist if only the template reads the store (`store_template_only`), and after any later run it does (`store_after_rerun`). `store_before_not` states that no callback is called, for programs whose effects change nothing else; in other programs `triggers_cause` names the other change. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/store-template, store-script, store-written-by-callback."
 	},
 	"legacy.lifecycle.update-signals": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.effsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy16.mem_signals",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.signals_recorded",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.signals_imports",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.update_signal_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.change_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.own_prop_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.called_or_same",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.write_marks",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.batch_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_previous",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_changed_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_single",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_change_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.states_exec",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.src_unbound",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.mem_nestedProxy",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.nested_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.prop_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.prop_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy16.immutable_attr_calls"
 		],
-		"tests": [
-			"90-formal-legacy-full/store-000",
-			"90-formal-legacy-full/store-001",
-			"90-formal-legacy-full/store-002",
-			"90-formal-legacy-full/store-003"
-		],
-		"note": "The tests have stores that exist or do not exist when the callbacks run."
+		"note": "For every program of the model, bound props included, and every state of every execution: a list of callbacks has recorded the update signals that exist at the start of its last run (`signals_recorded`), which are those of the definition (`mem_signals`, `signals_imports`); a change of one makes the callbacks run (`change_calls`, `update_signal_calls`, `own_prop_calls`, `called_or_same`) and a list runs only if a recorded signal, brought up to date, has another version (`batch_runs_iff`). In an immutable component the props are compared with those of the previous evaluation of the derived that both lists share (`immutable_previous`, `immutable_changed_iff`, `immutable_single`, `immutable_runs_iff`, `immutable_change_calls`). The nested state is every property reachable from a state proxy at any depth, cycles included (`mem_nestedProxy`, `nested_calls`); the compared value of a prop is that of its attribute (`prop_value`, `prop_current`), so another value passed by the parent runs the callbacks of an immutable component (`immutable_attr_calls`). Not in the language of the model: bind: with a member expression, spread attributes (so none that loses a property), fallback values. Whether an afterUpdate list runs once more because of its own write, when an earlier effect of the batch had already changed one of its update signals, is implementation-defined (legacy.lifecycle.self-write); this machine runs it again, as the reference does. Generated tests: 90-formal-pkg-91-annex-b-legacy-16."
 	},
 	"legacy.lifecycle.immutable-props": {
 		"kind": "proved",
@@ -667,7 +681,7 @@
 			"SvelteLegacy.Pkg91AnnexBLegacy13.self_write_after",
 			"SvelteLegacy.Pkg91AnnexBLegacy13.template_current"
 		],
-		"note": "For every program, between two runs of a list in one flush a run of another effect (a reactive statement, a template or another list; the deriveds of the props are not effects) changed a signal that the list had recorded, so its own writes never cause a run, also not through its props or the version of the props (`self_write`). If no other effect writes, each callback of the list is called at most once per flush, for every instance of the tree, immutable or not (`self_write_once`), and each beforeUpdate callback at most twice if the afterUpdate callbacks of some instance write (`self_write_before_twice`). If a run of the afterUpdate callbacks changes legacy state, the beforeUpdate callbacks and, if it shows the variable, the template run later in the same flush (`self_write_after`), and when a flush has ended every text without member expressions shows the current value (`template_current`). A write that makes a reactive statement change another update signal does run the list again, in the model and in the reference (tests self-write-both, self-write-props-store), as the clause says. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/self-write-before, self-write-after, self-write-both, self-write-props-after, self-write-props-before, self-write-props-store."
+		"note": "For every program, between two runs of a list in one flush a run of another effect (a reactive statement, a template or another list; the deriveds of the props are not effects) changed a signal that the list had recorded, so its own writes never cause a run, also not through its props or the version of the props (`self_write`). If no other effect writes, each callback of the list is called at most once per flush, for every instance of the tree, immutable or not (`self_write_once`), and each beforeUpdate callback at most twice if the afterUpdate callbacks of some instance write (`self_write_before_twice`). If a run of the afterUpdate callbacks changes legacy state, the beforeUpdate callbacks and, if it shows the variable, the template run later in the same flush (`self_write_after`), and when a flush has ended every text without member expressions shows the current value (`template_current`). A write that makes a reactive statement change another update signal does run the list again, in the model and in the reference (tests self-write-both, self-write-props-store), as the clause says. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/self-write-before, self-write-after, self-write-both, self-write-props-after, self-write-props-before, self-write-props-store. In the case that the requirement leaves implementation-defined (an earlier effect of the batch had already changed an update signal of the list), this model does not run the list again; the machine of SvelteLegacy.Pkg91AnnexBLegacy16 does."
 	},
 	"legacy.lifecycle.server": {
 		"kind": "proved",
@@ -1035,17 +1049,45 @@
 		"note": "component_invalid_directive is reported at a directive of svelte:component exactly when it is not `bind:`, `on:` or `let:`, by the same condition as on a component element; `on_component_modifier_iff` states the modifiers for svelte:component and component elements together. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
 	},
 	"legacy.let.runes-mode": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Pkg91AnnexBLegacy01.runLets",
-			"SvelteStatic.Pkg91AnnexBLegacy01.destructure",
-			"SvelteStatic.Pkg91AnnexBLegacy01.bindLet",
-			"SvelteStatic.Pkg91AnnexBLegacy01.contentText"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_default",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_rename",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_destructure",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_named_element",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_named_fragment",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_slotted_component",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_let_children_invalid",
+			"SvelteRender.Pkg91AnnexBLegacy17.flush_same",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_step",
+			"SvelteRender.Pkg91AnnexBLegacy17.runs_reach",
+			"SvelteRender.Pkg91AnnexBLegacy17.let_mode",
+			"SvelteRender.Pkg91AnnexBLegacy17.let_signal",
+			"SvelteRender.Pkg91AnnexBLegacy17.mark_mode",
+			"SvelteRender.Pkg91AnnexBLegacy17.place_mode",
+			"SvelteRender.Pkg91AnnexBLegacy17.content_mode",
+			"SvelteRender.Pkg91AnnexBLegacy17.Cmd.compile_mode",
+			"SvelteRender.Pkg91AnnexBLegacy12.nested_look",
+			"SvelteRender.Pkg91AnnexBLegacy12.slotAt_exists",
+			"SvelteRender.Pkg91AnnexBLegacy12.server",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_adds",
+			"SvelteStatic.Pkg91AnnexBLegacy01.LetError.severity",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_no_warning",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_check",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_accepted"
 		],
 		"tests": [
-			"90-formal-pkg-91-annex-b-legacy-01"
+			"90-formal-pkg-91-annex-b-legacy-17/default",
+			"90-formal-pkg-91-annex-b-legacy-17/inferred",
+			"90-formal-pkg-91-annex-b-legacy-17/patterns",
+			"90-formal-pkg-91-annex-b-legacy-17/named",
+			"90-formal-pkg-91-annex-b-legacy-17/state-proxy",
+			"90-formal-pkg-91-annex-b-legacy-17/items",
+			"90-formal-pkg-91-annex-b-legacy-17/handlers",
+			"90-formal-pkg-91-annex-b-legacy-17/fragments",
+			"90-formal-pkg-91-annex-b-legacy-17/children"
 		],
-		"note": "\"Without a warning\" is proved for every element, context and mode: SvelteStatic.Pkg91AnnexBLegacy01.let_adds, SvelteStatic.Pkg91AnnexBLegacy01.LetError.severity, SvelteStatic.Pkg91AnnexBLegacy01.let_no_warning. \"MUST work\" is only modelled for the text and the `{name}` tags of the content of the first element of the template, with object patterns without default values, rest elements and arrays (SvelteStatic.Pkg91AnnexBLegacy01.lets_work, SvelteStatic.Pkg91AnnexBLegacy01.lets_modes_agree); that both modes agree there holds because the renderer of the model does not take the mode."
+		"note": "\"MUST work\": an implementation with signals (`step`, `Runs`), in which a `let:` directive gives a derived whose equality is that of the mode of its component (StrictEquals in runes mode, SafeEquals in legacy mode; `let_signal`, `mark_mode`, `place_mode`, `content_mode`), and in which only the effects that read a changed signal run, and any others that the implementation chooses. In every state that it reaches, for every program of the slot model of the package 12 and every choice of the modes, legacy.let.default, .rename, .destructure, .named-slot, .slotted-component and .children-invalid hold (`runs_let_*`), because a flush gives the same instances, or the same exception, as the evaluation of every expression (`flush_same`, `runs_step`). `let_mode`: for a directive `let:n={y}` anywhere in the template of a component, the equality is that of the mode of this component, whatever component and slot element render the content. `compile_mode`: the mode is the one of DetermineComponentMode for the source text. \"Without a warning\": by `let_adds` and `LetError.severity` the rules of an element report nothing more for the directive than its early errors, for every element, context and mode; `let_check`, `let_accepted` and `let_no_warning` state it for whole components whose template is one element without content (not a `svelte:fragment` or a slot element), with no compile error for a valid directive. Hypothesis `Intact`: no derived of a component in runes mode holds an object, other than a state proxy, that was mutated in place since the last flush (only a component in legacy mode makes such a mutation an update). What happens then is implementation-defined; the reference does not update the content (Pkg91AnnexBLegacy17Examples.lean has the case in both modes). The template language and its simplifications are those of the package 12 (no `svelte:element`, no keyed each blocks, no dynamic components or `svelte:component`). In the generated tests every object counts as another one, so they check the values of the bindings and the warnings, but not StrictEquals against SafeEquals; the difference is in Pkg91AnnexBLegacy17Examples.lean. Generated tests: 90-formal-pkg-91-annex-b-legacy-17."
 	},
 	"legacy.slot.early.snippet-conflict": {
 		"kind": "proved",
@@ -1734,9 +1776,11 @@
 			"SvelteRender.Pkg91AnnexBLegacy11.slot_props",
 			"SvelteRender.Pkg91AnnexBLegacy11.slot_props_update",
 			"SvelteRender.Pkg91AnnexBLegacy11.slotSc_let",
-			"SvelteRender.Pkg91AnnexBLegacy11.slot_props_element"
+			"SvelteRender.Pkg91AnnexBLegacy11.slot_props_element",
+			"SvelteRender.Pkg91AnnexBLegacy17.let_mode",
+			"SvelteRender.Pkg91AnnexBLegacy17.let_signal"
 		],
-		"note": "`slot_props` holds in every reachable state, so after every flush; `slot_props_update` states the update for a slot prop that is a state variable: after an assignment and a flush the content shows the assigned value. Generated tests: 90-formal-pkg-91-annex-b-legacy-11/slot-props-reactive, slot-props-items, slot-props-spread, slot-props-elements."
+		"note": "`slot_props` holds in every reachable state, so after every flush; `slot_props_update` states the update for a slot prop that is a state variable: after an assignment and a flush the content shows the assigned value. Generated tests: 90-formal-pkg-91-annex-b-legacy-11/slot-props-reactive, slot-props-items, slot-props-spread, slot-props-elements. let_mode and let_signal (package 17): the binding of a directive in a legacy component is compared with SafeEquals, so a mutation in place in the child updates the content (test 91-legacy/let-slot-prop-mutated-in-place)."
 	},
 	"legacy.slot.server": {
 		"kind": "proved",

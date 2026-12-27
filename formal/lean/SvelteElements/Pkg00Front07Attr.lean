@@ -130,7 +130,7 @@ theorem storeSub (r : RefOcc) : r.isStoreSub x.syn x.st (change x b os).opts (ch
 theorem isRune (r : RefOcc) : r.isRune x.syn x.st (change x b os).opts (change x b os).c =
     r.isRune x.syn x.st x.opts x.c := by
   unfold RefOcc.isRune
-  rw [h.storeSub]
+  rw [h.storeSub, h.runes]
 
 theorem unmarked : isUnmarked x.syn x.st (change x b os).opts (change x b os).c =
     isUnmarked x.syn x.st x.opts x.c := by

@@ -3880,6 +3880,10 @@
 		"reason": "ssr.render.ondestroy-throw-failed: When a component with a bind: directive on a child component throws during server rendering, the onDestroy callbacks of the child are not called. BUG: With value={value} instead of bind:value they are called. The template is rendered into a copy of the renderer that is joined to the output only when the template completes, so the callbacks are dropped with the copy. Upstream: no issue searched for; same compiled output on main at commit b7d22d3f1. See sec-annex-f-ondestroy-server-failed-binding."
 	},
 	{
+		"test": "18-ssr-hydration/ssr-single-pass-group-value",
+		"reason": "ssr.single-pass: The value attribute of an input with bind:group is evaluated twice on the server, once for checked and once for value. BUG: side effects happen twice, and checked can disagree with the rendered value. build_element_attributes in server/visitors/shared/element.js builds the expression twice. Upstream: no issue searched for; same code on main at commit b7d22d3f1. See sec-annex-f-ssr-group-value-twice."
+	},
+	{
 		"test": "18-ssr-hydration/ssr-single-pass-dynamic-element-dev",
 		"reason": "ssr.single-pass: In development mode the this expression of svelte:element is evaluated before the nodes that precede the element. BUG: In production mode it is evaluated at the position of the element. SvelteElement.js of the server transform adds the variable for the tag to the initialization of the fragment. Upstream: no issue searched for; same compiled output on main at commit b7d22d3f1. See sec-annex-f-dynamic-element-dev-order."
 	},
@@ -5674,5 +5678,169 @@
 	{
 		"test": "90-formal-pkg-02-markup-15/server-raw-foreign [server]",
 		"reason": "markup.element.server-raw, markup.raw-text.content: The text of a style or script element inside SVG or MathML is written as it is into the client template and the server output. The HTML parser does not treat these elements as raw text in foreign content, so it decodes character references in the text and reads < as markup. BUG: The same element in HTML content keeps its text, and so does the client output with fragments: 'tree' (read in the compiled output, not run). For script in SVG and style in MathML only the server output was checked. Upstream: no issue found. See sec-annex-f-raw-text-foreign."
+	},
+	{
+		"test": "01-source/module-reexport-namespace-same-name [client]",
+		"reason": "source.module.evaluation: The exported name of export * as s from is taken for a reference to the state variable s, and the generated module does not parse. BUG: is-reference takes the exported name of an ExportAllDeclaration for a reference, so the client output is `export * as $.get(s) from`, which does not parse. Upstream: no issue found. See sec-annex-f-namespace-export-reference."
+	},
+	{
+		"test": "01-source/module-reexport-namespace-dollar-name",
+		"reason": "source.module.store-subscription: The exported name of export * as $s from is taken for a reference $s and rejected as a store subscription. BUG: is-reference takes the exported name of an ExportAllDeclaration for a reference, so the client output is `export * as $.get(s) from`, which does not parse. Upstream: no issue found. See sec-annex-f-namespace-export-reference."
+	},
+	{
+		"test": "04-state/warn-referenced-locally-namespace-export",
+		"reason": "state.warn.referenced-locally: state_referenced_locally is emitted for the exported name of export * as s from, which is no reference. BUG: is-reference takes the exported name of an ExportAllDeclaration for a reference, so the client output is `export * as $.get(s) from`, which does not parse. Upstream: no issue found. See sec-annex-f-namespace-export-reference."
+	},
+	{
+		"test": "04-state/warn-referenced-locally-arrow-expression-body",
+		"reason": "state.warn.referenced-locally: No state_referenced_locally for a state variable declared and read in a function inside an arrow function with an expression body. BUG: the walk of the analysis counts the outer function, but only a block body gives its scope a greater function depth; with a block body the warning is emitted. Upstream: no issue found. See sec-annex-f-parameter-default-depth."
+	},
+	{
+		"test": "05-derived-effects/derived-referenced-locally-arrow-expression-body",
+		"reason": "derived.referenced-locally: No state_referenced_locally for a derived declared and read in a function inside an arrow function with an expression body. BUG: the walk of the analysis counts the outer function, but only a block body gives its scope a greater function depth; with a block body the warning is emitted. Upstream: no issue found. See sec-annex-f-parameter-default-depth."
+	},
+	{
+		"test": "04-state/warn-referenced-locally-var-redeclared",
+		"reason": "state.warn.referenced-locally: state_referenced_locally is emitted at the first declarator of a var that is declared again, which is no read. BUG: the check excludes only the identifier of the last declaration, because Scope.declare makes a new binding for it. Upstream: no issue found. See sec-annex-f-var-redeclared-warning."
+	},
+	{
+		"test": "16-special-elements/head-nested-order [server]",
+		"reason": "svelte-head.hoisted, svelte-head.server.order: Server rendering places the svelte:head content of a component inside svelte:head at the position of the component; mount places it after the whole outer content. BUG: Renderer.head adds the content to the head output in which the component is rendered. Upstream: no issue found. See sec-annex-f-head-nested-server-order."
+	},
+	{
+		"test": "16-special-elements/boundary-server-pending-evaluated-once",
+		"reason": "ssr.single-pass: Server rendering evaluates the expression of a pending attribute twice. BUG: the generated code tests the expression and evaluates it again for the call (since sveltejs/svelte#16855). Upstream: no issue found. See sec-annex-f-boundary-pending-twice."
+	},
+	{
+		"test": "07-reactivity/abort-signal-after-nested-own-run [client]",
+		"reason": "reactivity.abort.same-run: After a flushSync() that ran the effect again during its own run, getAbortSignal() in the outer run throws get_abort_signal_after_await instead of returning the signal of the run. BUG: update_reaction (runtime.js) clears REACTION_IS_UPDATING with ^=, so the inner run clears the flag of the outer run. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-abort-signal-after-nested-run."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-12/defect-signal-after-nested-run [client]",
+		"reason": "reactivity.abort.same-run: After a flushSync() that ran the effect again during its own run, getAbortSignal() in the outer run throws get_abort_signal_after_await instead of returning the signal of the run. BUG: update_reaction (runtime.js) clears REACTION_IS_UPDATING with ^=, so the inner run clears the flag of the outer run. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-abort-signal-after-nested-run."
+	},
+	{
+		"test": "07-reactivity/effect-root-created-in-outro [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: The effects of an effect root never run if it is created by an effect whose block plays its outro. BUG: create_effect (effects.js) copies INERT from the parent to roots too. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-root-created-in-outro."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/root-created-in-outro [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: The effects of an effect root never run if it is created by an effect whose block plays its outro. BUG: create_effect (effects.js) copies INERT from the parent to roots too. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-root-created-in-outro."
+	},
+	{
+		"test": "07-reactivity/effect-root-in-branch-hidden-by-effect [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: An effect of an effect root misses a change when a user effect hides the block in which the root was created in the same flush. BUG: is_skipped (batch.js) climbs through root effects. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-root-in-skipped-branch."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/root-in-skipped-branch [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: An effect of an effect root misses a change when a user effect hides the block in which the root was created in the same flush. BUG: is_skipped (batch.js) climbs through root effects. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-root-in-skipped-branch."
+	},
+	{
+		"test": "07-reactivity/effect-source-changed-in-nested-root [client]",
+		"reason": "reactivity.inv.no-lost-updates: An effect does not run again when an effect root that its first run creates changes a signal which the run has read. BUG: the recorded writes are dropped at the end of the run of the root, which has no outer reaction, and the effect records the versions of the end of its run. Upstream: no issue found; the same on main at b7d22d3f1. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "07-reactivity/effect-derived-changed-in-nested-root [client]",
+		"reason": "reactivity.inv.no-lost-updates: An effect does not run again when an effect root that its first run creates changes a signal which the run has read. BUG: the recorded writes are dropped at the end of the run of the root, which has no outer reaction, and the effect records the versions of the end of its run. Upstream: no issue found; the same on main at b7d22d3f1. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/flush-at-creation [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: An effect created by a pre effect that calls flushSync() in its first run never runs. BUG: the flush cannot reach the effect, because the pre effect is added to the tree only when its first run ends, and the effect is not scheduled again. Upstream: sveltejs/svelte#18522 (open). See sec-annex-f-inv-detached."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-12/defect-destroyed-run-teardown [client]",
+		"reason": "reactivity.inv.teardown-once, reactivity.abort.destroy: The teardown returned by a run of an effect that a flushSync() in the run destroyed is never called. BUG: update_effect (runtime.js) stores it on the destroyed effect. Upstream: no issue found. See sec-annex-f-inv-destroyed-run-teardown."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/no-dependencies-nested-write [client]",
+		"reason": "reactivity.effect.no-dependencies: An effect whose run reads nothing runs again when a nested run writes what its previous run read. BUG: the edges of the previous run are still connected during a run. Upstream: no issue found; the same on main at b7d22d3f1. See sec-annex-f-self-invalidation-dropped."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/no-dependencies-throw [client]",
+		"reason": "reactivity.effect.no-dependencies: An effect whose run reads nothing and throws runs again after a later change, when a nested run wrote what its previous run read. BUG: the edges of the previous run are still connected during a run. Upstream: no issue found; the same on main at b7d22d3f1. See sec-annex-f-self-invalidation-dropped."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/root-in-outro [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: The effects of an effect root created in a block do not run after a change during the outro of the block, nor later. BUG: the traversal skips the inert branch above the root, whose CLEAN flag then stays cleared. Upstream: no issue found; the same on main at b7d22d3f1. See sec-annex-f-root-in-outro."
+	},
+	{
+		"test": "07-reactivity/flushsync-write-to-read-source-by-nested-effect [client]",
+		"reason": "batch.flushsync.nested, reactivity.inv.no-lost-updates: When the flushSync() of a run of an effect runs another effect that writes a source which the run has read, the end of the run throws a TypeError (Cannot read properties of null (reading 'schedule')). BUG: schedule_possible_effect_self_invalidation (runtime.js) uses current_batch, which the nested flush has left null. Upstream: fixed by sveltejs/svelte#18863, commit 9774d5431, in svelte 5.61.0. See sec-annex-f-model-self."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-12/defect-nested-run-of-reader [client]",
+		"reason": "batch.flushsync.nested, reactivity.inv.no-lost-updates: When the flushSync() of a run of an effect runs another effect that writes a source which the run has read, the end of the run throws a TypeError (Cannot read properties of null (reading 'schedule')). BUG: schedule_possible_effect_self_invalidation (runtime.js) uses current_batch, which the nested flush has left null. Upstream: fixed by sveltejs/svelte#18863, commit 9774d5431, in svelte 5.61.0. See sec-annex-f-model-self."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-run-destroys-effect [client]",
+		"reason": "reactivity.effect.teardown-cleared, reactivity.inv.teardown-once: The teardown of a run is called a second time when the next run destroys the effect. BUG: update_effect (runtime.js) does not clear the teardown when it calls it, and replaces it only when a run returns. Upstream: fixed by sveltejs/svelte#19577, commit fde8db743, in svelte 5.61.0. See sec-annex-f-teardown-repeated."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-nested-own-run [client]",
+		"reason": "reactivity.effect.teardown-cleared: The teardown of a run is called a second time when the next run calls a flushSync() that runs the effect again. BUG: update_effect (runtime.js) does not clear the teardown when it calls it, and replaces it only when a run returns. Upstream: fixed by sveltejs/svelte#19577, commit fde8db743, in svelte 5.61.0. See sec-annex-f-teardown-repeated."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/root-hidden-in-same-flush [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.inv.no-lost-updates: The effects of an effect root stop when its block is hidden in the flush in which their dependency changes. BUG: the root is detached before the traversal reaches it, and its CLEAN flag stays cleared. Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0, except when the block plays an outro (sec-annex-f-root-in-outro). See sec-annex-f-nested-root-same-flush."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "90-formal-pkg-08-async-12/event-attributes [client]",
+		"reason": "async.suspending.positions: An event attribute with an await expression is accepted, and the generated module does not parse (SyntaxError: Unexpected reserved word). BUG: The expression is put into a derived whose function is not async; other attributes are memoized with an async function. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-event-attribute-await."
+	},
+	{
+		"test": "90-formal-pkg-08-async-12/boundary-attribute [client]",
+		"reason": "async.suspending.positions: An attribute of a svelte:boundary with an await expression is accepted, and the generated module does not parse (SyntaxError: Unexpected reserved word). BUG: The expression is put into a getter, which cannot be async. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-boundary-attribute-await."
+	},
+	{
+		"test": "08-async/expr-concurrent-next-to-const [client]",
+		"reason": "async.expr.concurrent: An await expression that does not depend on an async const tag or on a step of the instance script starts only when that has settled, if an expression next to it reads the binding. BUG: the compiler puts both expressions into one $.template_effect, which waits for the promises that any of them depends on. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-async-expression-blocked."
+	},
+	{
+		"test": "08-async/expr-concurrent-next-to-script-binding [client]",
+		"reason": "async.expr.concurrent: An await expression that does not depend on an async const tag or on a step of the instance script starts only when that has settled, if an expression next to it reads the binding. BUG: the compiler puts both expressions into one $.template_effect, which waits for the promises that any of them depends on. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-async-expression-blocked."
+	},
+	{
+		"test": "08-async/abort-signal-derived-independent-batch [client]",
+		"reason": "async.abort.effect, async.abort.rerun, async.batch.independent: The evaluation of a synchronous derived with getAbortSignal() for a later batch aborts the signal of its evaluation in an earlier open batch that writes another source, and the batches are combined. BUG: the earlier batch's evaluation became the global run of the derived, and abort_replaced (runtime.js) aborts the global run when it is outdated. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-abort-derived-independent-batch."
+	},
+	{
+		"test": "08-async/abort-signal-memoized-expression-commit [client]",
+		"reason": "async.abort.effect, reactivity.abort.same-run: When a batch is committed while a later open batch has written the same source, the signal of the current evaluation of a synchronous derived (or of a template expression with a call, which is memoized in one) is aborted. BUG: the evaluation is recorded in the view of the committed batch, whose end drops the record and aborts its signal. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-abort-derived-commit."
+	},
+	{
+		"test": "08-async/abort-signal-derived-of-effect-commit [client]",
+		"reason": "async.abort.effect, reactivity.abort.same-run: When a batch is committed while a later open batch has written the same source, the signal of the current evaluation of a synchronous derived (or of a template expression with a call, which is memoized in one) is aborted. BUG: the evaluation is recorded in the view of the committed batch, whose end drops the record and aborts its signal. Upstream: not searched; the same on main at b7d22d3f1. See sec-annex-f-abort-derived-commit."
+	},
+	{
+		"test": "91-legacy/lifecycle-immutable-spread-removed [client]",
+		"reason": "legacy.lifecycle.immutable-props, legacy.lifecycle.triggers: When a property disappears from the spread attribute of an immutable legacy component, the prop becomes undefined and the template is updated, but the beforeUpdate and afterUpdate callbacks do not run. BUG: The comparison of the props visits only the keys that the props object has now, so a removed key is never compared (sveltejs/svelte#13526); without immutable, and for p={undefined}, the callbacks run. Upstream: no issue searched for. See sec-annex-f-lifecycle-immutable-spread."
+	},
+	{
+		"test": "91-legacy/lifecycle-immutable-spread-removed [hydrate]",
+		"reason": "legacy.lifecycle.immutable-props, legacy.lifecycle.triggers: When a property disappears from the spread attribute of an immutable legacy component, the prop becomes undefined and the template is updated, but the beforeUpdate and afterUpdate callbacks do not run. BUG: The comparison of the props visits only the keys that the props object has now, so a removed key is never compared (sveltejs/svelte#13526); without immutable, and for p={undefined}, the callbacks run. Upstream: no issue searched for. See sec-annex-f-lifecycle-immutable-spread."
+	},
+	{
+		"test": "90-formal-pkg-12-events-08/defect-spread-teardown",
+		"reason": "event.attach.teardown-media: The managed listeners of a media element with spread attributes, or created by svelte:element, stay when the element is destroyed, so later events on it call the handlers. See 12-events/teardown-media-spread and sec-annex-f-teardown-media-spread."
+	},
+	{
+		"test": "90-formal-pkg-12-events-08/defect-dynamic-teardown",
+		"reason": "event.attach.teardown-media: The managed listeners of a media element with spread attributes, or created by svelte:element, stay when the element is destroyed, so later events on it call the handlers. See 12-events/teardown-media-spread and sec-annex-f-teardown-media-spread."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-11/defect-replaced [client]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-11/defect-replaced-outro [client]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-11/defect-unmount [client]",
+		"reason": "transition.stop: After two reversals within the delay, unmounting the component aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
 	}
 ]

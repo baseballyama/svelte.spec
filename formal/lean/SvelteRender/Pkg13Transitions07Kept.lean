@@ -362,18 +362,12 @@ theorem env_finishR (S : St F) (r : Nat) : (stepAt C S r).u.env = S.u.env := by
   · rfl
 
 theorem env_destroyFold : ∀ (l : List Nat) (u : UState F), (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u).env = u.env
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u).env = u.env
   | [], _ => rfl
   | m :: l, u => by
     rw [List.foldl_cons]
     refine (env_destroyFold l _).trans ?_
-    dsimp only
-    split
-    · exact (env_abortOpt _ _).trans (env_abortOpt _ _)
-    · rfl
+    rw [MotionU.stopRuns_eq]; rfl
 
 theorem env_destroyEl (u : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) : (MotionU.destroyEl u v iid ms).env = u.env := by
   unfold MotionU.destroyEl

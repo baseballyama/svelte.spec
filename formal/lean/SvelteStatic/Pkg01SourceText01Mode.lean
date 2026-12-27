@@ -846,7 +846,7 @@ theorem option_false_no_runes (syn : JsSyntax) (st : JsStatic) (o : CheckOptions
         have hm : r.name ∈ Rune.baseNames := by simpa [isBaseRuneName] using hb
         have h3 : ∀ n ∈ Rune.baseNames, (n != "$") = true := by decide
         rw [baseNames_dollar _ hm, baseNames_single _ hm, h3 _ hm]; rfl
-      rw [h2 hd]; rfl
+      rw [h2 hd, h]; rfl
 
 /-- **Runes mode has the errors of runes mode** (mode.option-true): when the effective option is
     `true`, a statement labeled `$` at the top level of the instance script is an error of the

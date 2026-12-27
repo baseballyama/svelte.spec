@@ -172,88 +172,94 @@
 		"note": "In every open construct: the parser fails before the end of the source text. `Reads` is a consistency condition on the parser, which the command checks. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
 	},
 	"conformance.compiler.accept": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Unified.earlyUnified",
-			"SvelteStatic.check",
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front12.compile_accept",
+			"SvelteElements.Pkg00Front12.module_accept",
+			"SvelteElements.Pkg00Front12.early_severity",
+			"SvelteElements.Pkg00Front12.module_severity",
+			"SvelteElements.Pkg00Front12.verdict_ok",
+			"SvelteElements.Pkg00Front12.moduleOutcome_ok",
+			"SvelteElements.Pkg00Front12.early_sound",
+			"SvelteElements.Pkg00Front12.early_complete",
+			"SvelteElements.Pkg00Front12.module_sound",
+			"SvelteElements.Pkg00Front12.module_complete",
+			"SvelteElements.Pkg00Front12.component_shape"
 		],
-		"tests": [
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-unified"
-		],
-		"note": "Accepted means: the early phase gives an abstract syntax and no diagnostic of severity error. The generated tests of kind compile and compile-warning exercise it. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+		"note": "For every source text: `compile` accepts it if and only if the goal symbol matches it and no early error (`EarlyErr`, one constructor for each group of clauses, and the end tags of HandleEndTag) applies to its abstract syntax; the same for a Svelte module (`ModErr`). Only codes of severity error are in the conditions (`early_severity`, `module_severity`), so a warning changes nothing. `component_shape` proves, from the match, that every end tag has its element and that style sheets are nested properly, which the early errors need. External parts, given as parameters: the answers and the syntax trees of the ECMAScript and TypeScript parsers, Unicode, the HTML tables. `Source.Ok` says that the input consists of code points that are no surrogates, that the answers are those of a parser (`ExtSound`), and that the positions in the ECMAScript trees are consistent (`Prog.ok`); the command checks it (`verdict_ok`, `moduleOutcome_ok`), and Pkg00Front12Examples.lean gives source texts that satisfy it. Generated tests: 90-formal-pkg-00-front-12."
 	},
 	"conformance.compiler.reject": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Unified.earlyUnified",
-			"SvelteSyntax.Int.syntaxErrorInt",
-			"SvelteStatic.check",
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front12.compile_reject",
+			"SvelteElements.Pkg00Front12.module_reject",
+			"SvelteElements.Pkg00Front12.codes_covered",
+			"SvelteElements.Pkg00Front12.ext_codes_covered",
+			"SvelteElements.Pkg00Front12.verdict_ok",
+			"SvelteElements.Pkg00Front12.moduleOutcome_ok",
+			"SvelteElements.Pkg00Front12.other_codes_covered"
 		],
-		"tests": [
-			"90-formal-syntax",
-			"90-formal-syntax-full",
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-unified"
-		],
-		"note": "The syntax half is proved (notation.grammar.whole-input). The early errors are decided by the checker and exercised by the compile-error tests. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+		"note": "`compile` rejects exactly the source texts that the goal symbol does not match and those to which an early error applies; the same for modules. `codes_covered`, `ext_codes_covered` and `other_codes_covered`: each code of severity error of the static models belongs to a group of clauses. External parts, given as parameters: the answers and the syntax trees of the ECMAScript and TypeScript parsers, Unicode, the HTML tables. `Source.Ok` says that the input consists of code points that are no surrogates, that the answers are those of a parser (`ExtSound`), and that the positions in the ECMAScript trees are consistent (`Prog.ok`); the command checks it (`verdict_ok`, `moduleOutcome_ok`), and Pkg00Front12Examples.lean gives source texts that satisfy it. Generated tests: 90-formal-pkg-00-front-12."
 	},
 	"conformance.compiler.error-code": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Unified.earlyUnified",
-			"SvelteSyntax.Int.syntaxErrorInt",
-			"SvelteStatic.check",
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front12.compile_code",
+			"SvelteElements.Pkg00Front12.compile_code_only",
+			"SvelteElements.Pkg00Front12.module_code",
+			"SvelteElements.Pkg00Front12.module_code_only",
+			"SvelteSyntax.Pkg00Front12.code_condition",
+			"SvelteSyntax.Pkg00Front12.code_only",
+			"SvelteSyntax.Pkg00Front12.markup_code",
+			"SvelteSyntax.Pkg00Front12.block_code",
+			"SvelteSyntax.Pkg00Front12.style_code",
+			"SvelteSyntax.Pkg00Front12.irregular_code",
+			"SvelteElements.Pkg00Front12.compile_unmatched",
+			"SvelteSyntax.Pkg00Front12.continuation_code",
+			"SvelteSyntax.Pkg00Front12.default_code",
+			"SvelteSyntax.Pkg00Front12.rule_code",
+			"SvelteSyntax.Pkg00Front12.reserved_iff",
+			"SvelteSyntax.Pkg00Front12.unknownTag_iff",
+			"SvelteSyntax.Pkg00Front12.unknownTag_applies",
+			"SvelteSyntax.Pkg00Front12.runsOn_iff",
+			"SvelteSyntax.Pkg00Front12.debug_iff",
+			"SvelteSyntax.Pkg00Front12.brace_iff",
+			"SvelteSyntax.Pkg00Front12.defaults_code",
+			"SvelteElements.Pkg00Front12.carried_code"
 		],
-		"tests": [
-			"90-formal-syntax",
-			"90-formal-syntax-full",
-			"90-formal-syntax-int",
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-unified"
-		],
-		"note": "Every compile-error test checks the code that the model gives. With several errors the model reports a list, since which one is reported is implementation-defined. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+		"note": "The code of a rejection is the code of an error that the clauses require (`Required`, `ModRequired`), and where they require one code only, it is that code. Which of several errors is reported is implementation-defined. For syntax errors, `ErrorCondition` is about the failing paths of Match and counts a clause only where no clause before it applies; `compile_unmatched` says that the outcome is the code of `classify`, up to the second match of ts-retry. What each rule of `classify` says is proved apart from its list of rules: `markup_code`, `block_code`, `continuation_code` and `style_code` say where the code is that of the classifiers on which the packages of chapters 02, 09 and 17 prove their clauses; `reserved_iff`, `unknownTag_iff`, `runsOn_iff`, `debug_iff` and `brace_iff` state the conditions of the other rules; `irregular_code` treats open title elements and legacy slot elements; `default_code` says that the defaults (`Pkg00Front04.DefaultCode`) decide where no clause does. `defaults_code`: where no clause rule applies, the code is that of both `classifyBlk` and `Pkg00Front04.classifyNote`, on which chapters 00 and 10 prove theirs; `carried_code` takes a code proved for `syntaxErrorBlk` to the outcome of `compile`. The clauses of component elements (chapter 15) have no bridge to their own classifier, but the theorems of chapter 02 (`block_unclosed`, `endTag_error`, `startTag_end_missing`) are about open elements of every kind, and `markup_code` carries them over. External parts, given as parameters: the answers and the syntax trees of the ECMAScript and TypeScript parsers, Unicode, the HTML tables. `Source.Ok` says that the input consists of code points that are no surrogates, that the answers are those of a parser (`ExtSound`), and that the positions in the ECMAScript trees are consistent (`Prog.ok`); the command checks it (`verdict_ok`, `moduleOutcome_ok`), and Pkg00Front12Examples.lean gives source texts that satisfy it. Generated tests: 90-formal-pkg-00-front-12."
 	},
 	"conformance.compiler.warnings": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull",
-			"SvelteStatic.A11y.a11yCheck"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front13.session_warnings",
+			"SvelteElements.Pkg00Front13.sourceOcc_component",
+			"SvelteElements.Pkg00Front13.codes_covered",
+			"SvelteElements.Pkg00Front13.options_once",
+			"SvelteElements.Pkg00Front13.rejected_component",
+			"SvelteElements.Pkg00Front13.rejected_module",
+			"SvelteStatic.Pkg00Front13.table_eq",
+			"SvelteStatic.Pkg00Front13.raw_times",
+			"SvelteStatic.Pkg00Front13.rawM_times",
+			"SvelteStatic.Pkg00Front13.mem_evals",
+			"SvelteElements.Pkg00Front13.compWarnings_times",
+			"SvelteElements.Pkg00Front13.modWarnings_times",
+			"SvelteElements.Pkg00Front13.options_reported",
+			"SvelteElements.Pkg00Front13.reported_used"
 		],
-		"tests": [
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-a11y",
-			"90-formal-static-es",
-			"90-formal-static-unified"
-		],
-		"note": "The model gives a list of diagnostics, so also the multiplicity. A test compares the warnings only when it has a warnings field, and then as the exact multiset (apart from the once per compiler instance warnings): all of 90-formal-static-a11y, 813 of 90-formal-static-codes, 134 of 90-formal-static-es, 42 of 90-formal-static-unified, but only 42 of the 330 tests of 90-formal-static. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+		"note": "For every sequence of components and Svelte modules that a compiler instance compiles, every code and every place: the number of reported warnings is `required`, once for each occurrence of the condition of the clause of the code (`clauses`, `a11yOcc`, `Unused`, `optionOcc`) that no svelte-ignore comment, warningFilter or custom renderer exempts. codes_covered: every compile warning of Annex C has such a condition. compWarnings_times and modWarnings_times say the same of the warnings of one source without reference to the acceptance of the source, which is a model of other packages. With `once`, a warning about compile options is not repeated by the instance (options_once), and options_reported says that this is the only exception; `Policy.counts` leaves open whether an occurrence that is not reported counts, which is implementation-defined (sec-compile-options-warnings; reported_used). The syntax trees, the static answers about JavaScript, the comments and literals, and the forms of the expressions in attributes are inputs, as in the other packages; the template of the style sheet analysis is computed from the component (`template`); an input whose trees are not those of one source text gives `malformed`, not a result. Implementation-defined warnings (a function pair of bind:this in a block, a reassigned class) are not reported by the model. Generated tests: 90-formal-pkg-00-front-13 (all)."
 	},
 	"conformance.compiler.no-other-warnings": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull",
-			"SvelteStatic.A11y.a11yCheck"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front13.session_warnings",
+			"SvelteElements.Pkg00Front13.no_other",
+			"SvelteElements.Pkg00Front13.conditions_code",
+			"SvelteStatic.Pkg00Front13.occurrencesM_code",
+			"SvelteElements.Pkg00Front13.compWarnings_times",
+			"SvelteElements.Pkg00Front13.modWarnings_times"
 		],
-		"tests": [
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-a11y",
-			"90-formal-static-es",
-			"90-formal-static-unified"
-		],
-		"note": "The same tests; many expect the empty list. A test compares the warnings only when it has a warnings field, and then as the exact multiset (apart from the once per compiler instance warnings): all of 90-formal-static-a11y, 813 of 90-formal-static-codes, 134 of 90-formal-static-es, 42 of 90-formal-static-unified, but only 42 of the 330 tests of 90-formal-static. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+		"note": "The equation of session_warnings gives 0 where the document requires no warning; no_other says the same as membership: a reported warning has an occurrence of its condition and is not suppressed or filtered. The syntax trees, the static answers about JavaScript, the comments and literals, and the forms of the expressions in attributes are inputs, as in the other packages; the template of the style sheet analysis is computed from the component (`template`); an input whose trees are not those of one source text gives `malformed`, not a result. Implementation-defined warnings (a function pair of bind:this in a block, a reassigned class) are not reported by the model. Generated tests: 90-formal-pkg-00-front-13 (all)."
 	},
 	"conformance.compiler.no-implementation-warnings": {
 		"kind": "proved",
@@ -267,17 +273,24 @@
 	"conformance.compiler.module": {
 		"kind": "executable",
 		"defs": [
+			"SvelteStatic.Pkg00Front14.compile",
+			"SvelteStatic.Pkg00Front14.TSource.erase",
+			"SvelteStatic.Pkg00Front14.TSource.compile",
+			"SvelteRender.Pkg00Front14.compileProgram",
+			"SvelteRender.Pkg00Front14.lowerItem",
 			"SvelteStatic.Unified.checkModuleFull",
-			"SvelteStatic.Unified.checkModuleU"
+			"SvelteStatic.Unified.checkModuleU",
+			"SvelteRender.Pkg00Front14.linked"
 		],
 		"tests": [
+			"90-formal-pkg-00-front-14",
 			"90-formal-static-es",
 			"90-formal-static-int",
 			"90-formal-static-unified",
 			"90-formal-reactivity-machine",
 			"90-formal-reactivity-values"
 		],
-		"note": "Acceptance: the compile tests of main.svelte.js in 90-formal-static-es, -int and -unified. Semantics: module tests of the reactivity machine. The models take the syntax tree of the module as input. Not covered: .svelte.ts and the removal of erasable TypeScript syntax."
+		"note": "Acceptance, for the whole language: `accepted_iff`: for every answer of the ECMAScript parser and all options, `compile` accepts if and only if no rule rejects (the options, the text, or one of the 18 rules of `EarlyError`), with `earlyError_iff` for the errors of moduleFullLate, the function of `check-module-unified`. `.svelte.ts`, for the whole of TypeScript in `Ts`: `erase_none` (a module has no erasure exactly when it has a construct of sec-typescript-early-errors) and `ts_accepted`. Semantics, for a fragment of ECMAScript: `compileProgram` erases, checks and translates the trees to the machine of package 01-source-text-05; `lowerE_evals`, `evals_lowerE`, `lowerI_builds`, `initOf_iff`, `declared_value`, `derived_value`, `assigned_value`, `added_value`, `logged_value`, `effect_value`, `exported_names`, `import_local`, `runs_once`, `compileFiles_ok` and `compileFiles_rejected` say that the translation keeps the meaning of the trees. A module outside the fragment is accepted and not run. The operands are a condition on the run: `Evals` has the premises `adds` and `owns`, and `declared_value` and `assigned_value` have the hypothesis `fine`; the command does not check it, so for a program that violates it the output of `svelte-module` is not that of the program. `compiled_derived` (with `linked_derived`): for a program that passes the check `linked` of the command, `derived_value` needs no hypothesis about the order of the deriveds. The other static hypotheses follow from the same check (`linked_unique`, `linked_decl`, `linked_set`). The parser is an oracle. Not covered by the semantics: arrow functions and closures as values (only the arrow functions given to $derived.by, $effect.root and $effect), functions declared inside functions, assignments to parameters, a return that is not the last statement; classes with their state fields; control flow (if, switch, loops, try, labels, blocks); destructuring, spread and rest; operators other than +, ===, = and +=, and update expressions; a `+` other than a sum of two integers of absolute value up to 2^53 or a concatenation with a string or an object without own `toString` and `valueOf` (so not `undefined + 1`, `true + 1`, or the text of a function), a property read of anything but an object, a state proxy or a namespace (so not `'abc'.length`), and the inherited properties of an object; template literals, arrays, new, regular expressions, computed keys that are no literals, object literals with methods or accessors; references to globals; writes to properties of ordinary objects and to missing properties of a state proxy; await, async functions and generators (Es does not record that a function is one, only the side table does for generators); the temporal dead zone; $state.snapshot, $state.eager, $effect.pre, $effect.tracking, $effect.pending, $inspect, $inspect.trace, an $effect that does more than output one value, and teardown functions; numbers other than integers up to 2^53; the evaluation in server output."
 	},
 	"conformance.runtime.client": {
 		"kind": "executable",
@@ -300,21 +313,14 @@
 		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component and every sequence of clicks, writes, flushes and `unmount`: `client_mount` and `client_flush` give the DOM after mount and after each flush that ends, `client_runs` the whole trace (side effects in order, and the DOM) against the relation `Runs`, which does not mention the machine; it needs that effects do not write. With writing effects `client_batch` gives the order of the user effects of a batch and the document that they see. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.client_mount`, `SvelteSSR.Pkg00Front11.client_flush`, `SvelteSSR.Pkg00Front11.client_unmount`, `SvelteSSR.Pkg00Front11.client_waits`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_batch`, `SvelteSSR.Pkg00Front11.flush_ev`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, and arrays are only collections of each blocks. For the core language of SvelteRender: `mount_view`, `update_view` and `dom_after_flush` (DOM), with separate models for the order of side effects."
 	},
 	"conformance.extensions.no-extra-syntax": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Unified.earlyUnified",
-			"SvelteSyntax.Int.syntaxErrorInt",
-			"SvelteStatic.check",
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkUnifiedFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front12.no_extra_syntax",
+			"SvelteElements.Pkg00Front12.module_no_extra_syntax",
+			"SvelteElements.Pkg00Front12.unknown_block_rejected",
+			"SvelteElements.Pkg00Front12.unknown_block_code"
 		],
-		"tests": [
-			"90-formal-syntax",
-			"90-formal-syntax-full",
-			"90-formal-static",
-			"90-formal-static-codes"
-		],
-		"note": "The same content as conformance.compiler.reject. Test of an unknown block keyword: 90-formal-syntax/block-unknown-type. The syntax half is notation.grammar.whole-input."
+		"note": "No source text that the grammar does not match or for which a clause requires an error is accepted. `unknown_block_rejected` is the example of the clause, for a block tag with any name that is no block name, in every open construct; `unknown_block_code` gives its code, `expected_block_type`, where `classify` agrees with the classifier of chapter 09 (`block_code`). External parts, given as parameters: the answers and the syntax trees of the ECMAScript and TypeScript parsers, Unicode, the HTML tables. `Source.Ok` says that the input consists of code points that are no surrogates, that the answers are those of a parser (`ExtSound`), and that the positions in the ECMAScript trees are consistent (`Prog.ok`); the command checks it (`verdict_ok`, `moduleOutcome_ok`), and Pkg00Front12Examples.lean gives source texts that satisfy it. Generated tests: 90-formal-pkg-00-front-12."
 	},
 	"conformance.profile.experimental-async.gated": {
 		"kind": "proved",
@@ -344,19 +350,19 @@
 		"note": "`ValidValue` states sec-readcustomelementoption without the algorithm, and `readCustomElement_iff` proves that the compiler accepts exactly these values. Without the compile option, a component whose `customElement` has a valid value is accepted exactly when it is without the attribute, with the warning `options_missing_custom_element` (unless it is filtered or ignored); any other value is rejected, whether or not the option is set. `custom_element_accepts` compares with the plain component: accepted without the attribute and without the option, it is accepted with every valid value, with and without the option (its hypothesis `hcls` leaves out class expressions named like a `$` reference). Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.ssr": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.ssr",
-			"SvelteSSR.ssrTree",
-			"SvelteSSR.Pkg00Front11.Core.renderCore",
-			"SvelteSSR.Pkg00Front11.render"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg00Front15.render_profile",
+			"SvelteSSR.Pkg00Front15.render_total",
+			"SvelteSSR.Pkg00Front15.render_throws",
+			"SvelteSSR.Pkg00Front15.render_await_invalid",
+			"SvelteSSR.Pkg00Front15.render_error",
+			"SvelteSSR.Pkg00Front15.spec_det",
+			"SvelteSSR.Pkg00Front15.render_outcome",
+			"SvelteSSR.Pkg00Front15.Is.parse_body",
+			"SvelteSSR.Pkg00Front15.Is.parse_head"
 		],
-		"tests": [
-			"90-formal-ssr",
-			"90-formal-ssr-full",
-			"90-formal-pkg-00-front-11"
-		],
-		"note": "`Core.render_profile`: the object of `render` (synchronous and awaited) for an admissible program of the core template language; the parsed body is the DOM of the client, the parsed head the content of `<svelte:head>` with the last title at the end. `Core.render_profile_values` drops the admissibility of attributes and relates their values by SerializeAttribute and ApplyAttribute. `server_html` is the same for the machine of the package. Bindings, `<select>` and `<textarea>` values and styles are not in these models. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.Core.render_profile`, `SvelteSSR.Pkg00Front11.Core.render_profile_values`, `SvelteSSR.Pkg00Front11.server_html`, `SvelteSSR.Pkg18SsrHydration02.head_string`, `SvelteSSR.Pkg18SsrHydration02.head_order`. As nodes instead of text: `ssr_parse` and `ssr_render`."
+		"note": "render_profile: for every program with any construct of the table sec-ssr-construct-output (the language Nd, with legacy slots), every JavaScript host with effects and exceptions, choice of markers that hydration can use (Markers.Spec), props and options, a result of `render` that is read or awaited has as `body` the HTML of the nodes that the relation Spec gives for the component and as `head` the hydratable script, the HTML of the svelte:head content, the last title and the injected styles; the only additions are comments, at places where the HTML parser reads them as comments (Marks). render_total, render_throws, render_await_invalid and render_error: which renders succeed or fail, and with what; spec_det: Spec gives at most one result; render_outcome: for a host whose operations end (Host.Total), Spec gives every component a result unless its rendering has no end, so no construct or case is left out. Is.parse_body and Is.parse_head: parsing the result as HTML and removing the comments gives the specified nodes, on a condition on these nodes alone (the elements of the parser model, no {@html}). Restrictions: the template is the one after parsing and CleanFragmentNodes; JavaScript is a parameter, with conversions to text without effects; start tags are the function Pkg11Bindings04.startTag, which Spec and the renderer share, so the attribute clauses rest on the theorems of that package and on the tests; asynchronous work is evaluated in document order; the values that give the content of a textarea or contenteditable element are evaluated last (ssr.single-pass); the renderer has a bound on nested steps, and render_total holds from some bound on. Tests: 90-formal-pkg-00-front-15."
 	},
 	"conformance.profile.hydration": {
 		"kind": "executable",
@@ -1076,5 +1082,34 @@
 			"SvelteStdlib.Pkg00Front10.depth_suffices"
 		],
 		"note": "The package has the module `svelte/renderer`, and its export `createRenderer` denotes a function. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"notation.tests.whitespace-insignificant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front16.whitespace_insignificant",
+			"SvelteStatic.Pkg00Front16.behaviors_same",
+			"SvelteStatic.Pkg00Front16.static_same",
+			"SvelteStatic.Pkg00Front16.rules_same",
+			"SvelteStatic.Pkg00Front16.closeError_same",
+			"SvelteStatic.Pkg00Front16.ignores_insignificant",
+			"SvelteStatic.Pkg00Front16.ignores_same",
+			"SvelteStatic.Pkg00Front16.ignores_rejected",
+			"SvelteStatic.Pkg00Front16.rejected_of_braceError",
+			"SvelteStatic.Pkg00Front16.differ_there",
+			"SvelteStatic.Pkg00Front16.placed_of",
+			"SvelteStatic.Pkg00Front16.outputs_same",
+			"SvelteSyntax.Pkg00Front16.twin",
+			"SvelteSyntax.Pkg00Front16.styles_w",
+			"SvelteRender.Pkg00Front16.renderIn_same",
+			"SvelteSSR.Pkg00Front16.ssrIn_same",
+			"SvelteSSR.Pkg00Front16.runHydrate_same",
+			"SvelteStyle.Pkg00Front16.css_same",
+			"SvelteStatic.Pkg00Front16.example_pair",
+			"SvelteStatic.Pkg00Front16.noFacts_move",
+			"SvelteStatic.Pkg00Front16.noFacts_apart",
+			"SvelteStatic.Pkg00Front16.example_brace",
+			"SvelteStatic.Pkg00Front16.example_precedes"
+		],
+		"note": "whitespace_insignificant: for all two source texts with the same skeleton (SameUpToWs: the grammar matches both, with the same parse tree and the same code points outside of the runs of `_` and `__`) and the same IsTypeScriptSource (isTs), both are components, and they are one component with two moves of its positions. Then the functions that the commands run give the same results: `check-unified` (unifiedLate) the same diagnostics in the same order at corresponding places, the rules of `check-events` and `check-attrs` the same codes, HandleEndTag the same error, `render` the same DOM, node identities, handlers, head and title in every step, `ssr` the same server output, client DOM and hydration, and `css-full` the same early errors, used and unused selectors, scoped elements, effective selectors and keyframes. The exception: when the early error block_unexpected_character applies to one of the two, that one is reported with this code, and if it does not apply to the other, the two differ after the `{` of a corresponding construct, where only the first has white space. Hypotheses: `Answers`, about the ECMAScript parser that answers for the external nonterminals (matches inside of the text, with a token; snippet parameters whole; the statements of a script depend on its text and lie in it), and the same answers of the scope analysis at the moved positions (S.UInput; ClassApart: names of class expressions are not at the place of a template node). example_pair, noFacts_move and noFacts_apart satisfy them, example_brace is an instance of the exception. Not in the theorem: white space inside of JavaScript, which no `_` or `__` matches. JavaScript is an oracle in Annex D: the scripts of both have the same text, and a step gives the values of their names. In whitespace_insignificant the warnings that comments inside of JavaScript suppress are those of the oracle tables; ignores_insignificant states the same for `check-ignores`, which decides them, the warnings for the words of svelte-ignore comments and for bidirectional control characters itself. Its hypothesis on the JavaScript is that a comment precedes the same nodes in both texts (example_precedes has a comment). An An+B expression is compared without its white space. Generated tests: 90-formal-pkg-00-front-16 (whole components on the client, the server and by hydration, with warnings, styles and errors) and 90-formal-pkg-00-front-03 (each construct and each white space code point)."
 	}
 }

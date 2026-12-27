@@ -3,7 +3,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["markup.ignore.unknown-code"],
+	spec: ["markup.ignore.legacy-code","markup.ignore.unknown-code"],
 	description: "the svelte-ignore word avoid-mouse-events-on-document in runes mode (generated from the Lean model)",
 	kind: 'compile-warning',
 	warnings: ["unknown_code"]

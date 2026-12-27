@@ -1,0 +1,1 @@
+{#each x of [1]}{x}{/each}

@@ -62,7 +62,9 @@ The expression tags of a title element are evaluated after the other nodes of th
 
 The `svelte:head` element of a component is **hoisted**: it is instantiated (on the client) or rendered (on the server) before the other nodes of the component's template, wherever it appears in the template. The `svelte:window`, `svelte:document` and `svelte:body` elements are hoisted in the same way. Consequently, the head content of a component precedes the head content of the components that its template renders.
 
-- [[req:svelte-head.hoisted]] The content of the `svelte:head` of a component MUST be placed in `document.head` (on the client) and in the `head` of the server result before the head content of any component rendered by its template, even if the `svelte:head` element comes after that component in the source.
+- [[req:svelte-head.hoisted]] The content of the `svelte:head` of a component MUST be placed in `document.head` (on the client) and in the `head` of the server result before the head content of any component rendered by its template, even if the `svelte:head` element comes after that component in the source. This includes a component in the content of the `svelte:head` element: with `<svelte:head><meta name="a" /><C /><meta name="b" /></svelte:head>`, the `svelte:head` content of `C` comes after `b`.
+
+> NOTE: In server rendering, the reference implementation places the `svelte:head` content of such a component at the position of the component. This is a defect ([[ref:sec-annex-f-head-nested-server-order]]).
 
 ## Runtime semantics: client {#sec-svelte-head-client}
 

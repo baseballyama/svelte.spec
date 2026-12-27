@@ -565,11 +565,11 @@ end
 
 /-- The directive that the clause describes for `DirText` (sec-transition-directive-syntax,
     sec-animate-directive-syntax): its kind, its name, its modifiers in source order, and its
-    value. -/
+    value. Without a name, the span of the name is that of the keyword and its `:`. -/
 def directiveOf (D : Dir) (C : Build.Ctx) (i n : Nat) (ms : List (Nat × Nat)) (j : Nat)
     (value : Option AttrValue) : Directive :=
   { kind := D.kind, name := C.str (i + D.len) n, modifiers := ms.map fun r => C.str r.1 r.2, value,
-    nameSpan := ⟨i + D.len, n⟩, span := ⟨i, j⟩ }
+    nameSpan := if i + D.len < n then ⟨i + D.len, n⟩ else ⟨i, i + D.len⟩, span := ⟨i, j⟩ }
 
 theorem picks_val (ls : List Label) : ∀ cs : Forest,
     (picks ls cs).map (·.1) = cs.filter (fun c => ls.contains c.label)
@@ -688,7 +688,7 @@ theorem directive_eq {D : Dir} (C : Build.Ctx) {i n m j : Nat} {ms : List (Nat �
               match hv' : v.1, hv with
               | .node _ _ _ vcs, hv => exact child_ok hv (by simpa [hv', PNode.children] using hm)
               | .ext _ _ _, _ => simp [hv', PNode.children] at hm),
-         nameSpan := ((pick? [.nt D.nameNt] (childNodes D i n ms m j vs)).map (spanOf ·.1)).getD ⟨i, i⟩,
+         nameSpan := ((pick? [.nt D.nameNt] (childNodes D i n ms m j vs)).map (nameSpanOf i ·.1)).getD ⟨i, i⟩,
          span := ⟨i, j⟩ } : Directive) = directiveOf D C i n ms j (optValue C vs hv) := by
     rintro _ rfl
     rw [hmod, hname, hval]

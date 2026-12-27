@@ -61,13 +61,30 @@ inductive TailAt (C : Ctx) (X : Ext) (w j : Nat) : AttrValue → Prop
   | none : j = w → C.S[w]? ≠ some 34 → C.S[w]? ≠ some 39 →
       (C.S[w]? = some 61 → ∀ u k v, WsRun C.S (w + 1) u → ¬ ValueAt C X u k v) → TailAt C X w j .boolean
 
+/-- The value of a matched `AttributeValue` is not the value of a boolean attribute. -/
+theorem attrValue_not_boolean {k u j : Nat} {cs : Forest} (hk : Ok (.node k u j cs)) :
+    attrValue C (.node k u j cs) hk ≠ .boolean := by
+  unfold attrValue
+  dsimp only
+  repeat' split
+  all_goals simp
+
 /-- An `Identifier` from `a` to `b` (sec-names). -/
 def IdentAt (S : Array Nat) (X : Ext) (a b : Nat) : Prop :=
   Match grammar S X (.ref NT.Identifier) a [] (some (b, []))
 
+/-- Where an attribute ends whose name ends at `n` and whose match ends at `j` (sec-attributes-syntax): the
+    white space after a name without a value is not part of the attribute. -/
+def attrStop (n j : Nat) : AttrValue → Nat
+  | .boolean => n
+  | _ => j
+
+theorem attrStop_value {n j : Nat} {v : AttrValue} (h : v ≠ .boolean) : attrStop n j v = j := by
+  cases v <;> first | rfl | exact absurd rfl h
+
 /-- The attribute of the text `name` from `i` to `n` with the value `v` (sec-attributes-syntax). -/
 def attributeFor (C : Ctx) (i n j : Nat) (v : AttrValue) : Attribute :=
-  { name := C.str i n, nameSpan := ⟨i, n⟩, value := v, span := ⟨i, j⟩ }
+  { name := C.str i n, nameSpan := ⟨i, n⟩, value := v, span := ⟨i, attrStop n j v⟩ }
 
 /-- The attribute of `{name}`, with the name from `a` to `b` (attr.syntax.shorthand). -/
 def shorthandFor (C : Ctx) (i a b j : Nat) : Attribute :=
@@ -89,12 +106,13 @@ def DirName (C : Ctx) (a n : Nat) (d : Directive) : Prop :=
     ∃ k ms, Run PartChar C.S a k ∧ Mods C.S k n ms ∧ d.name = C.str a k ∧ d.modifiers = ms.map fun p => C.str p.1 p.2
 
 /-- The text of the directive `d` on `S[i, j)`, whose prefix has `l` code points (sec-directives): its name
-    ends like that of an attribute (attr.syntax.name), and its value is one of sec-attribute-values. -/
+    ends like that of an attribute (attr.syntax.name), and its value is one of sec-attribute-values. Without
+    a value, the white space after the name is not part of the directive. -/
 structure DirText (C : Ctx) (X : Ext) (l i n j : Nat) (d : Directive) : Prop where
   text : Run NameChar C.S i n
   name : DirName C (i + l) n d
   value : DirValue C X n j d.value
-  span : d.span = ⟨i, j⟩
+  span : d.span = ⟨i, if d.value.isSome then j else n⟩
 
 /-- **The item `d` of a start tag on `S[i, j)`** (sec-attributes-syntax). -/
 inductive ItemText (C : Ctx) (X : Ext) (i j : Nat) : AttrItem → Prop
@@ -350,10 +368,13 @@ theorem directive_item (hX : ExtSound External.mayBeEmpty C.S X) {i j : Nat} {Γ
     obtain ⟨n, m, ms, vs, hb, hw, t, h1, h2, hv, h3⟩ := Pkg14ElementDirectives02.dir_accepted D C X hX (matchT_strip h)
     have hl : D.cps.length = D.len := by cases D <;> rfl
     refine ⟨_, hD, hb.prefixed, _, by rfl, ⟨m, whole hD hb.prefixed (hl ▸ mods_run hb.mods _ hb.name),
-      .inr ⟨n, ms, hl ▸ hb.name, hb.mods, hl ▸ rfl, rfl⟩, ?_, rfl⟩, itemAt_of h1 h2 h3⟩
-    cases hw with
-    | value g0 g1 g2 g3 => exact dir_some hX g0 g1 g2 g3 _
-    | none g1 g0 g2 g3 g4 => exact dir_none hX g0 (.inl g1) g2 g3 g4
+      .inr ⟨n, ms, hl ▸ hb.name, hb.mods, hl ▸ rfl, rfl⟩, ?_, ?_⟩, itemAt_of h1 h2 h3⟩
+    · cases hw with
+      | value g0 g1 g2 g3 => exact dir_some hX g0 g1 g2 g3 _
+      | none g1 g0 g2 g3 g4 => exact dir_none hX g0 (.inl g1) g2 g3 g4
+    · cases hw with
+      | value g0 g1 g2 g3 => rfl
+      | none g1 g0 g2 g3 g4 => subst g1; rfl
   have named : ∀ k, k = NT.TransitionDirective ∨ k = NT.AnimateDirective → MatchT grammar C.S X (.ref k) i Γ (some (j, Δ, us)) →
       ∃ p ∈ dirTable, litAt C.S false p.1 i = true ∧ ∃ d : Directive, d.kind = p.2 ∧ (∃ n, DirText C X p.1.length i n j d) ∧
         ItemAt C X i j (.directive d) := by
@@ -368,10 +389,13 @@ theorem directive_item (hX : ExtSound External.mayBeEmpty C.S X) {i j : Nat} {Γ
     have hl : D.cps.length = D.len := by cases D <;> rfl
     have hm := bars_mods hb.modifiers
     refine ⟨_, hD, hb.prefixed, _, by rfl, ⟨m, whole hD hb.prefixed (hl ▸ mods_run hm _ (run_parts hb.name)),
-      .inr ⟨n, ms, hl ▸ run_parts hb.name, hm, hl ▸ rfl, rfl⟩, ?_, rfl⟩, itemAt_of h1 h2 h3⟩
-    cases hb.value with
-    | value g0 g1 g2 g3 => exact dir_some hX g0 g1 g2 g3 _
-    | none g1 g0 g2 g3 g4 => exact dir_none hX g0 (.inl g1) g2 g3 g4
+      .inr ⟨n, ms, hl ▸ run_parts hb.name, hm, hl ▸ rfl, rfl⟩, ?_, ?_⟩, itemAt_of h1 h2 h3⟩
+    · cases hb.value with
+      | value g0 g1 g2 g3 => exact dir_some hX g0 g1 g2 g3 _
+      | none g1 g0 g2 g3 g4 => exact dir_none hX g0 (.inl g1) g2 g3 g4
+    · cases hb.value with
+      | value g0 g1 g2 g3 => rfl
+      | none g1 g0 g2 g3 g4 => subst g1; rfl
   rcases inv_choice hm with ⟨q, h1, hq⟩ | ⟨-, hm⟩
   · cases hq
     obtain ⟨n, w, vs, hb, t, h1, h2, hv, h3⟩ := Pkg11Bindings01.bind_accepted C X hX (matchT_strip h1)
@@ -774,7 +798,10 @@ theorem item_inv (hX : ExtSound External.mayBeEmpty C.S X) {i j : Nat} {Γ Γ' :
       rcases tail_inv hX h9 with ⟨u, cs, rfl, hv⟩ | ⟨rfl, hv⟩
       · have hkv := child_ok (child_ok hk (List.mem_singleton.mpr rfl))
           (c := .node NT.AttributeValue u j cs) (by simp)
-        exact ⟨_, .plain (hd (hv hkv)) hb g1 g2 g3 (hv hkv), by rw [attrItem_eq]; rfl⟩
+        refine ⟨_, .plain (hd (hv hkv)) hb g1 g2 g3 (hv hkv), ?_⟩
+        rw [attrItem_eq]
+        show some _ = some _
+        rw [attributeFor, attrStop_value (attrValue_not_boolean hkv)]; rfl
       · exact ⟨_, .plain (hd hv) hb g1 g2 g3 hv, by rw [attrItem_eq]; rfl⟩
 
 theorem name_first {i n : Nat} (h : i < n) (hr : Run NameChar S i n) : ∃ c, S[i]? = some c ∧ NameChar c :=
@@ -893,7 +920,7 @@ theorem item_ok (hX : ExtSound External.mayBeEmpty C.S X) (hU : Letters C.S X) {
       rw [attrItem_eq]
       have hkv := child_ok (child_ok hk (List.mem_singleton.mpr rfl))
         (c := .node NT.AttributeValue u j cs) (by simp)
-      rw [← h8 hkv]; rfl
+      rw [← h8 hkv, attributeFor, attrStop_value (attrValue_not_boolean hkv)]; rfl
     · exact item (attr h7) _ fun hk => by rw [attrItem_eq]; rfl
 
 /-- **The items of a start tag, by their text** (sec-attributes-syntax): `item_inv` and `item_ok` together. -/

@@ -671,20 +671,20 @@ theorem inout_restart (H : Host F) {S : St F} (h : Reach C S) (writes : List (Na
 
 /-! ## Content that is destroyed without waiting (sec-stoptransitions) -/
 
-/-- **StopTransitions aborts the runs that a manager holds** (transition.stop, in part): in every reachable state the [[IntroRun]] and the
+/-- **StopTransitions aborts the runs that a manager holds** (transition.stop, for these runs): in every reachable state the [[IntroRun]] and the
     [[OutroRun]] of a manager whose element has been destroyed are aborted. So they give no styles, their logs get no call of `tick` on a frame and no end event, and
-    the call of `tick` for the end of the run never comes when they had not finished. (Not in this theorem: a run
-    that one of them waits to replace, which StopTransitions leaves running.) -/
+    the call of `tick` for the end of the run never comes when they had not finished. (That the other runs of the manager
+    are aborted too, such as a run that one of them waits to replace, is `SvelteRender.Pkg13Transitions11.stop`.) -/
 theorem stop_held (H : Host F) {S S' : St F} (h : Reach C S) (hl : Later C S S') {m : Nat} {y : UMgr} (hy : S.u.mgr? m = some y) (ha : y.alive = false)
     {i : Nat} (hi : y.introRun = some i ∨ y.outroRun = some i) : ∃ x, S.u.run? i = some x ∧ x.aborted = true ∧ (∀ p, runValue H S' i p = none) ∧
     (∃ L, S'.sub i = S.sub i ++ L ∧ ∀ e ∈ L, (∀ t u, e.act ≠ .tick .frame t u) ∧ ∀ ev, e.act ≠ .finish ev) ∧
     (x.phase ≠ .fin → ∀ e ∈ S'.sub i, (∀ t u, e.act ≠ .tick .final t u) ∧ ∀ ev, e.act ≠ .finish ev) := by
-  have hx : ∃ x, S.u.run? i = some x := by
+  have hx : ∃ x, S.u.run? i = some x ∧ x.mgr = some m := by
     rcases hi with hi | hi
-    · obtain ⟨x, hx, -⟩ := I.Mi (reach_ok h).1 m y i hy hi; exact ⟨x, hx⟩
-    · obtain ⟨x, hx, -⟩ := I.Mo (reach_ok h).1 m y i hy hi; exact ⟨x, hx⟩
-  obtain ⟨x, hx⟩ := hx
-  have hab := (reach_d h).h m y i x hy ha hi hx
+    · obtain ⟨x, hx, hm, -⟩ := I.Mi (reach_ok h).1 m y i hy hi; exact ⟨x, hx, hm⟩
+    · obtain ⟨x, hx, hm, -⟩ := I.Mo (reach_ok h).1 m y i hy hi; exact ⟨x, hx, hm⟩
+  obtain ⟨x, hx, hm⟩ := hx
+  have hab := (reach_d h).h i x m y hx hm hy ha
   obtain ⟨-, a, b, c⟩ := aborted_silent H h hl hx hab
   exact ⟨x, hx, hab, a, b, c⟩
 

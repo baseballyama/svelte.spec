@@ -431,7 +431,7 @@ theorem aw_storeSub (r : RefOcc) : r.isStoreSub (withAwait syn a) (withFor st f 
 
 theorem aw_isRune (r : RefOcc) : r.isRune (withAwait syn a) (withFor st f b) o c =
     r.isRune syn st o c := by
-  unfold RefOcc.isRune; rw [aw_storeSub]
+  unfold RefOcc.isRune; rw [aw_storeSub]; rfl
 
 theorem aw_unmarked : isUnmarked (withAwait syn a) (withFor st f b) o c = isUnmarked syn st o c := by
   unfold isUnmarked; rw [aw_refs]; rfl

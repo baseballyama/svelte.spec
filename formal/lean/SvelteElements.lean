@@ -136,6 +136,13 @@ import SvelteElements.Pkg01SourceText12Parts
 import SvelteElements.Pkg01SourceText12DevCover
 import SvelteElements.Pkg01SourceText12Examples
 import SvelteElements.Pkg01SourceText12Axioms
+import SvelteElements.Pkg00Front12Ext
+import SvelteElements.Pkg00Front12Module
+import SvelteElements.Pkg00Front12Verdict
+import SvelteElements.Pkg00Front12Compile
+import SvelteElements.Pkg00Front12Command
+import SvelteElements.Pkg00Front12Examples
+import SvelteElements.Pkg00Front12Axioms
 
 namespace SvelteElements
 
@@ -152,6 +159,6 @@ def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] 
     Pkg19CustomElements07.command, Pkg00Front07.command, Pkg22CustomRenderers07.Cmd.command,
     Pkg22CustomRenderers08.Cmd.command, Pkg22CustomRenderers09.Cmd.command, Pkg01SourceText09.command,
     Pkg22CustomRenderers10.Cmd.command, Pkg17Styling11.Cmd.command, Pkg01SourceText11.command,
-    Pkg01SourceText12.Cmd.command, Pkg06Props11.command]
+    Pkg01SourceText12.Cmd.command, Pkg06Props11.command] ++ Pkg00Front12.commands
 
 end SvelteElements

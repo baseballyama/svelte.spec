@@ -61,19 +61,21 @@
 		"note": "Model of experimental async mode with sources, deriveds and async work (no effects), for every well-formed application, also one without async work: settled() without a current batch creates one, and its promise is resolved by the same input. The microtask is one input of the model."
 	},
 	"reactivity.abort.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.abortE",
-			"SvelteReactivity.XM.go",
-			"SvelteReactivity.Pkg07Reactivity03.goO",
-			"SvelteReactivity.Pkg07Reactivity03.runOp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity12.child_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.child_abort_first",
+			"SvelteReactivity.Pkg07Reactivity12.children_taken",
+			"SvelteReactivity.Pkg07Reactivity12.rerun_children",
+			"SvelteReactivity.Pkg07Reactivity12.destroy_children",
+			"SvelteReactivity.Pkg07Reactivity12.teardown_after_abort",
+			"SvelteReactivity.Pkg07Reactivity12.own_run_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.destroyed_during_run",
+			"SvelteReactivity.Pkg07Reactivity12.endRun_dead",
+			"SvelteReactivity.Pkg07Reactivity12.gone_not_started",
+			"SvelteReactivity.Pkg07Reactivity12.current_not_aborted"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/abort-signal-00",
-			"90-formal-reactivity-machine/abort-signal-01",
-			"90-formal-reactivity-machine/abort-signal-02"
-		],
-		"note": "Proved for an effect that is not destroyed during its own run (Pkg07Reactivity03): signal_requested (getAbortSignal() gives the running effect a controller), signal_kept, signal_kept_ops (it stays until it is aborted, whatever follows), and abort_before_teardowns (the destruction as a child of an effect that is destroyed or re-runs aborts it before the teardown of the effect and those of its descendants); destroy_events and rerun_order: these events are what the machine emits. Not covered: an effect that is destroyed during its own run, whose signal the machine aborts at the destruction and the requirement at the end of the run."
+		"note": "rerun_children, destroy_children, children_taken: an effect that runs again or is destroyed gives each child to DestroyEffectChildren; child_abort_first: the abort of the signal of the child comes before everything else that its destruction does, its teardown and those of its descendants included. These theorems about the list assume that the operation completes normally (a teardown that throws without a boundary ends it). destroyed_during_run, own_run_aborted: the signal of a run during which the effect was destroyed is aborted when the run ends, before the returned teardown is called; the reference never calls that teardown (sec-annex-f-inv-destroyed-run-teardown). Generated tests: tests/suite/90-formal-pkg-07-reactivity-12."
 	},
 	"reactivity.abort.disconnect": {
 		"kind": "proved",
@@ -111,18 +113,18 @@
 		"note": "Under the hypothesis that the stale reaction error is an instance of Error, which is its definition (sec-reactivity-abort-runs): every abort in every reachable state, of effects and deriveds."
 	},
 	"reactivity.abort.rerun": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity05.runGo",
-			"SvelteReactivity.Pkg07Reactivity05.evalTail",
-			"SvelteReactivity.Pkg07Reactivity05.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity12.rerun_aborts",
+			"SvelteReactivity.Pkg07Reactivity12.reevaluation_aborts",
+			"SvelteReactivity.Pkg07Reactivity12.inner_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.current_not_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.runs_end",
+			"SvelteReactivity.Pkg07Reactivity12.nested_done",
+			"SvelteReactivity.Pkg07Reactivity12.nested_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.run_new"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-05/signal-same-run",
-			"90-formal-pkg-07-reactivity-05/signal-flush-in-run",
-			"90-formal-pkg-07-reactivity-05/signal-throw"
-		],
-		"note": "Proved for every history in which no function calls flushSync(), by rerun_aborts (Pkg07Reactivity05History): before each call of the function of an effect or a derived, every signal that its earlier runs requested is aborted. Not proved for a run that calls flushSync(), in which the same reaction runs again: the machine has no such call, so no theorem says that the signal of the outer run is kept and that of the inner run is aborted when the outer run ends."
+		"note": "When the function of an effect (rerun_aborts) or of a derived (reevaluation_aborts) is called, the signal of each of its runs that have ended is aborted. The signal of an outer run is not aborted by the inner run (current_not_aborted), and every inner run has ended (nested_done), with its signal aborted, when the outer run ends (inner_aborted, nested_aborted). Generated tests: tests/suite/90-formal-pkg-07-reactivity-12."
 	},
 	"reactivity.derived.error-value": {
 		"kind": "proved",
@@ -293,72 +295,41 @@
 		"note": "teardown_on_destroy: the destruction calls the teardown of exactly the descendants (not across root effects) and of the effect, each once. teardown_order: descendants before their ancestor, siblings in the order of [[Children]]; spawn_last: that is the order of creation. rerun_order: the same for the children of an effect that re-runs. rerun_teardowns: which teardowns of children a re-run calls (those of the descendants not across root effects), once each, descendants before ancestors, siblings in order. The machine has no block effects, whose branch children survive a re-run, and its teardowns only write sources: none throws, destroys an effect or calls flushSync(). Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
 	},
 	"reactivity.effect.teardown-own-writes": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity02.flushT",
-			"SvelteReactivity.Pkg07Reactivity02.tdValue",
-			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity11.teardown_own_writes",
+			"SvelteReactivity.Pkg07Reactivity11.teardown_write_now",
+			"SvelteReactivity.Pkg07Reactivity11.effect_write",
+			"SvelteReactivity.Pkg07Reactivity11.nested_first",
+			"SvelteReactivity.Pkg07Reactivity11.program_teardown_view",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_own_writes",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_write_now"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-02/own-equal",
-			"90-formal-pkg-07-reactivity-02/own-later",
-			"90-formal-pkg-07-reactivity-02/own-derived",
-			"90-formal-pkg-07-reactivity-02/own-overwritten",
-			"90-formal-pkg-07-reactivity-02/batches-commit-teardown",
-			"90-formal-pkg-07-reactivity-02/random-0",
-			"90-formal-pkg-07-reactivity-02/random-1",
-			"90-formal-pkg-07-reactivity-02/random-2",
-			"90-formal-pkg-07-reactivity-02/random-3",
-			"90-formal-pkg-07-reactivity-02/random-4",
-			"90-formal-pkg-07-reactivity-02/random-5",
-			"90-formal-pkg-07-reactivity-02/random-pre-0",
-			"90-formal-pkg-07-reactivity-02/random-pre-1"
-		],
-		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_own_writes, teardown_write_now: a source whose last write in the flush was made by a teardown shows the value that this write left, also through deriveds and after a write of an equal value. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+		"note": "`teardown_own_writes`: in a flush at any depth, a source that a teardown wrote, in it or in a flush nested in it, shows the present value, which is the one the write left, unless an effect of the flush wrote it since; also through deriveds. `teardown_write_now`: a read right after the write, in every state, also for an equal value. The two exceptions of the text are `effect_write` and `nested_first`. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std). The state is any that the operations of the specification reach in any order (`Run`); the machine carries the proof that its states are such (`machine_teardown_view`, `program_teardown_view`). Pkg07Reactivity02 has the same for the flushes of the base machine, which have no nested flush. Tests 90-formal-pkg-07-reactivity-11/own-nested, first-teardown, random-*."
 	},
 	"reactivity.effect.teardown-previous-values": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity02.flushT",
-			"SvelteReactivity.Pkg07Reactivity02.tdValue",
-			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity11.teardown_previous_values",
+			"SvelteReactivity.Pkg07Reactivity11.nested_first",
+			"SvelteReactivity.Pkg07Reactivity11.teardown_view_inv",
+			"SvelteReactivity.Pkg07Reactivity11.program_teardown_view",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_previous_values",
+			"SvelteReactivity.Pkg07Reactivity11.write_after_nested",
+			"SvelteReactivity.Pkg07Reactivity07.commit_view",
+			"SvelteReactivity.Pkg07Reactivity07.early_spec"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-02/previous-sources",
-			"90-formal-pkg-07-reactivity-02/previous-derived",
-			"90-formal-pkg-07-reactivity-02/previous-untracked",
-			"90-formal-pkg-07-reactivity-02/batches-commit",
-			"90-formal-pkg-07-reactivity-02/random-0",
-			"90-formal-pkg-07-reactivity-02/random-1",
-			"90-formal-pkg-07-reactivity-02/random-2",
-			"90-formal-pkg-07-reactivity-02/random-3",
-			"90-formal-pkg-07-reactivity-02/random-4",
-			"90-formal-pkg-07-reactivity-02/random-5",
-			"90-formal-pkg-07-reactivity-02/random-pre-0",
-			"90-formal-pkg-07-reactivity-02/random-pre-1"
-		],
-		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_previous_values, tdValue_eq: every read of a teardown is the value of the signal for the source values described by ViewIs, which determines them all (ViewIs.unique); a source written by no teardown in the batch, nor by a user effect since the user effects started, has its value from before the batch. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+		"note": "`teardown_previous_values`: at every read of a teardown in a flush that no effect started, in its first batch or a later one, a source that only the batch being processed changed (`Only`: no teardown, no other batch and no effect of a nested flush that has ended) shows the value from before the batch, and a read of any source or derived is computed from these values; other flushes may have been nested in it before. In a flush that an effect started: `nested_first`, `teardown_view_inv`. `write_after_nested`: a source that an effect writes after its `flushSync()`. The exception for eager re-runs, which this machine does not have, is `commit_view` and `early_spec` of Pkg07Reactivity07 (whose flushes are not nested). Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std). The state is any that the operations of the specification reach in any order (`Run`); the machine carries the proof that its states are such (`machine_teardown_view`, `program_teardown_view`). Pkg07Reactivity02 has the same for the flushes of the base machine, which have no nested flush. Tests 90-formal-pkg-07-reactivity-11/first-teardown, inherit-*, after-restored, after-write, random-*."
 	},
 	"reactivity.effect.teardown-view-batches": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity02.flushT",
-			"SvelteReactivity.Pkg07Reactivity02.tdValue",
-			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity11.teardown_view_batches",
+			"SvelteReactivity.Pkg07Reactivity11.teardown_previous_values",
+			"SvelteReactivity.Pkg07Reactivity11.program_teardown_view",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_view_batches"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-02/batches-two",
-			"90-formal-pkg-07-reactivity-02/batches-three",
-			"90-formal-pkg-07-reactivity-02/random-0",
-			"90-formal-pkg-07-reactivity-02/random-1",
-			"90-formal-pkg-07-reactivity-02/random-2",
-			"90-formal-pkg-07-reactivity-02/random-3",
-			"90-formal-pkg-07-reactivity-02/random-4",
-			"90-formal-pkg-07-reactivity-02/random-5",
-			"90-formal-pkg-07-reactivity-02/random-pre-0",
-			"90-formal-pkg-07-reactivity-02/random-pre-1"
-		],
-		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_view_batches: in a batch that is not the first of its flush, a source that nothing wrote in the batch shows its present value, and one that the batch wrote the value that the writes before the batch left. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+		"note": "`teardown_view_batches`: in a batch that a flush, nested or not, processes after other batches, a source that the batch did not write (and no user effect since) shows the present value, and one that only the batch changed the value from before the batch, after all earlier batches. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std). The state is any that the operations of the specification reach in any order (`Run`); the machine carries the proof that its states are such (`machine_teardown_view`, `program_teardown_view`). Pkg07Reactivity02 has the same for the flushes of the base machine, which have no nested flush. Tests 90-formal-pkg-07-reactivity-11/batches-nested, random-*."
 	},
 	"reactivity.effect.tree-position": {
 		"kind": "proved",
@@ -609,28 +580,27 @@
 		"note": "teardown_once and teardown_has_run: each teardown that a run returned is called at most once, before the next run or the destruction, at once if the effect was destroyed during that run, and a teardown not called yet is still held; teardown_on_destroy: the destruction calls it. root_not_destroyed: root effects are not destroyed with their creator. rerun_teardowns: which teardowns of children a re-run calls (those of the descendants not across root effects), once each, descendants before ancestors, siblings in order. The machine has no block effects, whose branch children survive a re-run, and its teardowns only write sources: none throws, destroys an effect or calls flushSync(). Hypothesis: the effect is not re-entered by a flushSync() of its own run (Reentered), which the requirement excludes. Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
 	},
 	"reactivity.inv.teardown-view": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity02.flushT",
-			"SvelteReactivity.Pkg07Reactivity02.tdValue",
-			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity11.teardown_view_inv",
+			"SvelteReactivity.Pkg07Reactivity11.program_teardown_view",
+			"SvelteReactivity.Pkg07Reactivity11.Undone.sound",
+			"SvelteReactivity.Pkg07Reactivity11.Undone.total",
+			"SvelteReactivity.Pkg07Reactivity11.Undone.unique",
+			"SvelteReactivity.Pkg07Reactivity11.Sees.unique",
+			"SvelteReactivity.Pkg07Reactivity11.nested_first",
+			"SvelteReactivity.Pkg07Reactivity11.effect_write",
+			"SvelteReactivity.Pkg07Reactivity11.user_effect_write",
+			"SvelteReactivity.Pkg07Reactivity11.user_effects_start",
+			"SvelteReactivity.Pkg07Reactivity11.write_after_nested",
+			"SvelteReactivity.Pkg07Reactivity11.nested_after",
+			"SvelteReactivity.Pkg07Reactivity11.teardown_outside",
+			"SvelteReactivity.Pkg07Reactivity11.teardown_records_nothing",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_view_inv",
+			"SvelteReactivity.Pkg07Reactivity07.commit_view",
+			"SvelteReactivity.Pkg07Reactivity07.early_spec"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-02/previous-untracked",
-			"90-formal-pkg-07-reactivity-02/own-overwritten",
-			"90-formal-pkg-07-reactivity-02/batches-commit",
-			"90-formal-pkg-07-reactivity-02/batches-commit-teardown",
-			"90-formal-pkg-07-reactivity-02/outside-pending",
-			"90-formal-pkg-07-reactivity-02/random-0",
-			"90-formal-pkg-07-reactivity-02/random-1",
-			"90-formal-pkg-07-reactivity-02/random-2",
-			"90-formal-pkg-07-reactivity-02/random-3",
-			"90-formal-pkg-07-reactivity-02/random-4",
-			"90-formal-pkg-07-reactivity-02/random-5",
-			"90-formal-pkg-07-reactivity-02/random-pre-0",
-			"90-formal-pkg-07-reactivity-02/random-pre-1"
-		],
-		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_view_inv, ViewIs.unique, tdValue_eq, runTdA_records_nothing: the value of every source in the view, in all cases; the present values outside a flush; a teardown changes no dependency. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+		"note": "`teardown_view_inv`: every read of every teardown, in flushes nested to any depth and outside them, is the value of the signal for source values that the clauses of `Undone` determine from the history of the writes, batches and flushes (`Undone.total`: a clause for every source at every moment; `Undone.unique`: they never disagree). `nested_first`: the first batch of a nested flush; `effect_write`: a source written by a user effect, also after its nested flush, or in the traversal after a teardown; `user_effect_write`: in terms of the requirement, a source that a user effect wrote shows the value that it had when the user effects started, for the start that `user_effects_start` describes in the machine; `write_after_nested`: a write after a nested flush goes to a new batch, and the source shows the value from the end of the nested flush; `nested_after`: what the enclosing flush shows after a nested one; the teardowns of eager re-runs, which this machine does not have, are those of reactivity.effect.eager-block (`commit_view`, `early_spec` of Pkg07Reactivity07, whose flushes are not nested); `teardown_outside`; `teardown_records_nothing`. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std). The state is any that the operations of the specification reach in any order (`Run`); the machine carries the proof that its states are such (`machine_teardown_view`, `program_teardown_view`). Pkg07Reactivity02 has the same for the flushes of the base machine, which have no nested flush. Tests 90-formal-pkg-07-reactivity-11/inherit-*, first-teardown, own-nested, batches-nested, after-*, random-*."
 	},
 	"reactivity.inv.termination": {
 		"kind": "proved",
@@ -962,18 +932,21 @@
 	"reactivity.effect.root-independent": {
 		"kind": "executable",
 		"defs": [
-			"SvelteReactivity.Pkg07Reactivity03.goO",
-			"SvelteReactivity.Pkg07Reactivity03.runOp"
+			"SvelteReactivity.Pkg07Reactivity13.go",
+			"SvelteReactivity.Pkg07Reactivity13.step"
 		],
 		"tests": [
-			"90-formal-pkg-07-reactivity-03/root-in-effect",
-			"90-formal-pkg-07-reactivity-03/root-in-derived",
-			"90-formal-pkg-07-reactivity-03/random-0",
-			"90-formal-pkg-07-reactivity-03/random-1",
-			"90-formal-pkg-07-reactivity-03/random-2",
-			"90-formal-pkg-07-reactivity-03/random-3"
+			"90-formal-pkg-07-reactivity-13/root-after-block",
+			"90-formal-pkg-07-reactivity-13/root-in-outro",
+			"90-formal-pkg-07-reactivity-13/root-created-in-outro",
+			"90-formal-pkg-07-reactivity-13/root-in-skipped-branch",
+			"90-formal-pkg-07-reactivity-13/root-hidden-in-same-flush",
+			"90-formal-pkg-07-reactivity-13/flush-at-creation",
+			"90-formal-pkg-07-reactivity-13/root-in-derived",
+			"90-formal-pkg-07-reactivity-13/root-after-throw",
+			"90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere"
 		],
-		"note": "Proved for a tree without paused effects: root_not_destroyed, root_subtree_untouched, root_teardown_kept (whatever follows, except its own destruction, the root effect stays live, does not run again, and its teardown is kept and not called), keeps_running and write_runs (an effect with a changed source or derived dependency runs in the next flush that returns normally, unless it is destroyed), all in Pkg07Reactivity03. Not covered: a root created in a block that is paused, which goO does not have; the algorithms visit it (step 5.c of ProcessBatch) and svelte 5.59.2 does not (sec-annex-f-root-in-outro)."
+		"note": "Two parts are proved for every program and history of the machine of batches, statuses and traversals, also when functions throw: a root effect is destroyed only on request, and otherwise does not run again and keeps its teardown, which is not called (SvelteReactivity.Pkg07Reactivity13.root_kept, root_destroyed_only_if_asked). \"Its effects keep running\" is proved for acyclic deriveds and histories in which no exception ended an operation: after any flush, every effect of a root effect with nothing destroyed and nothing ever paused between them has run and has read the present values, whoever created the root effect and whenever, also a derived that IsDirty evaluates (root_effects_settle, open_of_unpaused, stays_open, keeps_running, root_effects_keep_running, write_runs, flush_settles). After an exception that ended a flush, only no_marks_after_exception is proved here; Pkg07Reactivity03 (root_not_destroyed, keeps_running, write_runs) has exceptions, for a machine without statuses and pauses. The machine follows the corrected algorithms (sec-createeffect, sec-runeffect, sec-updatereaction, sec-flushbatch); svelte 5.59.2 violates the requirement (sec-annex-f-root-in-outro, sec-annex-f-nested-root-same-flush, sec-annex-f-root-created-in-outro, sec-annex-f-root-in-skipped-branch, sec-annex-f-root-error-siblings)."
 	},
 	"reactivity.effect.non-function-return": {
 		"kind": "proved",
@@ -986,19 +959,20 @@
 		"note": "For every value that is not callable (Rv): the end of the run raises nothing, has the effect of returning undefined and leaves no [[Teardown]]; no teardown follows; the next run and the destruction raise nothing. The counterexample gBad (Pkg07Reactivity03Examples.lean) shows that storing any other value makes the machine throw. Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
 	},
 	"reactivity.effect.no-dependencies": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity03.goO",
-			"SvelteReactivity.Pkg07Reactivity03.runOp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity13.no_dependencies",
+			"SvelteReactivity.Pkg07Reactivity13.reads_nothing",
+			"SvelteReactivity.Pkg07Reactivity13.no_dependencies_now",
+			"SvelteReactivity.Pkg07Reactivity13.commit_jq",
+			"SvelteReactivity.Pkg07Reactivity13.abrupt_jq",
+			"SvelteReactivity.Pkg07Reactivity13.go_jq",
+			"SvelteReactivity.Pkg07Reactivity13.reach_jq",
+			"SvelteReactivity.Pkg07Reactivity03.reads_nothing",
+			"SvelteReactivity.Pkg07Reactivity03.no_dependencies",
+			"SvelteReactivity.Pkg07Reactivity03.no_dependencies_task"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-03/no-dependencies",
-			"90-formal-pkg-07-reactivity-03/random-0",
-			"90-formal-pkg-07-reactivity-03/random-1",
-			"90-formal-pkg-07-reactivity-03/random-2",
-			"90-formal-pkg-07-reactivity-03/random-3"
-		],
-		"note": "Proved for the machine goO, which decides by versions whether an effect runs: reads_nothing, no_dependencies, no_dependencies_task (Pkg07Reactivity03). The algorithms decide by [[Status]], which goO does not have: that a mark through an edge of the previous run is weakened (sec-weakenpreviousmarks) is not proved. svelte 5.59.2 keeps such a mark (sec-annex-f-self-invalidation-dropped)."
+		"note": "On the algorithms that decide by [[Status]], for every history, also with exceptions that ended operations: if the last run of an effect that ended read no signal (reads_nothing, from the events; no_dependencies, from [[Deps]]), no run of it starts later, and its events are none or its teardown and its destruction. When a run that read nothing ends, normally (commit_jq) or with an exception (abrupt_jq), no mark `dirty` is left, also if a nested run wrote a signal that an earlier run read; every task keeps this (go_jq), so no run starts later in the same operation either (no_dependencies_now). The invariant also says that [[Deps]] is what the last ended run read. The two exceptions of the requirement: an effect owned by a derived that was suspended runs again on reconnection (reactivity.derived.disconnect-owned-effects; not in this machine), and an outer run of the same effect may still be in progress. svelte 5.59.2 violates the requirement (sec-annex-f-self-invalidation-dropped). Generated tests: tests/suite/90-formal-pkg-07-reactivity-13/no-dependencies*."
 	},
 	"reactivity.effect.paused-not-run": {
 		"kind": "proved",
@@ -1185,19 +1159,19 @@
 		"note": "teardown_untracked: no operation other than the code of a run in progress changes the recorded reads of the runs in progress; so a teardown called in the middle of a run, by whatever cause, records nothing. deps_are_reads: the dependencies of a reaction are the reads recorded by its run. The reference violates it when the derived is disconnected in the run of a derived (test defect-suspended-teardown-tracked, sec-annex-f-suspended-teardown-tracked). Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
 	},
 	"reactivity.abort.same-run": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity05.getSig",
-			"SvelteReactivity.Pkg07Reactivity05.runGo",
-			"SvelteReactivity.Pkg07Reactivity05.evalTail",
-			"SvelteReactivity.Pkg07Reactivity05.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity12.same_run",
+			"SvelteReactivity.Pkg07Reactivity12.signal_returns",
+			"SvelteReactivity.Pkg07Reactivity12.current_not_aborted",
+			"SvelteReactivity.Pkg07Reactivity12.aborted_iff",
+			"SvelteReactivity.Pkg07Reactivity12.started_effect",
+			"SvelteReactivity.Pkg07Reactivity12.started_derived",
+			"SvelteReactivity.Pkg07Reactivity12.runs_end",
+			"SvelteReactivity.Pkg07Reactivity12.run_new",
+			"SvelteReactivity.Pkg07Reactivity12.signal_in_run"
 		],
-		"tests": [
-			"90-formal-pkg-07-reactivity-05/signal-same-run",
-			"90-formal-pkg-07-reactivity-05/signal-flush-in-run",
-			"90-formal-pkg-07-reactivity-05/signal-disconnect-in-run"
-		],
-		"note": "Proved for every history in which no function calls flushSync(), by same_run, signal_returns, current_not_aborted (Pkg07Reactivity05History): two calls have the same signal if and only if they were made in the same run, and a signal is aborted only when its run has ended, also when the reaction is destroyed or its derived is disconnected during the run. Not proved for a run that calls flushSync(), in which the same reaction may run again."
+		"note": "For every history and every program, in which any function may call flushSync(): two calls return the same signal if and only if they are made in the same run (same_run; signal_returns for what the program receives; run_new and signal_in_run: the number of a run stands for one call of the function of one reaction), and the signal is not aborted before the function of the run has returned, also when the reaction runs again, is destroyed or is suspended during the run (current_not_aborted). The reference violates it after a nested run of the same effect (sec-annex-f-abort-signal-after-nested-run, test defect-signal-after-nested-run). Generated tests: tests/suite/90-formal-pkg-07-reactivity-12."
 	},
 	"reactivity.abort.derived-owned": {
 		"kind": "proved",

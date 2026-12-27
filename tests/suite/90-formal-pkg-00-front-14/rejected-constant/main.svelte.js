@@ -1,0 +1,2 @@
+const s = $state(1);
+s = 2;

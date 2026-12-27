@@ -586,6 +586,7 @@ Conventions used below:
 ### legacy.slot.props-reactive
 - basic: slot-props-reactive
 - interaction: slot-let-in-nested-component, slot-let-parent-mutation, dollar-props-slot-prop
+- boundary: let-slot-prop-mutated-in-place (same object, legacy and immutable parents; a runes-mode parent is implementation-defined)
 - modes: dev: dev-slots-and-dynamic
 - interaction (wave 2): let-rename-in-if-nested-component, slot-fallback-with-slot-props, slot-props-function-through-nested-slots
 
@@ -772,6 +773,7 @@ Conventions used below:
 
 ### legacy.lifecycle.immutable-props
 - basic: lifecycle-immutable-props
+- boundary: lifecycle-immutable-shared-comparison (a prop changed and changed back in one flush), lifecycle-immutable-spread-removed (EF)
 
 ### legacy.lifecycle.self-write
 - basic: lifecycle-self-write

@@ -535,7 +535,7 @@ theorem compEnv_rune_moduleScript (u : UInput) (c : Component) (hm : (u.ctx c).m
   rw [compEnv_rune_iff]
   refine ⟨hm, ⟨jsRefOf f.js.span x,
     { f with env := f.env ++ [moduleSnippetFrame (u.ctx c).syn (u.ctx c).st c] }⟩, ?_, rfl, rfl, hb,
-    hres, ?_⟩
+    hres, .inl ?_⟩
   · show _ ∈ refOccs _ _ _
     unfold refOccs
     refine List.mem_append_left _ (List.mem_flatMap.mpr ⟨f, hf, ?_⟩)

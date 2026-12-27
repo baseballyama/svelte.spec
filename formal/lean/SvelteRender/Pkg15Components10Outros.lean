@@ -442,7 +442,7 @@ theorem Hn.intros {T : List (Nat × Option Nat)} : ∀ (ms : List Nat) (S : USta
   | [], _, _, _, _, _, h => h
   | m :: ms, S, I, hf, hC, hm, h => by
     have q : ∀ y r, S.mgrs[m]? = some y → y.outroRun = some r → Live.Quiet S r :=
-      fun y r hy hr => (I.acc hf).quiet (hm m (by simp)) (fun q e => by cases e) y r hy hr
+      fun y r hy hr => I.quiet hf (hm m (by simp)) (fun q e => by cases e) y r hy hr
     exact Hn.intros ms _ (inv_transitionIn C I m (fun _ => q)) ((Adds.transitionIn hC S hf m).fl.trans hf) hC (fun i hi => hm i (by simp [hi]))
       (h.transitionIn m (fun y r hy hr => ⟨I.st.oi m y r hy hr, q y r hy hr⟩))
 
@@ -455,8 +455,8 @@ theorem inv_cancel {S : UState F} {E : List (Nat × Option Nat)} {p : Nat} {kids
   refine ⟨I0.st, fun hf => ?_⟩
   have a := I0.acc hf
   refine ⟨a.lb, ?_, ?_, ?_⟩
-  · intro m y r x q hy hr hx ho hq
-    have := a.own m y r x q hy hr hx ho hq
+  · intro m r x q hx hmx ho hq
+    have := a.own m r x q hx hmx ho hq
     simp only [List.mem_append] at this ⊢
     rcases this with h | h
     · exact Or.inl h
@@ -549,23 +549,15 @@ theorem Hn.destroy {S S' : UState F} (h : Hn S) (d : DStep S S') (hf : S.failed 
 theorem len_destroyEl (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) : (destroyEl S v iid ms).runs.length = S.runs.length := by
   rw [destroyEl_eq]
   have h1 : ∀ (ms : List Nat) (S : UState F), (ms.foldl (fun S m =>
-      (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S).setMgr m (fun x => { x with alive := false })) S).runs.length = S.runs.length := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).runs.length = S.runs.length := by
     intro ms
     induction ms with
     | nil => exact fun S => rfl
     | cons m ms ih =>
       intro S
       rw [List.foldl_cons, ih]
-      show (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S).runs.length = _
-      split
-      · rw [abortOpt_len, abortOpt_len]
-      · rfl
+      exact MotionU.stopRuns_len S m
   have h1 := h1 ms S
-  dsimp only at h1 ⊢
   generalize (ms.foldl _ S) = S1 at h1 ⊢
   rw [← h1]
   unfold dRec dTd dAnim

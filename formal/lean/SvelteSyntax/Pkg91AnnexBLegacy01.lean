@@ -427,7 +427,9 @@ def valueOf (C : Build.Ctx) : (vs : Forest) → (∀ c ∈ vs, Ok c) → Option 
 def directiveOf (D : Dir) (C : Build.Ctx) (i n j : Nat) (value : Option AttrValue) : Directive :=
   let parts := (C.str (i + D.len) n).splitOn "|"
   { kind := D.kind, name := parts.headD "", modifiers := parts.drop 1, value,
-    nameSpan := ⟨i + D.len, i + D.len + (parts.headD "").length⟩, span := ⟨i, j⟩ }
+    -- without a name, the span of the keyword and its `:`; without a value, up to the end of the name
+    nameSpan := if i + D.len < n then ⟨i + D.len, i + D.len + (parts.headD "").length⟩ else ⟨i, i + D.len⟩,
+    span := ⟨i, if value.isSome then j else n⟩ }
 
 theorem str_self (C : Build.Ctx) (a : Nat) : C.str a a = "" := by
   simp [Ctx.str, Ctx.cps, cpsToString]
@@ -448,18 +450,18 @@ theorem attrItem_dir {D : Dir} {C : Build.Ctx} {X : Ext} {Γ : Env} {i n w j : N
     by_cases hn : i + D.len < n
     · rcases hvs with rfl | ⟨v, cs, rfl⟩
       · revert h; rw [show nameForest D i n = [.node NT.AttributeName (i + D.len) n []] from ite_eq_left hn]
-        intro h; cases D <;> rfl
+        intro h; unfold directiveOf; simp only [ite_eq_left hn]; cases D <;> rfl
       · revert h; rw [show nameForest D i n = [.node NT.AttributeName (i + D.len) n []] from ite_eq_left hn]
-        intro h; cases D <;> rfl
+        intro h; unfold directiveOf; simp only [ite_eq_left hn]; cases D <;> rfl
     · have hn' : n = i + D.len := Nat.le_antisymm (Nat.not_lt.mp hn) hb.text.1
       subst hn'
       rcases hvs with rfl | ⟨v, cs, rfl⟩
       · revert h; rw [show nameForest D i (i + D.len) = [] from ite_eq_right hn]
         intro h
-        unfold directiveOf; rw [str_self]; cases D <;> rfl
+        unfold directiveOf; rw [str_self]; simp only [ite_eq_right hn]; cases D <;> rfl
       · revert h; rw [show nameForest D i (i + D.len) = [] from ite_eq_right hn]
         intro h
-        unfold directiveOf; rw [str_self]; cases D <;> rfl
+        unfold directiveOf; rw [str_self]; simp only [ite_eq_right hn]; cases D <;> rfl
   refine key vs h hv ?_
   cases hb.value with
   | value _ _ _ => exact .inr ⟨_, _, rfl⟩

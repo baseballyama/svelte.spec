@@ -21,13 +21,17 @@
  * in the same way: `check-codes` and `check-unified` also apply these rules to legacy slot elements and title
  * elements and to the `this` attribute of `svelte:element` and `svelte:component`. With `closing: true`, a source text that the grammar matches and for which
  * HandleEndTag throws an error (`closing` of SvelteStatic/Pkg02Markup06.lean, `check-structure`) is a
- * rejected one: its code is set in `syntax`.
+ * rejected one: its code is set in `syntax`. `source-code` gives `element_unclosed` for every element that is
+ * not closed; for a source text with a `slot` or `title` element, which can be a legacy slot element or a
+ * title element of `svelte:head` (`block_unclosed`, markup.error.element-unclosed), the code is that of
+ * `compile-verdict` (SvelteElements/Pkg00Front12Command.lean).
  *
- * `unifiedModules(rows, { warnings })`: for each `{ source, co, filename }`, the tree of acorn
+ * `unifiedModules(rows, { warnings, ignores })`: for each `{ source, co, filename }`, the tree of acorn
  * (es.js), the side table and the compile options that the harness passes to `compileModule`
  * (those of the test with `filename`, `generate` and `dev`, tests/harness/compile.js) and the
  * warning codes that `warningFilter` filters, then `check-module-unified`. Sets on each row
- * `acornRejects` or `out`.
+ * `acornRejects` or `out`. With `ignores: true`, the warnings of a module with `svelte-ignore` comments or
+ * bidirectional control characters are those of module-warnings.js.
  */
 import path from 'node:path';
 import { parseExpressionAt } from 'acorn';
@@ -247,6 +251,14 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 		res.forEach((o, j) => {
 			if (o.closing?.error) comps[idx[j]].syntax = { code: o.closing.error };
 		});
+		const open = comps.filter((r) => r.syntax?.code === 'element_unclosed' && /<(?:slot|title)[\s/>]/.test(r.source));
+		if (open.length) {
+			const { verdicts } = await import('../lean-packages/lib/00-front-12-inputs.js');
+			(await verdicts(open.map((r) => ({ source: r.source, options: r.co })))).forEach((/** @type {any} */ v, k) => {
+				if (v.error || !v.code) throw new Error(`compile-verdict: ${JSON.stringify(v).slice(0, 300)}`);
+				open[k].syntax = { ...open[k].syntax, code: v.code };
+			});
+		}
 	}
 	/** The codes `decides` of `row.out` are replaced by those of the command `cmd`. */
 	const replace = (/** @type {string} */ cmd, /** @type {Set<string>} */ decides) => {
@@ -268,7 +280,7 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 }
 
 /** `check-module-unified` for Svelte modules (see the file comment). */
-export async function unifiedModules(mods, { warnings }) {
+export async function unifiedModules(mods, { warnings, ignores = false }) {
 	const minputs = [];
 	const midx = [];
 	for (const [i, r] of mods.entries()) {
@@ -284,5 +296,13 @@ export async function unifiedModules(mods, { warnings }) {
 	}
 	const mouts = minputs.length ? run('check-module-unified', minputs) : [];
 	mouts.forEach((o, j) => (mods[midx[j]].out = o));
+	if (ignores) {
+		const { decideModuleWarnings } = await import('./module-warnings.js');
+		await decideModuleWarnings(mods);
+		mods.forEach((r) => {
+			const filtered = new Set(filteredBy(r.co, warnings, r.filename));
+			if (r.out?.diagnostics && filtered.size) r.out.diagnostics = r.out.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error' || !filtered.has(d.code));
+		});
+	}
 	return mods;
 }

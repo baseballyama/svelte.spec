@@ -2835,7 +2835,7 @@ The modules `SvelteRender/Pkg12Events05*.lean` (package 12-events-05) model when
 - `parent_listeners_first`, `parent_first` ([[ref:event.special.parent-first]]).
 - `failed_mount`, `not_mounted`, `mounted_once` ([[ref:event.special.failed-mount-teardown]]).
 
-**Simplifications.** An if block is the only block. Spread attributes and `svelte:element` are not modelled, so neither is a listener that an update of such an element adds or removes ([[ref:event.attach.teardown-media]] is open for it): the tests `*-spread` run the same programs with spread attributes. A handler has no effect other than stopping propagation, so it does not add listeners or write state; the listeners of bindings write state. Bindings, actions and attachments are on regular elements, not on special elements. An update that throws ends the program of the model. An action runs once and has no teardown.
+**Simplifications.** An if block is the only block. Spread attributes and `svelte:element` are not modelled here, so neither is a listener that an update of such an element adds or removes: [[ref:sec-annex-d-lean-pkg-12-events-08]] has them. The tests `*-spread` run the same programs with spread attributes. A handler has no effect other than stopping propagation, so it does not add listeners or write state; the listeners of bindings write state. Bindings, actions and attachments are on regular elements, not on special elements. An update that throws ends the program of the model. An action runs once and has no teardown.
 
 ## Actions: ApplyAction (package 14-element-directives-05) {#sec-annex-d-render-pkg-14-element-directives-05}
 
@@ -3179,7 +3179,7 @@ The modules `SvelteRender/Pkg10TemplateTags07*.lean` (package 10-template-tags-0
 - `delay_keeps`: [[ref:transition.reverse.delay]], also for the flushes during the delay.
 - `in_continues`, `out_leaves_in`, `in_untouched`, `in_frames`: [[ref:transition.inout.continue]].
 - `inout_restart`, `in_one`: [[ref:transition.inout.restart]].
-- `aborted_silent`: an aborted run does nothing more. `stop_held`: the runs that a manager holds are aborted when its element is destroyed. This is a part of [[ref:transition.stop]] only: the machine aborts [[IntroRun]] and [[OutroRun]] of a manager, as svelte 5.59.2 does, and not a run that one of them still waits to replace, which step 1 of [[ref:sec-stoptransitions]] also aborts. The generated tests avoid such programs.
+- `aborted_silent`: an aborted run does nothing more. `stop_held`: the runs that a manager holds are aborted when its element is destroyed. All runs of the manager are treated in [[ref:sec-annex-d-render-transition-stop]].
 
 `Pkg13Transitions07Examples.lean` satisfies the hypotheses with states that the kernel computes, for an element with `transition:` and one with `in:` and `out:`.
 
@@ -3971,3 +3971,76 @@ The modules `SvelteRender/Pkg10TemplateTags12*.lean` (package 10-template-tags-1
 **Theorems.** On every page that a mount and a run reach: `option_value` ([[ref:html.option.value]]), `option_implicit` ([[ref:html.option.implicit-value]]), `select_initial`, `select_updated`, `select_undefined`, `select_options` and `select_always` ([[ref:html.select.value]], [[ref:html.select.value-update]], [[ref:html.select.multiple-value]], [[ref:html.select.spread]]), `no_value` ([[ref:html.select.spread]]), `multiple_nullish_initial` and `multiple_nullish` ([[ref:html.select.multiple-nullish]]), `multiple_invalid_initial` and `multiple_invalid` ([[ref:html.select.multiple-invalid]]), `multiple_same`, `multiple_initial` and `multiple_later` ([[ref:html.select.multiple-dynamic]]), and `default_marks`, `default_initial`, `default_change`, `default_reset`, `default_inserted`, `default_inserted_multiple` and `default_not_inserted` ([[ref:html.select.default-value]]). For templates in which the attributes occur together: `multiple_nullish_flush`, `multiple_invalid_flush`, `multiple_change`, `select_options_undefined` ([[ref:html.select.value-update]]), `inserted_selected` ([[ref:html.select.spread]]), `default_marks_flush`, `default_initial_single` and `default_initial_multiple` ([[ref:html.select.default-value]]). `dom_attrs`: neither `value` nor `defaultValue` is a DOM attribute. `area_static`, `area_dynamic`, `area_dynamic_value`, `area_value`, `area_changed` and `area_nullish` are the clauses of [[ref:sec-textarea-value]]. `rich_created` and `rich_hydrated` ([[ref:html.customizable-select.rich]]) and `selected_clone` and `selected_plain` ([[ref:html.customizable-select.selectedcontent]]) hold for every content.
 
 **Simplifications.** Each control is a machine of its own. The values of the executable have neither NaN nor -0 and no proxies; `same` and `includes` stand for the comparison of the underlying values, and a mutation of an array that is the value is not modelled. At the mount and after options were inserted or moved, the host runs its selectedness algorithm once, on all options; before that, an inserted option that is selected deselects the options that were there (`arrive`). A change of `multiple` also applies the default value again, which is implementation-defined ([[ref:html.select.default-value]]). The options with a text-only `value` attribute do not follow later option changes (implementation-defined). A property that disappears from a spread attribute counts as null. A reset sets the attributes of HTML only; bindings are in [[ref:sec-annex-d-render-pkg-11-06]]. Rich content has no hydration markers, adjacent texts are not merged, and its updates are not modelled.
+
+## Listeners of media elements over updates and destruction {#sec-annex-d-lean-pkg-12-events-08}
+
+The modules `SvelteRender/Pkg12Events08*.lean` (package 12-events-08) state [[ref:event.attach.teardown-media]] for every way in which a media element or special element gets a managed listener: event attributes written on an element, handlers of spread attributes, those that a later update adds, and those of a `svelte:element`. The document and the dispatch are those of [[ref:sec-annex-d-lean-pkg-12-events-01]]. `svelte-model event-teardown` runs the definitions below; `tools/lean-packages/12-events-08.js` generates `90-formal-pkg-12-events-08` from it.
+
+**Definitions.**
+
+- `Attrs` are the event attributes of an element: `plain`, attached when the element is created ([[ref:sec-attacheventattribute]]), or `merged`, a merged object that is any function of the state ([[ref:sec-event-spread]]). `applyKey` is ApplySpreadEventHandler ([[ref:sec-applyspreadeventhandler]]), and `applyAttrs` performs it for every key of the old and the new object. A listener calls the value of its attribute that was applied last (`M.cur`).
+- `Tm` is a template: elements with their tag and with actions that dispatch events or add listeners with `on`, special elements, blocks, an expression that throws, a place where the server-rendered HTML differs. A block has a list of keys that is a function of the state, and the content of each key; `Tm.ifb`, `Tm.keyed`, `Tm.each`, `Tm.dynamic` (`svelte:element`) and `Tm.comp` (a component) are blocks.
+- `World` is a page with its mounted components, each a tree of live effects (`Live`). `stepW` performs `mount`, `hydrate`, `unmount`, a write of a state variable, a microtask checkpoint, a Flush, a dispatch, `on` and its removal. `build` instantiates, `upd` applies changed objects and reconciles the keys of the blocks, `destroy` is DestroyEffect ([[ref:sec-destroyeffect]]). `Reach dl n W`: operations lead to `W`.
+- A unit (`It`) is a live element or special element with its node, the attributes applied last, the listeners that it holds, and the blocks around it with their keys. `What.tear` says whether the requirement names it. `Req m r`: the listener `r` is requested and not removed, on its node or still to be added ([[ref:event.managed.pointer-timing]]).
+- `GoneFrom dl n W u`: after any operations that follow the page `W`, the unit `u` is not live, none of its listeners is requested, and no dispatch since `W` has called one.
+
+**Theorems.** They hold for every page that a program can reach and every `dl`.
+
+- `step_good`: every operation keeps the invariant `Inv`: of the managed listeners that the requirement names, exactly those that a live unit holds are requested, and a unit holds one for a name exactly when the value applied last is not nullish and the name is not handled by event delegation.
+- `teardown_media` ([[ref:event.attach.teardown-media]]): a unit that is live, and is not after some operations, is gone from then on (`GoneFrom`). `gone` states it for every unit that was created. `calls_while_live`: no dispatch at all, also not one of an action in the Flush that destroys the unit, calls a listener of a unit that is not live.
+- `teardown_all`: the same without the mark that the model puts on the listeners named by the requirement: no managed listener of any event attribute of the unit is requested or called. The invariant for it is `Loose`: an operation requests a listener without the mark only for a unit that is neither a media element nor a special element.
+- `holds_listeners`, `listeners_current`: the listeners of a live unit; after a completed Flush they are those of the values in the present state, so an update has added and removed them.
+- `flush_destroys`: when a Flush, or the microtask checkpoint that performs one, begins and the key of an item around a unit is not among the present keys of its block, the unit is gone from then on. Nothing is assumed about the end of the Flush: it may run out of fuel, an update may throw, and a handler may bring the key back (`round_keys`).
+- `block_destroys`, `if_destroys`, `tag_destroys`, `unmount_destroys`, `failed_mount`: a unit is destroyed when the key of an item around it is gone after a Flush (`flush_quiet`), when the condition of an if block or the tag of a `svelte:element` changed, by `unmount`, and by a `mount` or `hydrate` that throws.
+
+**Tests.** The tests `defect-spread-teardown` and `defect-dynamic-teardown` dispatch events on destroyed media elements with spread attributes and of `svelte:element`; the reference fails them ([[ref:sec-annex-f-teardown-media-spread]]). The other tests dispatch on such elements only while they are live.
+
+**Simplifications.** The state variables are Booleans; the value of an event attribute of an element without spread attributes is one function for the whole life of the element, not an expression that every event evaluates ([[ref:event.handler.reevaluated]]); a merged object is a function of them that has no effect and does not throw, and its values are functions, undefined or null. A handler stops propagation and writes state variables; it does not flush or dispatch, so the listeners do not change during a dispatch. The order in which the items of a block are in the document is not modelled. Outros are not modelled: an outro delays the destruction of a block, and the theorems speak about the time after the destruction. Bindings are in [[ref:sec-annex-d-lean-pkg-12-events-05]]. An update that throws ends the program of the model. The listeners of elements that are not media elements stay when the element is destroyed, as the specification allows.
+
+## Transition runs of destroyed content {#sec-annex-d-render-transition-stop}
+
+`Pkg13Transitions11*.lean` of SvelteRender (package 13-transitions-11) prove [[ref:transition.stop]] for the machine of [[ref:sec-annex-d-render-transition-log]]. StopTransitions is `stopRuns` (`MotionUnits.lean`): it performs AbortRun for every run that has been created for the manager, as [[ref:sec-stoptransitions]] says, and not only for [[IntroRun]] and [[OutroRun]] as svelte 5.59.2 does ([[ref:sec-annex-f-stop-waiting-reversal]]). The subcommand `transition-stop` adds to the output of `transition-reversal` the runs in progress that the destruction of their content aborts, with whether their manager held them, and can end with `unmount`.
+
+**Definitions.** `mL l` are the transition managers of the content `l`, with all its units, shown or being removed. Content is destroyed when its managers are not in `mL S.u.tree` any more. `Gone u m` says that the manager `m` does not exist any more and that all runs of `m` are aborted and apply no styles. `Si S S'` says that an operation gives no aborted run an entry in the log; `K r m u` that the run `r` is aborted and can only be the [[OutroRun]] of `m`.
+
+**Theorems.**
+
+- `stop_gone`, `destroyL_stops`, `destroyU_stops`: in every state, reachable or not, StopTransitions and the destruction of content ([[ref:sec-destroyeffect]]) abort every run of its transitions. `sweep_stops` and `failCheck_stops`: this happens to all content that a finished outro ([[ref:sec-outros]]) or a failed boundary ([[ref:transition.fn.error]]) takes out of the tree.
+- `ch_updL`, `reach_cv`, `exists_iff`: an update loses no content; in every reachable state a manager exists if and only if it is in the content.
+- `stop`: when the content of a run is not in a reachable state any more, the run is aborted, and after any further flushes and animation frames it gives no property a value and its log is the same: there is no call of `tick` or `css` of any kind and no transition event. If it had not finished, the log never has the `tick` for its end or an end event. `stop_replaced`: the same for a run that a waiting run was to replace. `stop_later`: the same for content that is destroyed between two states; it does not come back.
+- `stop_sweep`, `stop_failed`, `settle_silent`, `frame_silent`: this holds from the moment of the destruction. The microtasks that are left and the runs that are due later in the same flush or frame do nothing with these runs.
+- `stop_destroyed`: let any content be destroyed in a reachable state, and any other content be there afterwards. Then the runs of the destroyed content are aborted, and in every state after further flushes and frames they have done nothing. `stop_unmount`: this for `unmount`, which destroys all content (`unmount S`), so every transition run that exists is aborted.
+
+**Simplifications.** Those of [[ref:sec-annex-d-render-transition-log]]: `<svelte:element>` keeps its tag, so for the element that it replaces only `stop_destroyed` holds, from the end of a flush on; content that is loaded later is not shown, and user code that `tick`, `css` and event handlers run does not change the state. `unmount` is not a step of `Reach`: nothing is said about content that is mounted again. Its option `outro` is not modeled.
+
+The generated tests are `90-formal-pkg-13-transitions-11`. In three of them (`defect-*`) a run that a waiting run was to replace is in progress when its content is destroyed; they are expected failures of the reference. In `unmount*` and `defect-unmount` the component is unmounted. All tests pass when the `stop` of the reference aborts every animation that the manager has created, and they fail when it aborts none, only one of the two, or both later.
+
+## `let:` directives in runes mode {#sec-annex-d-lean-pkg-91-annex-b-legacy-17}
+
+`SvelteRender/Pkg91AnnexBLegacy17*.lean` models [[ref:legacy.let.runes-mode]]. The model of the package 91-annex-b-legacy-12 evaluates every expression in every flush, and the mode of a component plays no part in it. This package has an implementation with signals, in which the mode matters, and proves that it shows the same.
+
+Definitions:
+
+- `Eqs` is the equality of values: IsStrictlyEqual, which compares only the identity of objects, and `inner`, whether two values are the same state proxy with other properties. `Eqs.equals` is StrictEquals in runes mode and SafeEquals ([[ref:sec-safeequals]]) in legacy mode.
+- `mark` puts the mode of a component into the scope of its template, and `runesScope` reads it.
+- `bndCh`, `envCh` and `rdCh` say whether a signal, a name or an expression has changed since the last flush: a derived is evaluated only if something that it read has changed, and has then changed if its equality tells the results apart.
+- `cL`, `cN`, `cPs` are the flush: a node is evaluated again if it is dirty (`nodeCh`), or if the implementation does it anyway (`again`, any set of instances). `step` is a group of assignments and a flush, and `Runs` are the states that are reached.
+- `Intact` says that no derived of a component in runes mode in a scope of the document holds an object, other than a state proxy, that was mutated in place since the last flush. What the content shows after such a mutation is implementation-defined ([[ref:sec-let-directive-runtime]]).
+
+Theorems:
+
+- `bnd_keep`, `env_keep`, `ex_keep`: what has not changed, by the equality of its mode, has the same value.
+- `flush_same`, `runs_step`: the flush gives the same instances and state as the evaluation of every expression, or the same exception. `runs_reach`: so every state is one of the package 12.
+- `mark_mode`, `place_mode`, `content_mode`: a template and the slot content written in it have the mode of the component. `let_signal`: when the signal of a directive has changed, in both modes. `let_mode`: for a directive with a name anywhere in the template of a component, this is decided by the equality of the mode of this component, whatever renders the content.
+- `runs_let_default`, `runs_let_rename`, `runs_let_destructure`, `runs_let_named_element`, `runs_let_named_fragment`, `runs_let_slotted_component`, `runs_let_children_invalid`: the requirements of `let:` directives for this implementation, in every mode.
+- `Cmd.compile_mode`: a component that the command runs has no compile error, and the mode that DetermineComponentMode gives its source text. That a `let:` directive adds no warning is `let_adds` of the package 91-annex-b-legacy-01.
+
+The executable `svelte-model let-modes` runs these definitions; `tools/lean-packages/91-annex-b-legacy-17.js` generates the tests.
+
+Simplifications, besides those of the package 12:
+
+- A write of an object to a state cell is always a change, also in runes mode, where one of the same object is not.
+- The derived of a directive with a pattern compares the value of each name. The reference compares the object that holds them, a new one each time, so it updates in more cases.
+- A parameter of a snippet that is an identifier is modelled as a derived; in the reference it is a getter.
+- In the executable, values have no identity: every object counts as another one, so `Intact` holds in every run, and a mutation is written as the assignment of an object.
+- In a marked legacy component a template expression also depends on names that its evaluation did not read ([[ref:legacy.template.coarse]]). Such effects are among those that run without being dirty (`again`).

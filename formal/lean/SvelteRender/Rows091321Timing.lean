@@ -1039,18 +1039,13 @@ theorem tk_applyAnimation (hC : CfgOK C) (S : UState F) (iid a f t : Nat) :
 /-! ## Destruction and the sweep (sec-destroyeffect, sec-stoptransitions, sec-outros) -/
 
 theorem tk_stopFold : ∀ (l : List Nat) (S : UState F), TK C S (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S)
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S)
   | [], S => TK.refl S
   | m :: l, S => by
     simp only [List.foldl_cons]
     refine TK.trans ?_ (tk_stopFold l _)
     refine TK.trans ?_ (tk_setMgr_keep _ _ _ (fun _ => ⟨rfl, rfl, rfl⟩))
-    split
-    · exact (tk_abortOpt _ _).trans (tk_abortOpt _ _)
-    · exact TK.refl _
+    exact stopRuns_rel (P := TK C) TK.refl TK.trans tk_abortRun S m
 
 theorem tk_destroyEl (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     TK C S (destroyEl S v iid ms) := by

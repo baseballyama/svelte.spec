@@ -232,6 +232,11 @@ import SvelteSyntax.Pkg03Scoping08
 import SvelteSyntax.Pkg03Scoping08Command
 import SvelteSyntax.Pkg03Scoping08Examples
 import SvelteSyntax.Pkg03Scoping08Axioms
+import SvelteSyntax.Pkg00Front12
+import SvelteSyntax.Pkg00Front12Axioms
+import SvelteSyntax.Pkg00Front16Twin
+import SvelteSyntax.Pkg00Front16Words
+import SvelteSyntax.Pkg00Front16Axioms
 
 namespace SvelteSyntax
 

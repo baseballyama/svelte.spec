@@ -200,6 +200,10 @@ structure Ctx where
 /-- The span of a node (sec-grammar-notation-goal: the range that the node matched). -/
 def spanOf (t : PNode) : Span := ⟨t.start, t.stop⟩
 
+/-- The span of the name of a directive that starts at `i` (sec-directives): the match of the name, and
+    without a name, the keyword and its `:`. -/
+def nameSpanOf (i : Nat) (t : PNode) : Span := if t.start < t.stop then spanOf t else ⟨i, t.start⟩
+
 namespace Ctx
 variable (C : Ctx)
 
@@ -344,8 +348,14 @@ def directive (t : PNode) (h : Ok t) : Option Directive :=
         | none => ("", i + prefixLen)
       let parts := splitBar txt
       let name := parts.headD ""
+      -- the white space that `_` matches after a name without a value is not part of the span
+      let stop := match pick? [.nt NT.AttributeValue] cs, nameNode with
+        | some v, _ => v.1.stop
+        | none, some c => c.1.stop
+        | none, none => i + prefixLen
       { kind, name, modifiers := parts.drop 1, value := optValue C cs hc,
-        nameSpan := ⟨a, a + name.length⟩, span := ⟨i, j⟩ }
+        -- without a name, the span of the keyword and its `:`
+        nameSpan := if nameNode.isSome then ⟨a, a + name.length⟩ else ⟨i, i + prefixLen⟩, span := ⟨i, stop⟩ }
     let parts (part value : Nat) (kind : DirectiveKind) : Directive :=
       -- `use:`, `class:`, `style:` (sec-use-directive-syntax, sec-class-directive-syntax,
       -- sec-style-directive-syntax): the first name part and the following ones
@@ -358,7 +368,7 @@ def directive (t : PNode) (h : Ok t) : Option Directive :=
           match hv' : v.1, hv with
           | .node _ _ _ vcs, hv => exact child_ok hv (by simpa [hv', PNode.children] using hm)
           | .ext _ _ _, _ => simp [hv', PNode.children] at hm),
-        nameSpan := (first.map spanOf).getD ⟨i, i⟩, span := ⟨i, j⟩ }
+        nameSpan := (first.map (nameSpanOf i)).getD ⟨i, i⟩, span := ⟨i, j⟩ }
     let named (nameNt modNt valueNt : Nat) (kind : DirectiveKind) : Directive :=
       -- `transition:`, `in:`, `out:`, `animate:` (sec-transition-directive-syntax,
       -- sec-animate-directive-syntax)
@@ -371,7 +381,7 @@ def directive (t : PNode) (h : Ok t) : Option Directive :=
           match hv' : v.1, hv with
           | .node _ _ _ vcs, hv => exact child_ok hv (by simpa [hv', PNode.children] using hm)
           | .ext _ _ _, _ => simp [hv', PNode.children] at hm),
-        nameSpan := (nameNode.map (spanOf ·.1)).getD ⟨i, i⟩, span := ⟨i, j⟩ }
+        nameSpan := (nameNode.map (nameSpanOf i ·.1)).getD ⟨i, i⟩, span := ⟨i, j⟩ }
     if n = NT.BindDirective then some (simple .bind 5)
     else if n = NT.OnDirective then some (simple .on 3)
     else if n = NT.LetDirective then some (simple .let_ 4)
@@ -421,7 +431,11 @@ def attrItem (t : PNode) (h : Ok t) : Option AttrItem :=
               let value := match pick? [.nt NT.AttributeValue] ics with
                 | some v => attrValue C v.1 (child_ok hi v.2.1)
                 | none => .boolean
-              some (.attribute { name := C.str xa xb, nameSpan := ⟨xa, xb⟩, value, span := ⟨a, b⟩ })
+              -- the white space that `_` matches after a name without a value is not part of the span
+              let stop := match pick? [.nt NT.AttributeValue] ics with
+                | some v => v.1.stop
+                | none => xb
+              some (.attribute { name := C.str xa xb, nameSpan := ⟨xa, xb⟩, value, span := ⟨a, stop⟩ })
           | .ext _ _ _, _ => none
         else none
       | .ext _ _ _, _ => none

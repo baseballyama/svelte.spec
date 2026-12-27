@@ -580,18 +580,27 @@
 		"note": "Proved for `step`, `flush` and `go`, which `svelte-model event-handlers` runs, for every program, every element with a merged object (`MadeM`) and every state reached. For a svelte:element: one listener per event key, delegated exactly for a delegated type without the capture suffix, managed otherwise; `on` has the empty type, a managed listener, and no event key is ever set as an attribute. Tests: 90-formal-pkg-12-events-04/svelte-element-kinds, svelte-element-evaluation-*."
 	},
 	"event.attach.teardown-media": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Pkg12Events05.build",
-			"SvelteRender.Pkg12Events05.attach",
-			"SvelteRender.Pkg12Events05.destroy",
-			"SvelteRender.Pkg12Events05.upd",
-			"SvelteRender.Pkg12Events05.Page.step"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events08.teardown_media",
+			"SvelteRender.Pkg12Events08.teardown_all",
+			"SvelteRender.Pkg12Events08.gone",
+			"SvelteRender.Pkg12Events08.calls_while_live",
+			"SvelteRender.Pkg12Events08.dispatch_live",
+			"SvelteRender.Pkg12Events08.names",
+			"SvelteRender.Pkg12Events08.holds_listeners",
+			"SvelteRender.Pkg12Events08.listeners_current",
+			"SvelteRender.Pkg12Events08.quiet_unit",
+			"SvelteRender.Pkg12Events08.flush_quiet",
+			"SvelteRender.Pkg12Events08.flush_destroys",
+			"SvelteRender.Pkg12Events08.block_destroys",
+			"SvelteRender.Pkg12Events08.if_destroys",
+			"SvelteRender.Pkg12Events08.tag_destroys",
+			"SvelteRender.Pkg12Events08.unmount_destroys",
+			"SvelteRender.Pkg12Events08.failed_mount",
+			"SvelteRender.Pkg12Events08.step_good"
 		],
-		"tests": [
-			"90-formal-pkg-12-events-05"
-		],
-		"note": "Proved for the listeners that are added when the element or instance is created: teardown_media, teardown_unit, attr_tear, tear_units, unmount_destroys, if_destroys, destroyed_forever (SvelteRender.Pkg12Events05). `teardown_unit`: after the effect of a media element or of an instance with special elements is destroyed, no managed listener of any of its event attributes is requested or on a node, and no later dispatch calls one. Not modelled: a listener that a later update of an element with spread attributes, or of a `svelte:element`, adds (steps 3 to 7 of sec-applyspreadeventhandler). The requirement names these listeners, so the entry is not proved. The reference deviates there (Annex F)."
+		"note": "Proved for `World.steps`, which `svelte-model event-teardown` runs, for every program (`Reach`), every template of the model and every choice of the types whose listeners the implementation delays (`dl`). The event attributes of an element are written on it, or are a merged object that is an arbitrary function of the state (spread attributes, `svelte:element`); every update applies ApplySpreadEventHandler key by key, so updates add, keep and remove listeners. `teardown_media`: when a live media element (`audio` or `video`, also one that `svelte:element` created) or special element is not live after some operations, none of its managed listeners is requested or on a node, no later operation adds one, and no later dispatch calls one (`GoneFrom`), whether they were added at the creation or by an update. `teardown_all`: the same for every managed listener of an event attribute of such a unit, also one that the model would not mark as named by the requirement. `calls_while_live`: every dispatch of every program, those of actions in the Flush that destroys the unit included, calls such a listener only while its unit is live. `holds_listeners`, `listeners_current`: a live unit has a listener for a name with a managed listener exactly when its value is not nullish, and no other, in the present state after a completed Flush, so the statement is not empty. `flush_destroys`: a Flush or microtask checkpoint that begins when a block around the unit no longer has its key destroys the unit, however the Flush ends. `block_destroys`, `if_destroys`, `tag_destroys`, `unmount_destroys`, `failed_mount`: which operations destroy units. Delegated handlers are not managed listeners. SvelteRender.Pkg12Events05 has the same for listeners added at the creation, with bindings (`teardown_media`, `teardown_unit`). The reference deviates for spread attributes and `svelte:element` (sec-annex-f-teardown-media-spread, expected failures 12-events/teardown-media-spread, 90-formal-pkg-12-events-08/defect-spread-teardown and defect-dynamic-teardown); the other generated tests dispatch on such elements only while they are live. Tests: 90-formal-pkg-12-events-08/*, 90-formal-pkg-12-events-05/teardown-*."
 	},
 	"event.managed.pointer-timing": {
 		"kind": "proved",

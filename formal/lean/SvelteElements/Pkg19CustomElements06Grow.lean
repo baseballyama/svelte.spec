@@ -278,14 +278,10 @@ theorem Grow.destroyEl (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : 
   unfold MotionU.destroyEl
   dsimp only
   have h1 : Grow S (ms.foldl (fun S m =>
-      (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S).setMgr m (fun x => { x with alive := false })) S) := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) := by
     refine Grow.fold _ (fun S m => ?_) ms S
     refine Grow.trans ?_ (.setMgr _ _ _ (by intro _; rfl))
-    split
-    · exact (Grow.abortOpt _ _).trans (.abortOpt _ _)
-    · exact .refl _
+    exact MotionU.stopRuns_rel (P := Grow) Grow.refl Grow.trans Grow.abortRun S m
   refine h1.trans ?_
   generalize (ms.foldl _ S) = S1
   have h2 : Grow S1 (match S1.anims.lookup iid with

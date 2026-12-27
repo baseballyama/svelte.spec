@@ -216,7 +216,7 @@ theorem ord_storeSub (r : RefOcc) : r.isStoreSub syn st o (ordinary c) =
 
 theorem ord_isRune (r : RefOcc) : r.isRune syn st o (ordinary c) =
     r.isRune syn st o c := by
-  unfold RefOcc.isRune; rw [ord_storeSub]
+  unfold RefOcc.isRune; rw [ord_storeSub, ord_effective]
 
 end Frames
 

@@ -376,6 +376,10 @@ import SvelteRender.Pkg12Events06Calls
 import SvelteRender.Pkg12Events06Lower
 import SvelteRender.Pkg12Events06Examples
 import SvelteRender.Pkg12Events06Axioms
+import SvelteRender.Pkg12Events08Command
+import SvelteRender.Pkg12Events08Reqs
+import SvelteRender.Pkg12Events08Examples
+import SvelteRender.Pkg12Events08Axioms
 import SvelteRender.Pkg13Transitions06
 import SvelteRender.Pkg13Transitions06Css
 import SvelteRender.Pkg13Transitions06Runs
@@ -536,6 +540,12 @@ import SvelteRender.Pkg16SpecialElements08Theorems
 import SvelteRender.Pkg16SpecialElements08Source
 import SvelteRender.Pkg16SpecialElements08Examples
 import SvelteRender.Pkg16SpecialElements08Axioms
+import SvelteRender.Pkg91AnnexBLegacy17
+import SvelteRender.Pkg91AnnexBLegacy17Sound
+import SvelteRender.Pkg91AnnexBLegacy17Reqs
+import SvelteRender.Pkg91AnnexBLegacy17Command
+import SvelteRender.Pkg91AnnexBLegacy17Examples
+import SvelteRender.Pkg91AnnexBLegacy17Axioms
 import SvelteRender.Pkg22CustomRenderers08Command
 import SvelteRender.Pkg22CustomRenderers08Examples
 import SvelteRender.Pkg22CustomRenderers08Axioms
@@ -622,6 +632,12 @@ import SvelteRender.Pkg13Transitions10Reqs
 import SvelteRender.Pkg13Transitions10Play
 import SvelteRender.Pkg13Transitions10Examples
 import SvelteRender.Pkg13Transitions10Axioms
+import SvelteRender.Pkg13Transitions11Steps
+import SvelteRender.Pkg13Transitions11Tree
+import SvelteRender.Pkg13Transitions11Reqs
+import SvelteRender.Pkg13Transitions11Examples
+import SvelteRender.Pkg13Transitions11Command
+import SvelteRender.Pkg13Transitions11Axioms
 import SvelteRender.Pkg91AnnexBLegacy11
 import SvelteRender.Pkg91AnnexBLegacy11Shows
 import SvelteRender.Pkg91AnnexBLegacy11Local
@@ -723,6 +739,14 @@ import SvelteRender.Pkg21StdlibMotion14
 import SvelteRender.Pkg21StdlibMotion14Command
 import SvelteRender.Pkg21StdlibMotion14Examples
 import SvelteRender.Pkg21StdlibMotion14Axioms
+import SvelteRender.Pkg00Front14
+import SvelteRender.Pkg00Front14Lower
+import SvelteRender.Pkg00Front14Theorems
+import SvelteRender.Pkg00Front14Command
+import SvelteRender.Pkg00Front14Examples
+import SvelteRender.Pkg00Front14Axioms
+import SvelteRender.Pkg00Front16Same
+import SvelteRender.Pkg00Front16Axioms
 
 namespace SvelteRender
 
@@ -748,6 +772,7 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
     Pkg13Transitions01.Cmd.elseCommand, Pkg13Transitions02.sourceCommand,
     Pkg12Events03.Cmd.eventElements, Pkg12Events04.Cmd.eventHandlers, Pkg12Events05.Cmd.eventTiming,
     Pkg12Events06.componentEventsCommand,
+    Pkg12Events08.Cmd.eventTeardown,
     Pkg13Transitions03.callsCommand, Pkg13Transitions04.contextCommand,
     Pkg14ElementDirectives01.valuesCommand, Pkg14ElementDirectives03.classCommand,
     Pkg14ElementDirectives04.styleCommand, Pkg15Components03.namesCommand,
@@ -772,6 +797,8 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
     Pkg10TemplateTags11.Cmd.command, Pkg10TemplateTags12.Cmd.command, Pkg11Bindings10.Cmd.command,
     Pkg11Bindings11.Exe.command, Pkg13Transitions10.itemsCommand, Pkg16SpecialElements11.Cmd.command,
     Pkg91AnnexBLegacy11.Cmd.command, Pkg91AnnexBLegacy12.Cmd.command,
-    Pkg21StdlibMotion13.Cmd.command, Pkg02Markup14.Cmd.controlsCommand]
+    Pkg91AnnexBLegacy17.Cmd.command,
+    Pkg21StdlibMotion13.Cmd.command, Pkg02Markup14.Cmd.controlsCommand,
+    Pkg13Transitions11.stopCommand, Pkg00Front14.Cmd.command]
 
 end SvelteRender

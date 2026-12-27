@@ -53,7 +53,15 @@ In async mode a suspending await expression MAY appear:
 - in the argument of `$derived(...)` ([[ref:sec-async-derived]]);
 - in any template expression ([[ref:sec-async-expressions]]), except those listed in [[ref:sec-async-enabling-early-errors]].
 
-- [[req:async.suspending.positions]] In async mode, a suspending await expression MUST be accepted, and evaluated as specified in this chapter, in: expression tags, including those inside elements of `svelte:head` (such as `title`); attribute values, spread attributes, `class:` and `style:` directives, including the attributes of `svelte:window`, `svelte:document`, `svelte:body` and `svelte:boundary`; props of components; the `this` attribute of `svelte:element`; the expressions of `{#if}`, `{:else if}`, `{#each}`, `{#key}` and `{#await}` blocks (the last with the special semantics of [[ref:async.expr.await-block]]); `{@html}` tags; arguments of `{@render}` tags; and the initializers of `{@const}` tags.
+- [[req:async.suspending.positions]] In async mode, a suspending await expression MUST be accepted, and evaluated as specified in this chapter, in: expression tags, including those inside elements of `svelte:head` (such as `title`); attribute values (also those of event attributes), spread attributes, `class:` and `style:` directives, including the attributes of `svelte:window`, `svelte:document`, `svelte:body` and `svelte:boundary`; props of components; the `this` attribute of `svelte:element`; the expressions of `{#if}`, `{:else if}`, `{#each}`, `{#key}` and `{#await}` blocks (the last with the special semantics of [[ref:async.expr.await-block]]); `{@html}` tags; arguments of `{@render}` tags; and the initializers of `{@const}` tags. (The expression of a `{#key}` block is evaluated only on the client, [[ref:key.server.no-evaluation]].)
+
+A suspending await expression in the initializer of a declaration tag is specified by [[ref:decl.await.once]] and [[ref:decl.await.derived]].
+
+> NOTE: The reference implementation accepts an `await` in an event attribute and in an attribute of `svelte:boundary`, but generates client code that is not valid JavaScript ([[ref:sec-annex-f-event-attribute-await]], [[ref:sec-annex-f-boundary-attribute-await]]).
+
+The early errors below also accept a suspending await expression in async mode in the callee of a `{@render}` tag (`{@render (await load())(x)}`), in the value of an `on:` directive, in the `this` attribute of `svelte:component`, and in a part of the `this` attribute of `svelte:element` that is not used for the tag name. This specification does not define the behavior of a component that contains one.
+
+> NOTE: The reference implementation accepts the first three and generates client code that is not valid JavaScript, for `svelte:component` also server code ([[ref:sec-annex-f-unclear]]).
 
 A suspending await expression in the key expression of an `{#each}` block is subject to the early errors below. When none of them applies, that is, in async mode, this specification does not define the behavior of the block.
 

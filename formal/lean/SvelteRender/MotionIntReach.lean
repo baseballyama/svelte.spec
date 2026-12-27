@@ -140,21 +140,22 @@ end
 /-- The structural facts (sec-transition-run-record, sec-transition-manager): `Good`; the
     counterpart of a run was created before it and is an intro (it reports to no removal) or was
     deactivated (sec-deactivaterun); the runs of animations (sec-applyanimation) have no manager;
-    [[OutroRun]] is a run. -/
+    [[OutroRun]] is a run of its manager. -/
 structure Struct (S : UState F) : Prop where
   good : Good S
   cpi : ∀ (r : Nat) (x : URun F) (c : Nat), S.runs[r]? = some x → x.cp = some c →
     c < r ∧ ∃ w, S.runs[c]? = some w ∧ (w.pend = none ∨ w.active = false)
   an : ∀ (e r : Nat), (e, r) ∈ S.anims → r < S.runs.length ∧ ∀ z, S.runs[r]? = some z → z.mgr = none
   oi : ∀ (m : Nat) (y : UMgr) (r : Nat), S.mgrs[m]? = some y → y.outroRun = some r → r < S.runs.length
+  om : ∀ (m : Nat) (y : UMgr) (r : Nat) (z : URun F), S.mgrs[m]? = some y → y.outroRun = some r → S.runs[r]? = some z → z.mgr = some m
 
 /-- The accounting (sec-pausetransitions, transition.outro.wait) for the managers `T` with their
-    owners: a live removal counts its outstanding outros; an [[OutroRun]] outstanding for a live
+    owners: a live removal counts its outstanding outros; a run outstanding for a live
     removal `q` belongs to a manager owned by `q`; each manager has one place; managers exist. -/
 structure Acc (S : UState F) (T : List (Nat × Option Nat)) : Prop where
   lb : ∀ q, liveb S q = true → remL S q = cnt S q
-  own : ∀ (m : Nat) (y : UMgr) (r : Nat) (x : URun F) (q : Nat), S.mgrs[m]? = some y → y.outroRun = some r →
-    S.runs[r]? = some x → outb q x = true → liveb S q = true → (m, some q) ∈ T
+  own : ∀ (m r : Nat) (x : URun F) (q : Nat), S.runs[r]? = some x → x.mgr = some m → outb q x = true → liveb S q = true →
+    (m, some q) ∈ T
   nd : (T.map Prod.fst).Nodup
   bd : ∀ e ∈ T, e.1 < S.mgrs.length
 
@@ -165,7 +166,7 @@ structure Inv (S : UState F) (T : List (Nat × Option Nat)) : Prop where
   acc : S.failed = false → Acc S T
 
 theorem Acc.perm {S : UState F} {T T' : List (Nat × Option Nat)} (h : T.Perm T') (a : Acc S T) : Acc S T' :=
-  ⟨a.lb, fun m y r x q h1 h2 h3 h4 h5 => (h.mem_iff).mp (a.own m y r x q h1 h2 h3 h4 h5),
+  ⟨a.lb, fun m r x q h1 h2 h3 h4 => (h.mem_iff).mp (a.own m r x q h1 h2 h3 h4),
     (h.map Prod.fst).nodup_iff.mp a.nd, fun e he => a.bd e ((h.mem_iff).mpr he)⟩
 
 theorem Inv.perm {S : UState F} {T T' : List (Nat × Option Nat)} (h : T.Perm T') (I : Inv S T) : Inv S T' :=
@@ -178,18 +179,26 @@ theorem cnt_pos {S : UState F} {r : Nat} {x : URun F} {q : Nat} (hx : S.runs[r]?
   have := List.countP_pos_iff.mpr ⟨x, List.mem_of_getElem? hx, h⟩
   omega
 
-/-- The [[OutroRun]] of a manager whose owner has no outstanding outro is quiet. -/
+/-- The runs of a manager whose owner has no outstanding outro are quiet. -/
 theorem Acc.quiet {S : UState F} {T : List (Nat × Option Nat)} (a : Acc S T) {m : Nat} {c : Option Nat}
-    (hm : (m, c) ∈ T) (hc : ∀ q, c = some q → liveb S q = true → cnt S q = 0) (y : UMgr) (r : Nat)
-    (hy : S.mgrs[m]? = some y) (hr : y.outroRun = some r) : Quiet S r := by
+    (hm : (m, c) ∈ T) (hc : ∀ q, c = some q → liveb S q = true → cnt S q = 0) (r : Nat) (z : URun F)
+    (hz : S.runs[r]? = some z) (hzm : z.mgr = some m) : Quiet S r := by
   intro x hx q hq
-  cases ho : outb q x
+  rw [hz] at hx; cases hx
+  cases ho : outb q z
   · rfl
-  · have h1 := a.own m y r x q hy hr hx ho hq
+  · have h1 := a.own m r _ q hz hzm ho hq
     have := uniq_owner T a.nd m c (some q) hm h1
     have h2 := hc q this hq
-    have h3 := cnt_pos hx ho
+    have h3 := cnt_pos hz ho
     omega
+
+/-- The [[OutroRun]] of a manager whose owner has no outstanding outro is quiet. -/
+theorem Inv.quiet {S : UState F} {T : List (Nat × Option Nat)} (I : Inv S T) (hf : S.failed = false) {m : Nat} {c : Option Nat}
+    (hm : (m, c) ∈ T) (hc : ∀ q, c = some q → liveb S q = true → cnt S q = 0) (y : UMgr) (r : Nat)
+    (hy : S.mgrs[m]? = some y) (hr : y.outroRun = some r) : Quiet S r :=
+  have hz := List.getElem?_eq_getElem (I.st.oi m y r hy hr)
+  (I.acc hf).quiet hm hc r _ hz (I.st.om m y r _ hy hr hz)
 
 theorem Quiet.mono {S S' : UState F} {r : Nat} (h : Quiet S r) (hr : r < S.runs.length) (hm : RunsMono S S')
     (hl : ∀ q, liveb S' q = true → liveb S q = true) : Quiet S' r := by
@@ -205,30 +214,33 @@ theorem Quiet.mono {S S' : UState F} {r : Nat} (h : Quiet S r) (hr : r < S.runs.
 theorem Step.lv {S S' : UState F} {k : Nat → Int} (h : Step S S' k) (q : Nat) (hq : liveb S' q = true) :
     liveb S q = true := (h.bal q hq).1
 
-/-- New runs have a counterpart created before them that is no longer active (sec-runtransition step 4). -/
+/-- New runs report to no removal, and have a counterpart created before them that is no longer active
+    (sec-runtransition step 4). -/
 def NewCp (S S' : UState F) : Prop :=
-  ∀ (i : Nat) (z : URun F) (c : Nat), S.runs.length ≤ i → S'.runs[i]? = some z → z.cp = some c →
+  ∀ (i : Nat) (z : URun F), S.runs.length ≤ i → S'.runs[i]? = some z → z.pend = none ∧ ∀ c, z.cp = some c →
     c < i ∧ ∃ w, S'.runs[c]? = some w ∧ w.active = false
 
 theorem NewCp.of_len {S S' : UState F} (h : S'.runs.length = S.runs.length) : NewCp S S' := by
-  intro i z c hi hz _
+  intro i z hi hz
   rw [List.getElem?_eq_none (by omega)] at hz; cases hz
 
 theorem NewCp.trans {S1 S2 S3 : UState F} (h1 : NewCp S1 S2) (m2 : RunsMono S2 S3) (h2 : NewCp S2 S3) :
     NewCp S1 S3 := by
-  intro i z c hi hz hc
+  intro i z hi hz
   rcases Nat.lt_or_ge i S2.runs.length with h | h
   · obtain ⟨z2, hz2⟩ : ∃ z2, S2.runs[i]? = some z2 := ⟨_, List.getElem?_eq_getElem h⟩
     obtain ⟨z3, hz3, mz⟩ := m2.2 i z2 hz2
     rw [hz] at hz3; cases hz3
+    obtain ⟨hp, h1⟩ := h1 i z2 hi hz2
+    refine ⟨mz.pend.trans hp, fun c hc => ?_⟩
     rw [mz.cp] at hc
-    obtain ⟨hci, w, hw, aw⟩ := h1 i z2 c hi hz2 hc
+    obtain ⟨hci, w, hw, aw⟩ := h1 c hc
     obtain ⟨w3, hw3, mw⟩ := m2.2 c w hw
     refine ⟨hci, w3, hw3, ?_⟩
     cases e : w3.active
     · rfl
     · have := mw.act e; rw [aw] at this; cases this
-  · exact h2 i z c h hz hc
+  · exact h2 i z h hz
 
 /-- A step without balance: the structural effects of a step (sec-abortrun without the accounting,
     used once the boundary has failed). -/
@@ -268,7 +280,7 @@ theorem WStep.of_eq {S S' : UState F} (g : Good S) (hr : S'.runs = S.runs) (hp :
     WStep S S' := WStep.of_step (Step.of_eq g hr hp hm hf ha) (NewCp.of_len (by rw [hr]))
 
 theorem Struct.of_wstep {S S' : UState F} (I : Struct S) (h : WStep S S') : Struct S' := by
-  refine ⟨h.good, ?_, ?_, ?_⟩
+  refine ⟨h.good, ?_, ?_, ?_, ?_⟩
   · intro r x' c hx' hc
     rcases Nat.lt_or_ge r S.runs.length with hr | hr
     · obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hr⟩
@@ -284,7 +296,7 @@ theorem Struct.of_wstep {S S' : UState F} (I : Struct S) (h : WStep S S') : Stru
         cases e : w2.active
         · rfl
         · have := mw.act e; rw [hw'] at this; cases this
-    · obtain ⟨h1, w, hw, hw'⟩ := h.ncp r x' c hr hx' hc
+    · obtain ⟨h1, w, hw, hw'⟩ := (h.ncp r x' hr hx').2 c hc
       exact ⟨h1, w, hw, Or.inr hw'⟩
   · intro e r hm
     obtain ⟨h1, h2⟩ := I.an e r (h.anm e r hm)
@@ -297,28 +309,34 @@ theorem Struct.of_wstep {S S' : UState F} (I : Struct S) (h : WStep S S') : Stru
     obtain ⟨y, hy, e⟩ := h.oro m y' hy'
     rw [e] at hr
     exact Nat.lt_of_lt_of_le (I.oi m y r hy hr) h.rmono.1
+  · intro m y' r z hy' hr hz
+    obtain ⟨y, hy, e⟩ := h.oro m y' hy'
+    rw [e] at hr
+    have hx := List.getElem?_eq_getElem (I.oi m y r hy hr)
+    obtain ⟨x2, hx2, mx⟩ := h.rmono.2 r _ hx
+    rw [hz] at hx2; cases hx2
+    exact mx.mgr.trans (I.om m y r _ hy hr hx)
 
 /-- A balanced step keeps the accounting for the same managers. -/
-theorem Acc.of_step {S S' : UState F} {T : List (Nat × Option Nat)} (I : Struct S) (a : Acc S T)
-    (h : Step S S' (fun _ => 0)) : Acc S' T := by
+theorem Acc.of_step {S S' : UState F} {T : List (Nat × Option Nat)} (a : Acc S T)
+    (h : Step S S' (fun _ => 0)) (n : NewCp S S') : Acc S' T := by
   refine ⟨?_, ?_, a.nd, fun e he => by rw [h.ml]; exact a.bd e he⟩
   · intro q hq
     obtain ⟨h1, h2⟩ := h.bal q hq
     have := a.lb q h1
     simp only at h2
     omega
-  · intro m y' r x' q hy' hr hx' ho hq
-    obtain ⟨y, hy, e⟩ := h.oro m y' hy'
-    rw [e] at hr
-    have hlt := I.oi m y r hy hr
-    obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hlt⟩
-    obtain ⟨x2, hx2, mx⟩ := h.rmono.2 r x hx
-    rw [hx'] at hx2; cases hx2
-    exact a.own m y r x q hy hr hx (outb_mon mx q ho) (h.lv q hq)
+  · intro m r x' q hx' hm ho hq
+    rcases Nat.lt_or_ge r S.runs.length with hlt | hge
+    · obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hlt⟩
+      obtain ⟨x2, hx2, mx⟩ := h.rmono.2 r x hx
+      rw [hx'] at hx2; cases hx2
+      exact a.own m r x q hx (mx.mgr ▸ hm) (outb_mon mx q ho) (h.lv q hq)
+    · simp [outb, (n r x' hge hx').1] at ho
 
 theorem Inv.of_step {S S' : UState F} {T : List (Nat × Option Nat)} (I : Inv S T) (h : Step S S' (fun _ => 0))
     (n : NewCp S S') : Inv S' T :=
-  ⟨I.st.of_wstep (WStep.of_step h n), fun e => (I.acc (by rw [← h.fl]; exact e)).of_step I.st h⟩
+  ⟨I.st.of_wstep (WStep.of_step h n), fun e => (I.acc (by rw [← h.fl]; exact e)).of_step h n⟩
 
 /-- A step without balance from a failed state keeps the invariant. -/
 theorem Inv.of_wstep_failed {S S' : UState F} {T T' : List (Nat × Option Nat)} (I : Inv S T) (h : WStep S S')
@@ -369,7 +387,7 @@ theorem Step.setMgrI {S : UState F} (g : Good S) (m : Nat) (f : UMgr → UMgr)
     OroSame.setMgr S m f ho, fun _ _ h => h⟩
 
 theorem Struct.set_failed {S : UState F} (I : Struct S) : Struct ({ S with failed := true } : UState F) :=
-  ⟨I.good.of_eq rfl rfl rfl, I.cpi, I.an, I.oi⟩
+  ⟨I.good.of_eq rfl rfl rfl, I.cpi, I.an, I.oi, I.om⟩
 
 theorem Quiet.of_eq' {S S' : UState F} {r : Nat} (h : Quiet S r) (hr : S'.runs = S.runs)
     (hp : S'.pends = S.pends) : Quiet S' r := by
@@ -476,7 +494,7 @@ theorem inv_transitionIn (C : UCtx F) {S : UState F} {T : List (Nat × Option Na
           (fun _ => Or.inr (Or.inr ⟨_, rfl, by rw [f2]; omega, fun z hz => by
             rw [hz0, Option.some.injEq] at hz; subst hz; exact mz0.pend⟩)) (fun _ => rfl))
         refine I.of_step (s5.mono (fun _ _ _ => by simp)) ?_
-        intro i z c' hi hz hc
+        intro i z hi hz
         simp only [UState.setMgr] at hz ⊢
         have hiL : i = S3.runs.length := by
           have : i < S4.runs.length := by
@@ -487,6 +505,7 @@ theorem inv_transitionIn (C : UCtx F) {S : UState F} {T : List (Nat × Option Na
         subst hiL
         rw [hz0, Option.some.injEq] at hz
         subst hz
+        refine ⟨mz0.pend, fun c' hc => ?_⟩
         rw [mz0.cp] at hc
         obtain ⟨h1, -⟩ := hcp c' hc
         exact ⟨h1, f4 c' hc⟩
@@ -502,7 +521,7 @@ theorem inv_intros (C : UCtx F) {T : List (Nat × Option Nat)} :
     simp only [List.foldl_cons]
     refine inv_intros C ms _ (inv_transitionIn C I m ?_) (fun m' hm' => h m' (by simp [hm']))
     intro hf y r hy hr
-    exact (I.acc hf).quiet (h m (by simp)) (fun q e => by cases e) y r hy hr
+    exact I.quiet hf (h m (by simp)) (fun q e => by cases e) y r hy hr
 
 /-! ## Destruction (sec-destroyeffect, sec-stoptransitions) -/
 
@@ -571,108 +590,107 @@ theorem DStep.cancel {S : UState F} (g : Good S) (p : Nat) :
   exact ⟨WStep.of_step st (NewCp.of_len rfl), fun _ => st, hr, hl⟩
 
 theorem Inv.of_dstep {S S' : UState F} {T : List (Nat × Option Nat)} (I : Inv S T) (h : DStep S S') : Inv S' T :=
-  ⟨I.st.of_wstep h.w, fun e => (I.acc (by rw [← h.w.fl]; exact e)).of_step I.st (h.s (by rw [← h.w.fl]; exact e))⟩
+  ⟨I.st.of_wstep h.w, fun e => (I.acc (by rw [← h.w.fl]; exact e)).of_step (h.s (by rw [← h.w.fl]; exact e)) h.w.ncp⟩
 
-/-- The [[OutroRun]] of manager `m` has been aborted (sec-stoptransitions). -/
+/-- Every run of manager `m` has been aborted (sec-stoptransitions). -/
 def Ab (S : UState F) (m : Nat) : Prop :=
-  ∀ (y : UMgr) (r : Nat) (x : URun F), S.mgrs[m]? = some y → y.outroRun = some r → S.runs[r]? = some x →
-    x.aborted = true
+  ∀ (r : Nat) (x : URun F), S.runs[r]? = some x → x.mgr = some m → x.aborted = true
 
-theorem Ab.mono {S S' : UState F} {m : Nat} (I : Struct S) (h : Ab S m) (w : WStep S S') : Ab S' m := by
-  intro y' r x' hy' hr hx'
-  obtain ⟨y, hy, e⟩ := w.oro m y' hy'
-  rw [e] at hr
-  have hlt := I.oi m y r hy hr
-  obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hlt⟩
-  obtain ⟨x2, hx2, mx⟩ := w.rmono.2 r x hx
+theorem Ab.mono {S S' : UState F} {m : Nat} (h : Ab S m) (w : RunsMono S S') (l : S'.runs.length = S.runs.length) : Ab S' m := by
+  intro r x' hx' hm
+  have hx := List.getElem?_eq_getElem (l := S.runs) (i := r) (by rw [← l]; exact (List.getElem?_eq_some_iff.mp hx').1)
+  obtain ⟨x2, hx2, mx⟩ := w.2 r _ hx
   rw [hx'] at hx2; cases hx2
-  exact mx.ab (h y r x hy hr hx)
+  exact mx.ab (h r _ hx (mx.mgr ▸ hm))
 
-/-- The managers whose [[OutroRun]] is aborted can leave the accounting. -/
+/-- The managers whose runs are aborted can leave the accounting. -/
 theorem Acc.drop {S : UState F} {T A : List (Nat × Option Nat)} (a : Acc S (T ++ A))
     (h : ∀ e ∈ A, Ab S e.1) : Acc S T := by
   refine ⟨a.lb, ?_, ?_, fun e he => a.bd e (by simp [he])⟩
-  · intro m y r x q hy hr hx ho hq
-    have := a.own m y r x q hy hr hx ho hq
+  · intro m r x q hx hmx ho hq
+    have := a.own m r x q hx hmx ho hq
     simp only [List.mem_append] at this
     rcases this with h1 | h1
     · exact h1
-    · have := h _ h1 y r x hy hr hx
+    · have := h _ h1 r x hx hmx
       simp [outb, this] at ho
   · have := a.nd
     rw [List.map_append, List.nodup_append] at this
     exact this.1
 
-theorem abortRun_get_self (S : UState F) (r : Nat) (z : URun F) (h : (MotionU.abortRun S r).runs[r]? = some z) :
-    z.aborted = true := by
-  simp only [MotionU.abortRun, UState.setRun, List.getElem?_modify, ite_true] at h
-  cases h0 : S.runs[r]? with
-  | none => rw [h0] at h; cases h
-  | some w => rw [h0] at h; simp at h; rw [← h]
+/-- StopTransitions (sec-stoptransitions) of a manager whose runs are quiet is a step of destruction. -/
+theorem DStep.stopRuns {S : UState F} (g : Good S) (m : Nat)
+    (hq : S.failed = false → ∀ r x, S.runs[r]? = some x → x.mgr = some m → Quiet S r) : DStep S (MotionU.stopRuns S m) := by
+  unfold MotionU.stopRuns
+  generalize List.range S.runs.length = l
+  induction l generalizing S with
+  | nil => exact DStep.refl g
+  | cons r l ih =>
+    rw [List.foldl_cons]
+    have step : ∀ x, S.runs[r]? = some x → x.mgr = some m → DStep S (abortRun S r) := fun x hx hm =>
+      DStep.abortOpt g (some r) (fun e r' h => by cases h; exact hq e r x hx hm)
+    simp only [UState.run?] at ih ⊢
+    cases hx : S.runs[r]? with
+    | none => exact ih g hq
+    | some x =>
+      dsimp only
+      by_cases hm : x.mgr = some m
+      · rw [ite_eq_left_of_eq_true _ _ (eq_true hm)]
+        have d := step x hx hm
+        refine d.trans (ih d.w.good (fun e i z' hz' hzm => ?_))
+        have hl : i < S.runs.length := by
+          have := (List.getElem?_eq_some_iff.mp hz').1
+          simpa [MotionU.abortRun, UState.setRun] using this
+        obtain ⟨z2, hz2, mz⟩ := d.w.rmono.2 i _ (List.getElem?_eq_getElem hl)
+        rw [hz'] at hz2; cases hz2
+        exact (hq (by rw [← d.w.fl]; exact e) i _ (List.getElem?_eq_getElem hl) (mz.mgr ▸ hzm)).mono hl d.w.rmono d.lv
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false hm)]
+        exact ih g hq
+
+/-- StopTransitions aborts every run of the manager (sec-stoptransitions). -/
+theorem ab_stopRuns (S : UState F) (m : Nat) : Ab (MotionU.stopRuns S m) m := by
+  intro r x hx hm
+  rw [stopRuns_get] at hx
+  cases h : S.runs[r]? with
+  | none => rw [h] at hx; cases hx
+  | some z =>
+    rw [h] at hx
+    simp only [Option.map_some, Option.some.injEq] at hx
+    subst hx
+    split
+    · rfl
+    · rename_i hn; rw [ite_eq_right_of_eq_false _ _ (eq_false hn)] at hm; exact absurd hm hn
 
 /-- The fold of StopTransitions over the managers of an element (sec-stoptransitions): each
     manager's runs are aborted and it ceases to exist. -/
 theorem destroy_fold : ∀ (l : List Nat) (S : UState F), Struct S →
-    (S.failed = false → ∀ m ∈ l, ∀ y r, S.mgrs[m]? = some y → y.outroRun = some r → Quiet S r) →
+    (S.failed = false → ∀ m ∈ l, ∀ r x, S.runs[r]? = some x → x.mgr = some m → Quiet S r) →
     DStep S (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S) ∧
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) ∧
+    (l.foldl (fun S m => (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).runs.length = S.runs.length ∧
     ∀ m ∈ l, Ab (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S) m
-  | [], S, I, _ => ⟨DStep.refl I.good, fun _ h => by simp at h⟩
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) m
+  | [], S, I, _ => ⟨DStep.refl I.good, rfl, fun _ h => by simp at h⟩
   | m :: l, S, I, hq => by
     simp only [List.foldl_cons]
     -- the step for `m`
-    have g := I.good
-    have d1 : DStep S (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S) := by
-      simp only [UState.mgr?]
-      cases hx : S.mgrs[m]? with
-      | none => exact DStep.refl g
-      | some x =>
-        have a1 := DStep.abortOpt g x.introRun (fun _ r e => quiet_intro g m x hx r e)
-        refine a1.trans (DStep.abortOpt a1.w.good x.outroRun (fun e r hr => ?_))
-        have hlt := I.oi m x r hx hr
-        exact (hq (by rw [← a1.w.fl]; exact e) m (by simp) x r hx hr).mono hlt a1.w.rmono a1.lv
-    have ab1 : Ab (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S) m := by
-      simp only [UState.mgr?]
-      cases hx : S.mgrs[m]? with
-      | none => intro y r z hy; rw [hx] at hy; cases hy
-      | some x =>
-        simp only
-        intro y r z hy hr hz
-        have em : (MotionU.abortOpt S x.introRun).mgrs = S.mgrs := by
-          cases x.introRun <;> rfl
-        have em2 : (MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun).mgrs = S.mgrs := by
-          rw [← em]; cases x.outroRun <;> rfl
-        rw [em2, hx, Option.some.injEq] at hy
-        subst hy
-        rw [hr] at hz
-        exact abortRun_get_self _ r z hz
-    generalize (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S) = S1 at d1 ab1
+    have d1 : DStep S (MotionU.stopRuns S m) := .stopRuns I.good m (fun e => hq e m (by simp))
+    have l1 := stopRuns_len S m
+    have ab1 := ab_stopRuns S m
+    generalize (MotionU.stopRuns S m) = S1 at d1 ab1 l1
     have d2 := d1.trans (DStep.setMgr d1.w.good m (fun x => { x with alive := false }) (fun _ => Or.inl rfl)
       (fun _ => rfl))
-    have ab2 : Ab (S1.setMgr m (fun x => { x with alive := false })) m := ab1.mono (I.of_wstep d1.w)
-      (DStep.setMgr d1.w.good m (fun x => { x with alive := false }) (fun _ => Or.inl rfl) (fun _ => rfl)).w
+    have ab2 : Ab (S1.setMgr m (fun x => { x with alive := false })) m := ab1
     have I2 : Struct (S1.setMgr m (fun x => { x with alive := false })) := I.of_wstep d2.w
-    obtain ⟨d3, ab3⟩ := destroy_fold l _ I2 (fun e m' hm' y' r hy' hr => by
-      obtain ⟨y, hy, ey⟩ := d2.w.oro m' y' hy'
-      rw [ey] at hr
-      have hlt := I.oi m' y r hy hr
-      exact (hq (by rw [← d2.w.fl]; exact e) m' (by simp [hm']) y r hy hr).mono hlt d2.w.rmono d2.lv)
-    refine ⟨d2.trans d3, fun m' hm' => ?_⟩
+    have l2 : (S1.setMgr m (fun x => { x with alive := false })).runs.length = S.runs.length := l1
+    obtain ⟨d3, l3, ab3⟩ := destroy_fold l _ I2 (fun e m' hm' r x' hx' hxm => by
+      have hl : r < S.runs.length := by rw [← l2]; exact (List.getElem?_eq_some_iff.mp hx').1
+      obtain ⟨x2, hx2, mx⟩ := d2.w.rmono.2 r _ (List.getElem?_eq_getElem hl)
+      rw [hx'] at hx2; cases hx2
+      exact (hq (by rw [← d2.w.fl]; exact e) m' (by simp [hm']) r _ (List.getElem?_eq_getElem hl) (mx.mgr ▸ hxm)).mono hl d2.w.rmono d2.lv)
+    refine ⟨d2.trans d3, l3.trans l2, fun m' hm' => ?_⟩
     rcases List.mem_cons.mp hm' with e | e
-    · subst e; exact ab2.mono I2 d3.w
+    · subst e; exact ab2.mono d3.w.rmono l3
     · exact ab3 m' e
 
 /-- The pieces of `destroyEl` after StopTransitions: the animation of the element (sec-abortrun,
@@ -694,10 +712,12 @@ def dRec (S : UState F) (iid : Nat) : UState F :=
 
 theorem destroyEl_eq (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     destroyEl S v iid ms = dRec (dTd (dAnim (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S) iid) v iid) iid := rfl
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) iid) v iid) iid := rfl
+
+theorem dTail_len (S : UState F) (v : List (Nat × Val)) (iid : Nat) : (dRec (dTd (dAnim S iid) v iid) iid).runs.length = S.runs.length := by
+  unfold dRec dTd dAnim
+  dsimp only
+  split <;> split <;> simp [UState.addLog, MotionU.abortRun, UState.setRun]
 
 theorem dstep_dAnim {S : UState F} (I : Struct S) (iid : Nat) : DStep S (dAnim S iid) := by
   unfold dAnim
@@ -728,18 +748,15 @@ theorem dstep_dRec {S : UState F} (g : Good S) (iid : Nat) : DStep S (dRec S iid
   DStep.of_eq g rfl rfl rfl rfl (fun _ _ h => h)
 
 /-- The destruction of an element instance (sec-destroyeffect with StopTransitions): when the
-    [[OutroRun]] of each of its managers is quiet, the invariant holds without its managers. -/
+    runs of its managers are quiet, the invariant holds without its managers. -/
 theorem inv_destroyEl {S : UState F} {T A : List (Nat × Option Nat)} (v : List (Nat × Val)) (iid : Nat)
     (ms : List Nat) (I : Inv S (T ++ A)) (hA : ∀ e ∈ A, e.1 ∈ ms)
-    (hq : S.failed = false → ∀ m ∈ ms, ∀ y r, S.mgrs[m]? = some y → y.outroRun = some r → Quiet S r) :
+    (hq : S.failed = false → ∀ m ∈ ms, ∀ r x, S.runs[r]? = some x → x.mgr = some m → Quiet S r) :
     Inv (destroyEl S v iid ms) T ∧ DStep S (destroyEl S v iid ms) := by
   rw [destroyEl_eq]
-  obtain ⟨d1, ab1⟩ := destroy_fold ms S I.st hq
+  obtain ⟨d1, -, ab1⟩ := destroy_fold ms S I.st hq
   generalize (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S) = S1 at d1 ab1
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) = S1 at d1 ab1
   have I1 := I.of_dstep d1
   have d2 := dstep_dAnim I1.st iid
   have I2 := I1.of_dstep d2
@@ -747,7 +764,7 @@ theorem inv_destroyEl {S : UState F} {T A : List (Nat × Option Nat)} (v : List 
   have I3 := I2.of_dstep d3
   have d4 := (d2.trans d3).trans (dstep_dRec I3.st.good iid)
   refine ⟨⟨(I1.of_dstep d4).st, fun e => ((I1.of_dstep d4).acc e).drop
-    (fun x hx => (ab1 x.1 (hA x hx)).mono I1.st d4.w)⟩, d1.trans d4⟩
+    (fun x hx => (ab1 x.1 (hA x hx)).mono d4.w.rmono (dTail_len S1 v iid))⟩, d1.trans d4⟩
 
 /-- (sec-outros, sec-pausetransitions) The owner of content being destroyed has no outstanding outro: it is cancelled or completed,
     or there is none. -/
@@ -757,9 +774,9 @@ theorem Z.mono {S S' : UState F} {o : Option Nat} (h : Z S o) (d : DStep S S') :
   fun q e hq => by rw [d.rl]; exact h q e (d.lv q hq)
 
 theorem Acc.quietZ {S : UState F} {T : List (Nat × Option Nat)} (a : Acc S T) {m : Nat} {o : Option Nat}
-    (hm : (m, o) ∈ T) (hz : Z S o) (y : UMgr) (r : Nat) (hy : S.mgrs[m]? = some y) (hr : y.outroRun = some r) :
+    (hm : (m, o) ∈ T) (hz : Z S o) (r : Nat) (x : URun F) (hx : S.runs[r]? = some x) (hxm : x.mgr = some m) :
     Quiet S r :=
-  a.quiet hm (fun q e hq => by rw [← a.lb q hq]; exact hz q e hq) y r hy hr
+  a.quiet hm (fun q e hq => by rw [← a.lb q hq]; exact hz q e hq) r x hx hxm
 
 theorem perm_of_count {l1 l2 : List (Nat × Option Nat)} (h : ∀ a, l1.count a = l2.count a) : l1.Perm l2 :=
   List.perm_iff_count.mpr h
@@ -783,7 +800,7 @@ theorem inv_destroyL (v : List (Nat × Val)) : ∀ (ns : List INode) (S : UState
       I.perm (perm_of_count (fun a => by simp [List.count_append]; omega))
     obtain ⟨I1, d1⟩ := inv_destroyEl v iid ms I' (fun e he => by
         simp only [List.mem_map] at he; obtain ⟨m, hm, rfl⟩ := he; exact hm)
-      (fun hf m hm y r hy hr => (I'.acc hf).quietZ (by simp [hm]) (hz hf) y r hy hr)
+      (fun hf m hm r x hx hxm => (I'.acc hf).quietZ (by simp [hm]) (hz hf) r x hx hxm)
     obtain ⟨I2, d2⟩ := inv_destroyL v kids _ (E ++ liftC o (ownL rest)) o
       (I1.perm (perm_of_count (fun a => by simp [List.count_append]; omega)))
       (fun hf => (hz (by rw [← d1.w.fl]; exact hf)).mono d1)
@@ -834,7 +851,7 @@ end
 
 theorem Struct.of_ostep {S S' : UState F} {p : Nat} {M : List Nat} {k n : Int} (I : Struct S)
     (h : OStep S S' p M k n) : Struct S' := by
-  refine ⟨h.good, ?_, ?_, ?_⟩
+  refine ⟨h.good, ?_, ?_, ?_, ?_⟩
   · intro r x' c hx' hc
     rcases Nat.lt_or_ge r S.runs.length with hr | hr
     · obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hr⟩
@@ -867,12 +884,21 @@ theorem Struct.of_ostep {S S' : UState F} {p : Nat} {M : List Nat} {k n : Int} (
       rcases Nat.lt_or_ge r S'.runs.length with h1 | h1
       · exact h1
       · rw [List.getElem?_eq_none h1] at hz; cases hz
+  · intro m y' r x' hy' hr hx'
+    obtain ⟨y, hy, e | ⟨-, r', z, hr', hz, -, hzm⟩⟩ := h.oro m y' hy'
+    · rw [e] at hr
+      have hx := List.getElem?_eq_getElem (I.oi m y r hy hr)
+      obtain ⟨x2, hx2, mx⟩ := h.rmono.2 r _ hx
+      rw [hx'] at hx2; cases hx2
+      exact mx.mgr.trans (I.om m y r _ hy hr hx)
+    · rw [hr] at hr'; cases hr'
+      rw [hx'] at hz; cases hz; exact hzm
 
 /-- The structural facts survive a new removal (sec-pausetransitions step 2). -/
 theorem Struct.push_pend {S : UState F} (I : Struct S) (x : UPend) :
     Struct ({ S with pends := S.pends ++ [x] } : UState F) := by
-  obtain ⟨⟨a, b, c, d⟩, e, f, g⟩ := I
-  refine ⟨⟨a, b, fun r y q hy hq => ?_, d⟩, e, f, g⟩
+  obtain ⟨⟨a, b, c, d⟩, e, f, g, i⟩ := I
+  refine ⟨⟨a, b, fun r y q hy hq => ?_, d⟩, e, f, g, i⟩
   have := c r y q hy hq
   simp; omega
 
@@ -947,12 +973,9 @@ theorem inv_pauseUnit (C : UCtx F) {S : UState F} {E : List (Nat × Option Nat)}
         have := a.lb q hq1
         rw [l1b, c1] at e
         omega
-    · intro m y' r x' q hy' hr hx' ho hq
-      obtain ⟨y, hy, e | ⟨hM, r', z, hr', hz, hzp⟩⟩ := hK.oro m y' hy'
-      · rw [e] at hr
-        rw [m1] at hy
-        have hlt := I.st.oi m y r hy hr
-        obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hlt⟩
+    · intro m r x' q hx' hmx ho hq
+      rcases Nat.lt_or_ge r S.runs.length with hlt | hge
+      · obtain ⟨x, hx⟩ : ∃ x, S.runs[r]? = some x := ⟨_, List.getElem?_eq_getElem hlt⟩
         obtain ⟨x2, hx2, mx⟩ := hK.rmono.2 r x (by rw [r1]; exact hx)
         rw [hx'] at hx2; cases hx2
         have ho0 := outb_mon mx q ho
@@ -963,13 +986,13 @@ theorem inv_pauseUnit (C : UCtx F) {S : UState F} {E : List (Nat × Option Nat)}
           have := I.st.good.pl r x _ hx ho0.1.1.1
           omega
         · rw [(l1 q eq).1] at hq1
-          have := a.own m y r x q hy hr hx ho0 hq1
+          have := a.own m r x q hx (mx.mgr ▸ hmx) ho0 hq1
           simp only [List.mem_append] at this ⊢
           rcases this with h | h
           · exact Or.inl h
           · exact Or.inr (mem_liftC_some h)
-      · rw [hr] at hr'; cases hr'
-        rw [hx'] at hz; cases hz
+      · obtain ⟨hzp, m', hM, hzm⟩ := hK.nmg r x' (by rw [r1]; exact hge) hx'
+        rw [hmx] at hzm; cases hzm
         have : q = p := by
           simp only [outb, Bool.and_eq_true, beq_iff_eq] at ho
           rw [hzp] at ho; exact (Option.some.inj ho.1.1.1).symm
@@ -1006,8 +1029,8 @@ theorem inv_resumeUnit (C : UCtx F) {S : UState F} {E : List (Nat × Option Nat)
     refine ⟨I0.st, fun hf => ?_⟩
     have a := I0.acc hf
     refine ⟨a.lb, ?_, ?_, ?_⟩
-    · intro m y r x q hy hr hx ho hq
-      have := a.own m y r x q hy hr hx ho hq
+    · intro m r x q hx hmx ho hq
+      have := a.own m r x q hx hmx ho hq
       simp only [List.mem_append] at this ⊢
       rcases this with h | h
       · exact Or.inl h
@@ -1397,22 +1420,24 @@ theorem Inv.ext {S S' : UState F} {E l : List (Nat × Option Nat)} (I : Inv S E)
       · rw [hx.1] at hr; cases hr
     · intro r x q hx hq; rw [h.p]; exact g.pl r x q (by rw [← h.r]; exact hx) hq
     · intro r x hx; exact g.rp r x (by rw [← h.r]; exact hx)
-  refine ⟨⟨gd, ?_, ?_, ?_⟩, fun hf => ?_⟩
+  refine ⟨⟨gd, ?_, ?_, ?_, ?_⟩, fun hf => ?_⟩
   · intro r x c hx hc; rw [h.r] at hx ⊢; exact I.st.cpi r x c hx hc
   · intro e r he; rw [h.a] at he; rw [h.r]; exact I.st.an e r he
   · intro m y r hy hr
     rcases mgr_ext h m y hy with hy | hy
     · rw [h.r]; exact I.st.oi m y r hy hr
     · rw [hy.2] at hr; cases hr
+  · intro m y r z hy hr hz
+    rcases mgr_ext h m y hy with hy | hy
+    · rw [h.r] at hz; exact I.st.om m y r z hy hr hz
+    · rw [hy.2] at hr; cases hr
   · have a := I.acc (by rw [← h.f]; exact hf)
     have hl : ∀ q, liveb S' q = liveb S q := fun q => by simp [liveb, h.p]
     have hrl : ∀ q, remL S' q = remL S q := fun q => by simp [remL, h.p]
     have hc : ∀ q, cnt S' q = cnt S q := fun q => by simp [MotionU.cnt, h.r]
     refine ⟨fun q hq => by rw [hrl, hc]; exact a.lb q (by rw [← hl]; exact hq), ?_, ?_, ?_⟩
-    · intro m y r x q hy hr hx ho hq
-      rcases mgr_ext h m y hy with hy | hy
-      · exact List.mem_append_left _ (a.own m y r x q hy hr (by rw [← h.r]; exact hx) ho (by rw [← hl]; exact hq))
-      · rw [hy.2] at hr; cases hr
+    · intro m r x q hx hmx ho hq
+      exact List.mem_append_left _ (a.own m r x q (by rw [← h.r]; exact hx) hmx ho (by rw [← hl]; exact hq))
     · rw [List.map_append, List.nodup_append]
       refine ⟨a.nd, hn.2, ?_⟩
       intro u hu v hv
@@ -1613,7 +1638,7 @@ theorem tinv_failCheck {S : UState F} (I : TInv S) : TInv (failCheck S) ∧ Dead
     obtain ⟨I1, d1⟩ := inv_destroyL S.view S.tree S [] none (by have I : Inv S (ownL S.tree) := I; simpa [liftC_none] using I)
       (fun e => by rw [hf] at e; cases e)
     have hf1 : (destroyL S S.view S.tree).failed = true := by rw [d1.w.fl, hf]
-    refine ⟨⟨⟨I1.st.good.of_eq rfl rfl (by simp), I1.st.cpi, I1.st.an, I1.st.oi⟩, fun e => ?_⟩, ?_⟩
+    refine ⟨⟨⟨I1.st.good.of_eq rfl rfl (by simp), I1.st.cpi, I1.st.an, I1.st.oi, I1.st.om⟩, fun e => ?_⟩, ?_⟩
     · simp only at e; rw [hf1] at e; cases e
     · intro _ q
       simp only [liveb, List.getElem?_map]
@@ -1808,7 +1833,7 @@ theorem inv_resolveL : ∀ (ns : List UNode) (is : List INode) (S : UState F) (E
 
 theorem Inv.empty {S : UState F} (hr : S.runs = []) (hm : S.mgrs = []) (hp : S.pends = []) (ha : S.anims = []) :
     Inv S [] := by
-  refine ⟨⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩, fun _ => ⟨?_, ?_, by simp, by simp⟩⟩
+  refine ⟨⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩, fun _ => ⟨?_, ?_, by simp, by simp⟩⟩
   all_goals intros
   all_goals simp_all [liveb]
 
@@ -2027,8 +2052,8 @@ theorem Acc.of_eq' {S S' : UState F} {T : List (Nat × Option Nat)} (a : Acc S T
   have hc : ∀ q, cnt S' q = cnt S q := fun q => by simp [MotionU.cnt, hr]
   refine ⟨fun q hq => by rw [hrl, hc]; exact a.lb q (by rw [← hl]; exact hq), ?_, a.nd, fun e he => by
     rw [hm]; exact a.bd e he⟩
-  intro m y r x q hy hr' hx ho hq
-  exact a.own m y r x q (by rw [← hm]; exact hy) hr' (by rw [← hr]; exact hx) ho (by rw [← hl]; exact hq)
+  intro m r x q hx hmx ho hq
+  exact a.own m r x q (by rw [← hr]; exact hx) hmx ho (by rw [← hl]; exact hq)
 
 /-- ApplyAnimation (sec-applyanimation, animate.abort, animate.play) keeps the invariant: an
     animation reports to no removal. -/
@@ -2070,18 +2095,18 @@ theorem inv_applyAnimation (C : UCtx F) {S : UState F} {T : List (Nat × Option 
     have s := Step.runTransition C I2.st.good iid none a false true none none hcp hp hr hl
     obtain ⟨f1, f2, ⟨z, hz, mz⟩, -⟩ := runTransition_facts C I2.st.good iid none a false true none none hcp hp hr hl
     have ncp : NewCp S2 (runTransition C S2 iid none a false true none none).1 := by
-      intro i z' c hi hz' hc
+      intro i z' hi hz'
       have : i = S2.runs.length := by
         have := (List.getElem?_eq_some_iff.mp hz').1; omega
       subst this
       rw [hz] at hz'; cases hz'
-      rw [mz.cp] at hc; cases hc
+      exact ⟨mz.pend, fun c hc => by rw [mz.cp] at hc; cases hc⟩
     have I3 := I2.of_step (s.mono (fun q _ _ => by simp [outb])) ncp
     generalize runTransition C S2 iid none a false true none none = R at I3 hz f1 f2
     obtain ⟨S3, r⟩ := R
     simp only at I3 hz f1 f2 ⊢
     subst f1
-    refine ⟨⟨I3.st.good.of_eq rfl rfl rfl, I3.st.cpi, ?_, I3.st.oi⟩, fun hf => (I3.acc hf).of_eq' rfl rfl rfl⟩
+    refine ⟨⟨I3.st.good.of_eq rfl rfl rfl, I3.st.cpi, ?_, I3.st.oi, I3.st.om⟩, fun hf => (I3.acc hf).of_eq' rfl rfl rfl⟩
     intro e r he
     simp only [List.mem_append, List.mem_filter, List.mem_singleton] at he
     rcases he with ⟨he, -⟩ | he

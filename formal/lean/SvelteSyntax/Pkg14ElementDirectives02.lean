@@ -370,11 +370,12 @@ theorem mt_item {i j : Nat} {Γ : Env} {cs : Forest}
 end
 
 /-- The directive that the clauses describe for a text with this head and value: the name is the
-    first name part, the modifiers are the following ones in source order. -/
+    first name part, the modifiers are the following ones in source order. Without a name,
+    the span of the name is that of the keyword and its `:`. -/
 def directiveOf (D : Dir) (C : Build.Ctx) (i n j : Nat) (ms : List (Nat × Nat))
     (value : Option AttrValue) : Directive :=
   { kind := D.kind, name := C.str (i + D.len) n, modifiers := ms.map fun p => C.str p.1 p.2, value,
-    nameSpan := ⟨i + D.len, n⟩, span := ⟨i, j⟩ }
+    nameSpan := if i + D.len < n then ⟨i + D.len, n⟩ else ⟨i, i + D.len⟩, span := ⟨i, j⟩ }
 
 theorem picks_val (ls : List Label) : ∀ cs : Forest,
     (picks ls cs).map (·.1) = cs.filter (ls.contains ·.label)
@@ -447,7 +448,7 @@ theorem attrItem_dir {D : Dir} {C : Build.Ctx} {X : Ext} {Γ : Env} {i n m j : N
             match hv' : v.1, hv with
             | .node _ _ _ vcs, hv => exact child_ok hv (by simpa [hv', PNode.children] using hm)
             | .ext _ _ _, _ => simp [hv', PNode.children] at hm)
-        nameSpan := (((picks [.nt D.part] (dirForest D i n m j ms vs)).head?.map (·.1)).map spanOf).getD ⟨i, i⟩
+        nameSpan := (((picks [.nt D.part] (dirForest D i n m j ms vs)).head?.map (·.1)).map (nameSpanOf i)).getD ⟨i, i⟩
         span := ⟨i, j⟩ } := by
     cases D <;> rfl
   rw [key]

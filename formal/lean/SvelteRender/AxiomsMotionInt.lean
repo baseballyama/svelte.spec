@@ -240,6 +240,9 @@ import SvelteRender.MotionIntTree
 /-- info: 'SvelteRender.MotionU.Live.Acc.quiet' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.Live.Acc.quiet
 
+/-- info: 'SvelteRender.MotionU.Live.Inv.quiet' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.Live.Inv.quiet
+
 /-- info: 'SvelteRender.MotionU.Live.Quiet.mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.Live.Quiet.mono
 
@@ -327,8 +330,14 @@ import SvelteRender.MotionIntTree
 /-- info: 'SvelteRender.MotionU.Live.Acc.drop' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.Live.Acc.drop
 
-/-- info: 'SvelteRender.MotionU.Live.abortRun_get_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteRender.MotionU.Live.abortRun_get_self
+/-- info: 'SvelteRender.MotionU.Live.DStep.stopRuns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.Live.DStep.stopRuns
+
+/-- info: 'SvelteRender.MotionU.Live.ab_stopRuns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.Live.ab_stopRuns
+
+/-- info: 'SvelteRender.MotionU.Live.dTail_len' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.Live.dTail_len
 
 /-- info: 'SvelteRender.MotionU.Live.destroy_fold' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.Live.destroy_fold

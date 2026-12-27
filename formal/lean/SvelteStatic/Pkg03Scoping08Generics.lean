@@ -120,7 +120,7 @@ theorem r_store (n : String) : isStoreSubscription syn st o (drop c) n = isStore
 theorem r_storeSub (r : RefOcc) : r.isStoreSub syn st o (drop c) = r.isStoreSub syn st o c := by
   unfold RefOcc.isStoreSub; rw [r_store]
 theorem r_isRune (r : RefOcc) : r.isRune syn st o (drop c) = r.isRune syn st o c := by
-  unfold RefOcc.isRune; rw [r_storeSub]
+  unfold RefOcc.isRune; rw [r_storeSub]; rfl
 
 /-! ## The groups of rules -/
 

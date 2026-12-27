@@ -375,12 +375,14 @@ theorem checkProps_kinds (x : SvelteStatic.Ctx) (κ : VarKind → VarKind) :
 
 /-- What `compEnv` counts as a rune reference (sec-rune-references): in runes mode, a reference of
     the component with that name and span that resolves to no binding and is not a store
-    subscription. -/
+    subscription, or is the callee of a call in the module script
+    (store.sub.module-script-rune-callee). -/
 theorem compEnv_rune_iff (u : UInput) (c : Component) (n : String) (s : Span) :
     (compEnv u c).rune n s = true ↔ (u.ctx c).mode = .runes ∧
       ∃ r ∈ (u.ctx c).refs, r.name = n ∧ r.ref.span = s ∧ Rune.baseNames.contains n = true ∧
         r.binding = none ∧
-        r.isStoreSub (u.ctx c).syn (u.ctx c).st (u.ctx c).opts (u.ctx c).c = false := by
+        (r.isStoreSub (u.ctx c).syn (u.ctx c).st (u.ctx c).opts (u.ctx c).c = false ∨
+          r.isModuleRuneCallee (u.ctx c).st = true) := by
   have hr : ∀ x : SvelteStatic.Ctx, x.runeRefs =
       if x.mode = .runes then x.refs.filter (·.isRune x.syn x.st x.opts x.c) else [] := by
     intro x
@@ -389,9 +391,15 @@ theorem compEnv_rune_iff (u : UInput) (c : Component) (n : String) (s : Span) :
   simp only [compEnv, hr]
   split
   · rename_i h
+    have hoff : (effectiveRunes (u.ctx c).syn (u.ctx c).opts (u.ctx c).c != some false) = true := by
+      rw [bne_iff_ne]
+      intro h'
+      have h2 : determineMode (u.ctx c).syn (u.ctx c).st (u.ctx c).opts (u.ctx c).c = .runes := h
+      unfold determineMode at h2
+      rw [h'] at h2; cases h2
     rw [List.any_eq_true]
-    simp only [List.mem_filter, RefOcc.isRune, isBaseRuneName, Bool.and_eq_true, beq_iff_eq,
-      Bool.not_eq_true', Option.isNone_iff_eq_none, h, true_and]
+    simp only [List.mem_filter, RefOcc.isRune, hoff, Bool.or_eq_true, isBaseRuneName, Bool.and_eq_true, beq_iff_eq,
+      Bool.not_eq_true', Option.isNone_iff_eq_none, h, true_and, Bool.true_and]
     constructor
     · rintro ⟨r, ⟨hr, ⟨hb, hn⟩, hst⟩, rfl, hs⟩; exact ⟨r, hr, rfl, hs, hb, hn, hst⟩
     · rintro ⟨r, hr, rfl, hs, hb, hn, hst⟩; exact ⟨r, ⟨hr, ⟨hb, hn⟩, hst⟩, rfl, hs⟩
@@ -413,7 +421,7 @@ theorem compEnv_rune_of_analysis (u : UInput) (c : Component) (hm : (u.ctx c).mo
     (compEnv u c).rune x.name x.sp = true := by
   obtain ⟨hr, hbind⟩ := analysis_refOcc (gs := toGroups u.groups) hf hp he hg hx hin hfree
   rw [compEnv_rune_iff]
-  refine ⟨hm, _, hr, rfl, rfl, hb, hbind.trans hres, ?_⟩
+  refine ⟨hm, _, hr, rfl, rfl, hb, hbind.trans hres, .inl ?_⟩
   unfold RefOcc.isStoreSub
   rw [Bool.and_eq_false_iff]
   exact .inr hst

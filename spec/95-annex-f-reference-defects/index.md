@@ -44,6 +44,23 @@ Minimal reproduction (test `01-source/export-star-as-default`):
 - Evidence: Default exports of component scripts are rejected in every other form, including `export { x as default }` (sveltejs/svelte#14368, sveltejs/svelte#16447). For the instance script, the analysis skips `ExportAllDeclaration` with the comment "these can't exist inside `<script>` but TypeScript doesn't know that" (`2-analyze/index.js`, commit 1126ef318, sveltejs/svelte#17038), so the form was assumed to be rejected earlier; `export * from` and `export * as ns from` in the instance script are dropped through the same skip ([[ref:source.export.instance-reexport]] leaves their semantics implementation-defined).
 - Upstream: no issue found.
 
+#### The exported name of `export * as` is taken for a reference {#sec-annex-f-namespace-export-reference}
+
+Violates [[ref:source.module.evaluation]], [[ref:source.module.store-subscription]], [[ref:state.warn.referenced-locally]]. In a Svelte module or a module script, the name `s` of `export * as s from '...'` is treated as a reference to a local binding `s`. If that is a state variable or a derived, the client output is `export * as $.get(s) from ...`, which does not parse, and `state_referenced_locally` is emitted. A name such as `$s` is rejected with `store_invalid_subscription_module` when `s` is declared, and a name such as `$$s` with `global_reference_invalid`.
+
+Minimal reproduction (tests `01-source/module-reexport-namespace-same-name` and `04-state/warn-referenced-locally-namespace-export`; `01-source/module-reexport-namespace-dollar-name` has the store name):
+
+```js
+let s = $state(1);
+s = 2;
+
+export * as s from './other.js';
+```
+
+- Expected failures: `01-source/module-reexport-namespace-same-name [client]`, `01-source/module-reexport-namespace-dollar-name`, `04-state/warn-referenced-locally-namespace-export`.
+- Evidence: The generated code is no valid program. The same declaration works when no local binding has the name, and sveltejs/svelte#14768, which asked for `export * as` in `.svelte.js` files, was fixed. The package `is-reference` has no case for `ExportAllDeclaration` and gives `true` for its `exported` name. The specifiers of `export { x } from` have a similar defect with another cause ([[ref:sec-annex-f-reexport]]).
+- Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (svelte 5.61.1).
+
 #### Top-level `for await` generates an invalid program {#sec-annex-f-for-await}
 
 Violates [[ref:source.tla.instance-experimental]], [[ref:source.tla.instance-legacy]], [[ref:source.tla.for-await]], [[ref:async.enable.required-tla]]. A `for await` statement at the top level of the instance script is accepted without `experimental.async` and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. In legacy mode (with `runes: false`, or with no `runes` option and no rune, which [[ref:mode.for-await]] makes legacy mode) it is accepted with and without `experimental.async`, where `legacy_await_invalid` or `experimental_async` is required, and the client and server output do not parse either.
@@ -2139,9 +2156,9 @@ Minimal reproduction (test `04-state/export-instance-specifier-first`):
 - Evidence: The other order of the two statements is accepted. `2-analyze/visitors/ExportSpecifier.js` marks the binding as reassigned, and `ExportNamedDeclaration.js` reads that mark later in the same walk.
 - Upstream: no issue found. The compiler gives the same result at commit b7d22d3f1 (after svelte 5.61.1).
 
-#### `state_referenced_locally` is missing in functions in parameter defaults {#sec-annex-f-parameter-default-depth}
+#### `state_referenced_locally` is missing in functions in parameter defaults and expression bodies {#sec-annex-f-parameter-default-depth}
 
-Violates [[ref:state.warn.referenced-locally]], [[ref:derived.referenced-locally]]. A state variable or derived that is declared and read in a function in the default value of a parameter does not cause `state_referenced_locally`.
+Violates [[ref:state.warn.referenced-locally]], [[ref:derived.referenced-locally]]. A state variable or derived that is declared and read in a function in the default value of a parameter, or in the body of an arrow function whose body is an expression, does not cause `state_referenced_locally`.
 
 Minimal reproduction (test `04-state/warn-referenced-locally-parameter-default`):
 
@@ -2156,9 +2173,36 @@ export function f(
 }
 ```
 
-- Expected failures: `04-state/warn-referenced-locally-parameter-default`, `05-derived-effects/derived-referenced-locally-parameter-default`.
-- Evidence: The same function as a default value in a destructuring declaration or in a snippet parameter causes the warning. The walk increases its function depth for the outer function before it visits the parameters, whereas the scope of the parameters has the depth of the surrounding code (`visit_function` in `2-analyze/visitors/shared/function.js`, `child(true)` in `scope.js`), so the two depths differ by one inside the inner function.
+The second case (test `04-state/warn-referenced-locally-arrow-expression-body`):
+
+```js
+export const f = (g) => g(() => {
+	let w = $state(1);
+	return w;
+});
+```
+
+- Expected failures: `04-state/warn-referenced-locally-parameter-default`, `05-derived-effects/derived-referenced-locally-parameter-default`, `04-state/warn-referenced-locally-arrow-expression-body`, `05-derived-effects/derived-referenced-locally-arrow-expression-body`.
+- Evidence: The same function as a default value in a destructuring declaration or in a snippet parameter causes the warning, and so does the function of the second case when the outer arrow function has a block body. The walk increases its function depth for the outer function before it visits the parameters and the body, whereas the scope of the parameters has the depth of the surrounding code, and only a block body gets a scope with a greater depth (`visit_function` in `2-analyze/visitors/shared/function.js`, `child(true)` in `scope.js`), so the two depths differ by one inside the inner function. In sveltejs/svelte#20011 (closed as not planned) a maintainer called the warning for a state variable that is declared and read in one function correct.
 - Upstream: no issue found. The compiler gives the same result at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### The declaration of a `var` that is declared again is reported as a read {#sec-annex-f-var-redeclared-warning}
+
+Violates [[ref:state.warn.referenced-locally]]. When a state variable is declared with `var` and declared again with `var`, `state_referenced_locally` is emitted at the name in the first declarator, which is a declaration and not a read.
+
+Minimal reproduction (test `04-state/warn-referenced-locally-var-redeclared`):
+
+```svelte
+<script>
+	var a = $state(0);
+	var a = 1;
+	a = 2;
+</script>
+```
+
+- Expected failures: `04-state/warn-referenced-locally-var-redeclared`.
+- Evidence: The check excludes the declaration (`node !== binding.node` in `2-analyze/visitors/Identifier.js`), but `Scope.declare` (`scope.js`) makes a new binding for the second declaration, so the name in the first one no longer is that node. [[ref:sec-annex-f-export-var-twice]] has the same cause.
+- Upstream: no issue found. The result is the same on main at commit b7d22d3f1 (svelte 5.61.1).
 
 #### `assignment_value_stale` is emitted for window handlers and `svelte:self` bindings {#sec-annex-f-stale-warning-elements}
 
@@ -3022,7 +3066,7 @@ After `c`, then `x`, the effect does not run again, although it read `d`, which 
 
 #### A change made during an effect's run after the read is not seen {#sec-annex-f-inv-read-version}
 
-Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:reactivity.set.self-invalidation]], [[ref:reactivity.abort.listener-writes]], [[ref:lib.reactivity.mediaquery.reactive]], [[ref:lib.motion.reduced.reactive]], [[ref:lib.reactivity.subscriber.update]]. An effect records, for each dependency, the version the dependency has when the run ends (`update_dependencies` in `runtime.js`), not the version the run read. A change made during the run after the read is then lost in six cases. When the write reaches the running effect through a derived that its previous run read, the effect is marked `maybe-dirty`; the self-invalidation is skipped because the effect is not clean (`(reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0`, sveltejs/svelte#14989), and the check finds the end-of-run versions unchanged. When effects run by a `flushSync()` in the first run of the effect write a signal that the run read before the call, nothing marks the effect, since its edges do not exist yet. When the run reads a derived, writes a source of it, and reads the derived again, the self-invalidation marks the effect `maybe-dirty` through the derived, and the check finds the derived at the version that the second read saw. When an event listener that the runtime manages (such as that of a `MediaQuery`) writes the signal, because the first run of the effect dispatches the event after the read, no effect is active during the write and the edges of the run do not exist yet, so nothing marks the effect. For the same reason nothing marks the effect when a listener of an abort signal writes the signal, because the first run of the effect, after the read, reads a derived whose evaluation aborts the signal of its previous run. The same happens when the first run of the effect, after the read, evaluates a derived that writes the signal in `untrack`, or that calls the *update* function of a `createSubscriber`: the active effect is then the owner of the derived, so the write is not recorded for the self-invalidation of the effect. The first two cases were found by the invariant check, the third by a review of [[ref:reactivity.set.self-invalidation]], the fifth by the Lean model of package 07-reactivity-05, the sixth by that of package 20-stdlib-reactivity-06.
+Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:reactivity.set.self-invalidation]], [[ref:reactivity.abort.listener-writes]], [[ref:lib.reactivity.mediaquery.reactive]], [[ref:lib.motion.reduced.reactive]], [[ref:lib.reactivity.subscriber.update]]. An effect records, for each dependency, the version the dependency has when the run ends (`update_dependencies` in `runtime.js`), not the version the run read. A change made during the run after the read is then lost in seven cases. When the write reaches the running effect through a derived that its previous run read, the effect is marked `maybe-dirty`; the self-invalidation is skipped because the effect is not clean (`(reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0`, sveltejs/svelte#14989), and the check finds the end-of-run versions unchanged. When effects run by a `flushSync()` in the first run of the effect write a signal that the run read before the call, nothing marks the effect, since its edges do not exist yet. When the run reads a derived, writes a source of it, and reads the derived again, the self-invalidation marks the effect `maybe-dirty` through the derived, and the check finds the derived at the version that the second read saw. When an event listener that the runtime manages (such as that of a `MediaQuery`) writes the signal, because the first run of the effect dispatches the event after the read, no effect is active during the write and the edges of the run do not exist yet, so nothing marks the effect. For the same reason nothing marks the effect when a listener of an abort signal writes the signal, because the first run of the effect, after the read, reads a derived whose evaluation aborts the signal of its previous run. The same happens when the first run of the effect, after the read, evaluates a derived that writes the signal in `untrack`, or that calls the *update* function of a `createSubscriber`: the active effect is then the owner of the derived, so the write is not recorded for the self-invalidation of the effect. The same happens when the first run of the effect, after the read, creates an effect root in which a `pre` effect writes the signal, or a source of a derived that the run has read: the root effect is created without an active reaction, and `update_reaction` drops the recorded writes of a run that has no outer one. The first two cases were found by the invariant check, the third by a review of [[ref:reactivity.set.self-invalidation]], the fifth by the Lean model of package 07-reactivity-05, the sixth by that of package 20-stdlib-reactivity-06, the seventh by that of package 07-reactivity-13.
 
 Minimal reproduction (test `07-reactivity/effect-write-after-read-through-derived`):
 
@@ -3044,11 +3088,11 @@ Minimal reproduction (test `07-reactivity/effect-write-after-read-through-derive
 <button onclick={() => (mode = true)}>mode</button>
 ```
 
-After the click the effect logs `s 0` and does not run again, although `s` is 1; if the other branch reads `s` instead of `d`, it runs again. The second case is the test `07-reactivity/effect-write-by-nested-flush-after-read`, in which an effect created with a `pre` effect that increments `s` up to 3 reads `s` as 2, calls `flushSync()`, and is not run again although `s` is 3. The third case is the test `07-reactivity/self-invalidation-read-write-read-through-derived`, the EXAMPLE under [[ref:reactivity.set.self-invalidation]]: the effect logs `0 2` and does not run again, although its first read saw `d` as 0 and `d` is 2. The fourth case is the test `20-stdlib-reactivity/mediaquery-change-in-first-run`: an effect reads `current` of a `MediaQuery` and then makes the list fire `change`; it logs `false` and does not run again, although `current` is true. In a later run of the effect the same event runs it again. The fifth case is the test `07-reactivity/abort-listener-write-first-run`: an effect reads `b` and then a derived whose abort listener sets `b` to 5; it logs `effect 0` and does not run again. The sixth case is the test `07-reactivity/derived-untracked-write-after-read`: with `const d = $derived.by(() => { if (once) { once = false; untrack(() => (s += 1)); } return 0; })`, the effect `$effect(() => { console.log(s); d; })` logs 0 and does not run again, although `s` is 1. The test `20-stdlib-reactivity/subscriber-derived-update-nested` has the same with `createSubscriber`.
+After the click the effect logs `s 0` and does not run again, although `s` is 1; if the other branch reads `s` instead of `d`, it runs again. The second case is the test `07-reactivity/effect-write-by-nested-flush-after-read`, in which an effect created with a `pre` effect that increments `s` up to 3 reads `s` as 2, calls `flushSync()`, and is not run again although `s` is 3. The third case is the test `07-reactivity/self-invalidation-read-write-read-through-derived`, the EXAMPLE under [[ref:reactivity.set.self-invalidation]]: the effect logs `0 2` and does not run again, although its first read saw `d` as 0 and `d` is 2. The fourth case is the test `20-stdlib-reactivity/mediaquery-change-in-first-run`: an effect reads `current` of a `MediaQuery` and then makes the list fire `change`; it logs `false` and does not run again, although `current` is true. In a later run of the effect the same event runs it again. The fifth case is the test `07-reactivity/abort-listener-write-first-run`: an effect reads `b` and then a derived whose abort listener sets `b` to 5; it logs `effect 0` and does not run again. The sixth case is the test `07-reactivity/derived-untracked-write-after-read`: with `const d = $derived.by(() => { if (once) { once = false; untrack(() => (s += 1)); } return 0; })`, the effect `$effect(() => { console.log(s); d; })` logs 0 and does not run again, although `s` is 1. The test `20-stdlib-reactivity/subscriber-derived-update-nested` has the same with `createSubscriber`. The seventh case are the tests `07-reactivity/effect-source-changed-in-nested-root` and `07-reactivity/effect-derived-changed-in-nested-root`: `$effect(() => { console.log(s); if (s === 0) $effect.root(() => { $effect.pre(() => { s = 1; }); }); })` logs 0 and does not run again, although `s` is 1. Without the `$effect.root` it does.
 
-- Expected failures: `07-reactivity/effect-write-after-read-through-derived [client]`, `07-reactivity/effect-write-by-nested-flush-after-read [client]`, `07-reactivity/self-invalidation-read-write-read-through-derived [client]`, `20-stdlib-reactivity/mediaquery-change-in-first-run [client]`, `07-reactivity/abort-listener-write-first-run [client]`, `90-formal-pkg-07-reactivity-05/defect-listener-write-first-run [client]`, `07-reactivity/derived-untracked-write-after-read`, `20-stdlib-reactivity/subscriber-derived-update-nested`.
-- Evidence: Present in every version tried (the third, fourth and fifth cases were only tried on 5.59.2 and, for the fifth, on main). The `effect_update_depth_exceeded` documentation says that an effect that "updates some state that it also depends on ... will re-run", and the reference's tests `schedules rerun when writing to signal before reading it from derived` and `schedules rerun when writing to signal after reading it from derived` (sveltejs/svelte#14989) require it when no previous edge exists. The first and third cases violate theorem H' of [[ref:sec-annex-d-lean-violated]]: the Lean model with the end-of-run versions (the variant `atCommit`) reaches, for each of them, a completed flush whose state does not satisfy the conclusion of H' (`Examples.lean`). The comment of the fast path of `update_dependencies` ("a write during the run after it read the value marks it dirty") does not hold for a write through a derived. CommitDependencies ([[ref:sec-commitdependencies]]) recorded the end-of-run version too.
-- Upstream: no issue found.
+- Expected failures: `07-reactivity/effect-write-after-read-through-derived [client]`, `07-reactivity/effect-write-by-nested-flush-after-read [client]`, `07-reactivity/self-invalidation-read-write-read-through-derived [client]`, `20-stdlib-reactivity/mediaquery-change-in-first-run [client]`, `07-reactivity/abort-listener-write-first-run [client]`, `90-formal-pkg-07-reactivity-05/defect-listener-write-first-run [client]`, `07-reactivity/derived-untracked-write-after-read`, `20-stdlib-reactivity/subscriber-derived-update-nested`, `07-reactivity/effect-source-changed-in-nested-root [client]`, `07-reactivity/effect-derived-changed-in-nested-root [client]`.
+- Evidence: Present in every version tried (the third, fourth and fifth cases were only tried on 5.59.2 and, for the fifth, on main). The `effect_update_depth_exceeded` documentation says that an effect that "updates some state that it also depends on ... will re-run", and the reference's tests `schedules rerun when writing to signal before reading it from derived` and `schedules rerun when writing to signal after reading it from derived` (sveltejs/svelte#14989) require it when no previous edge exists. The first and third cases violate theorem H' of [[ref:sec-annex-d-lean-violated]]: the Lean model with the end-of-run versions (the variant `atCommit`) reaches, for each of them, a completed flush whose state does not satisfy the conclusion of H' (`Examples.lean`). The comment of the fast path of `update_dependencies` ("a write during the run after it read the value marks it dirty") does not hold for a write through a derived. CommitDependencies ([[ref:sec-commitdependencies]]) recorded the end-of-run version too. Step 7 of [[ref:sec-updatereaction]] missed the seventh case for a derived.
+- Upstream: no issue found. The tests of the seventh case also fail on main at commit b7d22d3f1 (after svelte 5.61.1).
 
 #### A batch created after a nested flush in the traversal is dropped {#sec-annex-f-inv-dropped-batch}
 
@@ -3138,7 +3182,7 @@ Minimal reproduction (test `07-reactivity/flushsync-in-first-run-of-pre-effect`)
 </script>
 ```
 
-- Expected failures: `07-reactivity/flushsync-in-first-run-of-pre-effect [client]`.
+- Expected failures: `07-reactivity/flushsync-in-first-run-of-pre-effect [client]`, `90-formal-pkg-07-reactivity-13/flush-at-creation [client]`.
 - Evidence: 5.20.0 runs the inner effect; 5.45.0 to main do not. [[ref:sec-createeffect]] lost the effect too, before step 6.b.
 - Upstream: sveltejs/svelte#18522 (open) reports this and the crash of a `flushSync()` at the top level of a script; sveltejs/svelte#19481 ("don't lose effects when `flushSync()` is called during component initialization") was closed without being merged on 2026-11-29.
 
@@ -3166,7 +3210,7 @@ Minimal reproduction (test `07-reactivity/teardown-of-run-destroyed-by-own-flush
 </script>
 ```
 
-- Expected failures: `07-reactivity/teardown-of-run-destroyed-by-own-flush [client]`.
+- Expected failures: `07-reactivity/teardown-of-run-destroyed-by-own-flush [client]`, `90-formal-pkg-07-reactivity-12/defect-destroyed-run-teardown [client]`.
 - Evidence: Present in every version tried. The `$effect` documentation: teardowns "run when the effect is destroyed". Step 8 of [[ref:sec-runeffect]] stored the teardown too.
 - Upstream: no issue found.
 
@@ -3434,9 +3478,41 @@ Minimal reproduction (test `07-reactivity/flushsync-reentered-effect-fewer-reads
 - Evidence: A regression of 5.58.1, which contains sveltejs/svelte#19030; the change was not isolated. It is not the code of [[ref:sec-annex-f-model-lost-deps]].
 - Upstream: no issue found.
 
+#### A run cannot request its signal after a nested flush has run the effect again {#sec-annex-f-abort-signal-after-nested-run}
+
+Violates [[ref:reactivity.abort.same-run]]. When a `flushSync()` called by an effect runs the same effect again, `getAbortSignal()` later in the outer run throws `get_abort_signal_after_await`, although the run has awaited nothing, instead of returning the signal of the run.
+
+Minimal reproduction (test `07-reactivity/abort-signal-after-nested-own-run`):
+
+```svelte
+<script>
+	import { flushSync, getAbortSignal } from 'svelte';
+
+	let t = $state(0);
+
+	$effect(() => {
+		if (t === 1) {
+			const signal = getAbortSignal();
+			t = 2;
+			flushSync();
+			console.log(getAbortSignal() === signal);
+			console.log(signal.aborted);
+		}
+	});
+</script>
+
+<button onclick={() => (t = 1)}>t</button>
+```
+
+The click throws; it should log `true` and `false`.
+
+- Expected failures: `07-reactivity/abort-signal-after-nested-own-run [client]`, `90-formal-pkg-07-reactivity-12/defect-signal-after-nested-run [client]`.
+- Evidence: `update_reaction` (`runtime.js`) sets `REACTION_IS_UPDATING` with `|=` and clears it with `^=`, so the end of the inner run clears the flag of the outer run, which `getAbortSignal` checks. The message of the exception ("cannot be called after an `await`") does not describe this program. The cause is that of [[ref:sec-annex-f-model-lost-deps]]. Found by the Lean model of package 07-reactivity-12.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
 #### A write to a dependency of the previous run runs the effect again {#sec-annex-f-self-invalidation-dropped}
 
-Violates [[ref:reactivity.set.self-invalidation]], [[ref:reactivity.owned.effect-sync]], [[ref:reactivity.inv.no-spurious-reruns]], [[ref:reactivity.effect.no-dependencies]]. While an effect runs, the dependencies of its previous run are still connected. If the run writes a source that only the previous run read, the effect is marked and runs again, although it does not depend on the source any more. The same happens when a child effect that the run creates makes the write, even if the new run of the parent reads nothing at all. A `pre` effect that writes a source which it reads in the same run is also marked through its previous edge, during the traversal, so from its second run on it runs again in the next batch, after the user effects, and not in the same batch as after its first run ([[ref:reactivity.effect.invalidated-during-traversal]]). This consequence was reproduced but not reviewed.
+Violates [[ref:reactivity.set.self-invalidation]], [[ref:reactivity.owned.effect-sync]], [[ref:reactivity.inv.no-spurious-reruns]], [[ref:reactivity.effect.no-dependencies]]. While an effect runs, the dependencies of its previous run are still connected. If the run writes a source that only the previous run read, the effect is marked and runs again, although it does not depend on the source any more. The same happens when a child effect that the run creates makes the write, even if the new run of the parent reads nothing at all. If such a run throws and no error boundary handles the exception, the effect runs again after a later change of the source, although it read nothing: with `let step = $state(0), first = true`, the effect `$effect(() => { console.log('run'); if (first) { first = false; return void step; } $effect.pre(() => { step = 10; }); throw new Error(); })` logs `run` after the first `step++`, which throws, and again after the second one; without the inner effect it does not. A `pre` effect that writes a source which it reads in the same run is also marked through its previous edge, during the traversal, so from its second run on it runs again in the next batch, after the user effects, and not in the same batch as after its first run ([[ref:reactivity.effect.invalidated-during-traversal]]). This consequence was reproduced but not reviewed.
 
 For the same reason, a run other than the first runs again after it has written a source that it created, if it (or a child effect) makes the write after it read the source through a derived that the previous run read too. In the first run of the effect the same code does not cause another run. With `let t = $state(0)`, a plain variable `box` and `const d = $derived(t ? box() : 0)`, the effect `$effect(() => { if (t) { let own = $state(1); box = () => own; console.log('run', d); own = 2; } else console.log('run', d); })` logs `run 0`, and after `t = 1` it logs `run 1` and `run 2` instead of `run 1` only.
 
@@ -3464,8 +3540,8 @@ Minimal reproduction (test `07-reactivity/self-invalidation-dropped-dependency-n
 
 The click on `second` logs `second 0` twice.
 
-- Expected failures: `07-reactivity/self-invalidation-dropped-dependency-no-rerun`, `07-reactivity/previous-dependency-written-by-child-no-rerun`, `07-reactivity/previous-dependency-written-by-child-other-dependency`, and the generated tests `90-formal-reactivity/pre-effect-self-increment [client]`, `90-formal-reactivity/pre-effect-self-increment [hydrate]`, `90-formal-pkg-07-reactivity-09/effect-owned-rerun-parent-last-write`, `90-formal-pkg-07-reactivity-09/effect-owned-rerun-child-last-write`.
-- Evidence: MarkReactions ([[ref:sec-reactivity-writes]]) had the same defect and was corrected: the effect that is running is invalidated only by its own reads. The same mistake remained for the writes of nested runs, which step 7.b of [[ref:sec-updatereaction]] ([[ref:sec-weakenpreviousmarks]]) now corrects; it was found by the Lean model of package 07-reactivity-03. For sources that the run created, `schedule_possible_effect_self_invalidation` (`runtime.js`) is meant to prevent the second run, but the mark comes from the write itself; found by the Lean model of package 07-reactivity-09.
+- Expected failures: `07-reactivity/self-invalidation-dropped-dependency-no-rerun`, `07-reactivity/previous-dependency-written-by-child-no-rerun`, `07-reactivity/previous-dependency-written-by-child-other-dependency`, and the generated tests `90-formal-reactivity/pre-effect-self-increment [client]`, `90-formal-reactivity/pre-effect-self-increment [hydrate]`, `90-formal-pkg-07-reactivity-09/effect-owned-rerun-parent-last-write`, `90-formal-pkg-07-reactivity-09/effect-owned-rerun-child-last-write`, `90-formal-pkg-07-reactivity-13/no-dependencies-nested-write [client]`, `90-formal-pkg-07-reactivity-13/no-dependencies-throw [client]`.
+- Evidence: MarkReactions ([[ref:sec-reactivity-writes]]) had the same defect and was corrected: the effect that is running is invalidated only by its own reads. The same mistake remained for the writes of nested runs, which step 7.b of [[ref:sec-updatereaction]] ([[ref:sec-weakenpreviousmarks]]) now corrects; it was found by the Lean model of package 07-reactivity-03. Step 8 of UpdateReaction lacked the same correction for a run that throws; found by the Lean model of package 07-reactivity-13. For sources that the run created, `schedule_possible_effect_self_invalidation` (`runtime.js`) is meant to prevent the second run, but the mark comes from the write itself; found by the Lean model of package 07-reactivity-09.
 - Upstream: no issue found. A checkout of main at 5.61.1 behaves in the same way.
 
 #### An effect that writes one of its dependencies and throws misses the next change {#sec-annex-f-own-write-then-throw}
@@ -3530,9 +3606,109 @@ Minimal reproduction (test `07-reactivity/effect-root-in-outro-keeps-running`):
 
 A click on `hide` followed, within 100 ms, by a click on `count` logs nothing, and neither do later clicks on `count`.
 
-- Expected failures: `07-reactivity/effect-root-in-outro-keeps-running`.
+- Expected failures: `07-reactivity/effect-root-in-outro-keeps-running`, `90-formal-pkg-07-reactivity-13/root-in-outro [client]`.
 - Evidence: A comment in `pause_children` (`reactivity/effects.js`) says that a root effect "will become an independent root when its parent is destroyed, it should therefore not become inert". The runtime marks the path from the scheduled effect upwards by clearing the `CLEAN` flag of the root, but the traversal skips the inert branch above it (`#traverse` in `batch.js`), so the flag is never set again and the root is taken for scheduled from then on. The algorithm of this document lost the update too, and was corrected (step 5.c of [[ref:sec-processbatch]]). [[ref:sec-annex-f-nested-root-same-flush]] is the same loss with another cause; its fix (sveltejs/svelte#19646) does not correct this case. Found by the Lean model of package 07-reactivity-03.
 - Upstream: no issue found. A checkout of main at 5.61.1 behaves in the same way.
+
+#### An effect root created while its block plays an outro never runs its effects {#sec-annex-f-root-created-in-outro}
+
+Violates [[ref:reactivity.effect.root-independent]], [[ref:reactivity.inv.no-lost-updates]]. When an effect hides the block that contains it, calls `flushSync()` and then creates an effect root while the block plays its outro, the function of the root runs, but its effects never do, neither during the outro nor after it.
+
+Minimal reproduction (test `07-reactivity/effect-root-created-in-outro`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+
+	let show = $state(true);
+	let count = $state(0);
+
+	const fade = () => ({ duration: 100, css: (t) => `opacity: ${t}` });
+</script>
+
+{#if show}<p out:fade><Child {count} hide={() => (show = false)} /></p>{/if}
+<button onclick={() => count++}>count</button>
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	import { flushSync } from 'svelte';
+
+	let { count, hide } = $props();
+	let hidden = $state(false);
+
+	$effect(() => {
+		if (!hidden) return;
+		hide();
+		flushSync();
+		$effect.root(() => {
+			$effect(() => {
+				console.log(count);
+			});
+		});
+	});
+</script>
+
+<button onclick={() => (hidden = true)}>hide</button>
+```
+
+A click on `hide` logs nothing instead of `0`, and later clicks on `count` log nothing.
+
+- Expected failures: `07-reactivity/effect-root-created-in-outro [client]`, `90-formal-pkg-07-reactivity-13/root-created-in-outro [client]`.
+- Evidence: `create_effect` (`reactivity/effects.js`) copies the `INERT` flag of the parent to every new effect, also to a root, and nothing removes it from a root. A comment in `pause_children` in the same file says that a root effect "should therefore not become inert". Step 2 of [[ref:sec-createeffect]] had transcribed this and was corrected. Found by the Lean model of package 07-reactivity-13.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
+#### An effect of an effect root misses a change when a user effect hides the block of the root {#sec-annex-f-root-in-skipped-branch}
+
+Violates [[ref:reactivity.effect.root-independent]], [[ref:reactivity.inv.no-lost-updates]]. When a user effect hides the block in which an effect root was created, in the flush in which a dependency of an effect of the root changed, and that effect comes after the user effect, it does not run in this flush. It runs after the next change.
+
+Minimal reproduction (test `07-reactivity/effect-root-in-branch-hidden-by-effect`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Hider from './Hider.svelte';
+
+	let show = $state(true);
+	let count = $state(0);
+
+	function setup() {
+		$effect.root(() => {
+			$effect(() => {
+				console.log(count);
+			});
+		});
+		return '';
+	}
+</script>
+
+<Hider {count} hide={() => (show = false)} />
+{#if show}{setup()}{/if}
+<button onclick={() => count++}>count</button>
+```
+
+`Hider.svelte`:
+
+```svelte
+<script>
+	let { count, hide } = $props();
+
+	$effect(() => {
+		if (count === 1) hide();
+	});
+</script>
+```
+
+The first click logs nothing instead of `1`; the second one logs `2`.
+
+- Expected failures: `07-reactivity/effect-root-in-branch-hidden-by-effect [client]`, `90-formal-pkg-07-reactivity-13/root-in-skipped-branch [client]`.
+- Evidence: `is_skipped` (`reactivity/batch.js`) looks for a skipped branch among all ancestors of the effect, also above a root effect, although the root is not destroyed with the branch. The definition of "skipped by" in [[ref:sec-reactivity-batches]] had transcribed this and was corrected. Found by the Lean model of package 07-reactivity-13.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
 
 #### An effect that destroys its effect root ends the traversal of the siblings {#sec-annex-f-root-destroyed-in-traversal}
 
@@ -4226,6 +4402,162 @@ The component logs `parent` and then `child`. Without the block or without the `
 - Expected failures: `08-async/effect-order-child-in-block-root-waits [client]`.
 - Evidence: The same happens with key and each blocks. `#process` (`reactivity/batch.js`) collects the effects of the shown content again, with the comment "so they are flushed in tree order", but the effects of blocks that were created while the content waited are run in a second step. The documentation says that effects of children run before those of their parents. Found by the review of package 08-async-06.
 - Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### An event attribute with an `await` compiles to invalid code {#sec-annex-f-event-attribute-await}
+
+Violates [[ref:async.suspending.positions]]. An `await` in the value of an event attribute of an element, `svelte:window`, `svelte:document` or `svelte:body` is accepted, but the generated client module does not parse.
+
+Minimal reproduction (compiled with `experimental.async`; `h` returns a function):
+
+```svelte
+<button onclick={h(await p)}></button>
+```
+
+Loading the module throws `SyntaxError: Unexpected reserved word`. The test `90-formal-pkg-08-async-12/event-attributes` has the attribute on all four kinds of element.
+
+- Expected failures: `90-formal-pkg-08-async-12/event-attributes [client]`.
+- Evidence: `build_event_handler` in `3-transform/client/visitors/shared/events.js` puts an expression that has a call into `$.derived(() => ...)`, a function that is not async, and one without a call into the listener, which is not async either. Attributes that are not events are memoized with an async function. The documentation allows `await` "inside your markup" in this mode, without an exception for events. Found by the Lean model of package 08-async-12.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
+#### An attribute of a boundary with an `await` compiles to invalid code {#sec-annex-f-boundary-attribute-await}
+
+Violates [[ref:async.suspending.positions]]. An `await` in the value of an attribute of a `svelte:boundary` is accepted, but the generated client module does not parse.
+
+Minimal reproduction (compiled with `experimental.async`; `h` returns a function; test `90-formal-pkg-08-async-12/boundary-attribute`):
+
+```svelte
+<svelte:boundary onerror={h(await p)}>content</svelte:boundary>
+```
+
+Loading the module throws `SyntaxError: Unexpected reserved word`.
+
+- Expected failures: `90-formal-pkg-08-async-12/boundary-attribute [client]`.
+- Evidence: `3-transform/client/visitors/SvelteBoundary.js` puts the expression into a getter, `get onerror() { return h(await p); }`, which cannot be async. The props of a component have the same form in the source and are awaited before the component is created. Found by the Lean model of package 08-async-12.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
+#### An async expression waits for a constant that only its neighbor reads {#sec-annex-f-async-expression-blocked}
+
+Violates [[ref:async.expr.concurrent]]. When an expression of a template reads an async `{@const}` tag, or a binding of the instance script that is declared after an `await`, the other async expressions of the same part of the template start only when the constant, or the step of the script, has settled, although they do not depend on it.
+
+Minimal reproduction (test `08-async/expr-concurrent-next-to-const`):
+
+```svelte
+<script>
+	let show = $state(true);
+
+	const requests = new Map();
+
+	function q(key, value) {
+		console.log(`${key}(${value})`);
+		return new Promise((fulfil) => requests.set(`${key}(${value})`, fulfil));
+	}
+
+	export function settle(key, value) {
+		requests.get(key)(value);
+	}
+</script>
+
+{#if show}
+	{@const x = await q('const', 1)}
+	<b>{x}</b>
+	<b>{await q('other', 2)}</b>
+{/if}
+```
+
+Only `const(1)` is logged until its promise is settled; `other(2)` should be logged at once too. The test `08-async/expr-concurrent-next-to-script-binding` has the same with a top-level `await` of the script.
+
+- Expected failures: `08-async/expr-concurrent-next-to-const [client]`, `08-async/expr-concurrent-next-to-script-binding [client]`.
+- Evidence: the client transform puts both expressions into one `$.template_effect` and passes it the promises on which any of its expressions depends, so the runtime starts none of them before. If the second `<b>` is put inside `{#if true}`, its request starts at once. The documentation says that "Svelte will do as much asynchronous work as it can in parallel", with two expressions of the markup as the example. Found by the Lean model of package 08-async-12.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
+#### A derived evaluated for an independent batch aborts its signal in an earlier batch {#sec-annex-f-abort-derived-independent-batch}
+
+Violates [[ref:async.abort.effect]], [[ref:async.abort.rerun]], [[ref:async.batch.independent]]. When two open batches write different sources of a synchronous derived that calls `getAbortSignal()`, its evaluation for the later batch aborts the signal of its evaluation for the earlier one, and the two batches are combined, although they do not overlap.
+
+Minimal reproduction (test `08-async/abort-signal-derived-independent-batch`):
+
+```svelte
+<script>
+	import { getAbortSignal } from 'svelte';
+
+	let a = $state(0);
+	let b = $state(0);
+
+	const requests = new Map();
+
+	function q(key, value) {
+		console.log(`${key}(${value})`);
+		return new Promise((fulfil) => requests.set(`${key}(${value})`, fulfil));
+	}
+
+	export function settle(key, value) {
+		requests.get(key)(value);
+	}
+
+	export function set_a(value) {
+		a = value;
+	}
+	export function set_b(value) {
+		b = value;
+	}
+
+	const d = $derived.by(() => {
+		const value = a + b;
+		getAbortSignal().addEventListener('abort', () => console.log(`abort d(${value})`));
+		return value;
+	});
+</script>
+
+<p>{a} {b} {await q('q', d)}</p>
+```
+
+With the first request settled, `set_a(1)` starts `q(1)`. While it is pending, `set_b(10)` logs `abort d(1)`, `q(10)`, `abort d(10)` and `q(11)`. It should log `q(10)` only, and the page should show `0 10` with the result of `q(10)` when that settles.
+
+- Expected failures: `08-async/abort-signal-derived-independent-batch [client]`.
+- Evidence: when the async expression calls `getAbortSignal()` itself, instead of the derived, the reference aborts nothing and commits the later batch on its own. The comment of `supersedes` (`runtime.js`) says that the runs of other earlier batches "read their writes, which this run didn't see, so they still apply in their views". But the evaluation of a derived for the earlier batch has become its global run, and `abort_replaced` aborts the signal of the global run when it is outdated in the real world. Found by the review of package 08-async-11.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
+
+#### A commit aborts the signal of a current evaluation of a derived {#sec-annex-f-abort-derived-commit}
+
+Violates [[ref:async.abort.effect]], [[ref:reactivity.abort.same-run]]. When a batch is committed while a later open batch has written the same source, the signal of an evaluation that takes place at the commit is aborted at once, although nothing has replaced the evaluation. This concerns expressions of the template that have a call, which the compiler turns into deriveds, and synchronous deriveds that only an effect reads.
+
+Minimal reproduction (test `08-async/abort-signal-memoized-expression-commit`):
+
+```svelte
+<script>
+	import { getAbortSignal } from 'svelte';
+
+	let a = $state(0);
+
+	const requests = new Map();
+
+	function q(key, value) {
+		console.log(`${key}(${value})`);
+		return new Promise((fulfil) => requests.set(`${key}(${value})`, fulfil));
+	}
+
+	export function settle(key, value) {
+		requests.get(key)(value);
+	}
+
+	export function set_a(value) {
+		a = value;
+	}
+
+	function note(signal, value) {
+		signal.addEventListener('abort', () => console.log(`abort ${value}`));
+		return value;
+	}
+</script>
+
+<p>{note(getAbortSignal(), a)} {await q('q', a)}</p>
+```
+
+With the first request settled, after `set_a(1)`, a flush, `set_a(2)` and a flush, the settlement of `q(1)` logs `abort 0` and `abort 1`. The page shows `1 1`, so the evaluation with 1 is current until `q(2)` settles, and only `abort 0` should be logged. The test `08-async/abort-signal-derived-of-effect-commit` has a derived that an `$effect` reads.
+
+- Expected failures: `08-async/abort-signal-memoized-expression-commit [client]`, `08-async/abort-signal-derived-of-effect-commit [client]`.
+- Evidence: a `$effect` or `$effect.pre` that calls `getAbortSignal()` itself behaves correctly in the same situation (test `90-formal-pkg-08-async-11/effects-batches`). By reading of `runtime.js` and `batch.js`: since the later batch has written the source, the evaluation is recorded in the view of the batch that is being committed, and the end of the batch drops this record and aborts its signal. Found by the review of package 08-async-11.
+- Upstream: not searched. Behaves in the same way in a checkout of main at commit b7d22d3f1 (after svelte 5.61.1), where the tests were run.
 
 #### Entries that a pending batch writes to a `SvelteMap` are shown {#sec-annex-f-batch-svelte-map}
 
@@ -6158,7 +6490,7 @@ Minimal reproduction (test `12-events/teardown-media-spread`):
 {/if}
 ```
 
-- Expected failures: `12-events/teardown-media-spread`.
+- Expected failures: `12-events/teardown-media-spread`, and the generated tests `90-formal-pkg-12-events-08/defect-spread-teardown` and `90-formal-pkg-12-events-08/defect-dynamic-teardown`.
 - Evidence: sveltejs/svelte#16005 (commit 94a2bca0e) removes the listeners of media elements because a browser can still dispatch events such as `canplay` on a removed element, which does not depend on how the attribute is written. `event` (`dom/elements/events.js`) registers the teardown function, but `set_attributes` (`dom/elements/attributes.js`) calls `create_event` directly, which does not.
 - Upstream: no issue searched for; the code is unchanged on main at commit b7d22d3f1.
 
@@ -6360,7 +6692,7 @@ Minimal reproduction (test `13-transitions/stop-waiting-reversals`):
 
 Click `inner` at 0, `inner` again at 200 and at 210, and `outer` at 220. The paragraph is removed, but `tick` is called on the next frames, and with 1 at 1100.
 
-- Expected failures: `13-transitions/stop-waiting-reversals [client]`, `13-transitions/stop-waiting-reversals [hydrate]`, `13-transitions/stop-waiting-reversals-several [client]`, `13-transitions/stop-waiting-reversals-several [hydrate]`.
+- Expected failures: `13-transitions/stop-waiting-reversals [client]`, `13-transitions/stop-waiting-reversals [hydrate]`, `13-transitions/stop-waiting-reversals-several [client]`, `13-transitions/stop-waiting-reversals-several [hydrate]`, `90-formal-pkg-13-transitions-11/defect-replaced [client]`, `90-formal-pkg-13-transitions-11/defect-replaced-outro [client]`, `90-formal-pkg-13-transitions-11/defect-unmount [client]`.
 - Evidence: `stop` in `dom/elements/transitions.js` aborts `intro` and `outro`. An animation aborts its counterpart only when it starts, so the counterpart of a waiting animation that is aborted is never aborted, and nothing refers to it any more. When `stop` aborts every animation that the manager has created, the tests pass and no other hand-written test of chapters 12 to 14, 16 and 17 changes. Found by the Lean model of package 13-transitions-07.
 - Upstream: no issue searched for; the code is unchanged on main at commit b7d22d3f1.
 
@@ -6847,6 +7179,29 @@ Minimal reproduction (test `16-special-elements/boundary-pending-nullish-attribu
 - Evidence: sveltejs/svelte#16855 changed this code for the nullish attribute without the case of both; for `failed`, added by sveltejs/svelte#17672, the snippet is used. For the nullish attribute, a maintainer wrote in sveltejs/kit#14447, from which sveltejs/svelte#16855 was made, that the presence of the attribute was incorrectly interpreted as a guarantee that it is not nullish. The documentation says that during server rendering a boundary with a `pending` snippet renders that snippet (sveltejs/svelte#18922); it does not discuss an attribute next to it, so which of the two wins rests on this sentence, the client and `failed`. The nullish test is a defect by itself: in experiments, preferring the snippet fixed both tests, and preferring it for a literal `null` fixed only this one.
 - Upstream: no issue found.
 
+#### The `pending` attribute of a boundary is evaluated twice on the server {#sec-annex-f-boundary-pending-twice}
+
+Violates [[ref:ssr.single-pass]]. When the compiler cannot tell that the value of a `pending` attribute is defined, server rendering evaluates the expression twice if its value is truthy: once to test it and once for the call. Side effects happen twice, and if the second value is nullish, the call throws.
+
+Minimal reproduction (test `16-special-elements/boundary-server-pending-evaluated-once`; the server logs `pending` twice):
+
+```svelte
+<script>
+	function pick(snippet) {
+		console.log('pending');
+		return snippet;
+	}
+</script>
+
+{#snippet loading()}<p>loading</p>{/snippet}
+
+<svelte:boundary pending={pick(loading)}><p>content</p></svelte:boundary>
+```
+
+- Expected failures: `16-special-elements/boundary-server-pending-evaluated-once`.
+- Evidence: `SvelteBoundary.js` of the server transform emits `if (expression) { expression($$renderer) }` since sveltejs/svelte#16855 (commit 499973454), which added the test for a nullish value; before it, the expression was evaluated once. [[ref:sec-annex-f-dynamic-component-server-twice]] is the same mistake for components.
+- Upstream: no issue found. The output is the same on main at commit b7d22d3f1 (svelte 5.61.1). sveltejs/svelte#19744 (open) changes the same code for quoted attributes.
+
 #### `reset` is unusable after `onerror` threw {#sec-annex-f-boundary-reset}
 
 Violates [[ref:svelte-boundary.reset-after-onerror-throws]]. After an `onerror` that threw, the saved `reset` always throws `svelte_boundary_reset_onerror`.
@@ -6969,6 +7324,36 @@ With `<svelte:head><C /></svelte:head>` and `<meta name="mid" />` before the `sv
 - Expected failures: `16-special-elements/head-nested-hydrate [hydrate]`, `16-special-elements/head-nested-hydrate-own-content [hydrate]`.
 - Evidence: `head` (`dom/blocks/svelte-head.js`) removes the marker comment of the head content that it claims. For the inner `svelte:head` this is the node at which the hydration of the outer content stands, and it is made the current node again afterwards. It has no siblings any more, so the outer content cannot continue.
 - Upstream: no issue searched for; the code is unchanged on main at commit b7d22d3f1.
+
+#### Server rendering puts the head content of a nested component inside that of the outer one {#sec-annex-f-head-nested-server-order}
+
+Violates [[ref:svelte-head.hoisted]], [[ref:svelte-head.server.order]]. When a component in the content of `svelte:head` has a `svelte:head` itself, `mount` places the inner head content after the whole outer one, but server rendering places it at the position of the component.
+
+Minimal reproduction (test `16-special-elements/head-nested-order`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Outer from './Outer.svelte';
+</script>
+
+<svelte:head><meta name="spec-a" /><Outer /><meta name="spec-b" /></svelte:head>
+```
+
+`Outer.svelte`:
+
+```svelte
+<meta name="spec-o" />
+
+<svelte:head><meta name="spec-n" /></svelte:head>
+```
+
+The order is `a`, `o`, `b`, `n` after `mount`, and `a`, `n`, `o`, `b` in the server output.
+
+- Expected failures: `16-special-elements/head-nested-order [server]`.
+- Evidence: The two sides differ, which is visible where the order counts, for example for style sheets. On the client, `head` appends its anchor to `document.head` (`dom/blocks/svelte-head.js`). On the server, `Renderer.head` (`internal/server/renderer.js`) adds the head content to the output in which the component is rendered, which here is that of the outer `svelte:head`. No source that states an intended order was found. Such an application also fails to hydrate ([[ref:sec-annex-f-head-nested-hydrate]]).
+- Upstream: no issue found. The code of `Renderer.head` is the same on main at commit b7d22d3f1 (svelte 5.61.1).
 
 #### Server rendering applies other rules than the client to the attributes of a `svelte:element` {#sec-annex-f-element-server-attributes}
 
@@ -8174,6 +8559,34 @@ Minimal reproduction (test `18-ssr-hydration/ssr-single-pass-dynamic-element-dev
 - Evidence: The order of side effects depends on the `dev` option. `SvelteElement.js` of the server transform stores the value in a variable, so that the development checks do not call it again ("Ensure getters/function calls aren't called multiple times"), and adds the variable to `context.state.init`, which runs before the whole template of the fragment. That the order changes is not mentioned there.
 - Upstream: no issue searched for. The compiled output is the same on main at commit b7d22d3f1; the test was not run there.
 
+#### The `value` attribute of an input with `bind:group` is evaluated twice on the server {#sec-annex-f-ssr-group-value-twice}
+
+Violates [[ref:ssr.single-pass]]. Server rendering evaluates the `value` attribute of an `<input>` element with `bind:group` twice: once to decide whether the input is checked and once for the attribute. Side effects happen twice, and if the two values differ, the `checked` attribute does not match the rendered value.
+
+Minimal reproduction (test `18-ssr-hydration/ssr-single-pass-group-value`; the server logs each label twice):
+
+`main.svelte`:
+
+```svelte
+<svelte:options runes />
+
+<script>
+	let one = $state('a');
+	let many = $state(['b']);
+	function t(label, value) {
+		console.log(label);
+		return value;
+	}
+</script>
+
+<input type="radio" bind:group={one} value={t('radio', 'a')} />
+<input type="checkbox" bind:group={many} value={t('checkbox', 'b')} />
+```
+
+- Expected failures: `18-ssr-hydration/ssr-single-pass-group-value`.
+- Evidence: `build_element_attributes` in `server/visitors/shared/element.js` builds the expression of the `value` attribute a second time for the `checked` attribute, for radio buttons and checkboxes. [[ref:sec-annex-f-boundary-pending-twice]] and [[ref:sec-annex-f-dynamic-component-server-twice]] are the same mistake in other places.
+- Upstream: no issue searched for. The code is the same on main at commit b7d22d3f1; the test was not run there.
+
 #### An asynchronous render does not wait for the script of every component {#sec-annex-f-ssr-script-not-awaited}
 
 Violates [[ref:async.ssr.error-rejects]], [[ref:async.ssr.script]]. In production mode, `await render(...)` completes before the asynchronous instance script of a component does, and an exception of that script is lost, when a later sibling component also has an asynchronous script and nothing in the template of the first component depends on its script. This is the wait of step 6 of [[ref:sec-rendercomponent]].
@@ -9252,6 +9665,44 @@ Minimal reproduction (test `91-legacy/lifecycle-own-prop-assignment`):
 - Evidence: A regression of 5.35.0: the tests pass on 5.34.9 and fail on 5.35.0 and 5.62.0 (all run). Commit 11ec907fd ("chore: simplify props", sveltejs/svelte#16270) replaced the `mutable_source` that held the local value, which registers itself in the component context "in case we need to track updates to trigger beforeUpdate/afterUpdate callbacks" (`client/reactivity/sources.js`), by a derived, which does not; its description does not mention the callbacks. Svelte 4 runs them for every invalidated variable of the instance, props included (`make_dirty` and `update` of 4.2.9, read and not run), and the documentation says that `beforeUpdate` "fires before _every_ update". The tests pass when the derived is registered too.
 - Upstream: no issue found (web search only).
 
+#### Lifecycle callbacks of an immutable component miss a prop that disappears from a spread {#sec-annex-f-lifecycle-immutable-spread}
+
+Violates [[ref:legacy.lifecycle.immutable-props]], [[ref:legacy.lifecycle.triggers]]. When a property disappears from a spread attribute of an immutable legacy component, the prop becomes undefined and the template is updated, but the `beforeUpdate` and `afterUpdate` callbacks do not run.
+
+Minimal reproduction (test `91-legacy/lifecycle-immutable-spread-removed`):
+
+`main.svelte`, whose second button is clicked:
+
+```svelte
+<svelte:options runes={false} />
+<script>
+	import Child from './Child.svelte';
+	let o = { p: 1 };
+</script>
+
+<Child {...o} />
+<button on:click={() => (o = { p: 2 })}>change</button>
+<button on:click={() => (o = {})}>remove</button>
+```
+
+`Child.svelte`:
+
+```svelte
+<svelte:options runes={false} immutable />
+<script>
+	import { beforeUpdate, afterUpdate } from 'svelte';
+	export let p = undefined;
+	beforeUpdate(() => console.log('before'));
+	afterUpdate(() => console.log('after'));
+</script>
+
+<p>{p === undefined ? 'none' : p}</p>
+```
+
+- Expected failures: `91-legacy/lifecycle-immutable-spread-removed [client]`, `91-legacy/lifecycle-immutable-spread-removed [hydrate]`.
+- Evidence: The derived that compares the props (`init` in `client/dom/legacy/lifecycle.js`) loops over the keys that the props object has now, so a key that was removed is not compared with its previous value. The callbacks run in a component that is not immutable, and in an immutable one when the parent passes `p={undefined}` instead (both run). The comparison came with sveltejs/svelte#13526 (commit 6ed3ca380), whose purpose was that the callbacks do not run for the same object. Svelte 4 sets a removed spread property to undefined like any other prop (`get_spread_update` of 4.2.9, read and not run). The test passes when the comparison also visits the previous keys.
+- Upstream: no issue searched for; the test also fails on 5.62.0 (run).
+
 #### A shadowing context name stops the invalidation of an each collection {#sec-annex-f-each-item-shadow}
 
 Violates [[ref:legacy.state.each-item-transitive]], [[ref:legacy.state.each-item]], [[ref:legacy.props.each-item]]. When an each block declares a name that also exists in an outer scope, updating an item does not invalidate the dependencies of the implicitly declared binding that the collection expression references.
@@ -9971,7 +10422,7 @@ Minimal reproduction (test `14-element-directives/class-shorthand-derived-spread
 
 ### Self-invalidation after a nested `flushSync` {#sec-annex-f-model-self}
 
-Violates [[ref:reactivity.set.self-invalidation]], [[ref:batch.flushsync.nested]]. An effect that writes a source that it read for the first time in the same run, and then calls `flushSync()`, throws a TypeError, because the current batch is null when the self-invalidation is scheduled. Found by the executable model.
+Violates [[ref:reactivity.set.self-invalidation]], [[ref:batch.flushsync.nested]]. An effect that writes a source that it read for the first time in the same run, and then calls `flushSync()`, throws a TypeError, because the current batch is null when the self-invalidation is scheduled. The same happens at the end of a run other than the first whose `flushSync()` ran another effect that wrote a source which the run had read before the call. Found by the executable model.
 
 Minimal reproduction (test `07-reactivity/flushsync-after-self-invalidation`):
 
@@ -9994,13 +10445,39 @@ Minimal reproduction (test `07-reactivity/flushsync-after-self-invalidation`):
 <p>{x}</p>
 ```
 
-- Expected failures: `07-reactivity/flushsync-after-self-invalidation [client]`.
-- Evidence: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem D'' of [[ref:sec-annex-d-lean-violated]] (the flush neither completes nor throws `effect_update_depth_exceeded`).
+The second case is the test `07-reactivity/flushsync-write-to-read-source-by-nested-effect`:
+
+```svelte
+<script>
+	import { flushSync, untrack } from 'svelte';
+
+	let step = $state(0);
+	let dep = $state(0);
+	let trigger = $state(0);
+
+	$effect(() => {
+		console.log(`run ${step} ${dep}`);
+		if (step === 0 || untrack(() => trigger) === 1) return;
+		trigger = 1;
+		flushSync();
+		console.log('end');
+	});
+
+	$effect(() => {
+		if (trigger === 1) dep = 1;
+	});
+</script>
+
+<button onclick={() => step++}>step</button>
+```
+
+- Expected failures: `07-reactivity/flushsync-after-self-invalidation [client]`, `07-reactivity/flushsync-write-to-read-source-by-nested-effect [client]`, `90-formal-pkg-07-reactivity-12/defect-nested-run-of-reader [client]`.
+- Evidence: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem D'' of [[ref:sec-annex-d-lean-violated]] (the flush neither completes nor throws `effect_update_depth_exceeded`). In the second case `schedule_possible_effect_self_invalidation` (`runtime.js`) uses `current_batch`, which the nested flush has left null; found by the Lean model of package 07-reactivity-12.
 - Upstream: fixed by sveltejs/svelte#18863 (issue sveltejs/svelte#18850), commit 9774d5431, in svelte 5.61.0.
 
 ### A teardown is called again after the next run throws {#sec-annex-f-teardown-repeated}
 
-Violates [[ref:reactivity.effect.teardown-cleared]], [[ref:reactivity.inv.teardown-once]]. The reference does not clear the teardown of an effect when it calls it, and replaces it only when a run returns. When the run that follows a teardown throws, the effect still holds that teardown, which is called a second time: before the next run if no boundary handled the exception, or at once when the error boundary that handles it destroys the effect. A teardown that itself destroys the root of its effect, or that throws in a boundary while its effect is about to run again, is called twice in the same way ([[ref:reactivity.error.teardown]]). So is a teardown that throws when it is called because the derived that owns its effect is disconnected: `freeze_derived_effects` replaces the teardown only after the call. Found by the Lean model of the reactivity layer ([[ref:sec-annex-d-lean]]).
+Violates [[ref:reactivity.effect.teardown-cleared]], [[ref:reactivity.inv.teardown-once]]. The reference does not clear the teardown of an effect when it calls it, and replaces it only when a run returns. When the run that follows a teardown throws, the effect still holds that teardown, which is called a second time: before the next run if no boundary handled the exception, or at once when the error boundary that handles it destroys the effect. A teardown that itself destroys the root of its effect, or that throws in a boundary while its effect is about to run again, is called twice in the same way ([[ref:reactivity.error.teardown]]). The same happens when the run that follows the teardown destroys the effect, or calls a `flushSync()` that runs the effect again or destroys it. So is a teardown that throws when it is called because the derived that owns its effect is disconnected: `freeze_derived_effects` replaces the teardown only after the call. Found by the Lean model of the reactivity layer ([[ref:sec-annex-d-lean]]).
 
 Minimal reproduction (tests `07-reactivity/teardown-not-repeated-after-throw` and `07-reactivity/teardown-not-repeated-after-handled-throw`):
 
@@ -10020,7 +10497,31 @@ Minimal reproduction (tests `07-reactivity/teardown-not-repeated-after-throw` an
 
 After two clicks the log is `run 0`, `teardown of run 0`, `run 1` (the flush throws `boom`), `teardown of run 0`, `run 2`.
 
-- Expected failures: `07-reactivity/teardown-not-repeated-after-throw [client]`, `07-reactivity/teardown-not-repeated-after-throw [hydrate]`, `07-reactivity/teardown-not-repeated-after-handled-throw [client]`, `07-reactivity/teardown-not-repeated-after-handled-throw [hydrate]`, `07-reactivity/teardown-destroys-own-root-called-once [client]`, `07-reactivity/teardown-destroys-own-root-called-once [hydrate]`, `07-reactivity/teardown-throwing-on-rerun-called-once [client]`, `07-reactivity/teardown-throwing-on-rerun-called-once [hydrate]`, `90-formal-pkg-05-derived-effects-04/defect-suspended-teardown-throws [client]`.
+The case of a run that destroys its effect (test `07-reactivity/teardown-not-repeated-after-run-destroys-effect`):
+
+```svelte
+<script>
+	let t = $state(0);
+
+	const stop = $effect.root(() => {
+		$effect(() => {
+			const n = t;
+			console.log('run ' + n);
+			if (n === 1) {
+				stop();
+				return;
+			}
+			return () => console.log('teardown of run ' + n);
+		});
+	});
+</script>
+
+<button onclick={() => t++}>t</button>
+```
+
+A click logs `teardown of run 0`, `run 1` and again `teardown of run 0`. The test `07-reactivity/teardown-not-repeated-after-nested-own-run` has the case of a `flushSync()`.
+
+- Expected failures: `07-reactivity/teardown-not-repeated-after-throw [client]`, `07-reactivity/teardown-not-repeated-after-throw [hydrate]`, `07-reactivity/teardown-not-repeated-after-handled-throw [client]`, `07-reactivity/teardown-not-repeated-after-handled-throw [hydrate]`, `07-reactivity/teardown-destroys-own-root-called-once [client]`, `07-reactivity/teardown-destroys-own-root-called-once [hydrate]`, `07-reactivity/teardown-throwing-on-rerun-called-once [client]`, `07-reactivity/teardown-throwing-on-rerun-called-once [hydrate]`, `90-formal-pkg-05-derived-effects-04/defect-suspended-teardown-throws [client]`, `07-reactivity/teardown-not-repeated-after-run-destroys-effect [client]`, `07-reactivity/teardown-not-repeated-after-nested-own-run [client]`.
 - Evidence: Reproduced on 5.35.5 and 5.59.2. `update_effect` (`runtime.js`) and `execute_effect_teardown` (`reactivity/effects.js`) have had this shape since 5.0.0 (the teardown is set from the result of `update_reaction` after it returns, and is not cleared when called). The `$effect` documentation describes a teardown as running "immediately before the effect re-runs" or when the effect is destroyed, as the counterpart of the run that returned it; calling it twice for one run undoes its cleanup twice (for example a counter decremented twice). No test of the reference covers an effect that throws after a teardown. Step 3 of [[ref:sec-runteardown]] clears the teardown, as the Lean model ([[ref:sec-annex-d-lean]]) does.
 - Upstream: fixed by sveltejs/svelte#19577, commit fde8db743, in svelte 5.61.0, except for the teardown of an owned effect of a derived that is disconnected: `90-formal-pkg-05-derived-effects-04/defect-suspended-teardown-throws` still fails on main at commit b7d22d3f1.
 
@@ -10575,7 +11076,7 @@ After a click on the first button, a click on the second one logs nothing.
 
 ### A nested effect root stops running when its creator re-runs in the same flush {#sec-annex-f-nested-root-same-flush}
 
-Violates [[ref:effect.root.independent]], [[ref:reactivity.effect.root-independent]], [[ref:reactivity.inv.no-lost-updates]]. When an effect root was created by an effect or a template expression, and in one flush both the creator re-runs and a dependency of the root's effects changes, the effects of the root do not run in that flush nor after any later change.
+Violates [[ref:effect.root.independent]], [[ref:reactivity.effect.root-independent]], [[ref:reactivity.inv.no-lost-updates]]. When an effect root was created by an effect or a template expression, and in one flush both the creator re-runs and a dependency of the root's effects changes, the effects of the root do not run in that flush nor after any later change. The same happens when the block in which the root was created is hidden in that flush.
 
 Minimal reproduction (test `05-derived-effects/effect-root-nested-same-flush`):
 
@@ -10607,9 +11108,9 @@ Minimal reproduction (test `05-derived-effects/effect-root-nested-same-flush`):
 <button onclick={() => b++}>b</button>
 ```
 
-- Expected failures: `05-derived-effects/effect-root-nested-same-flush`, `05-derived-effects/effect-root-nested-template-reader`.
+- Expected failures: `05-derived-effects/effect-root-nested-same-flush`, `05-derived-effects/effect-root-nested-template-reader`, `90-formal-pkg-07-reactivity-13/root-hidden-in-same-flush [client]`.
 - Evidence: The runtime marks the path to the scheduled effect by clearing a flag of the root; the re-run of the creator detaches the root before the traversal reaches it, and the flag is never set again. The tests also fail on 5.55.0. The algorithm of this document had transcribed this loss, and was corrected (step 5.c of [[ref:sec-processbatch]]). A root in a branch that plays its outro is another case, which the fix does not correct ([[ref:sec-annex-f-root-in-outro]]).
-- Upstream: fixed by sveltejs/svelte#19646 (issue sveltejs/svelte#19375), commit d404d7ac0, in svelte 5.61.0.
+- Upstream: fixed by sveltejs/svelte#19646 (issue sveltejs/svelte#19375), commit d404d7ac0, in svelte 5.61.0. The test `90-formal-pkg-07-reactivity-13/root-hidden-in-same-flush` still fails on main at commit b7d22d3f1, in its second program, where the hidden block plays an outro ([[ref:sec-annex-f-root-in-outro]]); its first program passes there.
 
 ### A state array method that throws or nests breaks `$inspect` and `$state.eager` {#sec-annex-f-inspect-array-method}
 
@@ -10773,7 +11274,7 @@ export function set(value) {
 }
 ```
 
-- Expected failures: `07-reactivity/error-root-keeps-other-roots`.
+- Expected failures: `07-reactivity/error-root-keeps-other-roots`, `90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere [client]`.
 - Evidence: The unit tests of the fix cover errors in sibling roots. The test also fails on 5.55.0.
 - Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0.
 
@@ -12562,6 +13063,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **A snippet block and other content for the same named slot** ([[ref:sec-legacy-slots-interop]]): `<C>{#snippet item()}s{/snippet}<b slot="item">c</b></C>` is accepted, and `<slot name="item" />` renders the `b` element, in either order (reproduced on 5.59.2; the generated slot map has the key `item` twice). For a defect: the same conflict for the default slot is the compile error `snippet_conflict`, and two elements for one slot are `slot_attribute_duplicate`. For intent: client and server agree, the snippet is still passed as a prop, and sveltejs/svelte#13427, which introduced the interoperability, does not mention the case. Unlike most items, this behavior is specified, as that of the reference, and tested (`91-legacy/slot-interop-snippet-and-content`). Is it to be an error?
 - **Missing `assignment_value_stale` warnings** ([[ref:state.dev.assignment-value-stale]]): with a state proxy, `(o.x ??= []).push(1)` warns when `o` is a state variable, a parameter or an ordinary variable, but not when `o` is a prop of the `$props()` pattern, a derived, a store subscription or the item of an each block, nor when the target is `f().x` or `this.x`. The value is discarded in all these cases. For a defect: the documentation of the warning gives no such limit, and the compiler only returns before it reaches the check (`build_assignment` in `client/visitors/AssignmentExpression.js`: `transform.mutate`, or no binding). Against it: later changes made the warning more conservative on purpose (sveltejs/svelte#17574). No issue found. Implementation-defined here (Annex E).
 - **A spread `value` of a `select` that stays undefined** ([[ref:html.select.spread]]): with `<select {...{ value: undefined, title }}>`, a change of `title` deselects every option, also one that the user has selected, although the creation of the element leaves the selection to the options. For a defect: an `input` keeps what the user entered in this case ([[ref:attr.spread.input-clear]]). Against it: a defined `value` of a spread is also applied again on every update. No issue found. Implementation-defined here (Annex E).
+- **An `await` in the callee of a render tag, in an `on:` directive and in `this` of `svelte:component`** ([[ref:async.suspending.positions]]): with `experimental.async`, `{@render (await load())(x)}`, `<button on:click={h(await p)}>` and `<svelte:component this={await p} />` are accepted, and the client output has the `await` in a function that is not async, so it does not parse; for `svelte:component` the server output does not parse either (reproduced on 5.59.2 and on main at commit b7d22d3f1). For a defect: the documentation allows `await` inside the markup. For intent: the last two are deprecated syntax, and no document names these positions. Are they to be rejected at compile time or supported?
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 

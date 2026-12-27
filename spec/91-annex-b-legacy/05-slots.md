@@ -51,7 +51,7 @@ For a custom element component, slot elements are rendered as native `slot` elem
 - [[req:legacy.slot.multiple]] Each slot element (including each rendering of a slot element inside an each block) MUST render its own instance of the slot content; each instance is updated independently.
 - [[req:legacy.slot.content-scope]] Slot content MUST be evaluated in the scope of the parent component and stay bound to the parent's state: it updates when the parent's state changes.
 - [[req:legacy.slot.props]] The slot props of a slot element MUST be the values of its attributes other than `name` and `slot`, and the properties of its spread attributes; a `slot` attribute of a slot element is not a slot prop, whether or not the slot element forwards a slot; they are available to the slot content through `let:` directives.
-- [[req:legacy.slot.props-reactive]] When the value of a slot prop changes, the slot content that uses it through a `let:` directive MUST be updated.
+- [[req:legacy.slot.props-reactive]] When the value of a slot prop changes, the slot content that uses it through a `let:` directive MUST be updated. This includes a change by a mutation in place of the object that is the value, if the component that contains the directive is in legacy mode ([[ref:sec-let-directive-runtime]]).
 
 ### Runtime semantics: server {#sec-slot-element-server}
 
@@ -145,6 +145,8 @@ Each identifier of the pattern of a `let:` directive is declared as a template b
 ### Runtime semantics {#sec-let-directive-runtime}
 
 When slot content is rendered with slot props *slotProps*, each binding declared by a `let:` directive with slot prop name *n* has the value obtained by destructuring the current value of *slotProps*[*n*] with the pattern of the directive; it is re-evaluated when the slot prop changes.
+
+A component in legacy mode that is not immutable can change a slot prop by mutating in place the object that is its value ([[ref:legacy.state.mutation]]): the slot prop then has the same object as before. A binding declared by a `let:` directive in a component in legacy mode has changed in this case ([[ref:sec-safeequals]]), whether or not the component that contains the directive is immutable. In a component in runes mode, whether the content is updated is implementation-defined if the object is not a state proxy ([[ref:sec-annex-e-legacy]]).
 
 A default value or computed key of the pattern can refer to the identifiers that the same pattern declares before it, as in ECMAScript. What a name in a default value or computed key refers to when another `let:` directive of the same start tag declares that name is implementation-defined ([[ref:sec-annex-e-legacy]]).
 

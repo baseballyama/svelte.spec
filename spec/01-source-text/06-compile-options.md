@@ -89,7 +89,7 @@ The value of a function option (for example `css: () => "x"`) is validated each 
 - [[req:options.compile.deprecated-warning]] The compiler MUST emit a warning with code `options_deprecated_accessors` or `options_deprecated_immutable` when the compile option `accessors` or `immutable`, respectively, is present with a value that is not undefined, in either mode.
 - The compiler emits a warning with code `options_renamed_ssr_dom` when `generate` is `"dom"` or `"ssr"`, and treats these values as `"client"` and `"server"` respectively. This statement has no requirement marker because the conformance harness selects `generate` itself and does not let a test set it ([[ref:sec-compile-options-semantics]]); it is not covered by the suite.
 
-An implementation MAY emit each of the warnings of this sub-clause at most once per compiler instance (for example, once per process) rather than once per compilation; whether it does is implementation-defined (Annex E).
+An implementation MAY emit each of the warnings of this sub-clause at most once per compiler instance (for example, once per process) rather than once per compilation. Whether it does, and whether an occurrence that was not reported, because the compilation was rejected or `warningFilter` returned a falsy value, then counts as an emission, is implementation-defined (Annex E).
 
 > NOTE: The reference implementation emits these option warnings only the first time the condition occurs in a process, and an occurrence counts even when the compilation then fails (for example `accessors: "yes"` uses up the warning for `accessors` and is then rejected with `options_invalid_value`). Conformance tests that assert them are therefore sensitive to which compilations ran before them in the same process.
 

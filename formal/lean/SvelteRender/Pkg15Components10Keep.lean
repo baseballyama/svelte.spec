@@ -475,9 +475,7 @@ theorem destroyEl_spec (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : 
   have hp := Live.destroyEl_pends S v iid ms
   rw [destroyEl_eq] at hp ⊢
   have h1 : ∀ (ms : List Nat) (S : UState F), Adds S (ms.foldl (fun S m =>
-      (match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S).setMgr m (fun x => { x with alive := false })) S) [] := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S) [] := by
     intro ms
     induction ms with
     | nil => exact fun S => .refl S
@@ -485,11 +483,8 @@ theorem destroyEl_spec (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : 
       intro S
       refine Adds.q ?_ (ih _)
       refine Adds.q ?_ (.setMgr _ _ _ (by intro _; rfl))
-      split
-      · exact (Adds.abortOpt _ _).q (.abortOpt _ _)
-      · exact .refl _
+      exact MotionU.stopRuns_rel (P := fun S S' => Adds S S' []) (fun S => .refl S) (fun h1 h2 => h1.q h2) (fun S r => .abortRun S r) S m
   have h1 := h1 ms S
-  dsimp only at hp ⊢
   generalize (ms.foldl _ S) = S1 at h1 hp ⊢
   have h2 : Adds S1 (dAnim S1 iid) [] := by
     unfold dAnim

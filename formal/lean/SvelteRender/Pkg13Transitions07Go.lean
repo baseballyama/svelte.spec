@@ -551,18 +551,12 @@ theorem gs_updL : ∀ (t : List UNode) (S : St F) (path : List Nat) (is : List I
 /-! ## Destruction, the microtasks and the clock -/
 
 theorem go_destroyFold : ∀ (l : List Nat) (u : UState F), Go M u (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u)
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u)
   | [], u => .refl u
   | m :: l, u => by
     rw [List.foldl_cons]
     refine Go.trans ?_ (go_destroyFold l _)
-    dsimp only
-    split
-    · exact ((Go.abortOpt _ _).trans (.abortOpt _ _)).trans (.setMgr _ _ _ (fun _ => rfl))
-    · exact .setMgr _ _ _ (fun _ => rfl)
+    exact (MotionU.stopRuns_rel (P := Go M) Go.refl Go.trans Go.abort u m).trans (.setMgr _ _ _ (fun _ => rfl))
 
 theorem go_destroyEl (u : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) : Go M u (MotionU.destroyEl u v iid ms) := by
   unfold MotionU.destroyEl

@@ -250,3 +250,15 @@ import SvelteRender.MotionNested
 
 /-- info: 'SvelteRender.MotionU.each_nested' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.each_nested
+
+/-- info: 'SvelteRender.MotionU.stopRuns_rel' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.stopRuns_rel
+
+/-- info: 'SvelteRender.MotionU.stopRuns_eq' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.stopRuns_eq
+
+/-- info: 'SvelteRender.MotionU.stopRuns_len' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.stopRuns_len
+
+/-- info: 'SvelteRender.MotionU.stopRuns_get' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.stopRuns_get

@@ -699,7 +699,7 @@ The hypotheses are `HLaws` (IsStrictlyEqual on time values implies identity, and
 - `reduced_instance` ([[ref:lib.motion.reduced.instance]]): `instanceof` holds in both variants, at any moment.
 - `reduced_current` ([[ref:lib.motion.reduced.current]]): after any program, a read of `current`, in a reaction or not, gives the `matches` value that the list of the module has at that moment.
 - `reduced_reactive` and `reduced_reactive_now` ([[ref:lib.motion.reduced.reactive]]): an effect whose last run read `current` runs again after a `change` event, and sees the value of the list. `reduced_reactive_derived` and `reduced_reactive_through`: so does a derived. `change_reruns` is the statement for every `MediaQuery` object. The proof rests on two invariants: a recorded version that is still the current one means that the subscription is active (`Rec`), and the list has one listener exactly while it is (`Lis`).
-- `reduced_reactive_observed` and `reduced_reactive_derived_observed` state the same on the program and its log only: the reads are those of the last run in the log, and the program does not destroy the effect. `effect_reads`: every effect whose function reads `current` first satisfies the hypothesis after the next flush. The events are those dispatched while no function runs, so these theorems do not state [[ref:lib.motion.reduced.reactive]] completely.
+- `reduced_reactive_observed` and `reduced_reactive_derived_observed` state the same on the program and its log only: the reads are those of the last run in the log, and the program does not destroy the effect. `effect_reads`: every effect whose function reads `current` first satisfies the hypothesis after the next flush. The events are those dispatched while no function runs, so these theorems do not state [[ref:lib.motion.reduced.reactive]] completely; [[ref:sec-annex-d-stdlib-pkg-reduced-events]] does.
 - `reduced_server` ([[ref:lib.motion.reduced.server]]): on the server `current` is false and `matchMedia` is not called, whatever the host answers.
 
 ### Simplifications {#sec-annex-d-stdlib-pkg-reduced-simplifications}
@@ -1225,3 +1225,32 @@ The generator `tools/lean-packages/20-stdlib-reactivity-09.js` writes 18 tests, 
 ### Generated tests {#sec-annex-d-stdlib-pkg-motion-reactive-tests}
 
 `tools/lean-packages/21-stdlib-motion-12.js` writes 6 tests: template expressions over all properties of both classes in runes mode and in an unmarked legacy component, after assignments and frames, one of which reads `current` only while a condition holds; deriveds, expressions with a call and effects that read each property, with the runs of the effects; every write from a derived, to an object from outside (caught by the derived or by its reader) to an object that another evaluation in progress has created, inside `untrack`, and to an object of the evaluation; the same writes on the server inside nested deriveds; and `Spring.of` and `Tween.of` with options, a state, a derived, frames, the destruction of the active effect and an active effect that runs again. The expected texts, values and exceptions are those of the model.
+
+## prefersReducedMotion with events that reactions dispatch (package 21-stdlib-motion-15) {#sec-annex-d-stdlib-pkg-reduced-events}
+
+`SvelteStdlib/Pkg21StdlibMotion15*.lean` model `prefersReducedMotion` ([[ref:sec-prefers-reduced-motion]]) in programs whose effects dispatch the `change` event, write state and create effects. They extend the model of `MediaQuery` of [[ref:sec-annex-d-stdlib-pkg-media]], whose functions run all reads, writes, events and deriveds, and use the module graph of [[ref:sec-annex-d-stdlib-pkg-modules]]. The command `reduced-motion` runs `runN`, the function that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-reduced-events-definitions}
+
+- `NCode` is the body of an effect: pieces of user code (`UCode`), calls of `untrack`, and creations of child effects, each a `user` effect or one that runs when it is created (`pre` effects, the effects of a template). `execN` runs it. A `change` event can be dispatched at any point of it, and in deriveds and in code outside.
+- `runEffN` is RunEffect ([[ref:sec-runeffect]]): the effects below the effect are destroyed, then its function runs. `visitN` is the check of [[ref:sec-isdirty]] before it.
+- `passN` is ProcessBatch ([[ref:sec-processbatch]]) with ResolveRoots and TraverseEffectTree, for trees without branch effects; `flushSyncN` is Flush ([[ref:sec-flush]]).
+- `created`, `motionCode` and `reducedMotion` are the evaluation of `svelte/motion` and the object that its export denotes, computed from the module graph. `start` is the state after the evaluation of `svelte/reactivity/window` and `svelte/motion`.
+
+### Theorems {#sec-annex-d-stdlib-pkg-reduced-events-theorems}
+
+- `reduced_first`, `reduced_object`: the export is the first object, and in every later state it is that object, with the list that `matchMedia` returned for the query (`runN_k`, `exec_k` and `execN_k` say that every program and all code keep it). `reduced_read`: a read of `prefersReducedMotion.current` in any such state calls *subscribe* for this list, the event that the next theorems speak about.
+- `reduced_reruns_effect` ([[ref:lib.motion.reduced.reactive]]): an effect of any kind, at any depth, that read `current` and is alive at the end of the flush began to run again after the event, whoever dispatched it: code outside, another effect, its parent, its child, a derived, or the run that read `current`.
+- `reduced_reruns_derived`, `reduced_reread_derived` ([[ref:lib.motion.reduced.reactive]]): the same for a derived that an effect reaches at the end, unless an evaluation in progress had read it (the exception of the requirement); and the next read of the derived after the event evaluates it, in every case.
+- `runN_run`: every program is an execution in the sense of the packages 20-stdlib-reactivity-06 and 07, so their invariants hold. `flushSyncN_settled`: at the end of a flush no effect is dirty.
+
+`Pkg21StdlibMotion15Examples.lean` has programs that satisfy the hypotheses.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-reduced-events-simplifications}
+
+- Those of [[ref:sec-annex-d-stdlib-pkg-media]]: the theorems suppose that the call stack does not overflow and that the flush ends normally.
+- Deriveds do not create effects, no effect calls `flushSync()`, and there are no blocks (branch effects). An exception that a body does not catch is only logged.
+- The teardown functions of user effects are not modelled, so no theorem speaks about an event that one of them dispatches. Independent trees are processed in the order of their creation, which is implementation-defined.
+- When a derived dispatches the event after it read another derived that depends on the list, the model evaluates both again in the flush; chapter 7 and svelte 5.59.2 keep the outer one. This is the exception of the requirement: `reduced_reruns_derived` excludes it, and the generator leaves it out (hand-written test `20-stdlib-reactivity/mediaquery-change-in-derived-dependency`).
+
+The generator `tools/lean-packages/21-stdlib-motion-15.js` writes 4 tests, one with a random program. It leaves out a dispatch in the first run of an effect after its read, and a run that reads a derived before and after the dispatch, where svelte 5.59.2 loses the update ([[ref:sec-annex-f-inv-read-version]]). With `--fuzz`, 76 random programs of 8 segments agreed with svelte 5.59.2.

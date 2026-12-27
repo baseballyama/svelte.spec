@@ -13,6 +13,8 @@ The **arguments** of a debug tag are empty if the first alternative matches. Oth
 
 - [[req:debug.syntax]] An implementation MUST accept every debug tag matched by `DebugTag`, subject to the early errors below, including `{@debug}`, `{@debug x}` and `{@debug x, y, z}`.
 
+When the source text ends inside a debug tag, the code is that of the missing part ([[ref:sec-grammar-notation-syntax-errors]]): `js_parse_error` where an expression is missing or not complete (`{@debug`, `{@debug a,`), and `expected_token` where only the `}` is missing (`{@debug a`).
+
 > NOTE: No white space is required between `@debug` and the first argument: the reference implementation reads `{@debugx}` as a debug tag with the argument `x`.
 
 ## Static semantics: early errors {#sec-debug-tag-early-errors}
@@ -56,4 +58,4 @@ Whether a debug tag without arguments logs again when other state changes is imp
 
 ## Runtime semantics: server {#sec-debug-tag-server}
 
-- [[req:debug.server]] On the server, a debug tag MUST call `console.log` once, when it is rendered, with an object whose properties are the arguments' values, and then execute a `debugger` statement.
+- [[req:debug.server]] On the server, a debug tag MUST call `console.log` once, when it is rendered, with an object whose properties are the arguments' values, and then execute a `debugger` statement. The debug tags of a fragment log in source order, after the const tags and declaration tags of the fragment have been evaluated and before the nodes that follow them. Whether a debug tag logs before or after the nodes that precede it in the fragment is implementation-defined (Annex E).

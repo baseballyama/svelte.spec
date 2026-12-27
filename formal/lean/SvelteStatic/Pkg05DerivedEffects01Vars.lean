@@ -398,7 +398,12 @@ theorem instance_specifier_accepted {fs gs : List Frag} {ls : List Es} {esp : Sp
   have hresolve : q.resolve = p.resolve := by funext r; simp only [Prog.resolve, h2]
   have hlookup : q.lookup = p.lookup := by funext s; simp only [Prog.lookup, h1, hresolve]
   have hsub : q.isSub = p.isSub := by funext n; simp only [Prog.isSub, h2, q1, q2, q3]
-  have hrune : q.isRune = p.isRune := by funext r; simp only [Prog.isRune, hresolve, hsub]
+  have hfree : q.isFreeRune = p.isFreeRune := by
+    funext r; simp only [Prog.isFreeRune, hresolve, hsub]
+  have hmode : q.runes = p.runes := by
+    simp only [Prog.runes, q1, q2, h1, hfree, show q.runesOn = p.runesOn from rfl]
+  have hrune : q.isRune = p.isRune := by
+    funext r; simp only [Prog.isRune, Prog.outsideInstance, hresolve, hsub, hmode, q2]
   have hruneAt : q.runeAt = p.runeAt := by funext s; simp only [Prog.runeAt, h1, hrune]
   have hder : q.isDerivedInit = p.isDerivedInit := by
     funext i; unfold Prog.isDerivedInit; rw [hruneAt]

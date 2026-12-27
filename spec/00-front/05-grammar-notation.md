@@ -169,7 +169,7 @@ A **syntax error** is the rejection of a source text that is not matched by the 
 - [[req:notation.syntax-error.js-parse-error]] When an external nonterminal fails because the ECMAScript parser ([[ref:sec-external-nonterminals-ecmascript-parser]]) rejects the text it is given, the code is `js_parse_error`.
 - [[req:notation.syntax-error.expected-whitespace]] When `__` is required and the next code point is not white space, or the end of the input has been reached, the code is `expected_whitespace` ([[ref:sec-white-space]]).
 - When `Identifier` is required, the codes of [[ref:sec-identifier-syntax-errors]] apply.
-- When the end of the source text is reached inside a construct, the clause defining the construct specifies whether the code is `unexpected_eof` or `expected_token`.
+- When the end of the source text is reached inside a construct, the clause defining the construct can specify another code, such as `unexpected_eof`. Where it does not, the rules above apply to the part that is missing. For example, `{@debug` at the end of the source text is `js_parse_error` (an expression is missing), and `{@debug x` is `expected_token` (the `}` is missing).
 
 When a source text contains more than one error condition, the code reported is that of one of them; which one is implementation-defined (Annex E). Conformance tests contain exactly one error condition.
 

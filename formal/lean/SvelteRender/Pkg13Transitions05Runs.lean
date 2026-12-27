@@ -268,18 +268,13 @@ theorem q_startRun (u : UState F) (r : Nat) {x : URun F} (hx : u.runs[r]? = some
 /-! ## Destruction (sec-destroyeffect, sec-outros) and instantiation (sec-instantiatefragment) -/
 
 theorem q_stopFold : ∀ (l : List Nat) (u : UState F), Q none u (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u)
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u)
   | [], u => .refl _ u
   | m :: l, u => by
     simp only [List.foldl_cons]
     refine Q.trans ?_ (q_stopFold l _)
     refine Q.trans ?_ (q_setMgr _ _ _ (fun _ => ⟨rfl, .inr rfl, rfl⟩))
-    split
-    · exact (q_abortOpt _ _).trans (q_abortOpt _ _)
-    · exact .refl _ _
+    exact MotionU.stopRuns_rel (P := Q none) (Q.refl _) Q.trans (fun u r => q_abortRun u r) u m
 
 theorem q_destroyEl (u : UState F) (v : List (Nat × Val)) (iid : Nat) (ms : List Nat) :
     Q none u (MotionU.destroyEl u v iid ms) := by

@@ -357,7 +357,14 @@ theorem instance_specifier_accepted {fs gs : List Frag} {ls : List Es} {esp : Sp
   have hsub : q.isSub = p.isSub := by
     funext n
     simp only [Prog.isSub, h2]; rfl
-  have hrune : q.isRune = p.isRune := by funext r; simp only [Prog.isRune, hresolve, hsub]
+  have hfree : q.isFreeRune = p.isFreeRune := by
+    funext r; simp only [Prog.isFreeRune, hresolve, hsub]
+  have q2 : q.storeChain = p.storeChain := rfl
+  have hmode : q.runes = p.runes := by
+    simp only [Prog.runes, show q.runesOff = p.runesOff from rfl, q2, h1, hfree,
+      show q.runesOn = p.runesOn from rfl]
+  have hrune : q.isRune = p.isRune := by
+    funext r; simp only [Prog.isRune, Prog.outsideInstance, hresolve, hsub, hmode, q2]
   have hruneAt : q.runeAt = p.runeAt := by funext s; simp only [Prog.runeAt, h1, hrune]
   have hinit : isStateInit q = isStateInit p := by
     funext i; unfold isStateInit; rw [hruneAt]

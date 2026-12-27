@@ -55,7 +55,7 @@ theorem innerValue_rel (E : Inputs C₁ X₁ C₂ X₂) (value : Nat) {cs₁ cs�
     exact optValue_rel E (h3.children E) _ _
 
 /-- The directive of `bind:`, `on:` and `let:` (sec-bind-directive-syntax, Annex B). -/
-def simpleD (C : Ctx) (i j : Nat) (cs : Forest) (hc : ∀ c ∈ cs, Ok c) (kind : DirectiveKind)
+def simpleD (C : Ctx) (i : Nat) (cs : Forest) (hc : ∀ c ∈ cs, Ok c) (kind : DirectiveKind)
     (prefixLen : Nat) : Directive :=
   let nameNode := pick? [.nt NT.AttributeName] cs
   let (txt, a) := match nameNode with
@@ -63,14 +63,19 @@ def simpleD (C : Ctx) (i j : Nat) (cs : Forest) (hc : ∀ c ∈ cs, Ok c) (kind 
     | none => ("", i + prefixLen)
   let parts := splitBar txt
   let name := parts.headD ""
+  let stop := match pick? [.nt NT.AttributeValue] cs, nameNode with
+    | some v, _ => v.1.stop
+    | none, some c => c.1.stop
+    | none, none => i + prefixLen
   { kind, name, modifiers := parts.drop 1, value := optValue C cs hc,
-    nameSpan := ⟨a, a + name.length⟩, span := ⟨i, j⟩ }
+    nameSpan := if nameNode.isSome then ⟨a, a + name.length⟩ else ⟨i, i + prefixLen⟩,
+    span := ⟨i, stop⟩ }
 
 /-- `simpleD` is the same up to positions (sec-bind-directive-syntax). -/
-theorem simpleD_rel (E : Inputs C₁ X₁ C₂ X₂) {i₁ j₁ i₂ j₂ : Nat} {cs₁ cs₂ : Forest}
+theorem simpleD_rel (E : Inputs C₁ X₁ C₂ X₂) {i₁ i₂ : Nat} {cs₁ cs₂ : Forest}
     (h : All₂ (H C₁.S X₁ C₂.S X₂) cs₁ cs₂) (h₁ : ∀ c ∈ cs₁, Ok c) (h₂ : ∀ c ∈ cs₂, Ok c)
     (kind : DirectiveKind) (l : Nat) :
-    eDirective (simpleD C₁ i₁ j₁ cs₁ h₁ kind l) = eDirective (simpleD C₂ i₂ j₂ cs₂ h₂ kind l) := by
+    eDirective (simpleD C₁ i₁ cs₁ h₁ kind l) = eDirective (simpleD C₂ i₂ cs₂ h₂ kind l) := by
   have hv := optValue_rel E h h₁ h₂
   unfold simpleD
   rcases pickq_rel [.nt NT.AttributeName] h with ⟨h1, h2⟩ | ⟨r₁, r₂, h1, h2, h3⟩
@@ -84,7 +89,7 @@ def partsD (C : Ctx) (i j : Nat) (cs : Forest) (hc : ∀ c ∈ cs, Ok c) (part v
   let ps := picks [.nt part] cs
   let first := ps.head?.map (·.1)
   { kind, name := (first.map C.textOf).getD "", modifiers := (ps.drop 1).map (C.textOf ·.1),
-    value := innerValue C value cs hc, nameSpan := (first.map spanOf).getD ⟨i, i⟩, span := ⟨i, j⟩ }
+    value := innerValue C value cs hc, nameSpan := (first.map (nameSpanOf i)).getD ⟨i, i⟩, span := ⟨i, j⟩ }
 
 /-- `partsD` is the same up to positions (sec-use-directive-syntax). -/
 theorem partsD_rel (E : Inputs C₁ X₁ C₂ X₂) {i₁ j₁ i₂ j₂ : Nat} {cs₁ cs₂ : Forest}
@@ -110,7 +115,7 @@ def namedD (C : Ctx) (i j : Nat) (cs : Forest) (hc : ∀ c ∈ cs, Ok c) (nameNt
   let nameNode := pick? [.nt nameNt] cs
   let mods := (picks [.nt modNt] cs).map fun c => C.str (c.1.start + 1) c.1.stop
   { kind, name := (nameNode.map (C.textOf ·.1)).getD "", modifiers := mods,
-    value := innerValue C value cs hc, nameSpan := (nameNode.map (spanOf ·.1)).getD ⟨i, i⟩,
+    value := innerValue C value cs hc, nameSpan := (nameNode.map (nameSpanOf i ·.1)).getD ⟨i, i⟩,
     span := ⟨i, j⟩ }
 
 /-- A text without its first `a` and last `b` code points (sec-grammar-notation-semantics). -/
@@ -257,7 +262,10 @@ def attributeOf (C : Ctx) (a b : Nat) (ics : Forest) (hi : ∀ c ∈ ics, Ok c) 
       let value := match pick? [.nt NT.AttributeValue] ics with
         | some v => attrValue C v.1 (hi v.1 v.2.1)
         | none => .boolean
-      some (.attribute { name := C.str xa xb, nameSpan := ⟨xa, xb⟩, value, span := ⟨a, b⟩ })
+      let stop := match pick? [.nt NT.AttributeValue] ics with
+        | some v => v.1.stop
+        | none => xb
+      some (.attribute { name := C.str xa xb, nameSpan := ⟨xa, xb⟩, value, span := ⟨a, stop⟩ })
   | .ext _ _ _, _ => none
 
 /-- An alternative of `StartTagItem` (sec-attributes-syntax): the part of `attrItem`. -/

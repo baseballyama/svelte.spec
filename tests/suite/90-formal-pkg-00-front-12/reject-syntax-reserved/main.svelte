@@ -1,0 +1,1 @@
+{#snippet class()}a{/snippet}

@@ -696,7 +696,7 @@ export async function moduleInput(source) {
  * The pass of the differential test for Svelte modules: every `compile-error`,
  * `compile-warning` and `compile` test whose only source file is `main.svelte.js`, compared over
  * the codes of `ECode` (sec-svelte-modules-early-errors); a source text that acorn rejects is left out (a
- * syntax error, `js_parse_error`).
+ * syntax error, `js_parse_error`). What `svelte-ignore` comments suppress is decided by module-warnings.js.
  */
 export async function modulePass(suite, { exe, leanDir, verbose = false, filter } = {}) {
 	const E = extCodes(leanDir);
@@ -736,6 +736,8 @@ export async function modulePass(suite, { exe, leanDir, verbose = false, filter 
 		}
 	}
 	const outs = items.length ? runModel(exe, 'check-module', items, leanDir) : [];
+	const { decideModuleWarnings } = await import('./module-warnings.js');
+	await decideModuleWarnings(outs.map((out, j) => ({ source: meta[j].source, out })));
 	const stats = {};
 	const inc = (k) => (stats[k] = (stats[k] ?? 0) + 1);
 	const disagreements = [];

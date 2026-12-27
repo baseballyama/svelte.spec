@@ -3,7 +3,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["markup.ignore.legacy-code","markup.ignore.legacy-table"],
+	spec: ["markup.ignore.legacy-code","markup.ignore.unknown-code","markup.ignore.legacy-table"],
 	description: "the svelte-ignore word module-script-reactive-declaration in runes mode (generated from the Lean model)",
 	kind: 'compile-warning',
 	warnings: ["legacy_code"]

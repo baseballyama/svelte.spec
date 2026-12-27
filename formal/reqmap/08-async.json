@@ -116,16 +116,15 @@
 		"note": "For every component, reachable state, update and list of further inputs: if the committed evaluation of the async derived read a source or a derived, before or after an await, whose value the update changes, a new evaluation starts at once, in a view with the change (or the one of an included earlier batch, which has read no replaced value, goes on). `async_dependency`: if it read another async derived, before or after an await, the batch uses another evaluation as soon as that one has another value in it. Once no open batch contains the update, its writes or later ones are committed, the value of the derived is the outcome of an evaluation whose dependencies all have the committed values, and every template expression is computed from these values. `open_pending`: a batch stays open only while an evaluation is unfinished."
 	},
 	"async.derived.equal": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.revalJ",
-			"SvelteAsync.Full.cokJ",
-			"SvelteAsync.Full.dropJ"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async11.rerun_changed",
+			"SvelteAsync.Pkg08Async11.derived_equal",
+			"SvelteAsync.Pkg08Async11.derived_equal_input",
+			"SvelteAsync.Pkg08Async11.view_val",
+			"SvelteAsync.Pkg08Async11.dependsOnly_of_reads"
 		],
-		"tests": [
-			"90-formal-async-full/scenario-derived-equal"
-		],
-		"note": "One generated scenario checks that the reader is not evaluated again (the calls are compared); `#guard` in FullExamples.lean."
+		"note": "On a machine in which every reaction (sync derived, async expression or derived, block, effect) has its own evaluations, with the values they read, in the real world and in every open batch and fork. `DependsOnly P j k`: j evaluates in the same way in two views in which k has the same value (`dependsOnly_of_reads`: also through sync deriveds). `rerun_changed`: in every reachable state, an evaluation of such a reaction has been replaced in a view only if k has another value there than the replaced evaluation read. `derived_equal`: an outcome equal to the value in the view of the batch of the run leaves the view unchanged, no evaluation of j starts in it, and the pending or settled evaluation that a reaction started with that value stays in use; `view_val`: the value in a view is that of the batch, else of the latest included open batch that has one, else the committed one. `derived_equal_input`: if no open batch and not the real world has another value, the whole input with its merges and commits replaces no such evaluation. Batches overlap by the sources that they write: the machine takes the choice that an outcome is no write (implementation-defined, sec-annex-e-async), so the exception of the requirement does not arise. Tests 90-formal-pkg-08-async-11/equal-committed, 90-formal-pkg-08-async-11/equal-own-batch, 90-formal-pkg-08-async-11/equal-included-batch, 90-formal-pkg-08-async-11/equal-not-committed, 90-formal-pkg-08-async-11/equal-chain, 90-formal-pkg-08-async-11/equal-fork."
 	},
 	"async.derived.independent": {
 		"kind": "proved",
@@ -396,21 +395,26 @@
 		"note": "`destroyed_aborted`: async expressions and operands of await blocks whose block branch or item is removed: in every reachable state, every evaluation that requested a signal and whose place no world has any more is aborted, whether it had settled or not, and stays aborted. `unmount_destroys`: `unmount` aborts the signal of every evaluation. `row08_destroy_*`: content of failed boundaries. `effect_signal_iff`: for `$effect`, `$effect.pre`, template expressions and deriveds that they read, the signal is aborted if and only if the reaction ran again or was destroyed. A synchronous derived that only an async expression reads is part of that expression (test abort-04). Tests 90-formal-pkg-08-async-07/abort-*, unmount-*, await-03, 90-formal-pkg-08-async-06/abort-effect-destroy, 90-formal-async-row08b/destroy-*. The moment for content that is removed before it was shown is implementation-defined (Annex E); the model aborts when the batches are validated."
 	},
 	"async.abort.effect": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.abortE",
-			"SvelteReactivity.XM.startRun",
-			"SvelteReactivity.XM.abortD"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async11.aborted_iff",
+			"SvelteAsync.Pkg08Async11.held_live",
+			"SvelteAsync.Pkg08Async11.current_live",
+			"SvelteAsync.Pkg08Async11.rerun_aborts",
+			"SvelteAsync.Pkg08Async11.validate_fresh",
+			"SvelteAsync.Pkg08Async11.merge_aborts",
+			"SvelteAsync.Pkg08Async11.commit_aborts",
+			"SvelteAsync.Pkg08Async11.discard_aborts",
+			"SvelteAsync.Pkg08Async11.effects_aborts",
+			"SvelteAsync.Pkg08Async11.effects_fresh",
+			"SvelteAsync.Pkg08Async11.dead_aborted",
+			"SvelteAsync.Pkg08Async11.unread_aborted",
+			"SvelteAsync.Pkg08Async11.signal_values",
+			"SvelteAsync.Pkg08Async11.signal_requested",
+			"SvelteAsync.Full.Pkg08Async06.abort_before_run",
+			"SvelteAsync.Full.Pkg08Async06.derived_signal"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/abort-signal-00",
-			"90-formal-reactivity-machine/abort-signal-01",
-			"90-formal-reactivity-machine/abort-signal-02",
-			"90-formal-reactivity-machine/derived-abort-00",
-			"90-formal-reactivity-machine/derived-abort-01",
-			"90-formal-reactivity-machine/derived-abort-02"
-		],
-		"note": "getAbortSignal() in effects and synchronous deriveds is an operation of the reactivity machine, and the tests compare the aborts. rerun_aborts and destroy_aborts (effects) and disconnect_aborts (deriveds) prove some of the conditions. That machine is the one of non-async mode, without batches with pending work. Proved in async mode by package 08-async-06 (signal_transparent, effect_signal_iff, abort_before_run, speculative_keeps_signal, derived_signal of SvelteAsync.Full.Pkg08Async06, and rerun_aborts, not_included_kept, commit_aborts, speculative of Pkg08Async05): the signals of effects, of deriveds that only shown content reads, and of synchronous deriveds that an async expression reads and that read no async derived. Open: a synchronous derived that calls getAbortSignal() and reads an async derived, whose evaluations the model does not keep."
+		"note": "All theorems are for a reaction of any kind (a sync derived, also one that reads async deriveds, an async expression, a block, an effect), after any inputs with any batches and forks. `signal_values`: a call of getAbortSignal() changes no value; `signal_requested`: an evaluation has a signal iff its body has called it. `aborted_iff`: the signal of an evaluation is aborted iff no open batch or fork uses the evaluation and, if it is still the committed one, an evaluation outside a fork has replaced it. `rerun_aborts`, `merge_aborts`, `commit_aborts`, `discard_aborts`: the signals that evaluating again in the view of a batch or fork, a merge, a commit and a discard abort, exactly; `validate_fresh`: an evaluation of which a value has changed is replaced. `dead_aborted`, `unread_aborted`: destroyed reactions and disconnected deriveds. `effects_aborts`: when the effects of a commit run, exactly the signals of the evaluations that a new one replaces in the real world are aborted; `effects_fresh`: after a commit every existing effect has read the committed values. `abort_before_run` and `derived_signal` (package 08-async-06) give the order of the abort and the run and the abort before promises settle. Tests 90-formal-pkg-08-async-11/derived-async-value, 90-formal-pkg-08-async-11/derived-source-and-async, 90-formal-pkg-08-async-11/derived-batches, 90-formal-pkg-08-async-11/derived-batches-kept, 90-formal-pkg-08-async-11/derived-chain, 90-formal-pkg-08-async-11/derived-disconnected, 90-formal-pkg-08-async-11/effects-async-value, 90-formal-pkg-08-async-11/effects-batches, 90-formal-pkg-08-async-11/effects-merged, 90-formal-pkg-08-async-11/effects-independent, 90-formal-pkg-08-async-11/block-batches, 90-formal-pkg-08-async-11/fork-new-content, 90-formal-pkg-08-async-11/fork-discard, 90-formal-pkg-08-async-11/fork-commit, 90-formal-pkg-08-async-11/fork-commit-pending, 90-formal-pkg-08-async-11/fork-and-update, 90-formal-pkg-08-async-11/block-destroyed."
 	},
 	"async.abort.reason": {
 		"kind": "proved",
@@ -596,55 +600,31 @@
 		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). For every option value and mode. A function that contains an await in a `$derived(...)` argument nearer to it is not covered, since that await is suspending. The three exact conditions show that, in a component that also has suspending awaits, only those cause an error."
 	},
 	"async.suspending.positions": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Pkg08Async01.checkAsync",
-			"SvelteStatic.Pkg08Async01.awaitDiags",
-			"SvelteStatic.Pkg08Async01.Position",
-			"SvelteStatic.Pkg08Async01.posKind"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async12.suspending_positions",
+			"SvelteStatic.Pkg08Async12.listed_evaluated",
+			"SvelteStatic.Pkg08Async12.await_evaluated",
+			"SvelteStatic.Pkg08Async12.call_split",
+			"SvelteStatic.Pkg08Async12.listed_complete",
+			"SvelteStatic.Pkg08Async12.inside_sub",
+			"SvelteStatic.Pkg08Async01.accepted_iff",
+			"SvelteStatic.Pkg08Async01.frags_position",
+			"SvelteAsync.Pkg08Async12.position_evaluated",
+			"SvelteAsync.Pkg08Async12.position_shown",
+			"SvelteAsync.Pkg08Async12.no_hole",
+			"SvelteAsync.Pkg08Async12.position_await",
+			"SvelteAsync.Pkg08Async12.await_current",
+			"SvelteAsync.Pkg08Async12.run_selected",
+			"SvelteAsync.Pkg08Async12.calls_selected",
+			"SvelteAsync.Pkg08Async12.update_waits",
+			"SvelteAsync.Pkg08Async12.update_written",
+			"SvelteAsync.Pkg08Async12.step_written",
+			"SvelteAsync.Pkg08Async12.dom_waits",
+			"SvelteAsync.Pkg08Async12.obsolete_ignored",
+			"SvelteAsync.Pkg08Async12.nothing_left"
 		],
-		"tests": [
-			"90-formal-pkg-08-async-01/position-attribute--on",
-			"90-formal-pkg-08-async-01/position-attribute-parts--on",
-			"90-formal-pkg-08-async-01/position-await-block--on",
-			"90-formal-pkg-08-async-01/position-await-then--on",
-			"90-formal-pkg-08-async-01/position-body--on",
-			"90-formal-pkg-08-async-01/position-boundary--on",
-			"90-formal-pkg-08-async-01/position-boundary-pending--on",
-			"90-formal-pkg-08-async-01/position-class-directive--on",
-			"90-formal-pkg-08-async-01/position-const--on",
-			"90-formal-pkg-08-async-01/position-document--on",
-			"90-formal-pkg-08-async-01/position-each--on",
-			"90-formal-pkg-08-async-01/position-each-else--on",
-			"90-formal-pkg-08-async-01/position-else-if--on",
-			"90-formal-pkg-08-async-01/position-expression-tag--on",
-			"90-formal-pkg-08-async-01/position-expression-tag-operator--on",
-			"90-formal-pkg-08-async-01/position-expression-tag-sequence--on",
-			"90-formal-pkg-08-async-01/position-head-meta--on",
-			"90-formal-pkg-08-async-01/position-head-title--on",
-			"90-formal-pkg-08-async-01/position-head-title-parts--on",
-			"90-formal-pkg-08-async-01/position-html--on",
-			"90-formal-pkg-08-async-01/position-if--on",
-			"90-formal-pkg-08-async-01/position-key--on",
-			"90-formal-pkg-08-async-01/position-nested--on",
-			"90-formal-pkg-08-async-01/position-prop--on",
-			"90-formal-pkg-08-async-01/position-prop-spread--on",
-			"90-formal-pkg-08-async-01/position-render--on",
-			"90-formal-pkg-08-async-01/position-render-callee--on",
-			"90-formal-pkg-08-async-01/position-snippet--on",
-			"90-formal-pkg-08-async-01/position-spread--on",
-			"90-formal-pkg-08-async-01/position-style-directive--on",
-			"90-formal-pkg-08-async-01/position-style-directive-parts--on",
-			"90-formal-pkg-08-async-01/position-svelte-component--on",
-			"90-formal-pkg-08-async-01/position-svelte-component-prop--on",
-			"90-formal-pkg-08-async-01/position-svelte-element--on",
-			"90-formal-pkg-08-async-01/position-svelte-element-attribute--on",
-			"90-formal-pkg-08-async-01/position-svelte-element-spread--on",
-			"90-formal-pkg-08-async-01/position-textarea--on",
-			"90-formal-pkg-08-async-01/position-ts--on",
-			"90-formal-pkg-08-async-01/position-window--on"
-		],
-		"note": "The acceptance half is proved: `SvelteStatic.Pkg08Async01.accepted_iff` with `frags_position`. The evaluation half (\"evaluated as specified in this chapter\") has no theorem for blocks and attributes."
+		"note": "Acceptance: `accepted_iff` with `frags_position`. Evaluation: `suspending_positions` holds for every component in async mode without a forbidden `await`, every semantics of its expressions (`Lang`) that treats those with a suspending `await` as async (`Respects`), and every fragment of the source that is in the running template (the root and the fragments nested in it, `inside_sub`; the content of a component and the body of a snippet, which are parameters): every expression with a suspending `await` at a listed position, and every argument with one of the call of a `{@render}` tag, is an expression of a node of the template at that position (`Pos`), and is evaluated there (`EvaluatedAt`): in every reachable state, in the real world and in the view of every open batch, it has a run as soon as the blocks select its node, with the values of that world and the outcomes of its own calls (`position_evaluated`); where the node shows, it has settled for the committed values, and the DOM has its value or the reason of its rejection at the position (`position_shown`, `no_hole`). `listed_complete`: no accepted position is forgotten but the key of an each block, declaration tags (decl.await.once, decl.await.derived), `{@debug}`, `on:` and the unused chunks of a `this` attribute, which the requirement does not list; `call_split`: a suspending `await` of a `{@render}` tag is in an argument or in the callee, which is not listed either (undefined). `update_waits`, `step_written`, `dom_waits`, `nothing_left`: updates wait for the async expressions of all positions, are never lost, change nothing that shows before their commit, and finish. `run_selected`, `calls_selected`: nothing is evaluated in a branch that is not selected. `position_await`, `await_evaluated`: the special semantics of `{#await}`. The conditions, collections, keys, tags, props, arguments and constants are themselves async and decide which content exists. The theorems are about the definitions that `svelte-model pkg-08-async-12` runs, and `pkg-08-async-12-syntax` runs `comp` on the parsed source text of the tests; the generator fails if the two differ. No theorem of this package is about the server: the values there are async.ssr.await-render, and the tests server-* check them at the positions. Generated tests: tests/suite/90-formal-pkg-08-async-12/* (37; event-attributes and boundary-attribute are expected failures)."
 	},
 	"async.expr.context-restored": {
 		"kind": "proved",

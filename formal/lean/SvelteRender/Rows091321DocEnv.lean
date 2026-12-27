@@ -202,16 +202,10 @@ theorem destroyEl_env (S : UState F) (view : List (Nat × Val)) (iid : Nat) (ms 
   unfold MotionU.destroyEl
   simp only
   have h1 : (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => abortOpt (abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S).env = S.env := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).env = S.env := by
     apply foldl_env
     intro S m
-    simp only [UState.setMgr]
-    split
-    · rw [abortOpt_env, abortOpt_env]
-    · rfl
+    rw [stopRuns_eq]; rfl
   generalize ms.foldl _ S = S1 at h1
   split <;> split <;> simp_all [UState.addLog, MotionU.abortRun, UState.setRun]
 
@@ -434,16 +428,10 @@ theorem destroyEl_fl (S : UState F) (view : List (Nat × Val)) (iid : Nat) (ms :
   unfold MotionU.destroyEl
   simp only
   have h1 : (ms.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => abortOpt (abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S).failed = S.failed := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).failed = S.failed := by
     apply foldl_fl
     intro S m
-    simp only [UState.setMgr]
-    split
-    · rw [abortOpt_failed, abortOpt_failed]
-    · rfl
+    rw [stopRuns_eq]; rfl
   generalize ms.foldl _ S = S1 at h1
   split <;> split <;> simp_all [UState.addLog, MotionU.abortRun, UState.setRun]
 

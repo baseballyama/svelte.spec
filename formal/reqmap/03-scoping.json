@@ -640,15 +640,36 @@
 		"note": "`conflict_tree_iff` is the exact condition on the syntax trees (callee or argument of a call), with the effect of `svelte-ignore` and of store.sub.scoped. Generated tests: 90-formal-pkg-03-scoping-04/conflict*. The reference does not honor `svelte-ignore` for this warning (sec-annex-f-store-conflict-ignore), so that case is not generated, nor is a `let:` name directly in slot content (sec-annex-f-store-let). `conflict_once`: each reference gets the warning exactly once. Generated test: conflict-nested-var."
 	},
 	"store.sub.module-script-rune-callee": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.isCallee",
-			"SvelteStatic.XCtx.checkRuneUsage"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping10.runeCallee_iff",
+			"SvelteStatic.Pkg03Scoping10.module_scopes",
+			"SvelteStatic.Pkg03Scoping10.module_binding",
+			"SvelteStatic.Pkg03Scoping10.not_store",
+			"SvelteStatic.Pkg03Scoping10.is_rune",
+			"SvelteStatic.Pkg03Scoping10.only_callees",
+			"SvelteStatic.Pkg03Scoping10.rune_rules",
+			"SvelteStatic.Pkg03Scoping10.wrong_placement",
+			"SvelteStatic.Pkg03Scoping10.wrong_arguments",
+			"SvelteStatic.Pkg03Scoping10.wrong_spread",
+			"SvelteStatic.Pkg03Scoping10.wrong_inspect",
+			"SvelteStatic.Pkg03Scoping10.wrong_no_arguments",
+			"SvelteStatic.Pkg03Scoping10.wrong_host",
+			"SvelteStatic.Pkg03Scoping10.module_props",
+			"SvelteStatic.Pkg03Scoping10.declares_rune",
+			"SvelteStatic.Pkg03Scoping10.conflict_kept",
+			"SvelteStatic.Pkg03Scoping10.accepted",
+			"SvelteStatic.Pkg03Scoping10.declaration_silent",
+			"SvelteStatic.Pkg03Scoping10.legacy_call",
+			"SvelteStatic.Pkg03Scoping10.module_runeAt",
+			"SvelteStatic.Pkg03Scoping10.module_stateCall",
+			"SvelteStatic.Pkg03Scoping10.module_runeCall",
+			"SvelteStatic.Pkg03Scoping10.module_state_diags",
+			"SvelteStatic.Pkg03Scoping10.module_derived_diags",
+			"SvelteStatic.Pkg03Scoping10.module_state_variable",
+			"SvelteStatic.Pkg03Scoping10.unbound_of_free"
 		],
-		"tests": [
-			"90-formal-pkg-03-scoping-04/module-script-rune-callee"
-		],
-		"note": "The acceptance is proved: `Pkg03Scoping04.isCallee_iff` and `check_module_iff` (such a call causes no store_invalid_subscription in the module script, in either mode). `Pkg04State01.invalidUsage_iff`: in legacy mode the reference is a use of a rune, so `rune_invalid_usage` is reported for `$state` and the other runes that legacy mode does not have. Not covered: that in runes mode the call is the rune (`Prog.isRune` and `RefOcc.isRune` take the name for the store subscription there); the hand-written tests of 03-scoping check it. What another such call means in legacy mode is implementation-defined (Annex E)."
+		"note": "`RuneCallee` is the condition of the exception of step h: a base rune name in the module script that is the callee of a call. For every component and every such reference: `not_store` with `module_scopes`, `module_binding`: it denotes neither the store subscription, which step i declares in the instance scope, nor a binding; `is_rune`: in runes mode it is a rune reference, whatever declares the store name, and `only_callees`: no other reference with a store is one. `rune_rules`, `wrong_placement`, `wrong_arguments`, `wrong_spread`, `wrong_inspect`, `wrong_no_arguments`, `wrong_host`, `module_props`: the early errors of the runes apply to it; `accepted`: `store_invalid_subscription` does not (for a reference that is alone at its position); `declaration_silent`: the rules of the runes report nothing at the call of `let count = $state(0)`. `conflict_kept`: the warning of store.sub.rune-conflict stays, unless a svelte-ignore comment suppresses it or another reference of the name is rejected at step e. `declares_rune` (`bindingRune`) and `module_state_variable` (the state variables of package 04-state-03): `let count = $state(0)` declares a state variable. On the syntax trees, at any depth of the module script: `module_runeAt`, `module_stateCall`, `module_runeCall`, and exactly which errors are reported at the call (`module_state_diags`, `module_derived_diags`); these assume that nothing declares the name `$state` itself (`Unbound`; `unbound_of_free` gives it for a name without a declaration). `legacy_call`: in legacy mode no such reference is a rune reference, it is no store subscription and no binding, and a declaration by $state, $derived or $props is rejected with `rune_invalid_usage`; the meaning of the other calls in legacy mode is implementation-defined and is not claimed. Trusted: the syntax trees and the shapes of the expressions. Tests: 90-formal-pkg-03-scoping-10, 03-scoping/store-module-script-rune-callee and its -legacy variant."
 	},
 	"store.sub.subscribe-untracked": {
 		"kind": "proved",

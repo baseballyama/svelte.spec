@@ -45,18 +45,20 @@ structure Source where
   rootScope : ScopeId := outerScope
   tagInits : List (Span × Es) := []
 
-/-- The program of a source: its fragments, scripts first. (sec-annex-d-static-es) -/
-def Source.prog (u : Source) : Prog where
-  frags := u.scripts ++ u.template.map (·.frag)
-  runesOff := u.runesOption == some false
-  storeChain := u.storeChain
-  storeImports := u.storeImports
-  rootScope := u.rootScope
-
 /-- Whether a fragment has an `await` expression outside every function
     (sec-containstoplevelawait). -/
 def topAwait (f : Frag) : Bool :=
   (occs [] f.root).any (fun q => match q.1 with | .await .. => !q.2.any isFunc | _ => false)
+
+/-- The program of a source: its fragments, scripts first. (sec-annex-d-static-es) -/
+def Source.prog (u : Source) : Prog where
+  frags := u.scripts ++ u.template.map (·.frag)
+  runesOff := u.runesOption == some false
+  runesOn := u.runesOption.getD ((u.scripts ++ u.template.map (·.frag)).any
+    (fun f => decide (f.place ≠ .moduleScript) && topAwait f))
+  storeChain := u.storeChain
+  storeImports := u.storeImports
+  rootScope := u.rootScope
 
 /-- Whether the source is in runes mode (DetermineComponentMode, sec-determinecomponentmode;
     source.module.runes): a Svelte module always; a component by the option, or, without one, when

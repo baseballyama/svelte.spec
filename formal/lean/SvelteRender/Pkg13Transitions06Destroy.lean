@@ -87,63 +87,29 @@ theorem Dz.quiet {u u' : UState F} (q : Qu u u') (h : u'.runs = u.runs) (D : Nat
 
 theorem Dz.refl (u : UState F) (D : Nat → Prop) : Dz C u u D := .quiet (.refl u) rfl D
 
-/-- StopTransitions of a manager (sec-stoptransitions). -/
-theorem dz_stop (u : UState F) (m : Nat) : Dz C u ((match u.mgr? m with
-    | some x => MotionU.abortOpt (MotionU.abortOpt u x.introRun) x.outroRun
-    | none => u).setMgr m (fun x => { x with alive := false })) (· = m) := by
-  refine Dz.trans (u2 := match u.mgr? m with
-    | some x => MotionU.abortOpt (MotionU.abortOpt u x.introRun) x.outroRun
-    | none => u) ?_ (.quiet (.setMgr _ m (fun x => { x with alive := false }) (fun _ => ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩)) rfl _)
-  cases hy : u.mgr? m with
-  | none => exact .refl u _
-  | some y =>
-    have hy0 : u.mgrs[m]? = some y := hy
-    dsimp only
-    intro log P ex h
-    -- the intro
-    have q1 : Qu u (MotionU.abortOpt u y.introRun) := .abortOpt u _
-    have a1 : ∀ (c : Nat) (w w' : URun F), u.runs[c]? = some w → (MotionU.abortOpt u y.introRun).runs[c]? = some w' → w.aborted = false →
-        w'.aborted = true → w.intro = true := by
-      intro c w w' hw hw' h1 h2
-      obtain ⟨v, hv, b1, b2⟩ := run_abortOpt u _ c hw'
-      rw [hw] at hv; cases hv
-      by_cases e : y.introRun = some c
-      · obtain ⟨w0, h0, -, hi⟩ := h.mi m y c hy0 e
-        rw [hw] at h0; cases h0; exact hi
-      · rw [b1 e, h1] at h2; cases h2
-    have h1 : W C (MotionU.abortOpt u y.introRun) log P ex :=
-      ⟨h.v.quiet q1 h.cp (fun _ h => h) (fun _ h _ => h) (fun c w w' b1 b2 b3 b4 => .inl (a1 c w w' b1 b2 b3 b4)), q1.cps h.cp, q1.mi h.mi, q1.mo h.mo⟩
-    have g1 : ∀ i, y.introRun = some i → ∀ w, (MotionU.abortOpt u y.introRun).runs[i]? = some w → w.aborted = true := by
-      intro i hi w hw
-      obtain ⟨v, hv, -, b2⟩ := run_abortOpt u _ i hw; exact b2 hi
-    have m1 : (MotionU.abortOpt u y.introRun).mgrs = u.mgrs := by cases y.introRun <;> rfl
-    generalize MotionU.abortOpt u y.introRun = u1 at h1 q1 a1 g1 m1
-    -- the outro
-    have q2 : Qu u1 (MotionU.abortOpt u1 y.outroRun) := .abortOpt u1 _
-    have hy1 : u1.mgrs[m]? = some y := by rw [m1]; exact hy0
-    have b2 : ∀ (c : Nat) (w w' : URun F), u1.runs[c]? = some w → (MotionU.abortOpt u1 y.outroRun).runs[c]? = some w' → w.aborted = false →
-        w'.aborted = true → y.outroRun = some c ∧ w.mgr = some m := by
-      intro c w w' hw hw' h3 h4
-      obtain ⟨v, hv, b1, b2⟩ := run_abortOpt u1 _ c hw'
-      rw [hw] at hv; cases hv
-      by_cases e : y.outroRun = some c
-      · obtain ⟨w0, h0, hm, -⟩ := h1.mo m y c hy1 e
-        rw [hw] at h0; cases h0; exact ⟨e, hm⟩
-      · rw [b1 e, h3] at h4; cases h4
-    refine ⟨⟨h1.v.quiet q2 h1.cp (fun _ h => h) (fun _ h _ => h) (fun c w w' hw hw' h3 h4 => .inr ?_), q2.cps h1.cp, q2.mi h1.mi, q2.mo h1.mo⟩,
-      q1.trans q2, Ab.trans q1 (fun c w w' b1 b2 b3 b4 => .inl (a1 c w w' b1 b2 b3 b4)) (fun c w w' h3 h4 h5 h6 => .inr ⟨m, (b2 c w w' h3 h4 h5 h6).2, rfl⟩)⟩
-    intro r x x' a hx hx' hi hc hp _
-    obtain ⟨e, hm⟩ := b2 c w w' hw hw' h3 h4
-    obtain ⟨-, w0, h0, hm0, -⟩ := h1.cp r x c hx hc
-    rw [hw] at h0; cases h0
-    obtain ⟨x2, hx2, hid, -⟩ := q2.q.fwd hx
-    rw [hx'] at hx2; cases hx2
-    apply hid.2.2.2.2.2.2
-    cases hab : x.aborted with
-    | true => rfl
-    | false =>
-      have := h1.v.n2 r x m y a c hx hi (hm0.symm.trans hm) hab hp hc (by simp) hy1 e
-      rw [g1 r this x hx] at hab; cases hab
+/-- StopTransitions of a manager (sec-stoptransitions): a run that waits to replace one that is aborted is a run of the
+    same manager, so it is aborted too. -/
+theorem dz_stop (u : UState F) (m : Nat) : Dz C u ((MotionU.stopRuns u m).setMgr m (fun x => { x with alive := false })) (· = m) := by
+  refine Dz.trans (u2 := MotionU.stopRuns u m) ?_ (.quiet (.setMgr _ m (fun x => { x with alive := false }) (fun _ => ⟨rfl, rfl, rfl, rfl, fun _ => rfl⟩)) rfl _)
+  have q : Qu u (MotionU.stopRuns u m) := MotionU.stopRuns_rel Qu.refl Qu.trans Qu.abort u m
+  have own : ∀ (c : Nat) (w w' : URun F), u.runs[c]? = some w → (MotionU.stopRuns u m).runs[c]? = some w' → w.aborted = false → w'.aborted = true →
+      w.mgr = some m := by
+    intro c w w' hw hw' h1 h2
+    rw [MotionU.stopRuns_get, hw] at hw'
+    simp only [Option.map_some, Option.some.injEq] at hw'
+    subst hw'
+    split at h2
+    · assumption
+    · rw [h1] at h2; cases h2
+  intro log P ex h
+  refine ⟨⟨h.v.quiet q h.cp (fun _ h => h) (fun _ h _ => h) (fun c w w' hw hw' h1 h2 => .inr (fun r x x' _ hx hx' _ hc _ _ => ?_)), q.cps h.cp, q.mi h.mi, q.mo h.mo⟩,
+    q, fun c w w' hw hw' h1 h2 => .inr ⟨m, own c w w' hw hw' h1 h2, rfl⟩⟩
+  obtain ⟨-, w0, h0, hm0, -⟩ := h.cp r x c hx hc
+  rw [hw] at h0; cases h0
+  have hm := hm0.symm.trans (own c w w' hw hw' h1 h2)
+  rw [MotionU.stopRuns_get, hx] at hx'
+  simp only [Option.map_some, Option.some.injEq, ite_eq_left hm] at hx'
+  subst hx'; rfl
 
 theorem lookup_mem {l : List (Nat × Nat)} {k r : Nat} (h : l.lookup k = some r) : (k, r) ∈ l := by
   induction l with
@@ -183,10 +149,7 @@ theorem dz_anim (u : UState F) (iid : Nat) (D : Nat → Prop) : Dz C u (stopAnim
 theorem dz_el (u : UState F) (view : List (Nat × Val)) (iid : Nat) (ms : List Nat) : Dz C u (MotionU.destroyEl u view iid ms) (· ∈ ms) := by
   rw [MotionU.Live.destroyEl_eq]
   have loop : ∀ (l : List Nat) (u : UState F), Dz C u (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u) (· ∈ l) := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u) (· ∈ l) := by
     intro l
     induction l with
     | nil => intro u; exact .refl u _

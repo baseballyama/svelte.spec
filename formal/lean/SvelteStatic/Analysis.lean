@@ -867,16 +867,32 @@ def RefOcc.isDollar (r : RefOcc) : Bool :=
   r.name.startsWith "$" && r.name != "$" && !r.name.startsWith "$$" && r.binding.isNone
 
 /-- Whether the dollar reference `r` is a store subscription (ClassifyDollarReferences step d,
-    sec-classifydollarreferences). -/
+    sec-classifydollarreferences). Steps e to h apply to these references; one of them does not denote
+    the subscription when `RefOcc.isModuleRuneCallee` holds (store.sub.module-script-rune-callee). -/
 def RefOcc.isStoreSub (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (r : RefOcc) : Bool :=
   r.isDollar && isStoreSubscription syn st o c r.name
 
-/-- A rune reference (sec-rune-references): a reference whose name is a base rune name, that does
-    not resolve to a binding, and that is not a store subscription. -/
+/-- Whether the exception of ClassifyDollarReferences step h applies to the reference
+    (sec-classifydollarreferences, store.sub.module-script-rune-callee): it is in the module script,
+    its name is a base rune name, and it is the callee of a call expression. Such a reference does
+    not denote the store subscription of its name, which step i declares in the instance scope. -/
+def RefOcc.isModuleRuneCallee (st : JsStatic) (r : RefOcc) : Bool :=
+  r.occ.place == .moduleScript && isBaseRuneName r.name &&
+    (match (st.site r.ref.span).steps with
+      | .callee .. :: _ => true
+      | _ => false)
+
+/-- A rune reference of a component in runes mode (sec-rune-references): a reference whose name is a
+    base rune name, that does not resolve to a binding, and that is not a store subscription or is
+    one to which the exception of ClassifyDollarReferences step h applies
+    (store.sub.module-script-rune-callee). With the runes option `false` there is none. The mode is
+    not part of the condition: `Ctx.runeRefs` has these references in runes mode only. -/
 def RefOcc.isRune (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (r : RefOcc) : Bool :=
-  isBaseRuneName r.name && r.binding.isNone && !r.isStoreSub syn st o c
+  isBaseRuneName r.name && r.binding.isNone &&
+    (!r.isStoreSub syn st o c ||
+      (effectiveRunes syn o c != some false && r.isModuleRuneCallee st))
 
 /-! ## Mode -/
 

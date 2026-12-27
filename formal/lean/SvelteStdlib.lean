@@ -259,6 +259,13 @@ import SvelteStdlib.Pkg21StdlibMotion12Expr
 import SvelteStdlib.Pkg21StdlibMotion12Command
 import SvelteStdlib.Pkg21StdlibMotion12Examples
 import SvelteStdlib.Pkg21StdlibMotion12Axioms
+import SvelteStdlib.Pkg21StdlibMotion15
+import SvelteStdlib.Pkg21StdlibMotion15Rel
+import SvelteStdlib.Pkg21StdlibMotion15Kept
+import SvelteStdlib.Pkg21StdlibMotion15Reqs
+import SvelteStdlib.Pkg21StdlibMotion15Command
+import SvelteStdlib.Pkg21StdlibMotion15Examples
+import SvelteStdlib.Pkg21StdlibMotion15Axioms
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

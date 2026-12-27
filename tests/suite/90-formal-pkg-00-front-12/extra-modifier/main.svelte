@@ -1,0 +1,1 @@
+<button on:click|debounce={() => {}}>a</button>

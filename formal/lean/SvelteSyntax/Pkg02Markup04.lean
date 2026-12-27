@@ -294,16 +294,17 @@ theorem equals_whitespace (hX : ExtSound External.mayBeEmpty C.S X) (hU : Letter
 
 /-- **attr.syntax.equals-whitespace**, for every attribute of a component: its value is what follows the
     white space after the `=` that follows its name and white space; an attribute is boolean only where no
-    `=` with a value follows. -/
+    `=` with a value follows, and then it ends at the end of its name. -/
 theorem attribute_value (hX : ExtSound External.mayBeEmpty C.S X) (hU : Unicode P C.S X) (hP : P.Ok) {c : Component}
     (h : construct C X = some c) {md : Mode} {e : Element} (ho : Occurs c md (.element e)) {a : Attribute}
     (ha : .attribute a ∈ e.attributes) :
-    C.S[a.span.start]? = some 123 ∨ ∃ n w, Run NameChar C.S a.span.start n ∧ WsRun C.S n w ∧ TailAt C X w a.span.stop a.value := by
+    C.S[a.span.start]? = some 123 ∨ ∃ n w j, Run NameChar C.S a.span.start n ∧ WsRun C.S n w ∧ TailAt C X w j a.value ∧
+      a.span.stop = attrStop n j a.value := by
   obtain ⟨i, j, h⟩ := element_item hX hU hP h ho ha
   generalize hd : AttrItem.attribute a = d at h
   cases h with
   | shorthand h1 _ h2 => cases hd; exact .inl h1
-  | plain _ _ h1 h2 h3 h4 => cases hd; exact .inr ⟨_, _, h2, h3, h4⟩
+  | plain _ _ h1 h2 h3 h4 => cases hd; exact .inr ⟨_, _, _, h2, h3, h4, rfl⟩
   | _ => cases hd
 
 /-! ## Directives -/
@@ -377,14 +378,14 @@ theorem directive_accepted (hX : ExtSound External.mayBeEmpty C.S X) {p : List N
 theorem element_directive (hX : ExtSound External.mayBeEmpty C.S X) (hU : Unicode P C.S X) (hP : P.Ok) {c : Component}
     (h : construct C X = some c) {md : Mode} {e : Element} (ho : Occurs c md (.element e)) {D : Directive}
     (hd : .directive D ∈ e.attributes) :
-    ∃ p ∈ dirTable, litAt C.S false p.1 D.span.start = true ∧ D.kind = p.2 ∧ ∃ n, DirText C X p.1.length D.span.start n D.span.stop D := by
+    ∃ p ∈ dirTable, litAt C.S false p.1 D.span.start = true ∧ D.kind = p.2 ∧ ∃ n j, DirText C X p.1.length D.span.start n j D := by
   obtain ⟨i, j, h⟩ := element_item hX hU hP h ho hd
   generalize hd : AttrItem.directive D = d at h
   cases h with
   | directive h1 h2 h3 h4 _ =>
     cases hd
     rw [h4.span]
-    exact ⟨_, h1, h2, h3, _, h4⟩
+    exact ⟨_, h1, h2, h3, _, _, h4⟩
   | _ => cases hd
 
 /-- **attr.syntax.directive-precedence**, the attributes of a component: none of them begins with a directive
@@ -413,7 +414,7 @@ theorem directive_value_accepted (hX : ExtSound External.mayBeEmpty C.S X) {p : 
     (he : C.S[w]? = some 61) (hu : WsRun C.S (w + 1) u) (hv : ValueAt C X u j v) :
     ∃ D, ItemText C X i j (.directive D) ∧ D.kind = p.2 ∧ D.value = some v ∧ D.span = ⟨i, j⟩ := by
   obtain ⟨j', D, h1, h2⟩ := directive_accepted hX hp h hn hw (by simp [he]) (by simp [he])
-  have h3 : j' = j ∧ D.value = some v ∧ D.span = ⟨i, j'⟩ := by
+  have h3 : j' = j ∧ D.value = some v ∧ D.span = ⟨i, if D.value.isSome then j' else n⟩ := by
     generalize hd : AttrItem.directive D = d at h1
     cases h1 with
     | directive _ _ _ h4 _ =>
@@ -433,6 +434,7 @@ theorem directive_value_accepted (hX : ExtSound External.mayBeEmpty C.S X) {p : 
         exact absurd hv (g2 he _ _ _ hu)
     | _ => cases hd
   obtain ⟨rfl, h4, h5⟩ := h3
+  rw [h4] at h5
   exact ⟨D, h1, h2, h4, h5⟩
 
 /-! ## Shorthand and spread -/
@@ -749,9 +751,11 @@ theorem element_value (hX : ExtSound External.mayBeEmpty C.S X) (hU : Unicode P 
     (h : construct C X = some c) {md : Mode} {e : Element} (ho : Occurs c md (.element e)) {a : Attribute}
     (ha : .attribute a ∈ e.attributes) (hb : C.S[a.span.start]? ≠ some 123) (hv : a.value ≠ .boolean) :
     ∃ u, ValueAt C X u a.span.stop a.value := by
-  rcases attribute_value hX hU hP h ho ha with h | ⟨n, w, -, -, h⟩
+  rcases attribute_value hX hU hP h ho ha with h | ⟨n, w, j, -, -, h⟩
   · exact absurd h hb
-  · generalize a.value = v at h hv
+  · obtain ⟨h, hs⟩ := h
+    rw [hs, attrStop_value hv]
+    generalize a.value = v at h hv
     cases h with
     | value _ _ h => exact ⟨_, h⟩
     | none => exact absurd rfl hv
@@ -763,9 +767,11 @@ theorem element_directive_value (hX : ExtSound External.mayBeEmpty C.S X) (hU : 
     (hd : .directive D ∈ e.attributes) {v : AttrValue} (hv : D.value = some v) :
     ∃ n w u, Run NameChar C.S D.span.start n ∧ WsRun C.S n w ∧ C.S[w]? = some 61 ∧ WsRun C.S (w + 1) u ∧
       ValueAt C X u D.span.stop v := by
-  obtain ⟨p, -, -, -, n, h1⟩ := element_directive hX hU hP h ho hd
+  obtain ⟨p, -, -, -, n, j, h1⟩ := element_directive hX hU hP h ho hd
   have h2 := h1.value
+  have h3 : D.span.stop = j := by rw [h1.span, hv]; rfl
   rw [hv] at h2
+  rw [h3]
   cases h2 with
   | value g1 g2 g3 g4 => exact ⟨n, _, _, h1.text, g1, g2, g3, g4⟩
 

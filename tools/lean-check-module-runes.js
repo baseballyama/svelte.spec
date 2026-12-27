@@ -6,6 +6,7 @@
  * the expectation of the test over the codes that the command decides (those of `ECode` and the
  * rune codes of `SvelteStatic/ModRunes.lean`), as `check-module` is compared by
  * tools/lean-check-diff.js. A source text that acorn rejects is left out.
+ * What `svelte-ignore` comments suppress is decided by tools/lean-check/module-warnings.js.
  *
  *   node tools/lean-check-module-runes.js [--strict] [--verbose] [--filter <substring>]
  */
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { moduleInput, runModel, compareCodes, extraErrors, extCodes, filterWarnings } from './lean-check/es.js';
+import { decideModuleWarnings } from './lean-check/module-warnings.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leanDir = path.join(root, 'formal/lean');
@@ -57,12 +59,13 @@ async function main() {
 		const source = fs.readFileSync(path.join(dir, 'main.svelte.js'), 'utf8');
 		try {
 			items.push(await moduleInput(source));
-			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, co: t.compileOptions });
+			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, co: t.compileOptions, source });
 		} catch {
 			rejected++;
 		}
 	}
 	const outs = items.length ? runModel(exe, 'check-module-runes', items, leanDir) : [];
+	await decideModuleWarnings(outs.map((out, j) => ({ source: meta[j].source, out })));
 	const stats = {};
 	const inc = (k) => (stats[k] = (stats[k] ?? 0) + 1);
 	const perCode = {};

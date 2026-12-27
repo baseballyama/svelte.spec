@@ -147,31 +147,18 @@ theorem dk_out (u3 : UState F) (iid : Nat) {ms : List Nat} (o : Own u3 iid ms)
 theorem dk_el (u : UState F) (view : List (Nat × Val)) (iid : Nat) (ms : List Nat) (o : Own u iid ms) :
     Dk u (MotionU.destroyEl u view iid ms) (· ∈ ms) := by
   have loop : ∀ (l : List Nat) (u : UState F), Dk u (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u) (· ∈ l) ∧
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u) (· ∈ l) ∧
       ∀ m ∈ l, ∀ y : UMgr, (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) u).mgrs[m]? = some y → y.alive = false := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) u).mgrs[m]? = some y → y.alive = false := by
     intro l
     induction l with
     | nil => intro u; exact ⟨.of_eq rfl rfl rfl rfl rfl rfl _, fun _ h => by cases h⟩
     | cons m l ih =>
       intro u
       rw [List.foldl_cons]
-      dsimp only
-      have h1 : Dk u (match u.mgr? m with
-          | some x => MotionU.abortOpt (MotionU.abortOpt u x.introRun) x.outroRun
-          | none => u) (· = m) := by
-        split
-        · exact (dk_abortOpt _ _ _).trans (dk_abortOpt _ _ _)
-        · exact .of_eq rfl rfl rfl rfl rfl rfl _
-      generalize (match u.mgr? m with
-          | some x => MotionU.abortOpt (MotionU.abortOpt u x.introRun) x.outroRun
-          | none => u) = u1 at h1
+      have h1 : Dk u (MotionU.stopRuns u m) (· = m) :=
+        MotionU.stopRuns_rel (P := fun u u' => Dk u u' (· = m)) (fun _ => .of_eq rfl rfl rfl rfl rfl rfl _) Dk.trans (fun u r => dk_abort u r _) u m
+      generalize (MotionU.stopRuns u m) = u1 at h1
       obtain ⟨h2, d2⟩ := dk_dead u1 m
       obtain ⟨h3, d3⟩ := ih (u1.setMgr m (fun x => { x with alive := false }))
       refine ⟨((h1.trans h2).mono (fun m' e => by rw [e]; exact List.mem_cons_self ..)).trans (h3.mono (fun _ => List.mem_cons_of_mem _)), fun m' hm y hy => ?_⟩

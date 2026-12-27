@@ -11,7 +11,7 @@
   whose rounds count towards the same limit (sec-flushbatch) and which visits, besides the
   scheduled effects, the effects of the enclosing rounds that its traversal reaches (`pullE`,
   ResolveRoots and TraverseEffectTree in closed form); the writes of a run are passed to the run
-  that encloses it (step 7.e of sec-updatereaction); the controllers of the runs of effects are
+  that encloses it (step 7.f of sec-updatereaction); the controllers of the runs of effects are
   aborted on re-run and by DestroyEffectChildren (sec-reactivity-abort-runs), and the writes of
   their listeners are made with ActiveReaction null. The writes are numbered by batch as
   instrumentation only: there is one set of scheduled effects, not several batches.
@@ -303,7 +303,7 @@ def isRootB (st : MS V X R) (a : Nat) : Bool :=
   | some r => g.kind r.t == .root
   | none => false
 
-/-- Step 7.e of UpdateReaction (sec-updatereaction, req reactivity.set.self-invalidation.nested):
+/-- Step 7.f of UpdateReaction (sec-updatereaction, req reactivity.set.self-invalidation.nested):
   the [[Writes]] of the run of `f` are appended to those of the enclosing run record (the head of
   `fs`), when the saved ActiveReaction is not null (the enclosing run is not that of a root effect)
   and is not the effect of `f` (a re-entered effect). -/
@@ -313,7 +313,7 @@ def passW (f : Fr V X) (st : MS V X R) : List (Fr V X) → List (Fr V X)
 
 /-- The end of a run that completes normally (steps 7 and 8 of sec-runeffect, step 7 of
   sec-updatereaction): the run record is popped and its writes are passed to the enclosing run
-  (step 7.e); if the effect was destroyed during the run, the teardown it returned is called at
+  (step 7.f); if the effect was destroyed during the run, the teardown it returned is called at
   once (step 8.b); otherwise its dependencies, [[HasRun]] and [[Teardown]] are stored, its status
   is `dirty` if it wrote a source that it read, the writes of the runs nested in it included (step
   7.c, ScheduleSelfInvalidation), and it is scheduled if it is not clean (steps 7.c and 7.d). -/

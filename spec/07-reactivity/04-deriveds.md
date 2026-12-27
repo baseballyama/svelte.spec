@@ -107,7 +107,7 @@ SuspendOwnedEffects(derived)
 1. For each effect e of derived.[[OwnedEffects]], in order, do
    a. If e.[[Teardown]] is null and no run of e requested an abort signal, continue.
    b. If e.[[Teardown]] is not null, let teardown be e.[[Teardown]], set e.[[Teardown]] to null, and perform ? Call(teardown, undefined) while ActiveReaction is null and Untracking is false, and then restore both. (InTeardown is not changed.)
-   c. If a run of e requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
+   c. If the last completed run of e requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]). (If a run of e is in progress and has requested one, that signal is aborted when the run ends.)
    d. If e.[[Fn]] is not null, set e.[[Teardown]] to a function that does nothing, set e.[[Status]] to clean, and mark e as suspended.
    e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e) ([[ref:sec-removereaction]]). Then set e.[[Deps]] to a new empty List.
    f. Perform DestroyEffectChildren(e) ([[ref:sec-destroyeffectchildren]]).

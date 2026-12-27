@@ -120,11 +120,15 @@ structure Frag where
     (source.export.default-declaration, source.export.default-specifier); and what
     IsStoreSubscription (sec-isstoresubscription) reads: whether the effective `runes` option is
     false, the scope chain of the instance scope (none for a Svelte module, which has no store
-    subscriptions), and the local names imported from `svelte/store`. -/
+    subscriptions), and the local names imported from `svelte/store`. `runesOn` is whether the mode
+    is runes mode for a reason other than a rune reference (sec-determinecomponentmode): the
+    effective `runes` option is true, or it is absent and an `await` expression is outside every
+    function of the instance script or of the template. -/
 structure Prog where
   frags : List Frag
   illegalDefaults : List Span := []
   runesOff : Bool := false
+  runesOn : Bool := false
   storeChain : Option (List ScopeId) := none
   storeImports : List Span := []
   rootScope : ScopeId := outerScope
@@ -145,6 +149,12 @@ def Frag.sites (f : Frag) : List SiteRef := sw f.role.smode [] .other f.ctx f.ro
 
 /-- The occurrences of the scope analysis of a fragment (sec-scope-tree). -/
 def Frag.items (f : Frag) : List Item := walk f.role.wmode f.ctx f.root
+
+/-- Whether a fragment of the instance script or of the template has an `await` expression outside
+    every function (sec-containstoplevelawait). -/
+def Frag.hasTopAwait (f : Frag) : Bool :=
+  decide (f.place ≠ .moduleScript) &&
+    f.items.any (fun | .await _ c false => c.fns.isEmpty | _ => false)
 
 /-- The references of a program (sec-identifier-resolution). -/
 def Prog.sites (p : Prog) : List SiteRef := p.frags.flatMap Frag.sites
@@ -195,10 +205,42 @@ def Prog.isSub (p : Prog) (n : String) : Bool :=
       | some r => r == .props && s != "props" && step7
       | none => step7
 
-/-- Whether a reference is a rune reference (sec-rune-references): its name is a base rune name,
-    it resolves to no binding, and it is not a store subscription. -/
-def Prog.isRune (p : Prog) (r : SiteRef) : Bool :=
+/-- FreeRuneReference (sec-freerunereference): the name of the reference is a base rune name, it
+    resolves to no binding, and it is not a store subscription. Such a reference decides the mode. -/
+def Prog.isFreeRune (p : Prog) (r : SiteRef) : Bool :=
   Rune.baseNames.contains r.name && (p.resolve r).isNone && !p.isSub r.name
+
+/-- Whether the program is in runes mode (sec-determinecomponentmode), as its fields and its
+    references say. A Svelte module always is. -/
+def Prog.runes (p : Prog) : Bool :=
+  !p.runesOff && (p.storeChain.isNone || p.runesOn || p.sites.any p.isFreeRune)
+
+/-- Whether a reference is outside the instance scope, where the store subscriptions are declared
+    (ClassifyDollarReferences step i, sec-classifydollarreferences): in a component, a reference of
+    the module script. -/
+def Prog.outsideInstance (p : Prog) (r : SiteRef) : Bool :=
+  match p.storeChain with
+  | some (s :: _) => r.ctx.chain.all (fun x => decide (x ≠ s))
+  | _ => false
+
+/-- Whether a reference is the callee of a call expression (ClassifyDollarReferences step h). -/
+def isCalleeSite (r : SiteRef) : Bool :=
+  match r.steps with
+  | .callee .. :: _ => true
+  | _ => false
+
+/-- Whether a reference is a rune reference (sec-rune-references): its name is a base rune name,
+    it resolves to no binding, and it is not a store subscription, or, in runes mode, it is the callee
+    of a call in the module script, where the store subscription is not declared
+    (store.sub.module-script-rune-callee). -/
+def Prog.isRune (p : Prog) (r : SiteRef) : Bool :=
+  Rune.baseNames.contains r.name && (p.resolve r).isNone &&
+    (!p.isSub r.name || (p.runes && p.outsideInstance r && isCalleeSite r))
+
+theorem Prog.isRune_of_free {p : Prog} {r : SiteRef} (h : p.isFreeRune r = true) :
+    p.isRune r = true := by
+  simp only [Prog.isFreeRune, Bool.and_eq_true] at h
+  simp only [Prog.isRune, h.1.1, h.1.2, h.2, Bool.true_and, Bool.true_or]
 
 /-- Whether the identifier at the span `s` is a rune reference (sec-rune-references). -/
 def Prog.runeAt (p : Prog) (s : Span) : Bool :=

@@ -207,18 +207,14 @@ theorem destroyEl_pends (S : UState F) (v : List (Nat × Val)) (iid : Nat) (ms :
     (destroyEl S v iid ms).pends = S.pends := by
   rw [destroyEl_eq]
   have hf : ∀ (l : List Nat) (S : UState F), (l.foldl (fun S m =>
-      let S := match S.mgr? m with
-        | some x => MotionU.abortOpt (MotionU.abortOpt S x.introRun) x.outroRun
-        | none => S
-      S.setMgr m (fun x => { x with alive := false })) S).pends = S.pends := by
+      (MotionU.stopRuns S m).setMgr m (fun x => { x with alive := false })) S).pends = S.pends := by
     intro l
     induction l with
     | nil => intro S; rfl
     | cons m l ih =>
       intro S
       simp only [List.foldl_cons]
-      rw [ih]
-      cases h : S.mgr? m <;> simp [UState.setMgr, abortOpt_pends]
+      rw [ih, stopRuns_eq]; rfl
   have e1 : ∀ (S : UState F), (dRec S iid).pends = S.pends := fun _ => rfl
   have e2 : ∀ (S : UState F), (dTd S v iid).pends = S.pends := fun S => by unfold dTd; split <;> rfl
   have e3 : ∀ (S : UState F), (dAnim S iid).pends = S.pends := fun S => by unfold dAnim; split <;> rfl

@@ -547,17 +547,82 @@ def seen (S : UState F) (view : List (Nat × Val)) (w : Nat) : Val :=
 /-- The template id, label and teardown of an element instance. -/
 def infoOf (S : UState F) (iid : Nat) : Nat × List Nat × Option Nat := S.info.getD iid (0, [], none)
 
+/-- StopTransitions (sec-stoptransitions): AbortRun for each run that TransitionIn or TransitionOut has created for
+    manager `m` (transition.stop). These are not only [[IntroRun]] and [[OutroRun]]: when both of them wait, a run that
+    one of them is to replace can still play. -/
+def stopRuns (S : UState F) (m : Nat) : UState F :=
+  (List.range S.runs.length).foldl (fun S r => match S.run? r with
+    | some x => if x.mgr = some m then abortRun S r else S
+    | none => S) S
+
+/-- StopTransitions is a sequence of AbortRun: a relation that AbortRun gives holds for it (sec-stoptransitions). -/
+theorem stopRuns_rel {P : UState F → UState F → Prop} (refl : ∀ S, P S S) (trans : ∀ {S1 S2 S3}, P S1 S2 → P S2 S3 → P S1 S3)
+    (h : ∀ S r, P S (abortRun S r)) (S : UState F) (m : Nat) : P S (stopRuns S m) := by
+  unfold stopRuns
+  generalize List.range S.runs.length = l
+  induction l generalizing S with
+  | nil => exact refl S
+  | cons r l ih =>
+    rw [List.foldl_cons]
+    refine trans ?_ (ih _)
+    split
+    · split
+      · exact h _ _
+      · exact refl _
+    · exact refl _
+
+/-- StopTransitions changes only the runs (sec-stoptransitions). -/
+theorem stopRuns_eq (S : UState F) (m : Nat) : stopRuns S m = { S with runs := (stopRuns S m).runs } :=
+  stopRuns_rel (P := fun S S' => S' = { S with runs := S'.runs }) (fun _ => rfl) (fun h1 h2 => by rw [h2, h1]) (fun _ _ => rfl) S m
+
+theorem stopRuns_len (S : UState F) (m : Nat) : (stopRuns S m).runs.length = S.runs.length :=
+  stopRuns_rel (P := fun S S' => S'.runs.length = S.runs.length) (fun _ => rfl) (fun h1 h2 => h2.trans h1)
+    (fun _ _ => by simp [abortRun, UState.setRun]) S m
+
+/-- The runs after StopTransitions: exactly the runs of the manager are aborted and lose their styles
+    (sec-stoptransitions, sec-abortrun). -/
+theorem stopRuns_get (S : UState F) (m i : Nat) : (stopRuns S m).runs[i]? =
+    (S.runs[i]?).map (fun x => if x.mgr = some m then { x with aborted := true, styled := false } else x) := by
+  have key : ∀ (l : List Nat) (S : UState F), (l.foldl (fun S r => match S.run? r with
+      | some x => if x.mgr = some m then abortRun S r else S
+      | none => S) S).runs[i]? = if i ∈ l then
+        (S.runs[i]?).map (fun x => if x.mgr = some m then { x with aborted := true, styled := false } else x) else S.runs[i]? := by
+    intro l
+    induction l with
+    | nil => intro S; simp
+    | cons r l ih =>
+      intro S
+      rw [List.foldl_cons, ih]
+      simp only [UState.run?]
+      cases hr : S.runs[r]? with
+      | none =>
+        dsimp only
+        by_cases e : i = r
+        · subst e; simp [hr]
+        · simp [e]
+      | some x =>
+        dsimp only
+        by_cases e : i = r
+        · subst e
+          by_cases hm : x.mgr = some m <;> simp [hm, hr, abortRun, UState.setRun]
+        · by_cases hm : x.mgr = some m
+          · simp [hm, abortRun, UState.setRun, e, Ne.symm e]
+          · simp [hm, e]
+  unfold stopRuns
+  rw [key]
+  split
+  · rfl
+  · rename_i h
+    have : S.runs[i]? = none := by simpa using h
+    simp [this]
+
 /-- The destruction of an element instance (sec-destroyeffect with StopTransitions,
-    sec-stoptransitions, and transition.stop): its managers abort [[IntroRun]] and [[OutroRun]] (not an
-    earlier run that these still wait to replace, which sec-stoptransitions aborts too) and cease to exist,
+    sec-stoptransitions, and transition.stop): every run of its managers is aborted, and the managers cease to exist,
     a running animation is aborted, its teardown runs with the teardown view `view`, and it
     leaves the document. -/
 def destroyEl (S : UState F) (view : List (Nat × Val)) (iid : Nat) (ms : List Nat) : UState F :=
   let S := ms.foldl (fun S m =>
-    let S := match S.mgr? m with
-      | some x => abortOpt (abortOpt S x.introRun) x.outroRun
-      | none => S
-    S.setMgr m (fun x => { x with alive := false })) S
+    (stopRuns S m).setMgr m (fun x => { x with alive := false })) S
   let S := match S.anims.lookup iid with
     | some r => { abortRun S r with anims := S.anims.filter (·.1 != iid) }
     | none => S

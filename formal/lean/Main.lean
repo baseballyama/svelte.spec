@@ -37,6 +37,7 @@ import SvelteReactivity.Pkg05DerivedEffects02Command
 import SvelteReactivity.Pkg05DerivedEffects03Command
 import SvelteStatic.Pkg06Props03Command
 import SvelteReactivity.Pkg07Reactivity02Command
+import SvelteReactivity.Pkg07Reactivity11Command
 import SvelteReactivity.Pkg07Reactivity03Command
 import SvelteReactivity.Pkg01SourceText04Command
 import SvelteReactivity.Pkg05DerivedEffects04Command
@@ -68,15 +69,21 @@ import SvelteReactivity.Pkg06Props08Command
 import SvelteReactivity.Pkg07Reactivity08Command
 import SvelteElements.Pkg00Front10Behaviour
 import SvelteElements.Pkg00Front10BehaviourAxioms
+import SvelteElements.Pkg00Front13Command
+import SvelteElements.Pkg00Front13Axioms
 import SvelteReactivity.Pkg04State09Command
 import SvelteReactivity.Pkg06Props09Command
 import SvelteReactivity.Pkg07Reactivity09Command
+import SvelteReactivity.Pkg07Reactivity12Command
+import SvelteReactivity.Pkg07Reactivity13Command
 import SvelteReactivity.Pkg04State10Command
 import SvelteSSR.Pkg06Props10Command
 import SvelteReactivity.Pkg04State11Command
 import SvelteReactivity.Pkg04State13Command
 import SvelteReactivity.Pkg10TemplateTags14Command
 import SvelteReactivity.Pkg21StdlibMotion14Command
+import SvelteStatic.Pkg08Async12Axioms
+import SvelteStatic.Pkg08Async12Exe
 
 open SvelteCore
 
@@ -97,6 +104,7 @@ def commands : List Command :=
     SvelteReactivity.Pkg05DerivedEffects02.Cmd.commands ++
     SvelteReactivity.Pkg05DerivedEffects03.Cmd.commands ++
     SvelteReactivity.Pkg07Reactivity02.Cmd.commands ++
+    SvelteReactivity.Pkg07Reactivity11.Cmd.commands ++
     SvelteReactivity.Pkg07Reactivity03.Cmd.commands ++
     SvelteReactivity.Pkg01SourceText04.Cmd.commands ++
     SvelteReactivity.Pkg05DerivedEffects04.Cmd.commands ++
@@ -122,6 +130,8 @@ def commands : List Command :=
     SvelteReactivity.Pkg04State09.Cmd.commands ++
     SvelteReactivity.Pkg06Props09.Cmd.commands ++
     SvelteReactivity.Pkg07Reactivity09.Cmd.commands ++
+    SvelteReactivity.Pkg07Reactivity12.Cmd.commands ++
+    SvelteReactivity.Pkg07Reactivity13.Cmd.commands ++
     [SvelteSSR.Pkg02Markup09.Cmd.attributes, SvelteSSR.Pkg02Markup10.Cmd.spread, SvelteSSR.Pkg02Markup11.Cmd.attributes,
       SvelteSSR.Pkg02Markup14.Cmd.formSsr] ++
     SvelteSSR.Pkg02Markup12.Cmd.commands ++
@@ -150,6 +160,7 @@ def commands : List Command :=
     SvelteStatic.Pkg06Props03.commands ++
     SvelteStatic.Pkg03Scoping07.commands ++
     SvelteStatic.Pkg03Scoping09.commands ++
+    SvelteStatic.Pkg08Async12.Cmd.commands ++
     SvelteStdlib.Pkg20StdlibReactivity01.commands ++
     SvelteStdlib.Pkg20StdlibReactivity02.commands ++
     SvelteStdlib.Pkg20StdlibReactivity03.commands ++
@@ -170,10 +181,12 @@ def commands : List Command :=
     SvelteStdlib.Pkg21StdlibMotion10.commands ++
     SvelteStdlib.Pkg21StdlibMotion11.commands ++
     SvelteStdlib.Pkg21StdlibMotion12.commands ++
+    SvelteStdlib.Pkg21StdlibMotion15.commands ++
     SvelteStdlib.Pkg00Front10.commands ++
     [SvelteStatic.RowsRuntime.runtimeCatalogueCommand] ++
     [SvelteStatic.Pkg00Front08.codesCommand] ++
     [SvelteStatic.Pkg00Front09.reportsCommand] ++
+    [SvelteElements.Pkg00Front13.command] ++
     [SvelteSSR.Pkg18SsrHydration06.Cmd.hydrateApi,
       SvelteElements.Pkg18SsrHydration06Doc.Cmd.mountDocument] ++
     [SvelteSSR.Pkg18SsrHydration01.Cmd.renderApi, SvelteSSR.Pkg18SsrHydration02.Cmd.ssrRun,
@@ -190,7 +203,7 @@ def commands : List Command :=
       SvelteSSR.Pkg15Components11.Cmd.command,
       SvelteSSR.Pkg16SpecialElements10.Cmd.server, SvelteSSR.Pkg16SpecialElements10.Cmd.hydrateCommand,
       SvelteSSR.Pkg91AnnexBLegacy15.Cmd.command, SvelteSSR.Pkg02Markup15.Cmd.markup, SvelteSSR.Pkg02Markup15.Cmd.flags,
-      SvelteSSR.Pkg02Markup15.Cmd.placement] ++
+      SvelteSSR.Pkg02Markup15.Cmd.placement, SvelteSSR.Pkg00Front15.Cmd.ssrProfile] ++
     SvelteSSR.Pkg16SpecialElements14.Cmd.commands
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/

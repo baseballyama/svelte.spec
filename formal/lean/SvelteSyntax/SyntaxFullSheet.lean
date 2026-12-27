@@ -331,6 +331,23 @@ def combinatorOf (t : PNode) : CssCombinator :=
   | some s => combOfText (C.textOf s)
   | none => .descendant
 
+/-- The span of a compound selector (sec-style-sheet-syntax-selectors): up to the end of its last
+    selector; the `of` after an An+B expression, and the white space after it, are not part of it. -/
+def compoundSpan (t : PNode) : Span :=
+  ⟨t.start, match t.children.getLast? with
+    | some c => match pick? [.nt NT.CssNthEnd] c.children with
+      | some e => e.1.start
+      | none => c.stop
+    | none => t.stop⟩
+
+/-- The end of a selector list (sec-style-sheet-syntax-selectors): the end of its last complex
+    selector; the white space and comments before the `{` are not part of it. The arguments of a
+    pseudo-class or pseudo-element end with their `)`. -/
+def listStop (j : Nat) (cs : Forest) : Nat :=
+  match (picks [.nt NT.CssComplexSelector] cs).getLast? with
+  | some c => c.1.stop
+  | none => j
+
 mutual
 
 /-- A selector list: the complex selectors of a `CssSelectorList` or `CssPseudoArguments` node
@@ -342,7 +359,7 @@ def selectorListOf (t : PNode) (h : OkC t) : CssSelectorList :=
       fun ⟨c, _⟩ =>
         have := size_child (n := n) (i := i) (j := j) c.2.1
         complexOf c.1 (child_okC h c.2.1)
-    { selectors := items, span := ⟨i, j⟩ }
+    { selectors := items, span := ⟨i, listStop j cs⟩ }
   | .ext _ i j, _ => { selectors := [], span := ⟨i, j⟩ }
 termination_by 5 * sizeOf t + 4
 decreasing_by all_goals (simp_wf; (try simp only [PNode.node.sizeOf_spec, sizeOf_nat] at *); (try omega))
@@ -358,7 +375,7 @@ def complexOf (t : PNode) (h : OkC t) : CssComplexSelector :=
       if c.1.label == .nt NT.CssCombinatorSymbol then ComplexItem.comb (combOfText (C.textOf c.1))
       else if c.1.label == .nt NT.CssCombinator || c.1.label == .nt NT.CssPseudoCombinator then
         ComplexItem.comb (combinatorOf C c.1)
-      else ComplexItem.compound (compoundOf c.1 (child_okC h c.2.1)) (spanOf c.1)
+      else ComplexItem.compound (compoundOf c.1 (child_okC h c.2.1)) (compoundSpan c.1)
     { relatives := assemble none items, span := ⟨i, j⟩ }
   | .ext _ i j, _ => { relatives := [], span := ⟨i, j⟩ }
 termination_by 5 * sizeOf t + 3

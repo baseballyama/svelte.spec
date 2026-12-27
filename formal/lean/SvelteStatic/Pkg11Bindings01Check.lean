@@ -233,7 +233,7 @@ theorem checkMode_map (hk : KeepsCheck f) (x : Ctx) : (mapCtx f x).checkMode = x
 
 theorem runeRefs_map (x : Ctx) : (mapCtx f x).runeRefs = x.runeRefs := by
   unfold runeRefs RefOcc.isRune RefOcc.isStoreSub
-  simp only [mapCtx, isStoreSubscription_map]
+  simp only [mapCtx, isStoreSubscription_map, effectiveRunes_map]
   rfl
 
 theorem attributes_map (e : Element) :

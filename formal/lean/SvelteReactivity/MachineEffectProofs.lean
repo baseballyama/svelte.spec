@@ -987,7 +987,7 @@ theorem ensureBatch_keep {st : MS V X R} (hs : Good g st) : Keep g st (ensureBat
     fun _ h => h, fun _ _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, hle, rfl⟩
 
 omit hg in
-/-- Step 7.e of UpdateReaction keeps the effects of the runs in progress. -/
+/-- Step 7.f of UpdateReaction keeps the effects of the runs in progress. -/
 @[simp] theorem passW_map (f : Fr V X) (st : MS V X R) (fs : List (Fr V X)) :
     (passW g f st fs).map Fr.e = fs.map Fr.e := by
   cases fs with

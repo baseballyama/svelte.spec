@@ -541,7 +541,7 @@ theorem reach_7 {S : St F} (h : Reach C S) : J C (fun _ _ => False) 0 S (itsL S.
       · simp [init] at h
     have d0 : D C (init env0 intro : St F).u none none :=
       ⟨fun r x _ _ _ h => absurd h (hr r x), fun r _ x _ _ h => absurd h (hr r x), fun m y _ _ _ h => absurd h (hm m y), fun d h => by simp [init] at h,
-        fun r x _ h => absurd h (hr r x), fun r x _ _ h => absurd h (hr r x), fun m y _ _ h => absurd h (hm m y), fun m y _ _ h => absurd h (hm m y),
+        fun r x _ h => absurd h (hr r x), fun r x _ _ h => absurd h (hr r x), fun r x _ _ h => absurd h (hr r x), fun m y _ _ h => absurd h (hm m y),
         fun r x _ _ h => absurd h (hr r x), fun r x _ _ h => absurd h (hr r x),
         fun r x _ _ _ h => absurd h (hr r x)⟩
     obtain ⟨g1, u1⟩ := create_up (C := C) g0 none [] C.prog

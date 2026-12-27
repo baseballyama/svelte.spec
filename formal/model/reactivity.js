@@ -121,6 +121,8 @@ export const agent = {
 	FlushCount: 0,
 	/** (model) the number of FlushBatch operations in progress (FlushBatch step 4) */
 	FlushDepth: 0,
+	/** (model) the branch and root effects that the FlushBatch in progress has marked (FlushBatch step 3.b.i) */
+	Marked: [],
 	/** "the effect most recently scheduled" of ProcessBatch step 5.a.ii: the last argument of ScheduleEffect */
 	LastScheduledEffect: null,
 	/** the runes flag (sec-reactivity-agent-state); the model only covers runes mode */
@@ -150,6 +152,7 @@ export function ResetAgent() {
 	agent.FlushRoundCounter = 0;
 	agent.FlushCount = 0;
 	agent.FlushDepth = 0;
+	agent.Marked = [];
 	agent.LastScheduledEffect = null;
 	id_counter = 0;
 }
@@ -717,7 +720,7 @@ export function CreateEffect(kind, fn) {
 		Parent: parent,
 		Children: [],
 		Teardown: null,
-		Inert: parent !== null && parent.Inert === true,
+		Inert: kind !== 'root' && parent !== null && parent.Inert === true,
 		Destroyed: false,
 		HasRun: false,
 		Context: agent.ComponentContext,
@@ -750,10 +753,17 @@ export function CreateEffect(kind, fn) {
 	if (parent !== null) {
 		// a. Append effect to parent.[[Children]].
 		parent.Children.push(effect);
-		// b. If step 5 was performed, FlushCount is not flushes, and effect.[[Destroyed]] is false, then for each
-		//    descendant d of effect, in tree order, that is not a branch or root effect, has not been destroyed and whose
-		//    [[Status]] is not clean, perform ScheduleEffect(d, d.[[Status]]).
+		// b. If step 5 was performed, FlushCount is not flushes, and effect.[[Destroyed]] is false, then
 		if (agent.FlushCount !== flushes && !effect.Destroyed && !variants['no-schedule-on-attach']) {
+			// i. For effect and each descendant b of effect with no root effect on the path from effect to b, if it is a
+			//    branch effect, set its [[Status]] to clean.
+			const unmark = (b) => {
+				if (b.Kind === 'branch') b.Status = 'clean';
+				for (const c of b.Children) if (c.Kind !== 'root') unmark(c);
+			};
+			if (effect.Kind !== 'root') unmark(effect);
+			// ii. For each descendant d of effect, in tree order, that is not a branch or root effect, has not been
+			//     destroyed and whose [[Status]] is not clean, perform ScheduleEffect(d, d.[[Status]]).
 			const visit = (e) => {
 				for (const d of e.Children.slice()) {
 					if (d.Kind !== 'branch' && d.Kind !== 'root' && !d.Destroyed && d.Status !== 'clean') ScheduleEffect(d, d.Status);
@@ -778,11 +788,18 @@ export function RunEffect(effect) {
 	agent.ActiveEffect = effect;
 	let result;
 	try {
-		// 3. If effect is a block effect, perform ? DestroyEffect(c) for each child c of effect that is not a branch
-		//    effect; otherwise, perform ? DestroyEffectChildren(effect).
+		// 3. If effect is a block effect, then for each child c of effect that is not a branch effect: if c is a root
+		//    effect, set c.[[Parent]] to null and remove c from effect.[[Children]]; otherwise, perform ? DestroyEffect(c).
 		if (effect.Kind === 'block') {
-			for (const c of effect.Children.slice()) if (c.Kind !== 'branch') DestroyEffect(c);
-		} else {
+			for (const c of effect.Children.slice()) {
+				if (c.Kind === 'root') {
+					c.Parent = null;
+					effect.Children.splice(effect.Children.indexOf(c), 1);
+				} else if (c.Kind !== 'branch') DestroyEffect(c);
+			}
+		}
+		//    If effect is not a block effect, perform ? DestroyEffectChildren(effect).
+		else {
 			DestroyEffectChildren(effect);
 		}
 		// 4. Perform ? RunTeardown(effect). Then, if effect.[[Destroyed]] is true (an error boundary that handled an
@@ -867,18 +884,31 @@ export function UpdateReaction(reaction) {
 			) {
 				ScheduleSelfInvalidation(reaction, run.Writes, run);
 			}
-			// d. If reaction is an effect that has not been destroyed, reaction.[[Status]] is clean, and for some
-			//    (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and ChangedByOthers(dep, run) is
-			//    true, perform ScheduleEffect(reaction, dirty).
+			// d. If reaction is an effect, the runes flag is true, reaction.[[Destroyed]] is false, reaction.[[Status]] is
+			//    clean, and for some (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and
+			//    ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, dirty).
 			if (
 				isEffect(reaction) &&
+				agent.RunesFlag &&
 				!reaction.Destroyed &&
 				reaction.Status === 'clean' &&
 				reaction.Deps.some(({ signal, version }) => signal.Version !== version && ChangedByOthers(signal, run))
 			) {
 				ScheduleEffect(reaction, 'dirty');
 			}
-			// e. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to
+			// e. If reaction is an effect, the runes flag is true, reaction.[[Destroyed]] is false, reaction.[[Status]] is
+			//    clean, and for some derived dep of reaction.[[Deps]], dep.[[Status]] is not clean and
+			//    ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, maybe-dirty).
+			if (
+				isEffect(reaction) &&
+				agent.RunesFlag &&
+				!reaction.Destroyed &&
+				reaction.Status === 'clean' &&
+				reaction.Deps.some(({ signal }) => isDerived(signal) && signal.Status !== 'clean' && ChangedByOthers(signal, run))
+			) {
+				ScheduleEffect(reaction, 'maybe-dirty');
+			}
+			// f. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to
 			//    the [[Writes]] of the saved run record.
 			if (savedActiveReaction !== null && savedActiveReaction !== reaction && savedRun !== null) {
 				savedRun.Writes.push(...run.Writes);
@@ -905,6 +935,8 @@ export function UpdateReaction(reaction) {
 			else {
 				CommitDependencies(reaction, run, error, true);
 			}
+			// e. If reaction is an effect, perform WeakenPreviousMarks(reaction, run).
+			if (isEffect(reaction)) WeakenPreviousMarks(reaction, run);
 			completion = handled;
 		}
 	} finally {
@@ -928,7 +960,8 @@ export function ChangedByOthers(signal, run) {
 		// c. Return true.
 		return signal.Version > run.Start && !run.Owned.includes(signal);
 	}
-	// 2. For each (dep, version) of signal.[[Deps]], if ChangedByOthers(dep, run) is true, return true.
+	// 2. For each (dep, version) of signal.[[Deps]] for which no ChangedByOthers operation is in progress, if
+	//    ChangedByOthers(dep, run) is true, return true. (model: no derived depends on itself, see IsDirty step 4.a)
 	// 3. Return false.
 	return signal.Deps.some((d) => ChangedByOthers(d.signal, run));
 }
@@ -1297,6 +1330,9 @@ export function FlushBatch(batch) {
 	const previousView = agent.TeardownView;
 	if (previousView !== null) agent.SavedTeardownViews.push(previousView);
 	agent.TeardownView = NewTeardownView(batch.Previous, previousView);
+	// (model) the branch and root effects marked by the ResolveRoots operations of this FlushBatch, for step 3.b.i
+	const savedMarked = agent.Marked;
+	const marked = (agent.Marked = []);
 	try {
 		// 2. Set FlushCount to FlushCount + 1. Let next be batch.
 		agent.FlushCount++;
@@ -1305,11 +1341,18 @@ export function FlushBatch(batch) {
 		// 3. Repeat, while next is not null,
 		while (next !== null) {
 			// a. Let result be Completion(ProcessBatch(next)).
-			// b. If result is an abrupt completion, perform step 4 and return ? result. (the finally clause)
 			// c. Set next to result's value.
 			next = ProcessBatch(next);
 		}
+	} catch (error) {
+		// b. If result is an abrupt completion, then
+		//    i. Set the [[Status]] of every branch or root effect that a ResolveRoots operation of a batch processed by this
+		//       FlushBatch marked, and that has not been destroyed, to clean.
+		for (const a of marked) if (!a.Destroyed) a.Status = 'clean';
+		//    ii. Perform step 4 (the finally clause) and return ? result.
+		throw error;
 	} finally {
+		agent.Marked = savedMarked;
 		// 4. If no other FlushBatch is in progress, set the flush round counter to 0 (the rounds of a nested flush count
 		//    towards the limit of the enclosing one). Set TeardownView to previousView. Set CurrentBatch,
 		//    ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
@@ -1444,6 +1487,7 @@ export function ResolveRoots(batch) {
 				}
 				// 2. Set a.[[Status]] to dirty.
 				a.Status = 'dirty';
+				agent.Marked.push(a);
 				// 3. If a is a root effect and a.[[Parent]] is not null, append a to nested.
 				if (a.Kind === 'root' && a.Parent !== null) nested.push(a);
 			}

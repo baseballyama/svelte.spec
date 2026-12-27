@@ -23,7 +23,7 @@ The **data** of a comment is the text between `<!--` and the first following `--
 
 ## svelte-ignore comments {#sec-svelte-ignore}
 
-A comment is a **`svelte-ignore` comment** if its data matches the regular expression `^\s*svelte-ignore\s` (ECMAScript syntax). The text after that match is its **code list text**. The same applies to a JavaScript line or block comment (in the instance or module script, in an expression, or in an attribute expression) whose content (the text after `//`, or between `/*` and `*/`) matches the regular expression.
+A comment is a **`svelte-ignore` comment** if its data matches the regular expression `^\s*svelte-ignore\s` (ECMAScript syntax). The text after that match is its **code list text**. The same applies to a JavaScript line or block comment (in the instance or module script, in an expression, in an attribute expression, or in a Svelte module, where *runes* is true in [[ref:sec-svelteignorecodes]]) whose content (the text after `//`, or between `/*` and `*/`) matches the regular expression.
 
 ### SvelteIgnoreCodes ( text, runes ) {#sec-svelteignorecodes}
 

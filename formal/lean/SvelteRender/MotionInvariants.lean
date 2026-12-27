@@ -109,6 +109,13 @@ theorem foldl_cancelled {α : Type} {p : Nat} (g : MSt F → α → MSt F)
 theorem abortOpt_pends (S : MSt F) (o : Option Nat) : (abortOpt S o).pends = S.pends := by
   cases o <;> rfl
 
+theorem stopRuns_pends (S : MSt F) (m : Nat) : (stopRuns S m).pends = S.pends := by
+  unfold stopRuns
+  refine foldl_pends _ (fun S r => ?_) _ S
+  split
+  · split <;> rfl
+  · rfl
+
 theorem getConfig_pends (S : MSt F) (m : Nat) : (getConfig S m).pends = S.pends := by
   unfold getConfig; split
   · split <;> rfl
@@ -128,8 +135,7 @@ theorem destroyList_cancelled {p : Nat} : ∀ (S : MSt F) (ts : List TNode),
     show (List.foldl _ S (mgrsOf S id)).pends = S.pends
     apply foldl_pends
     intro S' m
-    simp only [MSt.setMgr]
-    split <;> simp [abortOpt_pends]
+    exact stopRuns_pends S' m
   | S, .ifb b _ kids :: rest, h => by
     simp only [destroyList]
     apply destroyList_cancelled

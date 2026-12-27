@@ -320,7 +320,7 @@ They prove that every order of settlement gives the same server values and the s
 - **Order of steps in the log.** The gates are proved to hold back evaluations; no theorem states the order of script steps in the log.
 - **Abort signals.** `full_no_conflict` states the immediate merge; `full_abort_sig` holds by construction. No theorem states which evaluation each abort event belongs to, that the replaced evaluation is the one aborted, or that the outcome of an aborted run is ignored ([[ref:async.abort.rerun]], [[ref:async.abort.discard-outcome]]); these are checked only by `#guard` and by the test `scenario-abort-merge`. An evaluation can be aborted twice in the log (aborting is idempotent).
 - **Hydration.** Only the final DOM is proved (see [[ref:sec-annex-d-async-full-ssr]]).
-- **`async.derived.equal`.** It is checked by `#guard` and by the test `scenario-derived-equal`, not stated by a theorem.
+- **`async.derived.equal`.** It is checked by `#guard` and by the test `scenario-derived-equal`; the theorems are those of [[ref:sec-annex-d-async-pkg-08-async-11]].
 
 ### Examples {#sec-annex-d-async-full-examples}
 
@@ -1109,7 +1109,7 @@ The files `SvelteAsync/Pkg08Async05*.lean` (namespace `SvelteAsync.Full.Pkg08Asy
 
 - Whether an effect is active is a parameter of `forkW`; the text of the error messages is not modelled.
 - `commit()` with changes that are not flushed leaves them pending, as the test `fixed-commit-unflushed` checks.
-- The evaluations with signals are those of async expressions and async deriveds; effects and synchronous deriveds that call `getAbortSignal()` ([[ref:async.abort.effect]]) are not in this model.
+- The evaluations with signals are those of async expressions and async deriveds; effects and synchronous deriveds that call `getAbortSignal()` ([[ref:async.abort.effect]]) are not in this model, but in that of [[ref:sec-annex-d-async-pkg-08-async-11]].
 - `SigSync` cannot be dropped from `aborted_iff`: a batch whose evaluation is blocked by an async derived, and then no longer depends on its changes, gives the evaluation up, and the committed evaluation, already aborted, is the only one again.
 - When a fork evaluates an expression and is committed while a batch waits for its own, still valid, run of the same expression, the model aborts the signal of the evaluation that the fork has made the committed one at once. When this happens, at the latest at the commit of the batch, is implementation-defined ([[ref:sec-annex-e-async]]).
 
@@ -1119,7 +1119,7 @@ The files `SvelteAsync/Pkg08Async05*.lean` (namespace `SvelteAsync.Full.Pkg08Asy
 
 ## Effects in async mode {#sec-annex-d-async-pkg-08-async-06}
 
-The files `SvelteAsync/Pkg08Async06*.lean` (namespace `SvelteAsync.Full.Pkg08Async06`) prove [[ref:async.batch.effects]], [[ref:async.order.block-before-pre]], [[ref:async.fork.speculative]], [[ref:async.script.effects-after-await]] and [[ref:async.effect-pending.reactive]], [[ref:async.pending.effects-deferred]], and [[ref:async.abort.effect]] except for synchronous deriveds that read an async derived. They put effects, template expressions and deriveds next to the machine of [[ref:sec-annex-d-async-pkg-08-async-05]] without changing it, and the command `pkg-08-async-06` of `svelte-model` runs the definitions of the theorems. `AxiomsPkg08Async06.lean` audits the theorems, and `Pkg08Async06Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+The files `SvelteAsync/Pkg08Async06*.lean` (namespace `SvelteAsync.Full.Pkg08Async06`) prove [[ref:async.batch.effects]], [[ref:async.order.block-before-pre]], [[ref:async.fork.speculative]], [[ref:async.script.effects-after-await]] and [[ref:async.effect-pending.reactive]], [[ref:async.pending.effects-deferred]], and [[ref:async.abort.effect]] except for synchronous deriveds that read an async derived ([[ref:sec-annex-d-async-pkg-08-async-11]]). They put effects, template expressions and deriveds next to the machine of [[ref:sec-annex-d-async-pkg-08-async-05]] without changing it, and the command `pkg-08-async-06` of `svelte-model` runs the definitions of the theorems. `AxiomsPkg08Async06.lean` audits the theorems, and `Pkg08Async06Examples.lean` shows that the hypotheses are satisfiable in reachable states.
 
 ### Definitions {#sec-annex-d-async-pkg-08-async-06-defs}
 
@@ -1401,3 +1401,76 @@ The modules `SvelteAsync/Pkg16SpecialElements13*.lean` (package 16-special-eleme
 - `hydrate_failed_reset` ([[ref:svelte-boundary.hydrate.failed-reset]]).
 
 **Simplifications.** Those of [[ref:sec-annex-d-lean-pkg-16-special-elements-12]] hold, except those about hydration and the results of a second call. Outros of the failed snippet are left out. The teardown functions of a step run after it, in the order of the reference; they do not throw or unmount. All boundaries in the part that a step destroys count as being destroyed, also one that the destruction has not reached when the teardown function of an earlier sibling runs, which is implementation-defined ([[ref:sec-annex-e-special-elements-list]]). When the content of a boundary is there twice, because the program called a second reset function of it, and the boundary takes an exception, the model removes both, as [[ref:svelte-boundary.remove-content]] says; the reference leaves the first one in the document ([[ref:sec-annex-f-boundary-content-twice]]). `effect_in_teardown` for effects of content that a teardown function creates is not modelled. The generated tests avoid these cases and the order of effects created outside a flush, which is implementation-defined.
+
+## Evaluations of all kinds of reactions {#sec-annex-d-async-pkg-08-async-11}
+
+The files `SvelteAsync/Pkg08Async11*.lean` (namespace `SvelteAsync.Pkg08Async11`) prove [[ref:async.derived.equal]] and [[ref:async.abort.effect]]. They have a machine of their own, in which every reaction, also a synchronous derived, has evaluations in the real world and in the view of every open batch and fork. The command `pkg-08-async-11` of `svelte-model` runs the definitions of the theorems. `Pkg08Async11Axioms.lean` audits the theorems, and `Pkg08Async11Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-08-async-11-defs}
+
+- `Prog`: sources and reactions of the kinds `sync` (a derived without `await`), `asy` (an async expression or async derived), `block` and `eff`, in the order of their creation; `par` gives the block around a reaction and the value with which it shows this content. `Body`: what a reaction does, which can depend on every value read: read a source or an earlier reaction, call `getAbortSignal()`, return a value.
+- `World`: writes with the number of the batch that made them, the last outcomes of async expressions, and evaluations (`Eval`: the values read, whether a signal was requested, the result). There is one for the real world and one for each open batch and fork. `viewW`, `den`: the view of a batch ([[ref:sec-async-batch-view]]) and the value of a reaction in a view.
+- `visit`: a reaction is brought up to date in a view; it is evaluated if a value that it read has changed there. `start`: an evaluation starts and aborts the signals of those that it replaces ([[ref:sec-getabortsignal]]).
+- `validate`, `merge`, `commitW`, `effects`, `discard`, `act`: the operations of [[ref:sec-commitbatch]] and [[ref:sec-mergebatch]]. `prune`: reactions that exist in no view are destroyed, and synchronous deriveds that no evaluation reads are disconnected. `step`: an input (an update, `fork()`, `commit()`, `discard()`, a settlement) and all the operations that follow. `Reach`: the states after inputs; `Mid`: those between two operations.
+- `log`: a record of all starts, which only the theorems use.
+
+### Theorems {#sec-annex-d-async-pkg-08-async-11-thms}
+
+- `reach_g`: the invariant `G` of all states: an evaluation is used in one place, and its signal is aborted only as `aborted_iff` says. `reach_mrg`: after an input no batch waits for a merge.
+- [[ref:async.derived.equal]]: `rerun_changed`, a reaction that depends only on an async derived (`DependsOnly`) is evaluated again only in a view in which the derived has another value than in the replaced evaluation. `derived_equal`, an outcome equal to the value in the view of the batch leaves the view as it is, starts no evaluation of the reaction there and keeps the one that was started with this value, in particular when an included open batch gave the value (`view_val`). `derived_equal_input`, the same for the whole input when no other value of the derived is around.
+- [[ref:async.abort.effect]], for reactions of every kind: `signal_values`, `signal_requested`, `aborted_iff`, `held_live`, `current_live`; `rerun_aborts`, `merge_aborts`, `commit_aborts` and `discard_aborts`, which say exactly which signals an operation aborts, and `effects_aborts` the same for the effects of a commit; `validate_fresh` and `effects_fresh` (what is evaluated again), `dead_aborted` and `unread_aborted`.
+
+### Simplifications {#sec-annex-d-async-pkg-08-async-11-simplifications}
+
+- Outcomes are values: no evaluation throws and no promise is rejected. Values are compared by a decidable equality.
+- Effects run only when a batch is committed, and write no state. A template effect in new content, which can run in the view of the batch that creates the content, has to be written as a `block` without content. A reaction is evaluated again when a value that it read differs, not when it was written; so an effect does not run again after `a = 1; a = 0`.
+- There are no boundaries with a `pending` snippet, and content that a batch removes and shows again before a commit keeps its evaluations.
+- Of the implementation-defined points of [[ref:sec-annex-e-async]]: an outcome does not count as a write for the overlap of batches, so the exception of [[ref:async.derived.equal]] does not arise; the evaluations of a fork replace the others when its batch is committed; a committed evaluation is replaced when that of the later batch is committed; the batch of the mount overlaps all others.
+
+### Generated tests {#sec-annex-d-async-pkg-08-async-11-tests}
+
+`tools/lean-packages/08-async-11.js` writes the 23 tests of `tests/suite/90-formal-pkg-08-async-11/`. They compare, after every input, the values shown, the evaluations started and the aborted signals. All pass against svelte 5.59.2. Random programs of the same form have found the defects that the generator avoids:
+
+- An evaluation of a synchronous derived with a signal for a batch aborts the signal of its evaluation in an earlier batch that does not overlap it, and the two batches are combined ([[ref:sec-annex-f-abort-derived-independent-batch]]).
+- When a batch is committed while a later one that writes the same source is open, the signal of the new, current evaluation of a template effect, or of a derived that only an effect reads, is aborted at once ([[ref:sec-annex-f-abort-derived-commit]]).
+
+## Async expressions at every position {#sec-annex-d-async-pkg-08-async-12}
+
+The files `SvelteAsync/Pkg08Async12*.lean` (namespace `SvelteAsync.Pkg08Async12`) and `SvelteStatic/Pkg08Async12*.lean` (namespace `SvelteStatic.Pkg08Async12`) prove [[ref:async.suspending.positions]], with the acceptance of [[ref:async.enable.option]] from package 08-async-01. In the machine of package 08-async-07 only expression tags and the operands of await blocks are async; here every expression of a template can be. The command `pkg-08-async-12` of `svelte-model` runs the definitions of the theorems, and `pkg-08-async-12-syntax` runs them for the template that `comp` gives for a parsed component. `Pkg08Async12Axioms.lean` audits the theorems, and `Pkg08Async12Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-08-async-12-defs}
+
+- `Prg`: the body of an async expression. It reads, awaits, continues with the outcome, and so on; its continuations are arbitrary functions. `go`, `eval`: what it did, given the outcomes that it has received.
+- `T`: a template. Expression tags, `{@html}`, attributes, spreads, `class:` and `style:` directives, the tag of a `svelte:element`, the expressions of `{#if}`, `{:else if}`, `{#each}` and `{#key}`, props, arguments of `{@render}` tags and `{@const}` tags have an expression that is synchronous or async (`Ex`); await blocks have an operand. `Pos` are the positions.
+- `walk`: the async expressions in the content that the blocks select, for signal values and the outcomes of the evaluations. `Sel`: the way to a node of this content. `Shown`: the part of it that shows.
+- `Run`, `table`: an evaluation, and the evaluations of a world: the real world, or the view of an open batch. A table is always computed from the template; a run is taken over from another world if everything that it read is the same.
+- `step`, `Reach`: updates and settlements in any order, from any mount. `dom`: what shows.
+- `comp`: the template of a fragment of the syntax ([[ref:sec-fragments-syntax]]); `Lang` is what the semantics takes from JavaScript, and `Respects` says that an expression or an argument with a suspending `await` is an async expression. `Listed`: the positions of the requirement. `Sub`: a node is in the source of a template.
+
+### Theorems {#sec-annex-d-async-pkg-08-async-12-theorems}
+
+- `suspending_positions`: a component in async mode without a forbidden `await` is accepted, and every expression with a suspending `await` at a listed position is evaluated and shown there, and so is every argument with one of a `{@render}` tag. `listed_evaluated` and `await_evaluated` are the parts for one position; `listed_complete`: the listed positions are all at which the early errors accept `await`, but for declaration tags ([[ref:decl.await.once]], [[ref:decl.await.derived]]) the key of an each block, `{@debug}` tags (whose arguments cannot have an `await`), `on:` directives, and the chunks of a `this` attribute that are not the tag expression; `call_split`: in a `{@render}` tag, it is in an argument or in the callee, which is not listed. `inside_sub`: they are found at every depth.
+- `position_evaluated`, `run_selected`, `calls_selected`: the evaluations of a world are those of the async expressions in the content that its values select, each with the values of the world and the outcomes of its own calls; nothing is evaluated in a branch that is not selected.
+- `position_shown`, `no_hole`: where a node shows, each of its expressions has settled for the committed values, and the DOM has the value or the reason of the rejection.
+- `update_written`, `step_written`, `update_waits`, `dom_waits`, `nothing_left`: the writes of an update are kept until they are committed; an open batch waits for an async expression that would show, at any position; what shows changes only with a commit or when a boundary shows its content; when no promise is pending, everything is committed and the component shows.
+- `position_await`, `await_current`: an await block evaluates its operand in the same way, but nothing waits for it, and the block shows the state of its latest evaluation.
+- `obsolete_ignored`: the outcome of an evaluation that no world has changes nothing.
+
+### Simplifications {#sec-annex-d-async-pkg-08-async-12-simplifications}
+
+- No forks, `$state.eager`, abort signals, effects or transitions. The instance script has no steps ([[ref:sec-annex-d-async-pkg-08-async-08]]).
+- Components and snippets are expanded where they are used. The content of a component and the body of a snippet are parameters of `comp`; the theorems hold for the fragments that they consist of.
+- The content of a component or of a `{@render}` tag exists when all its props or arguments have values. An expression in content that a pending expression decides on is evaluated only when that is known; the reference starts some of these earlier, and both are allowed.
+- A rejection shows as a token at its position. What a boundary does with it is in [[ref:sec-annex-d-async-row08]]. Synchronous expressions do not throw.
+- A change of the branch of an await block is a batch without writes, which waits for the async expressions of the new branch.
+
+- Only the client is modelled. The values on the server are the subject of [[ref:async.ssr.await-render]]; the generated tests check them at the positions.
+
+### Findings {#sec-annex-d-async-pkg-08-async-12-findings}
+
+- An event attribute with an `await` does not compile to valid code ([[ref:sec-annex-f-event-attribute-await]]), and neither does an attribute of a `svelte:boundary` ([[ref:sec-annex-f-boundary-attribute-await]]).
+- An expression next to a `{@const}` tag with an `await` is started only when the constant has settled, although it does not read it ([[ref:sec-annex-f-async-expression-blocked]]).
+
+### Generated tests {#sec-annex-d-async-pkg-08-async-12-tests}
+
+`tools/lean-packages/08-async-12.js` writes `tests/suite/90-formal-pkg-08-async-12` (37 tests), one program for each position and some for pending snippets, overlapping updates, destroyed content and rejections. The model runs each program twice, as a template and from the source text of the component (`comp`), and the script fails if the results differ. After the mount and after each input, a test compares the calls and the DOM with those of the model. The tests `server-*` compare the awaited HTML, and the calls, with what the model has when every call has settled. `event-attributes` and `boundary-attribute` are expected failures.

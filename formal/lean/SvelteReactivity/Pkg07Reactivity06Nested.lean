@@ -30,7 +30,7 @@ variable [Inhabited V] [DecidableEq V] (g : MG V X R)
   run in progress or by a run nested in it; in the other tasks, by a run that they make. The runs of a
   root effect, and the runs nested in them, do not count for the runs around them: a root effect runs with
   ActiveReaction null (step 3 of sec-updatereaction). An effect that is run again inside its own run does
-  not count either (step 7.e of sec-updatereaction). Teardowns and abort listeners are no runs. -/
+  not count either (step 7.f of sec-updatereaction). Teardowns and abort listeners are no runs. -/
 inductive Wrote (i : Nat) : Nat → Task V X → MS V X R → Prop
   | write {n : Nat} {v : V} {next : EP V X} {st : MS V X R} : tracksTop g st = true → g.server = false →
       ¬ g.x.srcEquals i v (st.d.sval i) = true → Wrote i (n + 1) (.exec (.write i v next)) st
@@ -317,7 +317,7 @@ theorem exec_step {n m : Nat} {p q : EP V X} {st st1 st' : MS V X R} (h : WsShap
   · exact wr i h2
   · rw [h1] at h2; cases h2; exact w i h3
 
-/-- **The writes of a run get to the run around it** (step 7.e of sec-updatereaction). -/
+/-- **The writes of a run get to the run around it** (step 7.f of sec-updatereaction). -/
 theorem go_ws (n : Nat) : ∀ (t : Task V X) (st : MS V X R), Good g st → (go g n t st).exc = false →
     WsShape g n t st (go g n t st) := by
   induction n with
