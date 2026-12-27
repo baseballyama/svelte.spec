@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Logo from '../lib/components/Logo.svelte';
 	import ThemeToggle from '../lib/components/ThemeToggle.svelte';
 
 	let { children, data } = $props();
@@ -9,7 +10,7 @@
 
 <header class="site-header">
 	<a class="brand" href={resolve('/')}>
-		<span class="brand-mark" aria-hidden="true">§</span>
+		<Logo />
 		<span class="brand-text">Svelte 5 <span class="brand-sub">Language Specification</span></span>
 	</a>
 	<nav class="site-nav" aria-label="Site">

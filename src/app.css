@@ -11,6 +11,7 @@
 	--border-strong: #cfc9bf;
 	--accent: #c2410c;
 	--accent-fg: #ffffff;
+	--logo: #005a9c;
 	--link: #1f5fbf;
 	--link-visited: #5b3fa8;
 	--code-bg: #f1eee8;
@@ -59,6 +60,7 @@
 		--border-strong: #404047;
 		--accent: #ff7a3d;
 		--accent-fg: #17171a;
+		--logo: #2f86cc;
 		--link: #7fb0ff;
 		--link-visited: #b9a3ff;
 		--code-bg: #26262b;
@@ -97,6 +99,7 @@
 	--border-strong: #404047;
 	--accent: #ff7a3d;
 	--accent-fg: #17171a;
+	--logo: #2f86cc;
 	--link: #7fb0ff;
 	--link-visited: #b9a3ff;
 	--code-bg: #26262b;
@@ -203,15 +206,9 @@ code {
 }
 
 .brand-mark {
-	display: inline-grid;
-	place-items: center;
-	width: 26px;
-	height: 26px;
-	border-radius: 6px;
-	background: var(--accent);
-	color: var(--accent-fg);
-	font-family: var(--font-text);
-	font-size: 16px;
+	flex: none;
+	width: 24px;
+	height: 29px;
 }
 
 .brand-sub {
