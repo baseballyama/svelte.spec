@@ -25,6 +25,8 @@ export default defineTest({
 	description: "The same when the expression changes to such a thenable: the clause is there at the end of the flush, and the pending fragment is created only for the other thenables; without a catch clause the reason goes to the boundary",
 	kind: 'runtime',
 	modes: ['client'],
+	// a thenable that settles while then is called leaves a batch of the reference that nothing completes
+	isolate: true,
 
 	async test({ module, assert, document }) {
 		for (const [i, steps] of EXPECTED.entries()) {

@@ -807,114 +807,113 @@
 		"note": "Nothing is reported at a call of $state.snapshot with one argument that is not a spread, for arbitrary ancestors, optional or not. anywhere_iff: for any arguments the diagnostics do not depend on the position. anywhere_template: every fragment of every node of the template. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
 	},
 	"state.snapshot.copy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone",
-			"SvelteReactivity.StateExt.snapshot"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.proxy_step",
+			"SvelteReactivity.Pkg04State11.proxy_step_ext",
+			"SvelteReactivity.Pkg04State11.array_copied",
+			"SvelteReactivity.Pkg04State11.plain_copied",
+			"SvelteReactivity.Pkg04State11.kept_after",
+			"SvelteReactivity.Pkg04State11.reads_only",
+			"SvelteReactivity.Pkg04State11.Taken.old"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06-fin/snapshot-log-after-assign",
-			"90-formal-reactivity-values/proxy-014",
-			"90-formal-reactivity-values/proxy-035"
-		],
-		"note": "Tests compare snapshots with the values of the model."
+		"note": "For every state proxy whose target is an array or a plain object, at any depth: the result is a new array or plain object of the memory, no state proxy, whose properties are the copies of the values read. After it, any sequence of reads, assignments, deletions and push through state proxies, assignments of variables and runs of reactions leaves every object of the copy as it is, unless the program writes that object itself (kept_after; its hypothesis EnvFoot, that the functions of the program write no object that they did not make, is shown for programs without functions). A state proxy of an object that is no array and whose prototype is %Array.prototype% (Object.create(Array.prototype)) is kept as it is by Clone; it is neither a plain object nor an array. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.date": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone",
-			"SvelteReactivity.StateExt.dateAddr"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.date_copied",
+			"SvelteReactivity.Pkg04State11.new_date",
+			"SvelteReactivity.Pkg04State11.new_date_ho",
+			"SvelteReactivity.Pkg04State11.new_svelte_date",
+			"SvelteReactivity.Pkg04State11.date_step",
+			"SvelteReactivity.Pkg04State11.not_a_date",
+			"SvelteReactivity.Pkg04State11.date_never_copied",
+			"SvelteReactivity.Pkg04State11.nodate_copied"
 		],
-		"tests": [
-			"90-formal-reactivity-state-int/snapshot-date",
-			"90-formal-reactivity-state-int/snapshot-date-nested"
-		],
-		"note": "The time value is an oracle; the theorem snapshot_date only unfolds. The model does not perform the read of the Date (step 1.f of Clone), which can throw and reads the signals of a SvelteDate; the hand-written test 04-state/snapshot-date-tracking covers the reads."
+		"note": "date_step: step 1.f applies exactly to the values with %Date.prototype% on their prototype chain that no earlier step takes. date_copied: one with a [[DateValue]] gives a new Date with its time value, whatever an own getTime returns; for a SvelteDate the current value of its source. not_a_date, date_never_copied: one without a [[DateValue]] and without an own getTime ends the snapshot with a TypeError, at any depth; with an own getTime it is structured-cloned after the call (nodate_copied). A Date of another realm is a value of step 1.g (date_step), so json_copied and other_copied apply to it. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.tojson": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.json_steps",
+			"SvelteReactivity.Pkg04State11.json_copied",
+			"SvelteReactivity.Pkg04State11.ext_json",
+			"SvelteReactivity.Pkg04State11.fun_step"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/snapshot-001",
-			"90-formal-reactivity-state-ext/snapshot-004",
-			"90-formal-reactivity-state-int/snapshot-tojson"
-		],
-		"note": "clone_tojson only unfolds the step."
+		"note": "For every object that is no function, reaches step 1.g and has a callable toJSON, an EventTarget and a Date of another realm included: the copy is the copy of the value that the call returned, with the object as this. HasJSON is for a data property, own or inherited; json_steps covers accessors (toJSON is read twice). fun_step: step 1 does not apply to a function, whose toJSON is not read. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.structured-clone": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.other_copied",
+			"SvelteReactivity.Pkg04State11.cloned_obj",
+			"SvelteReactivity.Pkg04State11.instance_copied",
+			"SvelteReactivity.Pkg04State11.instance_flat",
+			"SvelteReactivity.Pkg04State11.prim_copied",
+			"SvelteReactivity.Pkg04State11.clonable_structured",
+			"SvelteReactivity.Pkg04State11.clonable_cloned",
+			"SvelteReactivity.Pkg04State11.instance_cloned"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/snapshot-002",
-			"90-formal-reactivity-state-int/snapshot-structured"
-		],
-		"note": "The structured clone algorithm is an oracle."
+		"note": "Every other value is replaced by its structured clone, whose objects are new at every depth, or kept if cloning throws; for objects, also with cycles, that contain no Symbol, function, Proxy or platform object that is not serializable (Clonable), cloning does not throw, so they are never kept (clonable_cloned, instance_cloned). A class instance or an object with a null prototype becomes a plain object with exactly its own enumerable String keys and the clones of the values. Primitives are returned. The clone of a typed array, an error or another object of the platform is an abstract object of the same description; that it has the same contents is left to HTML and is checked by the test clone-builtin. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.event-target": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone",
-			"SvelteReactivity.StateExt.isEventTarget"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.target_returned",
+			"SvelteReactivity.Pkg04State11.target_kept",
+			"SvelteReactivity.Pkg04State11.json_copied"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/snapshot-001",
-			"90-formal-reactivity-state-int/snapshot-event-target"
-		],
-		"note": "snapshot_event_target only unfolds the step and has the hypothesis that there is no toJSON, which the requirement states too."
+		"note": "For every EventTarget without a callable toJSON: as the argument the result is the value and nothing else happens; at any depth it is kept at its position and not recorded as uncloned, so it gives no warning (warned). With a callable toJSON: json_copied. Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.uncloneable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone",
-			"SvelteReactivity.StateExt.snapshot"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.uncloneable_kept",
+			"SvelteReactivity.Pkg04State11.un_fails",
+			"SvelteReactivity.Pkg04State11.leaf_func",
+			"SvelteReactivity.Pkg04State11.leaf_sym",
+			"SvelteReactivity.Pkg04State11.leaf_snapshot",
+			"SvelteReactivity.Pkg04State11.fun_step"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/snapshot-000",
-			"90-formal-reactivity-state-int/snapshot-uncloneable",
-			"90-formal-reactivity-state-int/snapshot-uncloneable-many"
-		],
-		"note": "Tested with a function in the state."
+		"note": "For every function, Symbol, user Proxy, object with a slot that cannot be cloned, and object that contains one through properties, Map entries or Set elements (Un): the value itself is at its position in the copy, and is recorded. For a function also if it has a toJSON method (fun_step); for the other values without a callable toJSON, which step 1.g replaces before. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.snapshot",
-			"SvelteReactivity.StateExt.warn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.one_warning",
+			"SvelteReactivity.Pkg04State11.warned",
+			"SvelteReactivity.Pkg04State11.warns_once",
+			"SvelteReactivity.Pkg04State11.lost_recorded",
+			"SvelteReactivity.Pkg04State11.un_fails_all",
+			"SvelteReactivity.Pkg04State11.clonable_silent"
 		],
-		"tests": [
-			"90-formal-reactivity-state-int/snapshot-uncloneable",
-			"90-formal-reactivity-state-int/snapshot-uncloneable-many"
-		],
-		"note": "snapshot_warn is stated for the warnings of one call; the case of several uncloneable values is tested."
+		"note": "In development mode, for every call that no svelte-ignore comment covers and that completes: exactly one warning if a value could not be cloned, however many there are, and none otherwise; none if every value can be cloned (clonable_silent); each snapshot has its own. The functions that the snapshot calls are assumed to emit no warnings of their own (Mute). Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.snapshot.tracking": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.clone",
-			"SvelteReactivity.StateExt.react"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.read_tracked",
+			"SvelteReactivity.Pkg04State11.copied_tracked",
+			"SvelteReactivity.Pkg04State11.keys_tracked",
+			"SvelteReactivity.Pkg04State11.snapshot_depends",
+			"SvelteReactivity.Pkg04State11.effect_depends",
+			"SvelteReactivity.Pkg04State11.new_svelte_date",
+			"SvelteReactivity.Pkg04State08.set_reruns"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/snapshot-000",
-			"90-formal-reactivity-values/proxy-020",
-			"90-formal-reactivity-values/proxy-035"
-		],
-		"note": "Tested with effects that take a snapshot."
+		"note": "For every state proxy that the snapshot met, at any depth, and that the run did not create itself: every property of its copy, and length for an array, was read with a Get of its source (an example has a nested state proxy that the snapshot itself creates by its first read), which is in [[Deps]] of the effect after the run; the set of keys is read with a Get of [[Version]]. A property without a source (an accessor, a non-writable or an inherited property) is read as sec-stateproxyget says. That a change then runs the reaction again is SvelteReactivity.Pkg04State08.set_reruns. Generated tests: tests/suite/90-formal-pkg-04-state-11."
 	},
 	"state.eager.pending": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.eagerSrc",
-			"SvelteAsync.srcVal"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg04State12.pending_shows",
+			"SvelteAsync.Pkg04State12.pending_until",
+			"SvelteAsync.Pkg04State12.update_waits",
+			"SvelteAsync.Pkg04State12.handler_latest",
+			"SvelteAsync.Pkg04State12.pending_position",
+			"SvelteAsync.Pkg04State12.every_position"
 		],
-		"tests": [
-			"90-formal-async-ext/eager-scenario-pending",
-			"90-formal-async-ext/eager-scenario-fork"
-		],
-		"note": "ext_eager_latest and ext_eager_update prove that the value read is that of the latest write whether or not its batch is pending, and step_wait that the committed values do not change; the template expression (a reaction that shows the value) is not modelled."
+		"note": "For every template with reactions, every reachable state and every update whose batch waits for async work after the flush (`Waits`): `$state.eager(e)` shows the value of `e` for the values written, while the current view is unchanged and a reaction without `$state.eager` has not even run. `pending_until`: in every later state in which the batch still waits, none of its writes is in the current view, and `$state.eager(e)` shows the latest values. `pending_position` says the same for `$state.eager(e)` at any position of a reaction, together with plain reads, which give the values of before. Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-waits, eager-runs."
 	},
 	"state.export.reassigned": {
 		"kind": "proved",
@@ -1666,5 +1665,279 @@
 			"SvelteReactivity.Pkg04State09.push_proxied"
 		],
 		"note": "For every value that is a plain object or an array: after an index assignment the source of the index holds a state proxy whose target is the value; after a method the same holds for every such element of the resulting contents, and it is read as this state proxy. Generated tests: tests/suite/90-formal-pkg-04-state-09."
+	},
+	"state.field.accessor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.field_is_accessor",
+			"SvelteReactivity.Pkg04State10.in_and_own",
+			"SvelteReactivity.Pkg04State10.enumeration",
+			"SvelteReactivity.Pkg04State10.freach_good"
+		],
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), a public state field is an accessor of the prototype object of its class; `k in o` is true, Object.hasOwn(o, k) is false, and the name is in neither Object.keys(o) nor the properties that JSON.stringify(o) writes, whatever has been assigned. Condition: no class has an ordinary class field with the name of a state field that its instances have (NoHide; within one class that is state.field.duplicate-member). Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.field_read_depends",
+			"SvelteReactivity.Pkg04State10.field_write_reruns",
+			"SvelteReactivity.Pkg04State10.field_write_quiet",
+			"SvelteReactivity.Pkg04State10.read_exec",
+			"SvelteReactivity.Pkg04State10.assign_exec",
+			"SvelteReactivity.Pkg04State10.fields_settled",
+			"SvelteReactivity.Pkg04State10.derived_reads_fields",
+			"SvelteReactivity.Pkg04State10.derived_reads_field"
+		],
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), an effect that arrives, in itself, in the methods and functions that it calls or in the field initializers and constructors that `new` runs, at a read of a public or private field has the source of that field of that instance in its dependencies; a handler that arrives at =, a logical, a compound or an update assignment whose stored value is not strictly equal to the current one schedules every live effect that depends on the source, and after the flush their dependencies are current. fields_settled: after a flush, whoever assigned (also an effect), every live effect that depends on a field has run with its current value. derived_reads_fields: in every reachable state a derived whose expression only reads has the value for the current fields. An effect of this machine does not read deriveds; that a changed derived re-runs its readers is reactivity.inv.no-lost-updates. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.field_declaration",
+			"SvelteReactivity.Pkg04State10.field_assignment_stores",
+			"SvelteReactivity.Pkg04State10.assign_exec"
+		],
+		"note": "For every argument and every right operand: a plain object or array is stored in a $state field as a state proxy whose target it is, in the initializer, in the constructor and by an assignment, for public and private fields; every other value, and every value of a $state.raw field, is stored as it is. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.logical-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.logic_short",
+			"SvelteReactivity.Pkg04State10.logic_short_derived",
+			"SvelteReactivity.Pkg04State10.logic_takes",
+			"SvelteReactivity.Pkg04State10.logic_takes_is_assignment",
+			"SvelteReactivity.Pkg04State10.assign_derived_throws"
+		],
+		"note": "For every right operand, also one that throws: when the operator short-circuits, the run is the evaluation of the object and one read of the field, without Set and without CheckMutation, and completes inside a derived; otherwise the result, the exception, the memory and the sources are those of the assignment with =, which throws state_unsafe_mutation in a derived that did not create the instance. Public and private fields alike. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.assignment-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.assign_exec",
+			"SvelteReactivity.Pkg04State10.assignment_value",
+			"SvelteReactivity.Pkg04State10.logic_takes",
+			"SvelteReactivity.Pkg04State10.logic_takes_is_assignment"
+		],
+		"note": "For every right operand: the value of the expression is the right operand for a public field, and the value given to Set for a private one, which the source holds afterwards (for a primitive, up to ===); for a plain object or array and $state it is a state proxy of the operand and not the operand. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.private-receiver": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.private_receiver",
+			"SvelteReactivity.Pkg04State10.update_exec",
+			"SvelteReactivity.Pkg04State10.public_private_distinct",
+			"SvelteReactivity.Pkg04State10.field_write_elsewhere",
+			"SvelteReactivity.Pkg04State10.field_read_depends",
+			"SvelteReactivity.Pkg04State10.field_write_reruns",
+			"SvelteReactivity.Pkg04State10.field_write_quiet",
+			"SvelteReactivity.Pkg04State10.assigns_elsewhere"
+		],
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), o.#x++ in a method with any this reads and sets the source of the instance o, reactively, and leaves the fields of this alone; a public and a private declaration with one name are two fields whose sources differ in every instance. The reference breaks it for a read in a constructor (test defect-constructor-receiver, an expected failure). Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.freach_good",
+			"SvelteReactivity.Pkg04State10.new_fields",
+			"SvelteReactivity.Pkg04State10.field_declaration",
+			"SvelteReactivity.Pkg04State10.field_write_elsewhere",
+			"SvelteReactivity.Pkg04State10.field_write_quiet",
+			"SvelteReactivity.Pkg04State10.assigns_elsewhere"
+		],
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), two fields, or one field of two instances, never have the same source; an assignment with any operator keeps the value of every other field of every instance, and one with = schedules no effect whose dependencies are other fields or other instances. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.subclass": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.construct_fields",
+			"SvelteReactivity.Pkg04State10.new_fields",
+			"SvelteReactivity.Pkg04State10.inherited_accessor",
+			"SvelteReactivity.Pkg04State10.Good.fieldAt",
+			"SvelteReactivity.Pkg04State10.read_exec",
+			"SvelteReactivity.Pkg04State10.assign_exec"
+		],
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), when `new` completes, the instance has its own source for each state field that the body or the constructor of its class, or of any class above it, declares; the lookup along the prototype chain finds the accessors of all of them, and read_exec and assign_exec apply to each. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.field.this-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State10.method_this",
+			"SvelteReactivity.Pkg04State10.detached_this",
+			"SvelteReactivity.Pkg04State10.arrow_this",
+			"SvelteReactivity.Pkg04State10.arrow_created",
+			"SvelteReactivity.Pkg04State10.arrow_field_this"
+		],
+		"note": "For every method, argument and caller: o.m(v) evaluates the body with this = o; the value of o.m is the function alone, and a caller that calls it with another this (undefined, or the element for an event handler) evaluates the body with that this; a function that an arrow function in a class field created evaluates its body with this = the instance, in every later state and for every caller. The call by the event system is the generated test this-binding-handler. Generated tests: tests/suite/90-formal-pkg-04-state-10."
+	},
+	"state.snapshot.plain-objects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.plain_copied",
+			"SvelteReactivity.Pkg04State11.array_copied",
+			"SvelteReactivity.Pkg04State11.plain_keys",
+			"SvelteReactivity.Pkg04State11.getter_value",
+			"SvelteReactivity.Pkg04State11.copy_open",
+			"SvelteReactivity.Pkg04State11.flat_copied"
+		],
+		"note": "The copy has exactly the own enumerable String keys, each a writable, enumerable, configurable data property with the copy of the value read, which for an accessor is what its getter returned; the copy accepts new properties. The key __proto__ is a key like any other; the reference implementation deviates there (sec-annex-f-snapshot-proto), so no test is generated for it. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.array-holes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.array_copied"
+		],
+		"note": "For every array, state proxy or not: the length of the copy is the length read, and the copy has the index n exactly when the array had it. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11. That the length is read once, before the elements, and HasProperty before Get, is a choice of the model: Annex E leaves it to the implementation, which matters only when a getter or a trap changes the array during the copy."
+	},
+	"state.snapshot.cycles": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.same_copy",
+			"SvelteReactivity.Pkg04State11.cycle",
+			"SvelteReactivity.Pkg04State11.Examples.cycle_completes",
+			"SvelteReactivity.Pkg04State11.snapshot_completes",
+			"SvelteReactivity.Pkg04State11.graph_completes",
+			"SvelteReactivity.Pkg04State11.not_cached",
+			"SvelteReactivity.Pkg04State11.copied_twice"
+		],
+		"note": "For every array and plain object that is reached again in a snapshot, as an element, a property or below itself, both places have the same copy. A snapshot completes, whatever cycles there are, when the arrays and plain objects that it reaches are a finite list closed under its reads (Closed), and the call stack has room for one call for each (snapshot_completes); graph_completes shows this for every memory of arrays and plain objects that hold primitives and each other, and an example for a state proxy that contains itself. An object that is replaced by an array or plain object of its toJSON() has the entry of that (Entry.orig). not_cached and copied_twice prove the last sentence: a Map, a Set, a Date and a structured-cloned object get a new copy each time. The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.map-set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.map_copied",
+			"SvelteReactivity.Pkg04State11.set_copied",
+			"SvelteReactivity.Pkg04State11.new_map",
+			"SvelteReactivity.Pkg04State11.new_set",
+			"SvelteReactivity.Pkg04State11.map_same",
+			"SvelteReactivity.Pkg04State11.set_same"
+		],
+		"note": "The copy is a new Map or Set with the entries that new Map(x) or new Set(x) gives, uncloned (map_copied, set_copied), and without an own iterator these are the entries of x, the same values in the same order (new_map, new_set). The theorem is about every snapshot that completes (Taken), whatever the functions of the program do except that they keep the kinds of the objects (EnvKind). Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.map-set-detection": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.map_step",
+			"SvelteReactivity.Pkg04State11.set_step",
+			"SvelteReactivity.Pkg04State11.iteration_throws",
+			"SvelteReactivity.Pkg04State11.not_a_map",
+			"SvelteReactivity.Pkg04State11.not_a_set",
+			"SvelteReactivity.Pkg04State11.never_copied",
+			"SvelteReactivity.Pkg04State11.foreign_map",
+			"SvelteReactivity.Pkg04State11.foreign_set"
+		],
+		"note": "Exactly the values with %Map.prototype% or %Set.prototype% on their prototype chain are copied so, whatever their internal slots; the exception of the iteration is that of the snapshot, a TypeError for an object without the slot; no completed snapshot has met such a value at any depth; a Map or Set without that prototype is structured-cloned. Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.plain-tojson": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.plain_not_called",
+			"SvelteReactivity.Pkg04State11.plain_copied",
+			"SvelteReactivity.Pkg04State11.flat_copied"
+		],
+		"note": "Step 1.g is applied to no plain object, and the property is copied as every other one. flat_copied computes the whole snapshot of a plain object with functions as properties for every environment: the result does not depend on what the functions do, and nothing is printed, so none is called. Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.warning-prod": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.prod_silent",
+			"SvelteReactivity.Pkg04State11.stm_prod"
+		],
+		"note": "For every value, memory and set of codes, whether the snapshot completes or throws, and for every program of the model. Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.snapshot.warning-ignored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State11.ignored_silent",
+			"SvelteReactivity.Pkg04State11.stm_silent"
+		],
+		"note": "For every call that a comment with the code covers, and for every statement below such a comment, with all the snapshots in it at any depth of blocks and comments. The codes of a comment are those of the model of sec-svelteignorecodes (SvelteStatic). Generated tests: tests/suite/90-formal-pkg-04-state-11."
+	},
+	"state.server.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg04State12.server_value",
+			"SvelteSSR.Pkg04State12.server_current",
+			"SvelteSSR.Pkg04State12.render_once",
+			"SvelteSSR.Pkg04State12.read_variable",
+			"SvelteSSR.Pkg04State12.lastCell_append",
+			"SvelteSSR.Pkg04State12.render_if",
+			"SvelteSSR.Pkg04State12.render_each",
+			"SvelteSSR.Pkg04State12.path_flat"
+		],
+		"note": "For every program (script, functions, classes, template) and depth bound. `server_value`: `$state(e)` and `$state.raw(e)` evaluate to the value of `e` at every position, and the component renders the same HTML, with the same memory and log, as the ordinary program in which every such call is replaced by its argument (`component_erase`; the result has no such call). `server_current` with `read_variable`: in the memory that a run has made, a variable holds the value written to it last. `render_once`: the template expressions that a rendering evaluates are, in document order and with nothing left out or repeated, those of a path through the template: one branch of an if block, which the value of the condition selects (`render_if`), and the body of an each block one time for each item, or its else fragment (`render_each`); in a template without blocks they are all its expressions (`path_flat`). Component elements, snippets and the other blocks are not in the model. Generated tests: tests/suite/90-formal-pkg-04-state-12/server-variables."
+	},
+	"state.server.mutation-before-render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg04State12.mutation_before_render",
+			"SvelteSSR.Pkg04State12.server_current",
+			"SvelteSSR.Pkg04State12.read_property"
+		],
+		"note": "For every component that renders: no template expression is evaluated before the script has ended, and the template is rendered on the memory that the whole script has left; an expression tag `{x}` shows the value written last by the script, `{x.k}` the value assigned last to the property, by whatever code, and after a script that ends with `x.k = e` the value of `e`. Generated tests: tests/suite/90-formal-pkg-04-state-12/server-mutation-before-render."
+	},
+	"state.field.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg04State12.field_server",
+			"SvelteSSR.Pkg04State12.read_after_put",
+			"SvelteSSR.Pkg04State12.read_property",
+			"SvelteSSR.Pkg04State12.shows_property"
+		],
+		"note": "For every program with classes: the component renders the same as with plain fields and plain assignments in the constructor in the place of the state fields, public or private. `read_after_put`: an assignment to a property of an object is what the next read gives, no other property or object changes, and the value stays until something assigns the property again. `shows_property`: the HTML shows the value assigned last at the time at which the expression is evaluated. Generated tests: tests/suite/90-formal-pkg-04-state-12/server-fields."
+	},
+	"state.snapshot.server-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg04State12.snapshot_declaration",
+			"SvelteSSR.Pkg04State12.snapshot_spec",
+			"SvelteSSR.Pkg04State12.snapshot_keeps",
+			"SvelteSSR.Pkg04State12.snapshot_total"
+		],
+		"note": "For every script and memory: `let x = $state.snapshot(e)` binds `x` to the result of Snapshot (`snapshot`, a transcription of sec-snapshot and sec-snapshot-clone without Map, Set, Date, EventTarget and toJSON) for the value of `e`, which is a new object for an array or plain object, has the values of that time at every path of public keys, and does not change when the original does. `snapshot_total`: Snapshot gives a result for every value of a memory without dangling references, cycles included. Svelte 5.59.2 violates it (sec-annex-f-snapshot-server). Generated tests: tests/suite/90-formal-pkg-04-state-12/server-snapshot-declaration (expected failure) and server-snapshot-positions. These tests pass with a later svelte (main at b7d22d3f1, compiler 5.61.1)."
+	},
+	"state.eager.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg04State12.eager_server",
+			"SvelteSSR.Pkg04State12.server_value"
+		],
+		"note": "For every expression, scope and memory, `$state.eager(e)` evaluates to the value of `e` and does nothing else, and a component renders the same with `e` in its place. Generated tests: tests/suite/90-formal-pkg-04-state-12/server-eager."
+	},
+	"state.eager.outside-reaction": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg04State12.outside_reaction",
+			"SvelteAsync.Pkg04State12.runH_plain",
+			"SvelteAsync.Pkg04State12.handler_latest"
+		],
+		"note": "For all code: outside a reaction EvaluateEager gives the value or the exception of `e` and creates no eager effect; a whole handler or script writes, logs and throws the same with `e` in the place of each `$state.eager(e)`. Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-waits and eager-follows (handlers, and statements at the top level of the script)."
+	},
+	"state.eager.no-pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg04State12.no_pending",
+			"SvelteAsync.Pkg04State12.no_pending_updated",
+			"SvelteAsync.Pkg04State12.reach_fresh"
+		],
+		"note": "For every template with reactions and every reachable state in which no batch other than a fork is open: each reaction shows what its code gives on the current values with `e` in the place of each `$state.eager(e)`; an update that leaves nothing pending makes `$state.eager(e)` show the value of `e` for the values written. Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-follows, eager-waits."
+	},
+	"state.eager.failed-read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg04State12.failed_read",
+			"SvelteAsync.Pkg04State12.failed_unchanged",
+			"SvelteAsync.Pkg04State12.failed_run",
+			"SvelteAsync.Pkg04State12.every_position"
+		],
+		"note": "For all code: when `e` throws with the latest values, the value, the exception and the dependencies of the reaction are those of the code with `e` as an ordinary expression in the current view, so only an exception of that evaluation is an error. `every_position`: the same for every `$state.eager(e)` of a reaction, wherever it is and however many there are. `failed_unchanged`: with nothing pending before, content with `$state.eager(e)` stays and shows the same value when an update whose batch waits makes `e` throw. Svelte 5.59.2 violates it (sec-annex-f-eager-failed-read). Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-failed-read (expected failure). These tests pass with a later svelte (main at b7d22d3f1, compiler 5.61.1)."
+	},
+	"state.eager.once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg04State12.once",
+			"SvelteAsync.Pkg04State12.at_most_once",
+			"SvelteAsync.Pkg04State12.once_signal"
+		],
+		"note": "For every reachable state and every update whose batch does not wait after the flush: a reaction that read directly a source whose value the update changes, and that is still there, has run exactly once, with the new value both directly and through `$state.eager`. `once_signal`: the same for every input and every signal read directly, deriveds included. `at_most_once`: no input runs a reaction twice. Svelte 5.59.2 violates it, with and without experimental.async (sec-annex-f-eager-duplicate-run). Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-once, eager-once-async (expected failures). These tests pass with a later svelte (main at b7d22d3f1, compiler 5.61.1)."
 	}
 }

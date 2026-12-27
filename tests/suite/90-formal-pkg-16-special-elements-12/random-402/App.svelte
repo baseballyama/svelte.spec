@@ -1,0 +1,7 @@
+<script>
+	import { f, handler, is, number, source, str } from './lib.svelte.js';
+	import Pre from './Pre.svelte';
+	import Effect from './Effect.svelte';
+</script>
+
+<u>{#if true}{f('t0', source.a)}{/if}</u>{#snippet s1_0(error, reset)}{str(error)}, reset {number(reset)}{#if true}{f('t2', source.b)}{/if}{/snippet}{#snippet s1_1(error, reset)}{str(error)}, reset {number(reset)}<b>{#snippet s2_0(error, reset)}{str(error)}, reset {number(reset)}{#if true}{f('t4', source.b)}{/if}{#if true}{f('t5', source.a)}{/if}{/snippet}{#snippet s2_1(error, reset)}{str(error)}, reset {number(reset)}{#if true}{f('t6', source.a)}{/if}{#if true}{f('t7', source.a, '3')}{/if}{/snippet}<svelte:boundary onerror={handler('h3')} failed={s2_0}>{#snippet s3_0(error, reset)}{str(error)}, reset {number(reset)}{#if true}{f('t9', source.c, '2')}{/if}{#if true}{f('t10', source.b, '1')}{/if}{/snippet}{#snippet s3_1(error, reset)}{str(error)}, reset {number(reset)}{#if true}{f('t11', source.c, '3')}{/if}{/snippet}<svelte:boundary onerror={handler('h8')} failed={s3_1}>{#if true}{f('t12', source.a)}{/if}{#if true}{f('t13', source.b, '2')}{/if}{#if true}{f('t14', source.c)}{/if}</svelte:boundary></svelte:boundary></b><b><Effect f={() => f('e15', source.c)} />{#if true}{f('t16', source.a)}{/if}<Pre f={() => f('p17', source.c)} /></b>{/snippet}<svelte:boundary onerror={handler('h1')} failed={s1_0}>{#if true}{f('t18', source.b)}{/if}<Pre f={() => f('p19', source.c)} />{#if is(source.b, '0')}l20{/if}</svelte:boundary>{#if true}{f('t21', source.b)}{/if}

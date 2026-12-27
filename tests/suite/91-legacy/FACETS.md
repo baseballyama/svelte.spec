@@ -117,7 +117,7 @@ Conventions used below:
 ### legacy.template.coarse
 - basic: marked-template-call-coarse
 - boundary: marked-template-member-coarse (function binding that is not reassigned is not a dependency)
-- interaction: marked-template-prop-deep (props read recursively)
+- interaction: marked-template-prop-deep (props read recursively), template-binding-nested-state (state proxies in a prop, a const tag, a then binding and a let: binding); n/a: state proxies in each contexts and snippet parameters (impl-defined, Annex E)
 - modes: C/S/H, C/H
 - dynamic: all
 - boundary (wave 3): the `this` expression of svelte:component and svelte:element, whether state read only inside a called function is a dependency: n/a, implementation-defined (Annex E; the reference tracks it as in runes mode, Svelte 4 did not)
@@ -579,7 +579,7 @@ Conventions used below:
 
 ### legacy.slot.props
 - basic: slot-in-each
-- boundary: slot-props-name-excluded, slot-props-slot-excluded, slot-props-spread
+- boundary: slot-props-name-excluded, slot-props-slot-excluded, slot-props-spread, slot-props-spread-precedence (spread attributes win over attributes and earlier spread attributes)
 - interaction: slot-forward-with-let
 - boundary (wave 2): slot-props-function-through-nested-slots (function slot prop closing over an enclosing slot prop)
 
@@ -696,7 +696,8 @@ Conventions used below:
 
 ### legacy.slot.interop-snippet / legacy.slot.interop-children
 - basic: slot-interop-snippet, slot-interop-children
-- negative: slot-interop-snippet-prop (snippet as an attribute does not fill a slot)
+- negative: slot-interop-snippet-prop (snippet as an attribute does not fill a slot), slot-interop-snippet-children-name (a children snippet does not fill a slot named children)
+- interaction: slot-interop-snippet-and-content (the content wins over a snippet block of the same slot name)
 
 ## 06-dynamic-components
 

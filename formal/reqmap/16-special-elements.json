@@ -11,144 +11,74 @@
 		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_called`: every call that the listener makes is a call of the current function value, with the target as the this value and the event as its only argument, by a managed listener on the target itself (never delegated); and an event of the type that reaches the target calls it exactly once unless a handler that was called before stopped the event. `calm_called`: exactly one call when no handler stops the event. `on_body`: for an event dispatched on the body element and for one that bubbles to it; the target is document.body at the time of the instantiation. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/body, tests/suite/90-formal-pkg-16-special-elements-04/current-handler, tests/suite/90-formal-pkg-16-special-elements-04/new-body."
 	},
 	"svelte-boundary.able": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.HP.able",
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.heb"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.able_create",
+			"SvelteRender.Pkg16SpecialElements11.able_update"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-010",
-			"90-formal-async-row08-handle/handle-01-011",
-			"90-formal-async-row08-handle/handle-01-018",
-			"90-formal-async-row08-handle/handle-01-019",
-			"90-formal-async-row08-handle/handle-01-028",
-			"90-formal-async-row08-handle/handle-01-034",
-			"90-formal-async-row08-handle/handle-01-044",
-			"90-formal-async-row08-handle/handle-01-045",
-			"90-formal-async-row08-handle/handle-01-064",
-			"90-formal-async-row08-handle/handle-01-072",
-			"90-formal-async-row08-handle/handle-01-084",
-			"90-formal-async-row08-handle/handle-01-099",
-			"90-formal-async-row08-handle/handle-01-121",
-			"90-formal-async-row08-handle/handle-01-128",
-			"90-formal-async-row08-handle/handle-01-160",
-			"90-formal-async-row08-handle/handle-01-164",
-			"90-formal-async-row08b/nest-01-012"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_uncaught, row08_nest_failed)"
+		"note": "An exception that reaches a boundary from its content, in the creation or in a walk of a flush, is taken if the value of `onerror` or `failed` in the current state is truthy, and goes on unchanged if both are falsy. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (able, able-zero, able-current, able-type-error)."
 	},
 	"svelte-boundary.catch.render": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.catch_render",
+			"SvelteRender.Pkg16SpecialElements11.CrL.fails",
+			"SvelteRender.Pkg16SpecialElements11.CrL.up",
+			"SvelteRender.Pkg16SpecialElements11.create_text",
+			"SvelteRender.Pkg16SpecialElements11.create_block",
+			"SvelteRender.Pkg16SpecialElements11.create_script",
+			"SvelteRender.Pkg16SpecialElements11.create_pre",
+			"SvelteRender.Pkg16SpecialElements11.mount_handled"
 		],
-		"tests": [
-			"90-formal-render/boundary-004",
-			"90-formal-render/boundary-009",
-			"90-formal-render/boundary-012",
-			"90-formal-render/boundary-022",
-			"90-formal-render/boundary-023",
-			"90-formal-render/boundary-024",
-			"90-formal-render/boundary-027"
-		],
-		"note": "A boundary with a `failed` snippet only; the exceptions of the tests come from template expressions. No theorem states that the nearest such boundary handles the exception."
+		"note": "`catch_render`: when the creation of a node at any depth of the content throws, with only boundaries that are not able between, the able boundary takes the exception and its creation completes, so `mount` does not throw. `create_*`: what throws at such a node (a template expression, the condition of a block, the script of a component). `mount_handled`: in a whole mount, each exception is followed by the innermost able boundary taking it, or none is able and it leaves the mount. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (catch-create, catch-created-later, uncaught-create-*). The tests catch-create-* and catch-update-* have each blocks, `{@html}`, key blocks and `<svelte:element>` in place of the `#if` blocks and expression tags of the model."
 	},
 	"svelte-boundary.catch.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.catch_update",
+			"SvelteRender.Pkg16SpecialElements11.WkL.fails",
+			"SvelteRender.Pkg16SpecialElements11.WkL.up",
+			"SvelteRender.Pkg16SpecialElements11.rerun_text",
+			"SvelteRender.Pkg16SpecialElements11.rerun_block",
+			"SvelteRender.Pkg16SpecialElements11.switch_block",
+			"SvelteRender.Pkg16SpecialElements11.pending_update",
+			"SvelteRender.Pkg16SpecialElements11.pending_create",
+			"SvelteRender.Pkg16SpecialElements11.step_handled"
 		],
-		"tests": [
-			"90-formal-render/boundary-003",
-			"90-formal-render/boundary-011",
-			"90-formal-render/boundary-021",
-			"90-formal-render/boundary-025"
-		],
-		"note": "boundary_catch_new proves it for a boundary with a `failed` snippet: it is failed with the exception and shows new nodes; update_view gives its DOM. Boundaries with only `onerror` are not in the core language, and the exception for deriveds owned outside is not modelled."
+		"note": "`catch_update` with `rerun_text`, `rerun_block` and `switch_block`: an exception of a re-evaluated expression or block at any depth of the content is taken by the innermost able boundary. `pending_update`: an exception of an update of a pending snippet passes its own boundary, able or not, and the next enclosing able one takes it; `pending_create`: one of its creation is taken by its own boundary. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (catch-update, pending-async, random-1). The tests catch-create-* and catch-update-* have each blocks, `{@html}`, key blocks and `<svelte:element>` in place of the `#if` blocks and expression tags of the model."
 	},
 	"svelte-boundary.content": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.content_in_place",
+			"SvelteRender.Pkg16SpecialElements11.run_strip",
+			"SvelteRender.Pkg16SpecialElements11.domL_strip"
 		],
-		"tests": [
-			"90-formal-render/boundary-005",
-			"90-formal-render/boundary-006",
-			"90-formal-render/boundary-007",
-			"90-formal-render/boundary-008",
-			"90-formal-render/boundary-010",
-			"90-formal-render/boundary-014",
-			"90-formal-render/boundary-015",
-			"90-formal-render/boundary-017",
-			"90-formal-render/boundary-018",
-			"90-formal-render/boundary-026",
-			"90-formal-render/boundary-028",
-			"90-formal-render/boundary-029"
-		],
-		"note": "The content is the value of rNode by definition when it does not throw; update_view covers the updates. No theorem compares it with the fragment without the boundary."
+		"note": "`content_in_place`: a run (a mount and any updates, event handlers and timer callbacks) in which no boundary takes an exception or creates a pending snippet has the outcomes, the events of user code and the document, with the identity of the nodes, of the run of the template in which each boundary is replaced by its content. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (content, random-1)."
 	},
 	"svelte-boundary.failed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.domH",
-			"SvelteRender.rNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.failed_rendered",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.no_onerror",
+			"SvelteAsync.Pkg16SpecialElements12.shown_args",
+			"SvelteAsync.Pkg16SpecialElements12.mk_args",
+			"SvelteAsync.Pkg16SpecialElements12.flush_handles",
+			"SvelteAsync.Pkg16SpecialElements12.failed_rendered_any",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called_any"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-010",
-			"90-formal-async-row08-handle/handle-01-011",
-			"90-formal-async-row08-handle/handle-01-018",
-			"90-formal-async-row08-handle/handle-01-045",
-			"90-formal-async-row08-handle/handle-01-064",
-			"90-formal-async-row08-handle/handle-01-084",
-			"90-formal-async-row08-handle/handle-01-160",
-			"90-formal-async-row08-handle/handle-01-164",
-			"90-formal-async-row08b/destroy-01-003",
-			"90-formal-async-row08b/destroy-01-025",
-			"90-formal-async-row08b/destroy-01-045",
-			"90-formal-async-row08b/destroy-01-046",
-			"90-formal-async-row08b/destroy-01-054",
-			"90-formal-async-row08b/destroy-01-099",
-			"90-formal-async-row08b/destroy-01-109",
-			"90-formal-async-row08b/destroy-01-118",
-			"90-formal-async-row08b/destroy-01-135",
-			"90-formal-async-row08b/nest-01-010",
-			"90-formal-async-row08b/nest-01-012",
-			"90-formal-async-row08b/nest-01-033",
-			"90-formal-async-row08b/nest-01-038",
-			"90-formal-async-row08b/nest-01-058",
-			"90-formal-async-row08b/nest-01-064",
-			"90-formal-async-row08b/nest-01-075",
-			"90-formal-async-row08b/nest-01-086",
-			"90-formal-async-row08b/nest-01-098",
-			"90-formal-render/boundary-000",
-			"90-formal-render/boundary-001",
-			"90-formal-render/boundary-002",
-			"90-formal-render/boundary-013",
-			"90-formal-render/boundary-016",
-			"90-formal-render/boundary-019",
-			"90-formal-render/boundary-020"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_render, row08_handle_dom.) For synchronous exceptions, boundary_catch_new and boundary_failed_view give the snippet and its arguments after an update, without onerror."
+		"note": "`onerror_called` and `no_onerror`: after `onerror`, or if it is nullish, the step goes on with the failed snippet and the same two arguments. `failed_rendered`: the new document has the nodes of the new instance in the place of the content, and everything that shows the parameters shows these arguments. `shown_args`: in the log of every run the snippet is the last event of its exception, after the call of `onerror`, with the same value and reset function. `onerror_called`, `no_onerror`, `failed_rendered` are for the runs of `Safe`; `onerror_called_any` and `failed_rendered_any` are for every run: the nodes of the snippet are put in the place of the content, where anything else is newer than the exception (content that a reset function created while the task was in progress). All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/reset-during-task, tests/suite/90-formal-pkg-16-special-elements-12/onerror, tests/suite/90-formal-pkg-16-special-elements-12/failed-read, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.failed-falsy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.HP.able",
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.heb"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.nothing_rendered",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called_any",
+			"SvelteAsync.Pkg16SpecialElements12.nothing_rendered_any"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-019",
-			"90-formal-async-row08-handle/handle-01-072",
-			"90-formal-async-row08-handle/handle-01-121",
-			"90-formal-async-row08-handle/handle-01-128"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_dom.) The tests have `failed={false}` and `failed={0}`."
+		"note": "`onerror_called` does not depend on `failed`; `nothing_rendered`: with a falsy value of `failed` the page stays as it is, with nothing in the place of the content. `onerror_called_any`, `nothing_rendered_any`: the same for every run. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/nothing-to-render, tests/suite/90-formal-pkg-16-special-elements-12/nothing-to-render-empty, tests/suite/90-formal-pkg-16-special-elements-12/failed-read, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.hydrate.failed": {
 		"kind": "proved",
@@ -265,134 +195,80 @@
 		"note": "As async.hydrate.pending. full_hydrate, ext_hydrate_dom and int_hydrate_doc prove the document after each settlement as tokens. That the snippet is replaced before the next flushSync() returns or in a microtask is not a step of the model, and hydration outside async mode is not covered."
 	},
 	"svelte-boundary.nested": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.heb",
-			"SvelteAsync.Full.Row08.HP.able"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.mount_handled",
+			"SvelteRender.Pkg16SpecialElements11.step_handled",
+			"SvelteRender.Pkg16SpecialElements11.catch_render",
+			"SvelteRender.Pkg16SpecialElements11.catch_update",
+			"SvelteRender.Pkg16SpecialElements11.Closed.next"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-010",
-			"90-formal-async-row08b/nest-01-012"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (heb_spec, row08_nest_failed, row08_nest_commit.)"
+		"note": "`mount_handled`, `step_handled`: in a mount and in every operation after it, the event that follows an exception is that the innermost able boundary of those asked takes it. `catch_render`, `catch_update`: the boundaries asked are those around the node, and the result for the outside is that of a completed creation or walk: outer boundaries are not affected. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (catch-*, able-type-error, random-1)."
 	},
 	"svelte-boundary.no-handler": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.heb",
-			"SvelteAsync.Full.Row08.HP.able"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.no_handler_next",
+			"SvelteRender.Pkg16SpecialElements11.no_handler_mount",
+			"SvelteRender.Pkg16SpecialElements11.no_handler_flush",
+			"SvelteRender.Pkg16SpecialElements11.able_create",
+			"SvelteRender.Pkg16SpecialElements11.able_update",
+			"SvelteRender.Pkg16SpecialElements11.mount_handled",
+			"SvelteRender.Pkg16SpecialElements11.step_handled"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-010",
-			"90-formal-async-row08b/nest-01-012"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (heb_spec, row08_nest_commit, row08_handle_uncaught.) The tests cover the propagation to an enclosing boundary; the exception that leaves mount or flushSync is not tested."
+		"note": "An exception passes a boundary that is not able, to the next able one (`no_handler_next`), or leaves `mount` (`no_handler_mount`) or the flush (`no_handler_flush`). For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (uncaught-*, outside-no-boundary-*)."
 	},
 	"svelte-boundary.onerror": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.HP.able",
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.heb"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_args",
+			"SvelteAsync.Pkg16SpecialElements12.flush_handles",
+			"SvelteAsync.Pkg16SpecialElements12.fail_fn",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called_any"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-011",
-			"90-formal-async-row08-handle/handle-01-019",
-			"90-formal-async-row08-handle/handle-01-028",
-			"90-formal-async-row08-handle/handle-01-064",
-			"90-formal-async-row08-handle/handle-01-072",
-			"90-formal-async-row08-handle/handle-01-099",
-			"90-formal-async-row08-handle/handle-01-121",
-			"90-formal-async-row08-handle/handle-01-128",
-			"90-formal-async-row08-handle/handle-01-160"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_onerror, row08_handle_called, row08_handle_once.) The reset function is not an argument in the log of the model; the tests check its type."
+		"note": "`onerror_called`: when the step of the task has the transformed exception `v` and `onerror` is a function `g`, `g` is called with `v` and a new reset function of the boundary, and its effects are those of `g`. `onerror_args`: in the log of every run, a call is for an exception that this boundary took, has the value of `transformError` for it, and is the only one for this exception. `flush_handles`: every exception taken is handled when a flush has ended. `onerror_called_any`: the same call for every run and every function, also one that throws or unmounts the component. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/reset-during-task, tests/suite/90-formal-pkg-16-special-elements-12/onerror, tests/suite/90-formal-pkg-16-special-elements-12/nothing-to-render, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.onerror-only": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.HP.able",
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.heb"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.able_of_fn",
+			"SvelteAsync.Pkg16SpecialElements12.update_takes",
+			"SvelteAsync.Pkg16SpecialElements12.create_takes",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.nothing_rendered",
+			"SvelteAsync.Pkg16SpecialElements12.nothing_rendered_any"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-019",
-			"90-formal-async-row08-handle/handle-01-028",
-			"90-formal-async-row08-handle/handle-01-099",
-			"90-formal-async-row08-handle/handle-01-121",
-			"90-formal-async-row08b/destroy-01-024",
-			"90-formal-async-row08b/destroy-01-039",
-			"90-formal-async-row08b/destroy-01-118",
-			"90-formal-async-row08b/destroy-01-130",
-			"90-formal-async-row08b/nest-01-038",
-			"90-formal-async-row08b/nest-01-053",
-			"90-formal-async-row08b/nest-01-063",
-			"90-formal-async-row08b/nest-01-102"
-		],
-		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_dom.)"
+		"note": "A boundary whose `onerror` is a function is able to handle errors (`able_of_fn`), so it takes the exception and destroys its content (`update_takes`, `create_takes`), calls `onerror` (`onerror_called`), and with a falsy `failed` nothing is rendered in the place of the content (`nothing_rendered`). `nothing_rendered_any`: the same for every run: the page stays as it is, and what is in the place is newer than the exception. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/nothing-to-render, tests/suite/90-formal-pkg-16-special-elements-12/nothing-to-render-empty, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.onerror-throws": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.heb"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.onerror_throws",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_junk",
+			"SvelteAsync.Pkg16SpecialElements12.raise_passed",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_some",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_none",
+			"SvelteAsync.Pkg16SpecialElements12.raised_not_shown",
+			"SvelteAsync.Pkg16SpecialElements12.last_event",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_unmounts_throws"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-034",
-			"90-formal-async-row08-handle/handle-01-044"
-		],
-		"note": "The model and the tests cover an `onerror` that is not callable (row08_handle_throw: the TypeError goes to the innermost enclosing boundary able to handle errors and the snippet is not rendered). An onerror function that throws is only in the small model of ComponentsMisc.lean (handle_onerror_throws, by definition) and is not tested."
+		"note": "`onerror_throws`: the exception goes to the first enclosing boundary that is able to handle errors, or leaves the operation (`Passed`, `firstAble_some`, `firstAble_none`), and in no continuation of the run is the failed snippet rendered for the first exception. `onerror_junk`: the same for the TypeError of a value that is no function, also a falsy one that is not nullish. `onerror_unmounts_throws`: if `onerror` also unmounts the component, the boundaries around it are destroyed and step 1 of sec-invokeerrorboundary discards the exception; the snippet is not rendered, which is the exception that the requirement states. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/onerror-unmounts-throws, tests/suite/90-formal-pkg-16-special-elements-12/onerror-throws, tests/suite/90-formal-pkg-16-special-elements-12/onerror-throws-uncaught, tests/suite/90-formal-pkg-16-special-elements-12/onerror-throws-uncaught-type, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.remove-content": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.bfail",
-			"SvelteAsync.Full.Row08.HEv",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.teardown_before",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.content_gone",
+			"SvelteAsync.Pkg16SpecialElements12.safe_hold",
+			"SvelteAsync.Pkg16SpecialElements12.update_takes",
+			"SvelteAsync.Pkg16SpecialElements12.create_takes",
+			"SvelteAsync.Pkg16SpecialElements12.content_removed",
+			"SvelteAsync.Pkg16SpecialElements12.place_fresh",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called_any"
 		],
-		"tests": [
-			"90-formal-async-row08-handle/handle-01-010",
-			"90-formal-async-row08-handle/handle-01-011",
-			"90-formal-async-row08-handle/handle-01-018",
-			"90-formal-async-row08-handle/handle-01-019",
-			"90-formal-async-row08-handle/handle-01-028",
-			"90-formal-async-row08-handle/handle-01-034",
-			"90-formal-async-row08-handle/handle-01-044",
-			"90-formal-async-row08-handle/handle-01-045",
-			"90-formal-async-row08-handle/handle-01-064",
-			"90-formal-async-row08-handle/handle-01-072",
-			"90-formal-async-row08-handle/handle-01-084",
-			"90-formal-async-row08-handle/handle-01-099",
-			"90-formal-async-row08-handle/handle-01-121",
-			"90-formal-async-row08-handle/handle-01-128",
-			"90-formal-async-row08-handle/handle-01-160",
-			"90-formal-async-row08-handle/handle-01-164",
-			"90-formal-async-row08b/destroy-01-003",
-			"90-formal-async-row08b/destroy-01-024",
-			"90-formal-async-row08b/destroy-01-025",
-			"90-formal-async-row08b/destroy-01-039",
-			"90-formal-async-row08b/destroy-01-045",
-			"90-formal-async-row08b/destroy-01-046",
-			"90-formal-async-row08b/destroy-01-054",
-			"90-formal-async-row08b/destroy-01-099",
-			"90-formal-async-row08b/destroy-01-109",
-			"90-formal-async-row08b/destroy-01-118",
-			"90-formal-async-row08b/destroy-01-130",
-			"90-formal-async-row08b/destroy-01-135",
-			"90-formal-async-row08b/nest-01-010",
-			"90-formal-async-row08b/nest-01-012",
-			"90-formal-async-row08b/nest-01-033",
-			"90-formal-async-row08b/nest-01-038",
-			"90-formal-async-row08b/nest-01-053",
-			"90-formal-async-row08b/nest-01-058",
-			"90-formal-async-row08b/nest-01-063",
-			"90-formal-async-row08b/nest-01-064",
-			"90-formal-async-row08b/nest-01-075",
-			"90-formal-async-row08b/nest-01-086",
-			"90-formal-async-row08b/nest-01-098",
-			"90-formal-async-row08b/nest-01-102"
-		],
-		"note": "The tests check that the content is not in the DOM when onerror is called, and the destroy-* tests the abort of its signals. row08_handle_order holds by the construction of the log. Teardown functions of the effects of the content are not modelled together with onerror."
+		"note": "`teardown_before`: in the log of every run, before a call of `onerror` (or a failed snippet) for an exception, the boundary took the exception, and before that the teardown function ran of every run of an effect inside the boundary. `content_removed`: when a boundary takes an exception in a step, no node that was in its place before the step is anywhere in the document after it, or in any continuation of the run. `onerror_called_any`, `place_fresh`: the document at the call of `onerror` has in the place of the content only nodes that are newer than the exception. These hold for every run. `onerror_called`, `content_gone`: there is nothing at all in the place (`fill b [] root`) in the runs of `Safe`, in which no reset function of the boundary is called, and no fork that keeps an exception for it is committed, while a task of it is in progress; otherwise the algorithms of the specification (and svelte 5.59.2) create new content next to the task (test reset-during-task). `update_takes`, `create_takes`: the boundary destroys what it shows when it takes the exception. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/reset-during-task, tests/suite/90-formal-pkg-16-special-elements-12/remove-content, tests/suite/90-formal-pkg-16-special-elements-12/timing, tests/suite/90-formal-pkg-16-special-elements-12/failed-effect-error, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	},
 	"svelte-boundary.server.content": {
 		"kind": "executable",
@@ -486,17 +362,15 @@
 		"note": "full_ssr_concurrent, full_ssr_order and full_ssr_progress prove it for asynchronous rendering in async mode (async.ssr.pending). Outside async mode the pending snippet is not in the model of the server (SvelteSSR), and no generated test covers it."
 	},
 	"svelte-boundary.snippet-props": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Lower.lowerNode",
-			"SvelteRender.rNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.snippet_failed",
+			"SvelteRender.Pkg16SpecialElements11.snippet_pending",
+			"SvelteRender.Pkg16SpecialElements11.snippet_failed_server",
+			"SvelteRender.Pkg16SpecialElements11.snippet_pending_server",
+			"SvelteRender.Pkg16SpecialElements11.snippet_not_content"
 		],
-		"tests": [
-			"90-formal-render/boundary-003",
-			"90-formal-render/boundary-004",
-			"90-formal-render/boundary-005"
-		],
-		"note": "The tests have a `failed` snippet that is not shown with the content and is shown after an exception. The lowering drops `pending`; that snippet is used in the tests of SvelteAsync (90-formal-async-full), whose templates are not made by this lowering. No theorem."
+		"note": "A direct child snippet `failed` or `pending` gives the property: its body is what the boundary task renders with the exception (`snippet_failed`), what is shown while the content waits in async mode (`snippet_pending`), and what the server renders (`snippet_failed_server`, `snippet_pending_server`); it is no part of the content (`snippet_not_content`). For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (content, pending-sync, no-transform-server, snippet-wins, snippet-wins-server)."
 	},
 	"svelte-document.bind.active-element": {
 		"kind": "proved",
@@ -622,17 +496,15 @@
 		"note": "kreach_doc: in every reachable state of the machine of blocks and transitions, a svelte:element whose value is falsy shows no unit, so neither the element nor its content. reach_view: after every update the DOM is that of render in the new scope, which is empty for a falsy tag, without evaluating the attributes (for xmlns this is a choice of the model, the requirement leaves it open). Restrictions: ToBoolean is the oracle C.truthy (in kreach_doc the only falsy value is the empty list); an element being removed stays until its outros end. kreach_doc also excludes templates with asynchronous content and each blocks whose body is not made of elements only (DocT)."
 	},
 	"svelte-element.hydrate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.hydrate",
-			"SvelteSSR.claimNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.Hyd.hydrate_element",
+			"SvelteSSR.Pkg16SpecialElements10.Hyd.hydrate_one",
+			"SvelteSSR.Pkg16SpecialElements10.Hyd.applyAll_same",
+			"SvelteSSR.ssr_hydrate_all",
+			"SvelteSSR.SpecM.ssr_hydrate_all"
 		],
-		"tests": [
-			"90-formal-ssr/element-000",
-			"90-formal-ssr/element-001",
-			"90-formal-ssr/element-006"
-		],
-		"note": "SpecM.ssr_hydrate_all and SpecM.hydrate_ssr_all prove, for every fragment that the client instantiates in the server context, that the hydration adopts every node, repairs only attributes and gives the DOM of render with its listeners. Not proved: that the directives use: and bind:this and the attachments, which the requirement includes, are applied to the claimed element; they are not in these models. The tests have a data attribute and content, and check that the elements are those of the server."
+		"note": "`hydrate_element`: a component with `svelte:element`s, blocks and components is rendered on the server and hydrated with values that may differ everywhere, except that the tags are the same where both are truthy. Hydration succeeds; every element of the server at a place that the client shows is claimed (same identity) with the attributes of the client applied; the DOM has the elements and texts of one that `mount` creates with the values of the client, and, when the values are the same, also its attributes and its `value` and `checked` properties (`applyAll_same`); no directive runs before the flush, which runs each action, attachment and `bind:this` once, in the order of use.order.svelte-element, with the claimed element, and the variable of `bind:this` holds it. `hydrate_one`: the case of one `svelte:element`, with its element named. `ssr_hydrate_all`: the core language, with `class`, `style` and event listeners. Not modelled: regular elements have no attributes in the template of `hydrate_element`, the content of a void element is not rendered, `bind:` directives of other properties and transitions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (hydrate-*). The reference keeps the `value` attribute of an input (sec-annex-f-element-input-defaults)."
 	},
 	"svelte-element.intro": {
 		"kind": "proved",
@@ -707,20 +579,14 @@
 		"note": "`svg_tag`: an element with the tag svg is in the SVG namespace for all enclosing constructs, all `namespace` options and all text `xmlns` attributes. An `xmlns` expression comes first (step 1 of ElementCreationNamespace). Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/svg-tag, tests/suite/90-formal-pkg-16-special-elements-08/svg-tag-xmlns, tests/suite/90-formal-pkg-16-special-elements-08/foreign-object-svg-names, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
 	},
 	"svelte-element.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.srvData",
-			"SvelteSSR.serNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_text",
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_ok",
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_void",
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_falsy"
 		],
-		"tests": [
-			"90-formal-ssr/element-002",
-			"90-formal-ssr/element-003",
-			"90-formal-ssr/element-004",
-			"90-formal-ssr/element-005",
-			"90-formal-ssr/element-007"
-		],
-		"note": "ssr_render and ssr_parse prove that the server output of a fragment parses to the DOM of render, so a truthy tag gives the element and a falsy one nothing. The case of a void tag with content is excluded by their hypotheses and is not tested."
+		"note": "`dynamic_text`: whenever the rendering of a `svelte:element` succeeds, its text between the comments of hydration is, for a truthy tag, `<`, the tag, the serialized attributes, `>`, the content and the end tag, without content and end tag for a void element name, and nothing for a falsy tag. `dynamic_ok`, `dynamic_void`, `dynamic_falsy`: the rendering succeeds with this output whenever the attributes and the content render. For every template and program of the core language, with elements, blocks, components, snippets and boundaries, every evaluation of JavaScript (`SCtx`), in both modes. The serialization of the attributes is `srvData` and `serAttrs` of sec-annex-d-ssr-render; the content of `script` and `style` is implementation-defined (Annex E) and excluded (`ordinary`), that of `title` and `textarea` is svelte-element.server.rcdata. Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (server-text, server-nested, void)."
 	},
 	"svelte-element.tag-change": {
 		"kind": "proved",
@@ -1712,5 +1578,237 @@
 			"SvelteRender.Pkg16SpecialElements09.no_void_no_warning_server"
 		],
 		"note": "`void_warning` and `mem_voidActs`: the first instantiation of a svelte:element whose tag is a String begins with the warning `dynamic_void_element_content` exactly in development mode for a void element name and a content with at least one node, whether it succeeds or throws; `void_warning_server`: the same for server rendering. `void_warning_exact`: the warnings of the step that creates an element are its own, once, and then those of its content; `void_warning_once`, `void_warning_once_server`: for a content that warns of nothing (`SilentL`) there is exactly one warning if the mode is development, the tag a void element name and the content not empty, and none otherwise. `no_void_no_warning`: no page of any run has a warning if no svelte:element with content gets a void element name. `void_warning_mount`: the log of a mount has the warning when any place shows such an element. `void_warning_first`: no such warning when the element is created later. `no_warnings`, `no_warnings_server`: in production no run and no server rendering has a warning. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (void-content, void-content-production)."
+	},
+	"svelte-element.server.placement-dev": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.reports_tree",
+			"SvelteSSR.Pkg16SpecialElements10.reports_iff",
+			"SvelteSSR.Pkg16SpecialElements10.mem_checks",
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_like_regular"
+		],
+		"note": "`reports_tree`: in development mode the reports of a rendering are a function of its output tree alone, which does not tell which elements a `svelte:element` rendered: for each element, those of html.placement.ssr-dev for the elements around it, through blocks, components and snippets; in production mode there are none. `reports_iff`: an element is reported exactly when IsValidChild for its parent or IsValidDescendant for an ancestor further outwards is false. `dynamic_like_regular`: a `svelte:element` and a regular element of the same name with the same content give the same reports, as child and as parent. For every template and program of the core language, with elements, blocks, components, snippets and boundaries, every evaluation of JavaScript (`SCtx`), in both modes. A report is the pair of names; its message, the `script` element in the head, the removal of repeated messages and the reports of content that a boundary discards are not modelled. Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (placement-*)."
+	},
+	"svelte-element.server.rcdata": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.rcdata",
+			"SvelteSSR.Pkg16SpecialElements10.dRender_mount",
+			"SvelteSSR.Pkg16SpecialElements10.rcdata_context",
+			"SvelteSSR.Pkg16SpecialElements10.parse_rcdata",
+			"SvelteSSR.Pkg16SpecialElements10.parseX_eq"
+		],
+		"note": "`rcdata_context`: with an HTML parser that has the RCDATA state (`parseX`, which extends the parser of the round trip theorems: `parseX_eq`), reading the server text of a `title` or `textarea` element at any place of HTML content inserts one element with its attributes, whose only child is the text of the content, and the parser goes on after the element. `rcdata`: this text is the one of the element that the client creates from the same values, for every content: texts, expression tags, blocks, elements, other `svelte:element`s, HTML tags, components and snippets. `dRender_mount`: the server renders every such content that the client instantiates, with the same text. Hypotheses: content whose attributes `ApplyAttribute` and `SerializeAttribute` treat alike (`tadmList`), healthy boundaries, valid tags in the content and no text in a void `svelte:element` in it (`dynOK`). Content with elements is implementation-defined; the theorems cover it all the same, except for text in a void `svelte:element`, attribute names and values that HTML can express, and no U+0000 in the text. The text of `{@html}` is that of its markup parsed as the content of an HTML element. A `title` in the SVG namespace, which the parser reads as an ordinary element, is covered by the round trip `ssr_parse`. The reference does not do this for blocks, elements, `svelte:element`s and `{@html}` in the content nor for a leading line feed in a `textarea` (sec-annex-f-element-rcdata-markers, sec-annex-f-element-textarea-newline). Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (rcdata-*): texts and expression tags."
+	},
+	"svelte-element.server.invalid-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_bad",
+			"SvelteSSR.Pkg16SpecialElements10.fragment_bad",
+			"SvelteSSR.Pkg16SpecialElements10.names_valid",
+			"SvelteSSR.Pkg16SpecialElements10.valid_chars"
+		],
+		"note": "`dynamic_bad`: a truthy tag that does not match the regular expression throws `dynamic_element_invalid_tag` in development and production mode, whatever the attributes and the content are; `fragment_bad`: the exception ends the fragment. `names_valid`: when a rendering succeeds, every element of its output has the tag of a regular element of the program or a valid name, so no `svelte:element` with an invalid tag is rendered at any place; a boundary with `transformError` can replace the content that contains it. `valid_chars`: no character of a valid name can end a tag. For every template and program of the core language, with elements, blocks, components, snippets and boundaries, every evaluation of JavaScript (`SCtx`), in both modes. The regular expression is `dashedName` (`SvelteStatic.Unified.dashedName_iff`). A truthy value that is no String throws `svelte_element_invalid_this_value` in development mode and is implementation-defined in production mode. Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (invalid-*)."
+	},
+	"svelte-element.void": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_void",
+			"SvelteSSR.Pkg16SpecialElements10.dynamic_text",
+			"SvelteSSR.Pkg16SpecialElements10.client_void",
+			"SvelteSSR.Pkg16SpecialElements10.client_void_shown",
+			"SvelteSSR.Pkg16SpecialElements10.void_serializes"
+		],
+		"note": "`dynamic_void`: server rendering of a `svelte:element` with a void element name gives an element without children, whatever the content is; the content is not evaluated, so it cannot throw, and is not reported. `dynamic_text`: the text is the start tag alone. `client_void`: with the HTML fragment serialization algorithm (`outerL`, with the list of names of the HTML standard, for every escaping), the serialization of what the client renders (`render`) is the start tag alone for every content, although the element has children in the DOM, for an HTML element whose lowercased name is a void element name other than `command`. `client_void_shown`: for `command` and outside the HTML namespace the content is in the serialization, which the clause leaves to the implementation. The client theorems are for a String tag. Generated tests: tests/suite/90-formal-pkg-16-special-elements-10 (void, void-client, server-nested, invalid-places)."
+	},
+	"svelte-boundary.snippet-wins": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.snippet_wins",
+			"SvelteRender.Pkg16SpecialElements11.lower_own",
+			"SvelteRender.Pkg16SpecialElements11.snippet_failed",
+			"SvelteRender.Pkg16SpecialElements11.snippet_pending",
+			"SvelteRender.Pkg16SpecialElements11.snippet_failed_server",
+			"SvelteRender.Pkg16SpecialElements11.snippet_pending_server"
+		],
+		"note": "The theorems for the snippets hold whatever the attribute is; `snippet_wins`: for a whole program, removing the attributes that a direct child snippet overrides changes neither the client run nor the server output. The server of 5.59.2 uses the `pending` attribute (Annex F), so that case has no generated test. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (snippet-wins, snippet-wins-server)."
+	},
+	"svelte-boundary.pending-sync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.pending_sync",
+			"SvelteRender.Pkg16SpecialElements11.pending_sync_create",
+			"SvelteRender.Pkg16SpecialElements11.run_nop",
+			"SvelteRender.Pkg16SpecialElements11.lowerL_drop"
+		],
+		"note": "`pending_sync_create`: outside async mode, a boundary whose content was created shows the content. `pending_sync`: a run has the outcomes, state, events and document of the run of the program without `pending` attributes and snippets. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (pending-sync)."
+	},
+	"svelte-boundary.catch.effect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.catch_effect",
+			"SvelteRender.Pkg16SpecialElements11.catch_pre_create",
+			"SvelteRender.Pkg16SpecialElements11.catch_pre_update",
+			"SvelteRender.Pkg16SpecialElements11.effect_fails",
+			"SvelteRender.Pkg16SpecialElements11.rerun_pre",
+			"SvelteRender.Pkg16SpecialElements11.create_pre"
+		],
+		"note": "The first and later runs of `$effect` and `$effect.pre` of a component at any depth of the content. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (catch-create, catch-created-later, catch-update, uncaught-create-effect, random-1). The tests catch-create-* and catch-update-* have each blocks, `{@html}`, key blocks and `<svelte:element>` in place of the `#if` blocks and expression tags of the model."
+	},
+	"svelte-boundary.catch.update-outside-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.outside_check",
+			"SvelteRender.Pkg16SpecialElements11.outside_text",
+			"SvelteRender.Pkg16SpecialElements11.outside_passes",
+			"SvelteRender.Pkg16SpecialElements11.outside_uncaught",
+			"SvelteRender.Pkg16SpecialElements11.outside_flush",
+			"SvelteRender.Pkg16SpecialElements11.outside_known_dirty",
+			"SvelteRender.Pkg16SpecialElements11.outside_owner",
+			"SvelteRender.Pkg16SpecialElements11.react_owner",
+			"SvelteRender.Pkg16SpecialElements11.outside_route",
+			"SvelteRender.Pkg16SpecialElements11.outside_not_handled",
+			"SvelteRender.Pkg16SpecialElements11.outside_taken",
+			"SvelteRender.Pkg16SpecialElements11.visit_text",
+			"SvelteRender.Pkg16SpecialElements11.visit_block",
+			"SvelteRender.Pkg16SpecialElements11.visit_pre",
+			"SvelteRender.Pkg16SpecialElements11.visit_effect",
+			"SvelteRender.Pkg16SpecialElements11.catch_update",
+			"SvelteRender.Pkg16SpecialElements11.rerun_text",
+			"SvelteRender.Pkg16SpecialElements11.rerun_block",
+			"SvelteRender.Pkg16SpecialElements11.effect_fails"
+		],
+		"note": "`outside_check`: an exception thrown to the check of a reaction goes to the first able boundary around the owner of the derived, and to no other boundary around the reaction; or no boundary catches it. `outside_uncaught`: the latter is the case when no boundary around the owner is able; `outside_flush`: it then leaves the flush. `outside_route`: a check that comes to a derived whose function throws ends with the exception that HandleError gives for the owner (`route`), whatever is around the reaction. `outside_not_handled`: for a reaction at any depth of the content of a boundary (`visit_text`, `visit_block`, `visit_pre`, `visit_effect`), the boundary, able or not, keeps its content if the owner is outside it; `outside_taken`: the innermost able boundary around the owner takes the exception. `outside_text`: the able boundary around the reaction keeps its content. `outside_known_dirty`: when a source that the reaction read has changed, the reaction runs and the boundary around it takes the exception (`catch_update` with `rerun_text`, `rerun_block` and `effect_fails` for each reaction that is dirty); the exception has reached the reaction there, so no boundary around the owner has taken it. `outside_owner` is HandleError, also in that case, as the last sentence of the requirement says. Restriction: the value `undefined` with which a reaction goes on after a boundary took the exception of a derived (Annex E) is not modelled. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (outside-*, inside-derived, uncaught-update-derived)."
+	},
+	"svelte-boundary.no-handler-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.no_handler_keeps",
+			"SvelteRender.Pkg16SpecialElements11.no_handler_update",
+			"SvelteRender.Pkg16SpecialElements11.settle_throws",
+			"SvelteRender.Pkg16SpecialElements11.stepL_cut",
+			"SvelteRender.Pkg16SpecialElements11.CutL.doc",
+			"SvelteRender.Pkg16SpecialElements11.Cut.boundary",
+			"SvelteRender.Pkg16SpecialElements11.DCut.eq"
+		],
+		"note": "`no_handler_keeps`: the boundary shows its content, in which only nodes before the failing effect in the walk were updated. `no_handler_update`: for a whole operation from which an exception leaves: the page is the one that the completed walks of the flush gave, up to the failing effect in the last walk; every element, block and boundary around it is the same and shows the same (`CutL`). `CutL.doc`: so the document is the one before that walk, with the same nodes at the failing effect and after it and the same elements around it; only the parts that the walk completed before the failing effect can differ (`DCut`), and if they do not, it is the same document (`DCut.eq`). For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (uncaught-update-*)."
+	},
+	"svelte-boundary.not-caught": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements11.not_caught",
+			"SvelteRender.Pkg16SpecialElements11.not_caught_unchanged",
+			"SvelteRender.Pkg16SpecialElements11.handler_fails",
+			"SvelteRender.Pkg16SpecialElements11.timer_fails",
+			"SvelteRender.Pkg16SpecialElements11.content_in_place",
+			"SvelteRender.Pkg16SpecialElements11.stepL_outer"
+		],
+		"note": "`not_caught`: an exception of an event handler or a timer callback at any place is reported as an uncaught one, whatever boundaries are around the code. `not_caught_unchanged`: the instance, with the content of every boundary, and the queue of boundary tasks are unchanged, and no `onerror` is called, except for an exception of a derived that goes to a boundary around its owner. `content_in_place`: the outcome is that of the program without boundaries. For every template of the model (texts, elements, `#if` blocks, components, snippet blocks, boundaries), every function of a reaction (`Ex`), every property value and every type of values and exceptions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-11 (not-caught, content)."
+	},
+	"svelte-boundary.failed-read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.update_takes",
+			"SvelteAsync.Pkg16SpecialElements12.create_takes",
+			"SvelteAsync.Pkg16SpecialElements12.commit_handles",
+			"SvelteAsync.Pkg16SpecialElements12.raise_passed",
+			"SvelteAsync.Pkg16SpecialElements12.shown_args"
+		],
+		"note": "A boundary puts the value that `failed` has when it takes the exception in the task (`update_takes`, `create_takes`, `commit_handles`, `raise_passed`), and `shown_args`: a snippet rendered for the exception is this one, whatever `transformError` and `onerror` did to the state. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/failed-read, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.failed-throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.failed_throws",
+			"SvelteAsync.Pkg16SpecialElements12.show_throws",
+			"SvelteAsync.Pkg16SpecialElements12.mk_first_run",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_some",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_none",
+			"SvelteAsync.Pkg16SpecialElements12.failed_junk"
+		],
+		"note": "An exception of the creation of the failed snippet goes to the first of the boundaries around the boundary that is able to handle errors, or leaves the operation; the boundary itself is not one of them. `mk_first_run`: the first run of an `$effect.pre` that throws while the snippet is created is such an exception. `failed_junk`: so does the TypeError of the call of a truthy `failed` that is no function. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/failed-throws, tests/suite/90-formal-pkg-16-special-elements-12/failed-throws-uncaught, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.failed-effect-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.update_takes",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called",
+			"SvelteAsync.Pkg16SpecialElements12.failed_rendered",
+			"SvelteAsync.Pkg16SpecialElements12.flush_handles",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_called_any",
+			"SvelteAsync.Pkg16SpecialElements12.failed_rendered_any"
+		],
+		"note": "`update_takes` holds for every mode of the boundary, also the failed snippet: an exception of an effect or a template update inside it is taken by the same boundary with a new task, and what it showed is destroyed. The new task then calls `onerror` and renders a new instance of the snippet as for any exception (`onerror_called`, `failed_rendered`, `flush_handles`). `onerror_called_any`, `failed_rendered_any`: the same for every run. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/failed-effect-error, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.step_handles",
+			"SvelteAsync.Pkg16SpecialElements12.not_during_throw",
+			"SvelteAsync.Pkg16SpecialElements12.not_during_mount",
+			"SvelteAsync.Pkg16SpecialElements12.flush_handles",
+			"SvelteAsync.Pkg16SpecialElements12.queued_handled",
+			"SvelteAsync.Pkg16SpecialElements12.flush_tasks",
+			"SvelteAsync.Pkg16SpecialElements12.flush_run"
+		],
+		"note": "`not_during_throw`, `not_during_mount`: the step in which a boundary takes an exception neither calls `onerror` nor renders the snippet for it; `step_handles`: only boundary tasks and callbacks of thenables do. `flush_handles`: when `flushSync()` returns, or the flush of a microtask is done, every exception taken has been handled, except those whose thenable is pending. `queued_handled`, `flush_tasks`: the queued tasks are the first that a flush in a microtask runs, also when some throw. That a microtask runs at all is an assumption about the host. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/timing, tests/suite/90-formal-pkg-16-special-elements-12/timing-microtask, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.destroyed-before-handled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.destroyed",
+			"SvelteAsync.Pkg16SpecialElements12.step_handles",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_unmounts",
+			"SvelteAsync.Pkg16SpecialElements12.onerror_unmounts_throws"
+		],
+		"note": "`destroyed`: once the boundary of an exception does not exist, no continuation of the run calls `onerror` or renders the snippet for it. `onerror_unmounts`: if `onerror` destroys the boundary, the snippet is never rendered. `onerror_unmounts_throws`: also if it throws. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/destroyed-before-handled, tests/suite/90-formal-pkg-16-special-elements-12/destroyed-unmount, tests/suite/90-formal-pkg-16-special-elements-12/onerror-unmounts, tests/suite/90-formal-pkg-16-special-elements-12/onerror-unmounts-throws, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.transform-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.onerror_args",
+			"SvelteAsync.Pkg16SpecialElements12.shown_args",
+			"SvelteAsync.Pkg16SpecialElements12.task_val",
+			"SvelteAsync.Pkg16SpecialElements12.task_wait",
+			"SvelteAsync.Pkg16SpecialElements12.settle_fulfilled",
+			"SvelteAsync.Pkg16SpecialElements12.value_absent"
+		],
+		"note": "The value that `onerror` and the snippet get is what `transformError` returned for the exception, or the fulfillment value of the thenable that it returned (`Value`); `task_wait`, `settle_fulfilled`: the task waits for the thenable. `value_absent`: without the option it is the exception. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/transform-error, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.transform-error-throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.transform_throws",
+			"SvelteAsync.Pkg16SpecialElements12.raise_passed",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_some",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_none"
+		],
+		"note": "The exception goes to the first enclosing boundary that is able to handle errors, which queues a task for it that calls `transformError` with it, or leaves the operation; in every continuation of the run the events for the first exception stay: taken, `transformError` called, threw. So neither `onerror` nor the snippet. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/transform-error-throws, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.transform-error-rejects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.transform_rejects",
+			"SvelteAsync.Pkg16SpecialElements12.raise_passed",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_some",
+			"SvelteAsync.Pkg16SpecialElements12.firstAble_none"
+		],
+		"note": "As `transform_throws`, with the rejection reason. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/transform-error-rejects, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
+	},
+	"svelte-boundary.fork-deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg16SpecialElements12.fork_pending",
+			"SvelteAsync.Pkg16SpecialElements12.fork_discarded",
+			"SvelteAsync.Pkg16SpecialElements12.commit_discarded",
+			"SvelteAsync.Pkg16SpecialElements12.commit_handles",
+			"SvelteAsync.Pkg16SpecialElements12.scan_keeps",
+			"SvelteAsync.Pkg16SpecialElements12.scan_sound",
+			"SvelteAsync.Pkg16SpecialElements12.flush_handles",
+			"SvelteAsync.Pkg16SpecialElements12.scan_complete",
+			"SvelteAsync.Pkg16SpecialElements12.fork_kept",
+			"SvelteAsync.Pkg16SpecialElements12.fork_commit"
+		],
+		"note": "`scan_keeps`, `scan_sound`: the exceptions that a fork keeps are those that reach a boundary that is able to handle errors when the fork is computed. `fork_pending`: as long as the fork is not committed, whatever else happens, content, tasks and events are those of the run without the fork. `fork_discarded`: after a discard the page is that of the run without the fork. `commit_handles`: a commit makes each such boundary that still exists take the exception. In the model a fork computes the conditions of the blocks and new branches; expressions and effects of the existing content are not computed in it. `scan_complete`: wherever the boundary is in the page, if the computation of the fork comes to it (`Visits`) and its content throws, the fork keeps the exception. `fork_commit`: from the call of `fork`, over any steps that neither commit nor discard it (`fork_kept`), to the commit, in which the boundary takes the exception if it still exists. All theorems are about the definitions that `svelte-model pkg-16-special-elements-12` runs, for every template, state, function of the program and every run (`Reach`); JavaScript enters as arbitrary functions. Generated tests: tests/suite/90-formal-pkg-16-special-elements-12/fork, tests/suite/90-formal-pkg-16-special-elements-12/fork-destroyed, tests/suite/90-formal-pkg-16-special-elements-12/random-*."
 	}
 }

@@ -294,7 +294,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ## Server (09-server.md)
 
-- all five requirements: `server-scheduling-apis`; `untrack` on the server, call shape: `untrack-call-shape`
+- all five requirements: `server-scheduling-apis`; `getAbortSignal()` outside while a rendering waits (expected failures, Annex F): `server-abort-signal-outside-while-expression-waits`, `server-abort-signal-outside-after-handled-rejection`; `untrack` on the server, call shape: `untrack-call-shape`
 - `flushSync(fn)` calling fn on the server: `n/a` (Annex E)
 
 ## Invariants (10-invariants.md)

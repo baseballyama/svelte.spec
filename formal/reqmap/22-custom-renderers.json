@@ -1004,5 +1004,78 @@
 			"SvelteElements.Pkg22CustomRenderers09.snippet_context"
 		],
 		"note": "cross_context: in a mounted tree, after any uses, for a component at any depth that set a key, every component directly in its content, across any crossing or in place, gets the last value from getContext unless it set the key itself before, and its own content sees the value too when it does not set the key. cross_context_deep: the same for a component at any depth in the content, through any number of crossings, when no component between them sets the key. snippet_context: a snippet of another renderer is a component with the empty script, which changes nothing in the visible entries, so its crossing is one of these crossings. mount_context: the same for all entries and depths (Right). mount_as_dom: contexts are the same as with DOM components only. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/context-a-dom-z, context-dom-a-dom, context-a-a-a, context-dom-dom-dom, snippet-context-dom-dom-dom, snippet-context-a-a-a, snippet-context-dom-a-dom, snippet-context-a-dom-a, snippet-context-dom-a-z, snippet-context-a-z-dom."
+	},
+	"renderer.construct.bind-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.program_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.bound_prop",
+			"SvelteElements.Pkg22CustomRenderers10.function_prop",
+			"SvelteElements.Pkg22CustomRenderers10.bound_assign",
+			"SvelteElements.Pkg22CustomRenderers10.bind_this_effect",
+			"SvelteElements.Pkg22CustomRenderers10.bind_this_set",
+			"SvelteElements.Pkg22CustomRenderers10.bind_this_null",
+			"SvelteElements.Pkg22CustomRenderers10.program_rendered"
+		],
+		"note": "program_as_dom: a program and the same program with DOM components mounted in the DOM have the same signals (so variables, props and bindings), exports objects, results of exported functions, console and content but for the nodes, after the same operations. bound_prop: with bind:x={y} the prop x is the variable y of the component around it: same value at any time, and an assignment to x is the assignment to y; bound_assign: for a state variable y, an assignment on one side is read on both. function_prop: with a function binding a read of x is the value of the getter, and an assignment to x is the assignment in the setter with the assigned value. bind_this_effect, bind_this_set, bind_this_null: the instance has an effect that assigns its exports object to the variable, or calls the setter with it, unless the getter gives it already, and its teardown assigns null when the getter still gives this object. program_rendered: after a flush the texts, attributes and if blocks on both sides show the current values. For every program of the model (components of both modes and any renderers, scripts, bindings, slots, elements with attributes, actions and attachments, if blocks), any renderer of the mount, target, anchor and connections, and any sequence of calls of exported functions, flushes and unmount; hypothesis Linked: a renderer has a method for every crossing. On the functions of the command elements-pkg-22-custom-renderers-10. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/bindings-runes, bindings-legacy, bindings-functions-runes, bindings-functions-legacy (also with svelte:component), random-01 to random-08."
+	},
+	"renderer.construct.use-attach": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.use_attach",
+			"SvelteElements.Pkg22CustomRenderers10.fire_done",
+			"SvelteElements.Pkg22CustomRenderers10.visit_ok",
+			"SvelteElements.Pkg22CustomRenderers10.els_store",
+			"SvelteElements.Pkg22CustomRenderers10.program_as_dom"
+		],
+		"note": "use_attach: at any time after the mount, for every element of the content, the store of the renderer in whose tree it is (that of the innermost crossing) has the node as an element with its name, and each action and attachment of the element was called only with this node of this renderer; after a flush that ends each action was called exactly once and each attachment at least once with it, and they are live. program_as_dom: the arguments, updates and teardowns are those of the DOM, in the same order. For every program of the model (components of both modes and any renderers, scripts, bindings, slots, elements with attributes, actions and attachments, if blocks), any renderer of the mount, target, anchor and connections, and any sequence of calls of exported functions, flushes and unmount; hypothesis Linked: a renderer has a method for every crossing. On the functions of the command elements-pkg-22-custom-renderers-10. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/actions-runes, actions-legacy, attachments-spread (attach tags on a component element that spreads them), random-01 to random-08 (the renderers throw for a foreign node, and the tests compare with which nodes they were called)."
+	},
+	"renderer.construct.legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.program_rendered",
+			"SvelteElements.Pkg22CustomRenderers10.program_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.slot_content",
+			"SvelteElements.Pkg22CustomRenderers10.mk_atts",
+			"SvelteElements.Pkg22CustomRenderers10.upd_atts",
+			"SvelteElements.Pkg22CustomRenderers10.attsOk_els"
+		],
+		"note": "program_rendered: after any operations and a flush the content of a legacy component (state, export let, reactive statements in the order of OrderReactiveStatements of SvelteLegacy, slots, lifecycle functions) is at its place in the target, every element is in the store of its renderer, and every text, if block and attribute shows the current values; the last setAttribute or removeAttribute call of the renderer for each attribute, whatever its name, so also slot, has the current value. program_as_dom: scripts and reactive statements do what they do in the DOM, in the same order. slot_content: slots. For every program of the model (components of both modes and any renderers, scripts, bindings, slots, elements with attributes, actions and attachments, if blocks), any renderer of the mount, target, anchor and connections, and any sequence of calls of exported functions, flushes and unmount; hypothesis Linked: a renderer has a method for every crossing. On the functions of the command elements-pkg-22-custom-renderers-10.  Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/legacy-reactive, bindings-legacy, actions-legacy, slot-default, slot-named-let, random-01 to random-08."
+	},
+	"renderer.construct.async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.Async.async_shows",
+			"SvelteElements.Pkg22CustomRenderers10.Async.async_settled",
+			"SvelteElements.Pkg22CustomRenderers10.Async.async_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.Async.late_shows",
+			"SvelteElements.Pkg22CustomRenderers10.Async.late_settled",
+			"SvelteElements.Pkg22CustomRenderers10.Async.late_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.Async.run_a",
+			"SvelteElements.Pkg22CustomRenderers10.Async.machine_life"
+		],
+		"note": "A machine that commits batches (Machine, which has no renderer) gives the scope of a template of package 22-custom-renderers-07 (Tm). The first machine: the batches are those of SvelteAsync (App with any sources, deriveds, await expressions and requests; variant .model) and every await expression exists from the mount on. async_shows: before the first commit nothing is inserted and no renderer did anything; afterwards the content is that of the template for the committed values, in the stores of the renderers of its parts and at its place in the target, and every await value shown was computed from the values shown. async_settled: once every promise is settled the content is inserted and is that of the template for the latest write to every source, so the waiting ends. async_as_dom: the batches commit at the same time and the content is the same, but for nodes and crossings, as for the program with DOM components in the DOM, also when the template throws. For every order of updates, forks and settling promises. The second machine (Late): every await expression exists while a condition holds, so in if blocks and in components that an update creates. late_shows: the content is that of the template for the committed values, every expression whose content exists has a result for these values and the others have none; late_settled: a batch waits only while such an expression is pending; late_as_dom: as in the DOM. For every order of updates and settling promises, but an update while a batch waits is no input there. On the functions of the command elements-pkg-22-custom-renderers-10. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/await-content, await-condition, await-own, await-script (the await expression is in the template or in the script of a component of another renderer), await-created-own and await-created-script (in an if block that an update creates)."
+	},
+	"renderer.construct.effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.program_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.console_as_dom",
+			"SvelteElements.Pkg22CustomRenderers10.effects_run",
+			"SvelteElements.Pkg22CustomRenderers10.enter_ok"
+		],
+		"note": "program_as_dom, console_as_dom: after every operation the console is that of the same program with DOM components in the DOM. Every script, $effect, $effect.pre, onMount, onDestroy, reactive statement, action and attachment and every teardown of them writes to it, so they run in the same order, with the same values, in nested components across crossings too. effects_run: after a flush that ends every $effect, onMount, onDestroy and bind:this of every instance has run and is live, so the equality does not hold because nothing runs. For every program of the model (components of both modes and any renderers, scripts, bindings, slots, elements with attributes, actions and attachments, if blocks), any renderer of the mount, target, anchor and connections, and any sequence of calls of exported functions, flushes and unmount; hypothesis Linked: a renderer has a method for every crossing. On the functions of the command elements-pkg-22-custom-renderers-10.  Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/effects-order, random-01 to random-08."
+	},
+	"renderer.snippet.slots": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers10.slot_content",
+			"SvelteElements.Pkg22CustomRenderers10.slot_crossing",
+			"SvelteElements.Pkg22CustomRenderers10.fill_renderer",
+			"SvelteElements.Pkg22CustomRenderers10.elab_own",
+			"SvelteElements.Pkg22CustomRenderers10.label_own",
+			"SvelteElements.Pkg22CustomRenderers10.Examples.every_program"
+		],
+		"note": "slot_content: let the names of the elements in the source say the renderer of the component in whose template they are written (own; every_program: every program gets such names); then after any operations every element that is rendered, in default slots, named slots, svelte:fragment, content with let: directives and fallback content, also when it is passed on to other slots, is a node of this renderer, and wherever the renderer changes there is a crossing from the current renderer to the other. slot_crossing: a slot element with content renders it in place when the renderer of the content is current, and else across a new crossing from the current renderer to it. fill_renderer: that renderer is the one of the component that contains the component element. For every program of the model (components of both modes and any renderers, scripts, bindings, slots, elements with attributes, actions and attachments, if blocks), any renderer of the mount, target, anchor and connections, and any sequence of calls of exported functions, flushes and unmount; hypothesis Linked: a renderer has a method for every crossing. On the functions of the command elements-pkg-22-custom-renderers-10. The reference implementation does not follow this for named slots and let: directives between renderers (NOTE of the requirement, hand-written expected failures slot-named-* and slot-let-*), so the generator crosses with default slots only. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-10/slot-default, slot-forward, slot-named-let (one renderer on both sides), random-01 to random-08."
 	}
 }

@@ -32,6 +32,7 @@ import { pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
 import * as acorn from 'acorn';
 import { convert, metaPlaceholderSource } from './convert.js';
+import { TSParser } from '../../grammar/reference.js';
 
 /** UTF-16 offset -> code point offset. */
 function cpMap(source) {
@@ -380,7 +381,8 @@ export function constInitShapes(component) {
 
 /** The deep shapes of the expressions of the attributes of `<svelte:options>` of a component (JSON
  * of `SvelteCore.Component`), from their own text (the reference parser rejects many invalid
- * `customElement` values before there is a tree). */
+ * `customElement` values before there is a tree). The expressions of a TypeScript component that are no
+ * JavaScript are parsed as TypeScript: a type assertion in one is a `tsWrapper`. */
 export function optionsShapes(component) {
 	const out = [];
 	for (const f of jsFragments(component.options ?? [])) {
@@ -388,9 +390,13 @@ export function optionsShapes(component) {
 		let e;
 		try {
 			e = acorn.parseExpressionAt(f.text, 0, { ecmaVersion: 'latest' });
-		} catch {
-			continue;
+		} catch {}
+		if (component.ts && (!e || f.text.slice(e.end).trim() !== '')) {
+			try {
+				e = TSParser.parseExpressionAt(f.text, 0, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
+			} catch {}
 		}
+		if (!e) continue;
 		if (f.text.slice(e.end).trim() !== '') continue;
 		const cp = cpMap(f.text);
 		deepShapes(e, (a, b) => ({ start: f.span.start + cp[a], stop: f.span.start + cp[b] }), f.text, out);
@@ -461,6 +467,27 @@ function withHarness(co, filename) {
 	return { ...co, filename, generate: 'client', dev: false };
 }
 
+/** @type {WeakMap<Function, { value: unknown } | { error: unknown }>} */
+const called = new WeakMap();
+
+/**
+ * The result of a function of the compile options for `{ filename }`. It is called once, as in a
+ * compilation (options.compile.custom-renderer-function): several passes of the checks ask for it.
+ */
+export function callOption(f, filename) {
+	let r = called.get(f);
+	if (!r) {
+		try {
+			r = { value: f({ filename }) };
+		} catch (error) {
+			r = { error };
+		}
+		called.set(f, r);
+	}
+	if ('error' in r) throw r.error;
+	return r.value;
+}
+
 /** A JavaScript value as an `OptValue`; a function is called with `{ filename }`. */
 export function optValue(v, filename, depth = 0) {
 	if (v === undefined) return 'undefined';
@@ -472,7 +499,7 @@ export function optValue(v, filename, depth = 0) {
 	if (typeof v === 'function') {
 		let r;
 		try {
-			r = v({ filename });
+			r = callOption(v, filename);
 		} catch {
 			r = undefined;
 		}

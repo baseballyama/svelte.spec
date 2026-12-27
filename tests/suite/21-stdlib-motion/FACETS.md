@@ -245,12 +245,12 @@ Common n/a reasons:
 ## 07 spring and tweened stores
 
 ### lib.motion.legacy.spring.*
-- store, params: legacy-spring-store; step: legacy-spring-step; immediate (undefined, null, hard, stiffness = damping = 1, values above 1, near miss 0.99): legacy-spring-immediate (tests/motion "handles initially undefined values"); soft: legacy-spring-soft; update: legacy-spring-update; promise: legacy-spring-promise; set-options: spring-option-isolation
+- store, params: legacy-spring-store; step: legacy-spring-step; immediate (undefined, null, hard, stiffness = damping = 1, values above 1, near miss 0.99): legacy-spring-immediate (tests/motion "handles initially undefined values"); soft: legacy-spring-soft, legacy-spring-soft-immediate (not read by an immediate set); update: legacy-spring-update; promise: legacy-spring-promise; set-options: spring-option-isolation
 - ctx, mode (legacy component, `$x` subscription, set during initialization, all modes): legacy-spring-component (runtime-legacy/spring)
 - n/a: set after an immediate set while moving (impl-defined)
 
 ### lib.motion.legacy.tweened.*
-- store: legacy-tweened-store; frames: legacy-tweened-frames, legacy-tweened-snap; immediate: legacy-tweened-store, legacy-tweened-duration-zero, tween-duration-zero-delay, legacy-tweened-update-nullish (tests/motion "sets immediately when duration is 0", "updates correctly when initialized with a null-ish value"); update: legacy-tweened-update, legacy-tweened-update-nullish; promise: legacy-tweened-promise
+- store: legacy-tweened-store; frames: legacy-tweened-frames, legacy-tweened-snap; immediate: legacy-tweened-store, legacy-tweened-duration-zero, legacy-tweened-duration-zero-nullish (a null value: earlier movements go on), tween-duration-zero-delay, legacy-tweened-update-nullish (tests/motion "sets immediately when duration is 0", "updates correctly when initialized with a null-ish value"); update: legacy-tweened-update, legacy-tweened-update-nullish; promise: legacy-tweened-promise
 - alg (all earlier movements stopped): legacy-tweened-supersede-all, legacy-tweened-duration-zero-all (expected failures of the reference)
 - ctx, mode (`$t` in a runes component, `runes: true`, all modes): legacy-tweened-component; (`$t` in a legacy component, `runes: false`, all modes): legacy-tweened-component-legacy
 

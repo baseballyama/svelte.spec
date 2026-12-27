@@ -275,9 +275,9 @@ theorem slotMap_ordinary {E : Env V} (h : E.Ordinary) (groups : List Group) (sni
     ∀ p ∈ slotMap groups snips E, p.2.Ordinary := by
   intro p hp
   simp only [slotMap, List.mem_append, List.mem_map] at hp
-  rcases hp with ⟨s, _, rfl⟩ | ⟨g, _, rfl⟩
-  · exact .snippet _ _ h
+  rcases hp with ⟨g, _, rfl⟩ | ⟨s, _, rfl⟩
   · exact .content _ _ h
+  · exact .snippet _ _ h
 
 theorem instEnv_plain {S : XCtx V} {m : Module} {vals : List (String × V)} {slots : List (String × Fill V)}
     (h : ∀ p ∈ slots, p.2.Ordinary) {E : Env V} (hE : instEnv S m vals slots none = .ok E) : E.Ordinary := by
@@ -455,17 +455,17 @@ theorem snip_slotName (s : Snip) : (SlotChild.snippet s.1).slotName = snipSlot s
 
 theorem slotMap_lookup (groups : List Group) (snips : List Snip) (E : Env V) (name : String) :
     (slotMap groups snips E).lookup name =
-      ((snips.find? fun s => snipSlot s == name).map fun s => Fill.snippet s.2.1 s.2.2 E).or
-        (((groups.filter grpRenders).find? fun g => g.1.getD "default" == name).map
-          fun g => Fill.content g.2.1 g.2.2 E) := by
+      (((groups.filter grpRenders).find? fun g => g.1.getD "default" == name).map
+          fun g => Fill.content g.2.1 g.2.2 E).or
+        ((snips.find? fun s => snipSlot s == name).map fun s => Fill.snippet s.2.1 s.2.2 E) := by
   unfold slotMap
   rw [lookup_append, ← lookup_map_find, ← lookup_map_find]
   rfl
 
 theorem fillOf_kids (groups : List Group) (snips : List Snip) (name : String) :
     fillOf (slotKids groups snips) name =
-      if (snips.find? fun s => snipSlot s == name).isSome then some .snippet
-      else if ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name).isSome then some .content
+      if ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name).isSome then some .content
+      else if (snips.find? fun s => snipSlot s == name).isSome then some .snippet
       else none := by
   have h1 : ((slotKids groups snips).any fun c => match c with
       | .snippet _ => decide (c.slotName = name)
@@ -493,11 +493,11 @@ theorem fillOf_kids (groups : List Group) (snips : List Snip) (name : String) :
     simp only [List.any_eq_true, Function.comp, hn, Bool.and_eq_true, decide_eq_true_eq, List.mem_filter,
       beq_iff_eq, and_assoc]
   refine Eq.trans (b := if ((slotKids groups snips).any fun c => match c with
-      | .snippet _ => decide (c.slotName = name)
-      | _ => false) then some .snippet
-    else if ((slotKids groups snips).any fun c => match c with
       | .node _ r => r && decide (c.slotName = name)
-      | _ => false) then some .content else none) rfl ?_
+      | _ => false) then some .content
+    else if ((slotKids groups snips).any fun c => match c with
+      | .snippet _ => decide (c.slotName = name)
+      | _ => false) then some .snippet else none) rfl ?_
   rw [h1, h2]
 
 section slot
@@ -541,21 +541,21 @@ theorem slot_content
           pure (.block .call k)) := by
   unfold renderSlot at h
   rw [fillOf_kids] at h
-  cases h1 : (snips.find? fun s => snipSlot s == name) with
-  | some s => simp [h1] at h
+  cases h2 : ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name) with
   | none =>
-    cases h2 : ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name) with
+    cases h1 : (snips.find? fun s => snipSlot s == name) with
     | none => simp [h1, h2] at h; split at h <;> cases h
-    | some g =>
-      have hm := List.mem_filter.mp (List.mem_of_find?_eq_some h2)
-      refine ⟨g, hm.1, by simpa using List.find?_some h2, hm.2, ?_⟩
-      have hl : (slotMap groups snips P).lookup name = some (.content g.2.1 g.2.2 P) := by
-        rw [slotMap_lookup, h1, h2]; rfl
-      simp only [node, Env.native, Env.host, Env.slots, Env.sc, Option.map_none, Option.getD_none, hl]
-      rw [ite_eq_right (by simp)]
+    | some s => simp [h1, h2] at h
+  | some g =>
+    have hm := List.mem_filter.mp (List.mem_of_find?_eq_some h2)
+    refine ⟨g, hm.1, by simpa using List.find?_some h2, hm.2, ?_⟩
+    have hl : (slotMap groups snips P).lookup name = some (.content g.2.1 g.2.2 P) := by
+      rw [slotMap_lookup, h2]; rfl
+    simp only [node, Env.native, Env.host, Env.slots, Env.sc, Option.map_none, Option.getD_none, hl]
+    rw [ite_eq_right (by simp)]
 
 /-- **A slot element filled by a snippet block** (ce.slot.regular-instance, sec-legacy-slots-interop):
-    when `SvelteLegacy.renderSlot` gives a snippet, there is a snippet block that marks the slot, and the
+    when `SvelteLegacy.renderSlot` gives a snippet (so the slot has no content that renders something), there is a snippet block that marks the slot, and the
     slot element renders its body in place, in the environment of the parent, with the object of the slot
     props as its parameter. -/
 theorem slot_snippet
@@ -568,15 +568,15 @@ theorem slot_snippet
           pure (.block .call k)) := by
   unfold renderSlot at h
   rw [fillOf_kids] at h
-  cases h1 : (snips.find? fun s => snipSlot s == name) with
+  cases h2 : ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name) with
+  | some g => simp [h2] at h
   | none =>
-    cases h2 : ((groups.filter grpRenders).find? fun g => g.1.getD "default" == name) with
-    | none => simp [h1, h2] at h; split at h <;> cases h
-    | some g => simp [h1, h2] at h
+  cases h1 : (snips.find? fun s => snipSlot s == name) with
+  | none => simp [h1, h2] at h; split at h <;> cases h
   | some s =>
     refine ⟨s, List.mem_of_find?_eq_some h1, by simpa using List.find?_some h1, ?_⟩
     have hl : (slotMap groups snips P).lookup name = some (.snippet s.2.1 s.2.2 P) := by
-      rw [slotMap_lookup, h1]; rfl
+      rw [slotMap_lookup, h1, h2]; rfl
     simp only [node, Env.native, Env.host, Env.slots, Env.sc, Option.map_none, Option.getD_none, hl]
     rw [ite_eq_right (by simp)]
 

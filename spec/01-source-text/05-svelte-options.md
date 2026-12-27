@@ -121,8 +121,8 @@ ReadCustomElementOption(attribute)
 4. Let e be the expression of c, without any parentheses that enclose it.
 5. If e is the literal null, return empty (no custom element configuration).
 6. If e is not an object literal, throw a compile error with code `svelte_options_invalid_customelement`.
-7. If some property definition of e is not of the form `name: value` or a method or shorthand with a non-computed identifier key (for example a spread element, or a computed key), throw a compile error with code `svelte_options_invalid_customelement`.
-8. Let config be a new empty Record.
+7. If some property definition of e is not of the form `name: value` or a method, getter, setter or shorthand with a non-computed identifier key (for example a spread element, or a computed key), throw a compile error with code `svelte_options_invalid_customelement`.
+8. Let config be a new empty Record. In the following steps, the property `k` of e is the first property definition of e with the key `k`, and the value of a property is its expression without any parentheses that enclose it.
 9. If e has a property `tag`, then
    a. If its value is not a string literal, throw a compile error with code `svelte_options_invalid_tagname`.
    b. Perform ValidateCustomElementTagName(the value of that literal) and set config.[[Tag]] to it.
@@ -152,11 +152,11 @@ ValidateCustomElementTagName(tag)
 TagNameRegExp is `^[a-z]C*-C*$` with the `u` flag, where `C` is the character class `[a-z0-9_.\xB7\xC0-\xD6\xD8-\xF6\xF8-ͽͿ-῿‌-‍‿-⁀⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}-]`. This is the *valid custom element name* production of [HTML](https://html.spec.whatwg.org/multipage/custom-elements.html#valid-custom-element-name), except that the reserved names are reported with their own code.
 
 - [[req:options.ce.boolean]] A `customElement` attribute without a value MUST be rejected with `svelte_options_invalid_customelement`.
-- [[req:options.ce.non-object]] A `customElement` attribute whose value is an expression tag whose expression is neither `null` nor an object literal (for example a string literal in braces, `customElement={"my-el"}`) MUST be rejected with `svelte_options_invalid_customelement`.
+- [[req:options.ce.non-object]] A `customElement` attribute whose value is, or starts with, an expression tag whose expression is neither `null` nor an object literal (for example a string literal in braces, `customElement={"my-el"}`, or `customElement="{b}-a"`) MUST be rejected with `svelte_options_invalid_customelement`.
 - [[req:options.ce.object-shape]] An object literal value with a spread element or a computed key MUST be rejected with `svelte_options_invalid_customelement`.
 - [[req:options.ce.null]] `customElement={null}` MUST be accepted and configure nothing.
 - [[req:options.ce.tagname]] A tag name that is not a valid custom element name (for example `myel`, `My-el` or `1a-b`), and a `tag` property whose value is not a string literal, MUST be rejected with `svelte_options_invalid_tagname`.
-- [[req:options.ce.tagname-text-with-expression]] A text value containing an expression tag (`customElement="a-{b}"`) has no static value and MUST be rejected with `svelte_options_invalid_tagname`.
+- [[req:options.ce.tagname-text-with-expression]] A value that starts with a text and also contains an expression tag (`customElement="a-{b}"`) has no static value and MUST be rejected with `svelte_options_invalid_tagname`. When the value starts with an expression tag, only that expression counts (steps 2 and 4 to 14 of [[ref:sec-readcustomelementoption]]).
 - [[req:options.ce.reserved]] A reserved tag name MUST be rejected with `svelte_options_reserved_tagname`.
 - [[req:options.ce.props]] An invalid `props` value MUST be rejected with `svelte_options_invalid_customelement_props`.
 - [[req:options.ce.shadow]] An invalid `shadow` value MUST be rejected with `svelte_options_invalid_customelement_shadow`.

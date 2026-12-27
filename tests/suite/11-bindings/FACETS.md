@@ -89,10 +89,12 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ## Runtime model (03-binding-runtime)
 
-- `bind.runtime.after-attributes`: after-attributes (spread type), input-type-dynamic-number (attribute and spread type)
+- `bind.runtime.after-attributes`: after-attributes (spread type), input-type-dynamic-number (attribute and spread type), after-attributes-of-async-step (only the attributes wait for a step of the script; expected failure, Annex F)
 - `bind.runtime.spread`
   - setup, both orders, later re-spread: input-spread-precedence (client); server and hydrate: input-spread-precedence-server (expected failure, Annex F)
   - select re-spread keeps selection: select-spread-reapplied
+  - re-spread with the same and with another value: spread-same-value-reapplied
+  - only the attributes wait for a step of the script: after-attributes-of-async-step (expected failure, Annex F)
 - `bind.runtime.after-blockers`
   - element binding: after-top-level-await
   - component, function binding and bind:this: after-top-level-await-function
@@ -109,7 +111,8 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
   - component: component-store-binding
   - each item of `$store` and prop bound to `$store`: non-reactive-store-indirect
 - `bind.runtime.set-untracked`
-  - `$effect.tracking()` false in the setter: set-untracked
+  - `$effect.tracking()` false in the setter: set-untracked; a select: set-untracked-select
+  - bindings that share BindProperty, content and media bindings: set-untracked-open, set-untracked-content, set-untracked-media (expected failures, Annex F)
   - signals read by the setter are not dependencies of the running effect: set-untracked-not-dependency
   - allowed while a block effect runs (where a write by the block expression would be rejected): set-untracked-block-effect
 - `bind.readonly.initial`: focused, img-natural-size, video-size, media-readonly-initial, dimensions-element-size
@@ -117,7 +120,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.property.bidirectional`: details-open, indeterminate; nullish not written back: details-open-nullish
 - `bind.property.readonly`: img-natural-size, video-size
 - `bind.runtime.handler-order-delegated`: handler-sees-updated-value, handler-order-with-spread (with spread attribute)
-- `bind.runtime.handler-order-direct`: handler-order-non-delegated
+- `bind.runtime.handler-order-direct`: handler-order-non-delegated, handler-order-non-delegated-spread (spread attribute)
 - `bind.dev.non-reactive`
   - plain object member warns, state proxy does not: non-reactive-property-warning
   - `$state.raw` warns on elements and components; accessors and Proxy do not: non-reactive-raw-and-accessors
@@ -180,7 +183,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.select.options-change`: `value` attribute: select-option-value-attribute-changed; insertion: select-options-change, select-late-options, select-option-added-keeps-choice, select-option-inserted-selected (the inserted option has `selected`, so the browser would change the selection); removal of the selected option: select-option-removed, select-option-removed-legacy
 - `bind.select.default-value`: select-form-reset, select-multiple-form-reset, select-server-default-value
 - `bind.select.form-reset`: select-form-reset, select-multiple-form-reset, form-reset-all
-- `bind.select.focused-deferred`: select-focused-deferred; changed by other code while focused, before and after a user change: select-focused-programmatic
+- `bind.select.focused-deferred`: select-focused-deferred; changed by other code while focused, before and after a user change: select-focused-programmatic; by a `change` handler in the batch of the binding: select-focused-written-by-handler (expected failure, Annex F)
 
 ## Content bindings (06-contenteditable-bindings)
 
@@ -221,9 +224,9 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 
 ## Component bindings (11-component-bindings)
 
-- `bind.component.get`: component-two-way, component-bind-and-spread, component-binding-in-each, component-binding-legacy-parent
+- `bind.component.get`: component-two-way, component-bind-and-spread, component-binding-in-each, component-binding-legacy-parent; a prop that the child assigns and does not declare bindable: component-not-bindable-reads-reassigned
 - `bind.component.set`: component-two-way, component-self-binding, shorthand-component, component-bind-and-spread, component-bind-accessor-in-const, component-binding-in-each, component-binding-legacy-parent, ts-erasure-component
-- `bind.component.function`: component-function-binding
+- `bind.component.function`: component-function-binding, component-not-bindable-reads-reassigned
 - `bind.component.dynamic`: component-dynamic-switch, component-self-binding, this-svelte-component-falsy
 - `bind.component.precedence`: component-binding-over-spread (both orders)
 

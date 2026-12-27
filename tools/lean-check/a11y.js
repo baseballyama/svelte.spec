@@ -21,6 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { convert } from './convert.js';
+import { callOption } from './codes.js';
 import { astItem, runAst, astCommand } from '../lean-syntax/front.js';
 
 /** The class of ToNumber(s) (`NumClass`). */
@@ -89,7 +90,7 @@ export function rendererOption(co = {}, filename = co.filename ?? 'main.svelte')
 	if (o === true) return 'true_';
 	if (typeof o === 'string') return { module: { s: o } };
 	if (typeof o === 'function') {
-		const r = o({ filename });
+		const r = callOption(o, filename);
 		return { function: { result: typeof r === 'string' ? r : null } };
 	}
 	return 'unset';
@@ -112,9 +113,20 @@ export function filteredCodes(co, codes) {
 	return codes.filter((code) => !co.warningFilter({ code, message: '', filename: co.filename }));
 }
 
-/** The extra fields of the input of `a11y` for a component and compile options. */
-export function a11yExtras(component, co = {}, codes = []) {
-	return { renderer: rendererOption(co), text: textTable(component), filtered: filteredCodes(co, codes) };
+/** Whether `<svelte:options>` of a component has a `customRenderer` attribute. */
+function rendererAttribute(component) {
+	return (component.options ?? []).some((e) => e.attributes.some((a) => a.attribute?.a.name === 'customRenderer'));
+}
+
+/**
+ * The extra fields of the input of `a11y` for a component and compile options. The function of
+ * `experimental.customRenderer` is not called for a component with a `customRenderer` attribute
+ * (options.compile.custom-renderer-function); the model does not read its result then
+ * (`rendererModule`), and the input has null.
+ */
+export function a11yExtras(component, co = {}, codes = [], filename = undefined) {
+	const skipped = typeof co.experimental?.customRenderer === 'function' && rendererAttribute(component);
+	return { renderer: skipped ? { function: { result: null } } : rendererOption(co, filename), text: textTable(component), filtered: filteredCodes(co, codes) };
 }
 
 /**
@@ -213,7 +225,7 @@ export async function a11yPass(rows, exe, cwd, { verbose = false, suite, filter 
 	const codes = a11yCodes(cwd);
 	const extra = suite ? await a11yExtraRows(suite, new Set(rows.map((r) => r.rel)), filter) : [];
 	const compared = [...rows, ...extra].filter((r) => r.input && (r.kind === 'compile-warning' || (r.kind === 'compile' && r.expectedWarnings !== undefined)));
-	const inputs = compared.map((r) => ({ ...r.input, ...a11yExtras(r.input.component, r.co, codes) }));
+	const inputs = compared.map((r) => ({ ...r.input, ...a11yExtras(r.input.component, r.co, codes, suite && path.join(suite, r.rel, 'main.svelte')) }));
 	const t0 = Date.now();
 	const outs = inputs.length ? runA11y(exe, inputs, cwd) : [];
 	const seconds = ((Date.now() - t0) / 1000).toFixed(1);

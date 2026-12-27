@@ -1140,3 +1140,54 @@ The generator `tools/lean-packages/20-stdlib-reactivity-09.js` writes 18 tests, 
 ### Generated tests {#sec-annex-d-stdlib-pkg-tween-tests}
 
 `tools/lean-packages/21-stdlib-motion-09.js` writes 14 tests of one or more programs. After each operation a test compares the result, `current` and `target` (with the identity of the objects that the program gave), the calls of the functions of the options, and the states of all promises. The model runs each program with the creation order and with the reverse order of the callbacks in a frame; where the results differ, a test accepts both. The generator also runs these programs and 60 random ones on the reference in a plain process and compares all Numbers bit for bit. A `set` while two movements are active is left out, because the reference stops only the last one (the first note of [[ref:sec-tween-set]]).
+
+## GetInterpolator on the whole recursion (`Pkg21StdlibMotion10*.lean`) {#sec-annex-d-stdlib-pkg-interpolator}
+
+**Definitions.**
+
+- `V` is an ECMAScript value: `undefined`, `null`, Booleans, Numbers (the doubles of [[ref:sec-annex-d-stdlib-pkg-easing]]), Strings, BigInts, Symbols, functions, and objects. An object has an identity (`Id`: one of the program, or the n-th that interpolators made), a kind (ordinary object, Array with its length, Date object with its time value), its own enumerable properties, and the other properties that Get finds, such as inherited ones. An Array has an entry for each element, so it can have holes.
+- `getInterpolator` is [[ref:sec-getinterpolator]]. Its result `Interp` is what the closures of the algorithm capture. `call` is a call of it; it gets and returns the number of objects made so far, so an object that it makes has a new identity.
+- `Reached a b p x y` says that the recursion for `a` and `b` comes to the values `x` and `y` at the path `p`. `Kept`, `Mismatch`, `ToNull`, `Arrays` and `Objects` are the conditions of the requirements.
+- `set`, `callback` and `frames` are the movement of a `Tween` with GetInterpolator, on the frame tasks of `Pkg21StdlibMotion09Frames.lean`. The command `tween-interpolate` runs them.
+
+**Theorems.**
+
+- `interpolate_throws`: GetInterpolator throws exactly if the recursion reaches a pair that [[ref:lib.motion.interpolate.type-mismatch]] or [[ref:lib.motion.interpolate.null]] rejects (`interpolate_type_mismatch`, `interpolate_null`).
+- `interpolate_same`, `interpolate_number`, `interpolate_snap`, `interpolate_date`, `interpolate_array`, `interpolate_object`: the value at every reached position, for every t.
+- `interpolate_new_each`: two calls return different objects at every position with two Date objects, two Arrays or two other objects.
+- `tween_throws`, `tween_frame_throws`: the error comes from the first frame at or after the start time, not from `set` or another frame. `tween_first`, `tween_snap`: `current` in that frame. `start_shown`, `start_snap`: `current` right after the callback in which a movement starts, with any other movements of the `Tween`.
+
+**Simplifications.**
+
+- Values are finite trees: an object that contains itself is not a value of the model. Getters that throw or have side effects, proxies and the key `__proto__` are not modelled, and neither are elements that a second Array inherits from its prototype.
+- An object that an interpolator made has no inherited properties in the model, so a later movement that starts from it does not find those of `Object.prototype`.
+- `tween_throws`, `tween_first` and `tween_snap` are about a `Tween` without another active movement, and options that are Numbers and an easing function that returns a Number. Movements that supersede others are in `Pkg21StdlibMotion09*.lean`. After an error the behavior is implementation-defined.
+- The generated tests leave out a first value that is `undefined` or `null`, where the reference has a defect ([[ref:sec-annex-f-tween-new-entries]], [[ref:sec-annex-f-tween-nullish]]).
+
+## The stores of spring and tweened {#sec-annex-d-stdlib-pkg-legacy-motion}
+
+`SvelteStdlib/Pkg21StdlibMotion11*.lean` model the stores that `spring` and `tweened` return ([[ref:sec-motion-legacy-stores]]). SpringStep and the values of `spring` are those of the class `Spring`; the options objects, interpolators and frame tasks of `tweened` are those of the class `Tween`. The commands `spring-store` and `tweened-store` run `construct` and `step` of the two models, the functions that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-legacy-motion-definitions}
+
+- `Out` is the store of a motion: one writable store of the machine of `Store.lean`, with the values that were written to it. `got` is the values that a subscriber got, `live` says that it is subscribed, and `changes` keeps of a list of written values those that are SafeNotEqual to the value before them.
+- `St` is the object of `spring` with its private state, properties, store, frame tasks, promises and the microtasks of step 6 of `set`. `callback`, `set` and `update` follow [[ref:sec-legacy-spring]]. `Op`, `step`, `run` and `Reach` are programs of calls of `set`, `update` and `subscribe`, reads and assignments of the properties, frames and microtasks, and the states that they reach; `Inv` is their invariant. `history` computes the time of the last frame and the last value from the program, and `FrameIs` says what a frame does for a given context of SpringStep.
+- In the namespace `Pkg21StdlibMotion11Tweened`, `Slots` is the variables of `tweened`, and `callback` and `set` follow [[ref:sec-legacy-tweened]]. `tween` gives the `Tween` with the same state. `writes` and `written` are the values that an operation and a program write, `FirstFrame` is the first frame of a movement at or after its start time.
+
+### Theorems {#sec-annex-d-stdlib-pkg-legacy-motion-theorems}
+
+- `write_spec`, `subscribe_spec`, `unsubscribe_spec`: what the operations of the store do to every subscriber. `spring_store` and `tweened_store`: [[ref:lib.motion.legacy.spring.store]] and [[ref:lib.motion.legacy.tweened.store]], for every program.
+- `spring_set_options`, `spring_params`, `spring_step`, `spring_immediate`, `spring_soft`, `spring_update`, `spring_promise`: the other requirements of `spring`, for every reachable state and every program that follows. `spring_soft_immediate`: an immediate `set` ignores the option `soft`. `spring_step_plain`: without that option the inverse mass is 1. `spring_update_new` and `tweened_update_new`: `update` on a store on which `set` was not called. `spring_like_class`: with `stiffness` and `damping` from 0 to 1 and not both 1, a store and an object of the class `Spring` go through the same values.
+- `callback_tween`, `set_tween`, `step_tween`: every operation on the store of `tweened` does to the values, the movements and the promises what it does to a `Tween`, except a `set` while the value is `undefined` or `null`.
+- `tweened_options`, `tweened_frames`, `tweened_immediate`, `tweened_update`, `tweened_promise`, `tweened_supersede`: the other requirements of `tweened`. `tweened_continues`: an active movement stops only by its end, by a `set` with the duration 0, or by the start of a later movement. `tweened_started_supersedes`: in every reachable state, every movement before one that has started is stopped. `tweened_numbers`: programs of Numbers always have a result.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-legacy-motion-simplifications}
+
+- The subscribers only log: they do not call `set`, `subscribe` or an unsubscriber. The functions given to `update` and in the options do not change state.
+- A frame in which a callback throws has no result, since Annex E leaves what follows to the implementation. The values of `spring` have no identity: an object is a tree. The simplifications of the models of `Spring` and `Tween` hold here too.
+- The options are objects or omitted; options that are `null` are not modelled. The options of `spring` are a function from names to values, so getters are not modelled.
+- For `spring`, `spring_promise` excludes a `set` after an immediate one that is stopping a movement before the next frame, which Annex E leaves to the implementation; the model does there what the reference does.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-legacy-motion-tests}
+
+`tools/lean-packages/21-stdlib-motion-11.js` writes 18 tests of one or more programs. After each operation a test compares the result, the value of the store, the values that each subscriber got, the calls of the functions given to `update` and in the options, and the states of all promises. For `tweened` the model runs each program with the creation order and with the reverse order of the callbacks in a frame; where the results differ, a test accepts both. The generator also runs these programs and 60 random ones for each store on the reference in a plain process and compares all Numbers bit for bit. How often a frame of `tweened` gives the subscribers an equal object is not compared, because RunFrameTasks may run twice in a frame (Annex E). Two cases are left out: the one that Annex E leaves to the implementation, and a `set` of `tweened` while two movements are active, because the reference stops only the last one (the note of [[ref:sec-legacy-tweened]]).

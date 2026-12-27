@@ -190,6 +190,7 @@ For each requirement of `spec/15-components`, the facets that apply and the test
 - dev and prod: `bind-export-name`, `bind-export-name-prod`
 
 ### component.dynamic.server
+- evaluated once: `dynamic-server-once` (expected failure: reference defect, Annex F)
 - nullish on the server: `dynamic-nullish-initial`
 - non-nullish value: server mode of `dynamic-state`, `dynamic-derived`, `dynamic-member`
 

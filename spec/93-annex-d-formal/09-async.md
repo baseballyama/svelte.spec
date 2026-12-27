@@ -1264,3 +1264,118 @@ The files `SvelteAsync/Pkg08Async08*.lean` (namespace `SvelteAsync.Pkg08Async08`
 ### Generated tests {#sec-annex-d-async-pkg-08-async-08-tests}
 
 `tools/lean-packages/08-async-08.js` writes `tests/suite/90-formal-pkg-08-async-08` (23 tests). The programs are written by hand, one for each kind of situation, and the expectations are those of the model: after the mount and after each input, a test compares what the code has logged, called and thrown, in order, the texts of the document, and the exports of the instance. Two of the tests are expected failures (`defect-*`).
+
+## The focus rule of bound inputs and selects {#sec-annex-d-async-pkg-11-11}
+
+`Pkg11Bindings11.lean` and `Pkg11Bindings11{Thm,Exe,Examples,Axioms}.lean`; command `bindings-focus`; the same generator.
+
+**Definitions.** `X` is a state of the extended machine ([[ref:sec-annex-d-async-full]]) with an element that is bound to one source, whether it has the focus, and, for each task, whether its last write to the source was made by the binding (`own_last`). Every step of the machine is made by its own functions; after a commit that gives the source another write, `effX` runs the binding effect. A `Host` says how an element is read and written: a text input, a number-like input, a `select`, or a `select multiple`. Tasks (`Act`: the user, step 4 of BindValue, other code), settlements, the tick of step 2.d of BindValue and changes of the focus come in any order.
+
+**Theorems.** `runX_reach`: the machine reaches every state of the component. `focused_deferred`, `effect_idle`: at the commit of a batch, the element is kept exactly if it is focused and the binding made the last write of the batch to the bound value, and written with the committed value otherwise. `typed_stays`, with `text_stays`, `number_stays`, `select_stays`, `select_many_stays` and `stays_from_start`: while the focus stays and only the binding writes the source, the element shows what the user gave it last, whatever is pending and in whatever order it settles ([[ref:bind.value.focused-deferred]], [[ref:bind.select.focused-deferred]]).
+
+**Simplifications.** The element exists from the start, also while the content that contains it does not show. Each task has its own batch. The bound value is a source, and the setter of a function binding a function of the assigned value. The selection inside an input, the rule for dates are not modelled. The command runs a `select multiple` as a `select` whose value is an array with one item.
+
+## `$state.eager` in reactions and handlers (package 04-state-12) {#sec-annex-d-async-pkg-04-state-12}
+
+The files `SvelteAsync/Pkg04State12*.lean` (namespace `SvelteAsync.Pkg04State12`) prove [[ref:state.eager.outside-reaction]], [[ref:state.eager.no-pending]], [[ref:state.eager.pending]], [[ref:state.eager.failed-read]] and [[ref:state.eager.once]] over the machine of batches of this annex. The command `pkg-04-state-12` of `svelte-model` runs the definitions of the theorems. `Pkg04State12Axioms.lean` audits the theorems, and `Pkg04State12Examples.lean` shows that the hypotheses hold in reachable states.
+
+**Definitions.** `Arg` is the argument of a rune call and `Code` the code of a reaction or handler: programs that read signals and may throw. `evalEager` is EvaluateEager ([[ref:sec-evaluateeager]]), with the current view and the latest values (`eagerSrc`). `Rx` is a reaction with the condition of the block around it; `estep` is an input of the machine followed by the flush that commits (`commitPhase`) and the microtask of step 6 (`eagerPhase`). `runH` runs a handler or a script. `Waits`: the batch created at a time, or the one it was merged into, is open.
+
+**Theorems.**
+
+- `reach_fresh`: in every reachable state, what a reaction has recorded is what a run in that state gives. `run_congr`: a run is determined by the values that it recorded.
+- `outside_reaction`: outside a reaction `$state.eager(e)` is `e`, for an expression and for whole handlers.
+- `no_pending`, `no_pending_updated`: without a pending batch it is `e` in the reactions too, after every change.
+- `pending_shows`, `pending_until`: while a batch waits, `$state.eager(e)` shows the latest values, and reactions without it do not run. `update_waits`: nothing is committed by an update whose batch waits after the flush.
+- `every_position`, `pending_position`: a reaction shows what its code gives in the current view with each `$state.eager(e)`, at any position, replaced by the value of `e` for the latest values, or by `e` if that throws (`Code.known`).
+- `failed_read`, `failed_unchanged`: an exception of the evaluation with the latest values is ignored.
+- `once`, `once_signal`, `at_most_once`: one change of a source or derived that a reaction reads directly runs the reaction once.
+- `own_reach`: every write is committed or in the open batch that has its id, and no committed write has the id of an open batch.
+
+**Simplifications.** The argument of `$state.eager` contains no `$state.eager`. The content of a block is one reaction with the condition of the block. An exception of a reaction stays in it as its result; no error boundary is modelled. The eager version source is not a number, but the fact that its increment runs the reaction. Forks are inputs of the machine, but the tests of this package do not use them.
+
+**Generated tests.** `tools/lean-packages/04-state-12.js` writes `tests/suite/90-formal-pkg-04-state-12` (12 tests, 6 of them for this section): programs written by hand, whose reactions, conditions, logs of handlers and of the script, and numbers of runs are compared with the model after each input. `eager-failed-read`, `eager-once` and `eager-once-async` are expected failures ([[ref:sec-annex-f-eager-failed-read]], [[ref:sec-annex-f-eager-duplicate-run]]).
+
+## `$inspect` and forks {#sec-annex-d-async-pkg-06-props-12}
+
+The files `SvelteAsync/Pkg06Props12*.lean` (namespace `SvelteAsync.Pkg06Props12`) prove [[ref:inspect.fork]]. They add the eager effects of `$inspect(...).with(callback)` ([[ref:sec-evaluateinspect]]) to the base machine of [[ref:sec-annex-d-async-model]], which has batches, async expressions and forks. The command `pkg-06-props-12` of `svelte-model` runs the definitions of the theorems. `Pkg06Props12Axioms.lean` audits the 83 theorems, and `Pkg06Props12Examples.lean` shows that the hypotheses hold in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-06-props-12-defs}
+
+- `Insp`, `Call`, `ISt`: an evaluated `$inspect` with the dependencies of its last run and the values that they had; a call of a callback; the state of the base machine with the `$inspect`s and all calls so far.
+- `world`: the values that an eager effect reads, those of the real world (`eagerSrc`, [[ref:sec-annex-d-async-ext-eager]]).
+- `runI`, `pass`: an eager effect runs again if a signal that it read has another value now; the pass over all of them.
+- `drop`: an input without the writes that do not change their source ([[ref:sec-internalset]], step 1).
+- `worlds`, `istep`: an input makes its writes one after the other, with a pass after each; `commit()`, `discard()` and a settlement are followed by one pass; then the base machine flushes, evaluates and commits. The writes of the function of a fork are followed by the same passes as those of an update: nothing in the definitions excepts forks.
+- `IReach`: the states after any inputs. An `$inspect` can be evaluated at any time, also while a fork is pending.
+
+### Theorems {#sec-annex-d-async-pkg-06-props-12-theorems}
+
+- `eagerSrc_step`, `eagerSrc_fork`, `eagerSrc_discard`, `eagerSrc_resolve`, `eagerSrc_update`: what leaves the real world as it is. `commit_applies`, `commit_keeps`: what `commit()` changes.
+- `ireach_cur`: in every reachable state, every eager effect has last run with the values that the real world has now.
+- `fork_silent`, `discard_silent`, `resolve_silent`, `unrelated_silent`: creating a fork, discarding one, settling async work, and an update of sources on which no inspected expression depends (with any forks pending) call no callback.
+- `fork_invisible`, `discard_invisible`: whatever happens while a fork is pending, and after it is discarded, the calls are those of the same inputs without the fork.
+- `commit_calls`: `commit()` calls the callback once for each `$inspect` that reads a signal whose value the commit changes, with the new values, before async work of the fork settles, and calls no other.
+- `commit_update`: this is the case for a source that the fork wrote with another value, unless a later batch wrote it. `commit_superseded`, `commit_gone`: the cases in which `commit()` calls nothing.
+- `open_exec`: a pending fork keeps the writes that its function made, whatever is flushed, merged, committed or discarded meanwhile. `fork_commit_src`: the sources after its commit, given by these writes and the state that the same inputs reach without the fork (`applied`).
+- `fork_commit_calls`, `fork_commit_update`: the calls of a fork from its creation to its commit, for any inputs between: those of the inputs without the fork, and then exactly one `"update"` for each `$inspect` that reads a signal which the writes of the function change, with the values written. The statements do not mention the batch of the fork, so they also exclude a machine that loses its writes.
+- `keep_assign`: the writes that `drop` leaves out change nothing.
+
+### Simplifications {#sec-annex-d-async-pkg-06-props-12-simplifications}
+
+- The writes of a fork and of an update are lists of sources and values. The inspected expressions are programs that read sources and synchronous deriveds; they do not throw, and the callbacks write no state. State proxies, snapshots and errors are the subject of the packages 06-props-08 and 06-props-09.
+- Whether a dependency changed is decided by its value, as in [[ref:sec-internalset]]; the reference implementation compares versions ([[ref:sec-annex-f-inspect-fork-same-value]]).
+- No effect writes state during a flush, and an `$inspect` is not destroyed ([[ref:inspect.destroy]]).
+- The pass goes over the `$inspect`s in the order of their evaluation; the order is implementation-defined, and the tests do not compare it.
+
+### Generated tests {#sec-annex-d-async-pkg-06-props-12-tests}
+
+`tools/lean-packages/06-props-12.js` writes `tests/suite/90-formal-pkg-06-props-12` (15 tests): 9 programs written by hand, 3 random ones, and 3 random ones with an async expression whose work is settled in any order. After each input, a test compares the calls made before the input returns, checks that the flush adds none, and compares the DOM. `defect-same-value` is an expected failure ([[ref:sec-annex-f-inspect-fork-same-value]]). With other seeds, 9 of 200 random programs with async work fail on 5.59.2, because of the defects of [[ref:sec-annex-f-fork-commit-merged]] and [[ref:sec-annex-f-fork-commit-previous]]; `commit()` then also calls `$inspect` for a write that a later one has replaced.
+
+## Declaration tags with `await` {#sec-annex-d-async-pkg-10-template-tags-12}
+
+The modules `SvelteAsync/Pkg10TemplateTags12*.lean` (package 10-template-tags-12) are about declaration tags whose initializers contain `await`. The subcommand `declaration-tags-async` runs the machine.
+
+**Definitions.**
+
+- `Ini`: the evaluation of an initializer, as what it reads (state variables, bindings, `getContext`) and awaits; what follows is an arbitrary function of the result.
+- `Inst`: an instance of a fragment, which evaluates its declarators one after the other; `Der`: an async derived ([[ref:sec-async-derived]]); `W.amb`: the current component context and active effect.
+- `step`: the creation and the destruction of an instance, the fulfillment of a promise, a change of state, the resumption of an instance or of a derived, and other code, which leaves any context. `Reach` are the states after any events in any order.
+- `Path`: the evaluations of a code; `Gives`: its value for the current state.
+
+**Theorems.**
+
+- `reach_inv`: the invariant; `steps_grow`: the log and the bindings are only extended.
+- `await_at_most_once`, `await_once`, `await_keeps` ([[ref:decl.await.once]]); `derived_shown`, `derived_again`, `derived_settled` ([[ref:decl.await.derived]]).
+- `context_restored`, `owner_restored`, `no_context_error`, `goes_on`, `goes_on_ordered` ([[ref:decl.await.context]]). The only error is a ReferenceError, and only of an evaluation that comes to the read of its own binding or of a later one (`Forward`).
+- `destroyed_stops` ([[ref:decl.await.destroyed]]): after the destruction of an instance the initializers of no further declarators are evaluated and their deriveds are not created, whatever happens later.
+
+**Simplifications.**
+
+- A promise is given by its request and is not rejected. A text changes when the value of its derived arrives, not with the rest of the batch ([[ref:sec-async-batches]]).
+- A `$derived` without `await` is evaluated when it is created. The bindings are not assigned, and there are no patterns, which are the matter of the synchronous model.
+- A destroyed instance finishes its suspended initializer and evaluates no further declarator. For the remaining declarators of the same tag this is implementation-defined.
+
+## Client boundary tasks {#sec-annex-d-lean-pkg-16-special-elements-12}
+
+The modules `SvelteAsync/Pkg16SpecialElements12*.lean` (package 16-special-elements-12) model how `<svelte:boundary>` handles an exception on the client: [[ref:sec-boundaryhandleerror]], [[ref:sec-boundaryhandleerrornow]] and [[ref:sec-boundaryfail]], with `transformError`, the reset function and forks. `svelte-model pkg-16-special-elements-12` runs the definitions below; `tools/lean-packages/16-special-elements-12.js` generates `90-formal-pkg-16-special-elements-12` from it.
+
+**Definitions.**
+
+- `T` is a template (texts, elements, `{#if}`, effects, boundaries) and `F` an instance of it. `mk` instantiates; `walk` performs the traversal of a flush, its user effects, or an action at one boundary. An exception unwinds to the innermost boundary that is able to handle errors, which destroys what it shows and queues a boundary task (`St.take`).
+- `Page` has the instance, the state of the program, the queue of boundary tasks, the tasks that wait for a thenable, the reset functions and the forks. `Page.step` is one step: a write, a boundary task, a traversal, a settlement, a call of a reset function, `fork`, `commit`, `discard`, `unmount`. `Page.flush` is Flush: tasks in the order queued, then a traversal, until no task is left.
+- `St.log` records the runs and teardown functions of effects, the exceptions taken, and the calls and results of every task. `Fin` lists the sequences of events that a task can have.
+- `look b` finds a boundary and the boundaries around it, `fill b l` is the document with the nodes `l` in the place of what the boundary shows, and `firstAble` is the next enclosing boundary that is able to handle errors.
+- `scan` is what a fork computes, with the exceptions that it keeps.
+
+**Theorems**, for every template, state, functions of the program and run (`Reach`):
+
+- `reach_story`: the events of every boundary task are one of the sequences of `Fin`, or the task is queued or waits. `onerror_args` ([[ref:svelte-boundary.onerror]], [[ref:svelte-boundary.transform-error]]), `shown_args` ([[ref:svelte-boundary.failed]], [[ref:svelte-boundary.failed-read]]), `last_event`: consequences for the log.
+- `teardown_before` and `content_removed` ([[ref:svelte-boundary.remove-content]]): the teardown functions run before `onerror` is called; and from the step in which the boundary takes the exception on, no node that it showed is in the document again. `place_fresh`: what is in its place after that was created later.
+- `update_takes`, `create_takes` ([[ref:svelte-boundary.onerror-only]], [[ref:svelte-boundary.failed-effect-error]]): a boundary takes an exception of its content or of its failed snippet.
+- `onerror_called`, `failed_rendered`, `nothing_rendered` ([[ref:svelte-boundary.failed-falsy]]), `onerror_throws`, `onerror_junk` ([[ref:svelte-boundary.onerror-throws]]), `failed_throws` ([[ref:svelte-boundary.failed-throws]]), `transform_throws` ([[ref:svelte-boundary.transform-error-throws]]), `transform_rejects` ([[ref:svelte-boundary.transform-error-rejects]]): what the step of a task does to the page, and where exceptions go. `onerror_called_any`, `failed_rendered_any` and `nothing_rendered_any` are the forms for every run, `onerror_unmounts_throws` and `failed_junk` two more cases.
+- `not_during_throw`, `step_handles`, `flush_handles`, `queued_handled` ([[ref:svelte-boundary.timing]]); `destroyed`, `onerror_unmounts` ([[ref:svelte-boundary.destroyed-before-handled]]).
+- `fork_pending`, `fork_discarded`, `scan_complete`, `commit_handles`, `fork_commit` ([[ref:svelte-boundary.fork-deferred]]).
+- `safe_hold`: a boundary with a task in progress shows nothing and has no second task, in the runs in which no reset function of it is called, and no fork that keeps an exception for it is committed, in the meantime (`Safe`). `content_gone`, `onerror_called`, `failed_rendered` and `nothing_rendered` use it: in these runs nothing is in the place of the content. In the other runs the algorithms let the reset function create new content next to the task, and the failed snippet comes after it (`failed_rendered_any`).
+
+**Simplifications.** Expressions are functions of the state that run again when the value that they read changes; there are no deriveds. Each blocks, components with props, the `pending` snippet, async expressions, outros and hydration are left out. A traversal visits the instance in tree order, and the user effects run after it. A fork computes the conditions of blocks and new branches, not the expressions and effects of existing content. The warning and the error of the reset function are not modelled: a second call, or one for a destroyed boundary, does nothing. That a microtask runs is an assumption about the host. The generated tests do not compare the order of an effect created outside a flush with a boundary task, which is implementation-defined, and do not go on after an exception that leaves a flush while other tasks are queued, where the reference loses them.

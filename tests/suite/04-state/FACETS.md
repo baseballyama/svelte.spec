@@ -698,6 +698,7 @@ Facets that are not applicable to whole groups of requirements:
 - tests: `field-name-collision-private-method` (CSH prod), `field-name-collision-private-plain` (CSH prod), `field-private-local-receiver` (CSH prod), `field-private-other-receiver` (CSH prod), `field-public-and-private-same-name` (CSH prod)
 - positive: field-private-other-receiver, field-private-local-receiver
 - boundary: field-public-and-private-same-name, field-name-collision-private-plain, field-name-collision-private-method
+- another instance in a constructor (xfail): field-private-other-instance-constructor
 
 ### state.field.per-instance
 
@@ -746,6 +747,7 @@ Facets that are not applicable to whole groups of requirements:
 
 - tests: `snapshot-cycles` (CS prod)
 - positive: snapshot-cycles
+- objects reached twice, copied once or each time: snapshot-cycles-copied-anew
 
 ### state.snapshot.map-set
 
@@ -762,6 +764,7 @@ Facets that are not applicable to whole groups of requirements:
 - tests: `snapshot-date` (CS prod), `snapshot-svelte-date` (CSH prod)
 - positive: snapshot-date
 - boundary: snapshot-svelte-date (Date subclass, reactive)
+- prototype chain without a time value: snapshot-date-prototype
 
 ### state.snapshot.tojson
 
@@ -788,6 +791,7 @@ Facets that are not applicable to whole groups of requirements:
 
 - tests: `snapshot-symbol-uncloneable` (CSH dev), `snapshot-uncloneable` (CS prod)
 - positive: snapshot-uncloneable, snapshot-symbol-uncloneable (symbol and function)
+- function with toJSON: snapshot-function-tojson
 
 ### state.snapshot.warning
 

@@ -293,7 +293,7 @@ Common reasons used below:
 - (1)(6): element-custom-element-tag (client only: needs customElements)
 
 ### svelte-element.void
-- (1)(4): element-void; content forms: element-void-content-warning-forms
+- (1)(4): element-void; content forms: element-void-content-warning-forms; `command` and a void name inside svg on the server: element-void-server-command-svg (on the client: implementation-defined, Annex E)
 
 ### svelte-element.invalid-this-value
 - (2) number: element-invalid-this-value; object: element-invalid-this-value-object; true with content: element-invalid-this-value-boolean
@@ -313,11 +313,13 @@ Common reasons used below:
 
 ### svelte-element.server.rcdata
 - (1)(2)(4)(6) title and textarea with `<`, `&` and `</title>` in an expression value, client, server (parsed output) and hydrate, and after an update: element-rcdata-tags
-- script and style with such values: n/a, implementation-defined (Annex E, see the NOTE)
+- (5) blocks: element-rcdata-block; `{@html}`: element-rcdata-html-tag; (2) line feed at the start of a textarea: element-textarea-newline (expected failures: reference defects, Annex F)
+- script and style with such values, and elements in a title or textarea: n/a, implementation-defined (Annex E, see the NOTE)
 
 ### svelte-element.hydrate
 - (1): element-create (hydrate mode); identity of the claimed element and its content: element-hydrate-claims
 - (2) content differs between server and client: element-hydrate-child-mismatch
+- (5) tag `input` with value and checked: element-hydrate-remove-defaults (expected failure: reference defect, Annex F)
 
 ## svelte:boundary (07-svelte-boundary.md)
 
@@ -351,7 +353,7 @@ Common reasons used below:
 - (5) await then/catch branches and unhandled rejection: boundary-catch-await; derived in a child: boundary-catch-derived-in-child; derived declared outside read after changed state, in one and in two boundaries: boundary-derived-outside-with-state, boundary-derived-outside-shared; const tag: boundary-catch-const-tag
 
 ### svelte-boundary.catch.update-outside-derived
-- (1)(3) derived owned outside the boundary that throws during the dirty check propagates out of flushSync: boundary-derived-outside-alone; (7) the derived's owner has an outer boundary among its ancestors: the outer boundary handles it, the inner one does not: boundary-derived-outside-ancestor; the expression also reads changed state, so the effect runs and the boundary handles it: boundary-derived-outside-with-state, and in two sibling boundaries: boundary-derived-outside-shared
+- (1)(3) derived owned outside the boundary that throws during the dirty check propagates out of flushSync: boundary-derived-outside-alone; (7) the derived's owner has an outer boundary among its ancestors: the outer boundary handles it, the inner one does not: boundary-derived-outside-ancestor, also when the expression is known to be dirty: boundary-derived-outside-owner-boundary; the expression also reads changed state, so the effect runs and the boundary handles it: boundary-derived-outside-with-state, and in two sibling boundaries: boundary-derived-outside-shared
 
 ### svelte-boundary.catch.effect
 - (1) $effect: boundary-catch-effect; $effect.pre: boundary-nested-rethrow-reset
@@ -375,6 +377,7 @@ Common reasons used below:
 
 ### svelte-boundary.timing
 - (1) before flushSync returns: boundary-timing; in a microtask: boundary-timing-microtask; async mode: boundary-catch-async-mode
+- (3) the task of another boundary threw before: boundary-task-after-onerror-throws (expected failure: reference defect, Annex F)
 
 ### svelte-boundary.onerror-only
 - (1): boundary-remove-content-first
@@ -384,6 +387,7 @@ Common reasons used below:
 - (6) content kept after a failing update: boundary-no-handler-update
 
 ### svelte-boundary.nested / onerror-throws
+- (3) onerror unmounts the component and throws (the exception is discarded): boundary-onerror-unmounts-throws
 - (1): boundary-nested, boundary-onerror-throws, boundary-onerror-throws-uncaught; rethrow chain: boundary-nested-rethrow-reset; legacy mode with await: boundary-reset-legacy-await
 
 ### svelte-boundary.failed-read / failed-falsy / failed-throws / failed-effect-error

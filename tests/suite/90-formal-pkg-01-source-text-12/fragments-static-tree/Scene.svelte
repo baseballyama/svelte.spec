@@ -1,0 +1,3 @@
+<script>
+	let { v } = $props();
+</script><div class="a b" title="&quot;&lt;&amp;&nbsp;'" data-x hidden style="color: red">&lt;b&gt; &amp;amp; &nbsp;<br /><img alt="" /><input value="v" /><my-el fooBar="1">x</my-el></div><svg viewBox="0 0 1 1"><linearGradient gradientUnits="x" /><title>t</title><foreignObject><div>h</div></foreignObject><image xlink:href="#x" /></svg><math><mi mathvariant="normal">x</mi><semantics><mi>y</mi></semantics></math><textarea>t  u</textarea><div Title="u">{v}</div>

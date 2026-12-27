@@ -1237,3 +1237,182 @@ Simplifications:
 - `server_html` and `hydrate_html` need `App.good`: element and attribute names that HTML can represent, no adjacent texts, no U+0000. `Core.render_profile` needs an output without a `failed` snippet that is well-formed; the command reports this as `covered`. Server output of bindings, `<select>` and `<textarea>`, styles and hydratables are not in `renderCore`.
 
 **Command.** `whole-component` takes a component and operations and gives the server output and both traces. `render-core` takes a program and gives `body` and `head`.
+
+## Props, `$props.id()`, component bindings and `$inspect` on the server {#sec-annex-d-ssr-pkg-06-props-10}
+
+`Pkg06Props10.lean` (package 06-props-10) models a server render of a tree of components with the parts that [[ref:sec-annex-d-ssr]] leaves out: props declarations with a rest property or in the identifier form, objects with an identity, the keys that the implementation reserves, the three forms of a component binding, the identifiers of the instances with their markers, and `$inspect`. The theorems are in `Pkg06Props10Run.lean`, `Pkg06Props10Decl.lean`, `Pkg06Props10Ids.lean`, `Pkg06Props10Parse.lean`, `Pkg06Props10Back.lean`, `Pkg06Props10Inspect.lean` and `Pkg06Props10Client.lean`; `Pkg06Props10Examples.lean` has examples for the hypotheses. `SvelteReactivity/Pkg06Props10.lean` has the theorem about later code. The subcommand `server-props` (`Pkg06Props10Command.lean`) runs the same definitions on a tree given as JSON.
+
+**Definitions.** `Expr` is a small expression language with assignments, objects, calls that log or throw, and both forms of `$inspect`; `ev` evaluates it in a state with variables, objects and a trace of events. `PObj` is a props object, `pget` its [[Get]] and `pkeys` its keys ([[ref:sec-component-props-layers]]). `rDecl` evaluates the props declaration ([[ref:sec-props-rune-server]]), `rId` the declaration of `$props.id()` ([[ref:sec-props-id-server]]), `writeBack` assigns the final values of the bindable props of a child to the bindings of the parent, and `settle` renders the template of an instance until no binding is assigned ([[ref:sec-server-bind-rerender]]). `rNode`, `rFrag` and `rComp` render a template and an instance, `render` a root, and `bodyText` is the HTML text of the output.
+
+**Theorems.**
+
+- `decl_pattern`, `decl_prop`, `Bound.value`, `Bound.null`, `decl_order`, `decl_throws`, `decl_later`, `decl_error`, `decl_rest`, `decl_ident`, `rest_ordinary` ([[ref:props.server.fallback]]): the values of the bindings, the order and the number of the reads and of the evaluations of the fallbacks, the ReferenceError of a fallback that uses a binding that is not initialized yet, and the objects of the rest and identifier forms.
+- `server_unique`, `server_recover`, `server_markers`, `mark_ok` ([[ref:props.id.server-unique]]): distinct values, and their recovery from the parsed HTML text, or from its tokens for every element name, for every accepted `idPrefix` without U+0000 and U+000D, with which the result is implementation-defined.
+- `server_id`, `server_id_kept`, `Client.client_id_string` ([[ref:props.id.string]]); `Client.hydrated_id` ([[ref:props.id.hydration]]), on the hydration model of `Pkg18SsrHydration05.lean`.
+- `server_writeback`, `final_values`, `bound_slot`, `local_assign`, `assigned_member`, `assigned_function`, `server_writeback_vars`, `child_keeps`, `rerender`, `kept`, `last_consistent` ([[ref:bindable.server.writeback]]).
+- `with_dev`, `with_not_copied`, `plain_dev`, `inspect_prod`, `production` and `SvelteReactivity.Pkg06Props10.server_with_once` ([[ref:inspect.server.with]]).
+
+### Simplifications {#sec-annex-d-ssr-pkg-06-props-10-simplifications}
+
+- Values are `undefined`, `null`, Booleans, natural Numbers, Strings, references to objects with data properties, and an opaque function for a snippet. Objects have no prototype: `Object.prototype` members that a pattern or a rest object would inherit are not modelled.
+- Integer-like keys keep their place in the order of the keys, which is implementation-defined for a props object.
+- Templates have texts, elements without attributes, if blocks and component elements. The content of a component element gives the prop `children` and is not rendered.
+- The number of renderings of a template is bounded (`Cfg.fuel`); the theorems are about renders that complete. Rendering again when the value of a binding is still `undefined` after its assignment is implementation-defined; the model does so, and a function binding whose setter leaves the value `undefined` never completes.
+- `server_recover` is about elements with the names of [[ref:sec-annex-d-ssr-parse]] that are neither void nor raw text elements; `server_markers` has any name of such an element, and speaks about the tokens of the tokenizer and not about the tree.
+- `props.id.hydration` is proved on the templates of `Pkg18SsrHydration05.lean`, which have no props; the two models share the form of the identifiers, not their code.
+
+## Scheduling functions on the server {#sec-annex-d-ssr-pkg-07-reactivity-10}
+
+`Pkg07Reactivity10.lean`, `Pkg07Reactivity10Inv.lean`, `Pkg07Reactivity10Reqs.lean`, `Pkg07Reactivity10Command.lean`, `Pkg07Reactivity10Examples.lean`, `Pkg07Reactivity10Axioms.lean` (namespace `SvelteSSR.Pkg07Reactivity10`).
+
+**Definitions.** `exports` is the table of the functions that `svelte` exports on the server: `flushSync` has an empty body, `untrack` calls its argument, `tick` and `settled` are async functions with an empty body, and `getAbortSignal` looks for a rendering in the chain of the current component contexts. `Fn.invoke` calls any of them. `Exp` is the code of modules and components: it calls the exports, writes variables, throws and catches, instantiates components and boundaries, renders other components synchronously or not, with `onDestroy` callbacks, and waits for promises. An exception of waiting work goes to the innermost boundary around it, whose `failed` snippet replaces the content (`St.failJob`), or makes the rendering fail; an exception in replaced content is ignored. `Exp.eval` evaluates it with the global context variable, the controllers of the renderings, the promises and the waiting work, as the server runtime does. Its argument `o` is the rendering to which the code belongs, or none; it is known from the program and does not decide what the exports do. `run` is a server: any sequence of code outside renderings, waiting work that goes on, promises that settle, and awaited renderings that end.
+
+**Theorems.**
+
+- `flushSync_nothing`, `flushSync_undefined`: [[ref:reactivity.server.flushsync]].
+- `untrack_calls`: [[ref:reactivity.server.untrack]].
+- `run_plain`: a server on which every `flushSync()` is replaced by undefined and every `untrack(() => fn)` by `fn` goes through the same states ([[ref:reactivity.server.flushsync]], [[ref:reactivity.server.untrack]]).
+- `call_recorded`: every call of these functions adds its result to the log, so the theorems about the entries of the log are about all calls.
+- `tick_settled_promise`, `tick_settled_then`: [[ref:reactivity.server.tick]], [[ref:reactivity.server.settled]].
+- `abort_signal_returns`, `abort_signal_inside`, `abort_signal_outside`, `abort_signal_same`, `abort_signal_then`: [[ref:reactivity.server.abort-signal]].
+- `eval_good`, `run_good`: the invariant; the chain of contexts always leads to the rendering of the code that runs.
+- `react_run`: the states that the executable computes are states of `run`.
+
+**Simplifications.** The HTML of the renderings is not in this model (see [[ref:sec-annex-d-ssr]]). The `onDestroy` callbacks of a rendering are one piece of code, whatever part of the rendering was reached; their registration and order are not modelled. Which of several exceptions a boundary handles, and when, is that of the order of the happenings, not of the document. When a failed rendering ends while other work of it waits is left open: it is any later happening. The context is restored after every await, also in the rest of the statement and when an expression suspends again, as the specification requires; the reference does not always do so (Annex F). Whether `flushSync(fn)` calls `fn` is a parameter (Annex E). The abort reason is not modelled.
+
+The generator `tools/lean-packages/07-reactivity-10.js` compares the model (`svelte-model pkg-07-reactivity-10`) with the reference.
+
+## Snippets created with `createRawSnippet` {#sec-annex-d-ssr-pkg-10-template-tags-10}
+
+The modules `SvelteSSR/Pkg10TemplateTags10*.lean` (package 10-template-tags-10) are about raw snippets in the components that render them: on the client after any number of updates, on the server, and in hydration. The expressions, scopes and parameters are those of [[ref:sec-annex-d-render-pkg-10-template-tags-06]]; HTML is parsed by `parseHtml` ([[ref:sec-annex-d-ssr-parse]]). The subcommand `raw-snippets` runs the definitions on the abstract syntax of a component.
+
+**Definitions.**
+
+- `RawFn`: the function given to `createRawSnippet`. It gets its getters and gives an object with `render` and maybe `setup`; `setup` gets the element, may change it, creates effects and may return a function.
+- `getters`, `getterScope`: one function for each argument, which evaluates the argument in the scope of the render tag with the values that the state has at the time of the call.
+- `rawNew`: RenderRawSnippet ([[ref:sec-renderrawsnippet]]). `Ev` are the events: the calls of the function, of `render` and of `setup`, the warning, the insertion or the adoption of the element, the runs of the effects, and the calls of the returned functions.
+- `mountC`, `flushC`, `Reach`: a mount or a hydration, a flush for new values of the state, and the runs made of them; `unmountC`: the unmount ([[ref:sec-term-unmount]]). The blocks are updated first ([[ref:sec-updatebranchslot]]: new content is created, then the old content is destroyed), then the effects run. `Frag`, `Flushed` are places of a template in an instance.
+- `sL`: the server output. `number` gives its nodes identities, which stand for the nodes that the browser makes.
+
+**Theorems.**
+
+- `raw_tag`, `raw_inserted` ([[ref:snippet.raw.render]]): the element of the trimmed HTML is at the position of the render tag, at any depth. `mounted_tag`, `flushed_tag`: it was made for the arguments of this tag, with the state of the mount or flush that rendered it.
+- `raw_getters`, `effect_reads`, `effect_reruns`, `getter_effect` ([[ref:snippet.raw.getters]]): an effect of `setup` that calls a getter runs again when what the argument reads changes.
+- `raw_events`, `raw_setup`, `flush_each`, `silent` ([[ref:snippet.raw.setup]]); `torn_down`, `raw_removed`, `unmounted` ([[ref:snippet.raw.teardown]]): the events about a rendered raw snippet in the whole run are exactly its creation, the runs of its effects, and its destruction, each once and in this order.
+- `render_once`, `raw_kept` ([[ref:snippet.raw.not-reactive]]): updates of the arguments are inputs of this model.
+- `single_element` ([[ref:snippet.raw.single-element]]).
+- `server_raw`, `server_tag`, `server_events`, `server_client` ([[ref:snippet.raw.server]]).
+- `adopt_order`, `hydrated`, `hydrate_same`, `hydrate_no_mismatch` ([[ref:snippet.raw.hydrate]]).
+
+**Simplifications.**
+
+- The theorems about runs are about those that complete. An exception ends a run.
+- Templates have texts, elements, if blocks, each blocks without a key, render tags, and snippet blocks at the top level. The state is that of the instance script. There are no declaration tags, transitions or components.
+- The functions of a raw snippet are computations that read signals and give what they do as a value: what they log, how they change the element, and the effects that they create. They do not write state. The element is changed by functions on its content.
+- A flush has one round of effects, since effects write no state. Effects are compared by the values that they read.
+- The teardown function of a raw snippet runs after those of its effects.
+- HTML is what `parseHtml` accepts ([[ref:sec-annex-d-ssr-parse]]). Custom renderers are left out.
+- In hydration, the nodes of the server output are grouped by the block that they belong to, instead of being delimited by markers; mismatches are not recovered.
+
+## Directives on the server and in hydration (package 14-element-directives-10) {#sec-annex-d-ssr-pkg-14-element-directives-10}
+
+`SvelteSSR/Pkg14ElementDirectives10*.lean`, subcommands `directives-server` and `directives-hydrate`, generated tests `90-formal-pkg-14-element-directives-10`.
+
+**Definitions.**
+
+| Lean | Specification |
+|---|---|
+| `Orc` | what the renderer takes from ECMAScript: evaluation with state and exceptions, own properties, conversions |
+| `It`, `Pr`, `Nd`, `Prog` | items of start tags and of component tags, with their expressions (also those of `use:` directives and attach tags), nodes, programs |
+| `evalTag`, `attrsOut` | the evaluation of a start tag, with the merged object of its attributes and spread objects, which have String and Symbol keys, and its attributes |
+| `styleText` | the text of the `style` attribute of an element with `style:` directives (style.server); the class text is `toClass` of package 14-element-directives-03 |
+| `render`, `renderHtml` | the nodes and the text of the `body` |
+| `Hyd.srv`, `Hyd.serve`, `Hyd.docOf` | the server output of a template of package 14-element-directives-09, and the document that the HTML parser makes of it, with numbered elements |
+| `Hyd.hy`, `Hyd.hydratePage`, `Hyd.hydrateRun` | hydration, which claims the elements of the document, the flush and the later changes |
+
+**Theorems.**
+
+- `server_directives`, `server_props`, `server_evaluates` ([[ref:use.server]], [[ref:attach.server]]): rendering is the same, also in its effects and exceptions, as without the `use:` directives and attach tags, and none of their expressions is evaluated.
+- `server_symbols`, `server_symbols_none` ([[ref:attach.key.server]]).
+- `server_class` ([[ref:class.server]]), `server_style` with `style_text` ([[ref:style.server]]): what the HTML tokenizer reads in the start tag of each element of the output; `evalTag_values`: the values are those of the expressions, and the base is the last `class` or `style` of the merged object, also with spread attributes (`lastOf_some`); `server_parse`: the same for the elements of the parsed document.
+- `Hyd.hydrated` ([[ref:use.hydrate]], [[ref:attach.hydrate]]): whenever hydration succeeds, the page is that of a mount with the elements of the document, in document order, in place of the created ones, with the same log, after the hydration, after any changes and after the unmount. `Hyd.hydrate_calls`: the calls get elements that were in the document. `Hyd.hydrates`: hydration of the server output succeeds, also when texts and attributes differ.
+
+**Simplifications.**
+
+- A property `class` or `style` of an attribute or a spread object in another case (`CLASS`) is dropped; the boolean attributes are those that the tests use; reading the properties of a spread object has no effects (no getters or proxies). The expression of a key block is not evaluated on the server. Await blocks, boundaries, snippets with parameters and HTML tags are not modelled.
+- A function that is the `class` or `style` of a spread object is converted like another value, also on an element without directives. Two names of a merged object that differ in case only are one attribute.
+- `server_style` assumes a base with closed comments, strings, URLs and blocks, and directive values without declaration-list syntax. The text form `name:value;` is that of the reference; only what it parses to is specified.
+- The hydration markers of the model are one opening and one closing comment for a block or component, and a comment before each branch. Text nodes have no identity here (package 18-ssr-hydration-05). A mismatch gives no page ([[ref:sec-hydration-mismatch]]).
+- `Hyd.hydrates` is about documents that the parsing model covers (`wfList`), which has no `p` elements, for example; `Hyd.hydrated` is about every document.
+- In hydration the attachments of a spread attribute and the `use:` directives and attach tags of one element are all applied before or all after the content of the element. So an element with both kinds is covered only if there is no other host in its content.
+
+## Components at the entry points {#sec-annex-d-ssr-pkg-15-components-11}
+
+The modules `SvelteSSR/Pkg15Components11*.lean` (package 15-components-11) run one component program at every entry point: with `mount` and `hydrate` ([[ref:sec-mount-functions]]) on the client and with `render` ([[ref:sec-rendercomponent]]) on the server. The component contexts are those of `SvelteRender/Pkg15Components06.lean`. The subcommand `component-entries` runs `run`, `play` and `renderOf` on the programs of the generated tests.
+
+**Definitions.**
+
+- `Code` has the scripts, templates and components: calls of the context functions, `onMount`, `onDestroy` and `$effect`, of `mount`, `hydrate`, `unmount` and `render` with the `context` option, static and dynamic component elements, and wrapper functions (`wrap w c`, [[ref:component.function.wrapper]]). The value of a dynamic component name expression depends on the number of its evaluations.
+- `run srv` executes code on the server or on the client. `enter` makes a new component context, `openT` the root context of a tree, and `openI` that of an instance. `calls` runs the `onDestroy` callbacks of a render.
+- `Code.Reaches` says that a server rendering reaches a call of `mount`, `hydrate` or `unmount` outside of a `try` statement, also in an `onDestroy` callback; every value of a dynamic component element must then reach one.
+- A page (`Page`) has the mounted trees. `step` performs a flush, a write of a state variable, or `unmount`; `play` performs a list of events. `life` gives the observations after a call and events: the log, the HTML in the targets and the bound instances. `renderOf` gives the end of a `render` call and its log with the HTML.
+- `view` is the list of the entries that the current component context sees, and `Good` says that the current context exists and that parents are older than their children.
+- `Code.simp` removes the wrappers that only call their component. `CSim` and `SRel` relate two states that look alike from the current context, whatever other contexts exist (`Pkg15Components11Contexts.lean`, `Pkg15Components11Sim.lean`).
+- A `Frame` is a set of contexts that the context functions keep (`Pkg15Components11Frame.lean`): `keyFrame k v` has the contexts that see `k` with the value `v`, and `mapFrame n m` the contexts other than `n`, while the map of `n` is `m`.
+
+**Theorems.** `run_sim` and `play_sim` prove that related states and programs that are equal up to such wrappers have equal observations. `depends_on_visible` is the consequence for all reachable states: what a component does depends only on the entries that are visible where it is called, the state of the modules, and its props. `run_frame` and `play_frame` prove for every frame what code and the later life of a page keep. `run_good` proves that `Good` holds in every state that code reaches from a state where it holds.
+
+- `onMount_never_called`, `onMount_does_nothing`, `render_strip`: [[ref:lifecycle.onmount.server]].
+- `server_api`, `server_error`, `render_fails`, `server_api_never_returns`: [[ref:component.mount.server]].
+- `name_evaluated_once`, `dynamic_server`: [[ref:component.dynamic.server]]. The reference implementation evaluates the expression twice if its value is not nullish ([[ref:sec-annex-f-dynamic-component-server-twice]]).
+- `option_only`, `option_as_ancestor`, `given_map_unchanged`: [[ref:context.mount-option]].
+- `wrapper_behaves`, `wrapper_as_ancestor`, `wrapper_context`, `wrapper_context_life`: [[ref:component.function.wrapper]].
+
+**Simplifications.**
+
+- Component trees are finite, and an instance has one prop `p`. Expressions are sums of Numbers, state variables of a module and the prop.
+- The only exception is that of `mount`, `hydrate` and `unmount` on the server. A context function outside of a component gives an error value in the log.
+- `hydrate` has the steps of `mount` for the component; the adoption of the nodes is in the hydration modules. As code, `unmount` is applied to an object that is no root; the unmounting of the mounted trees is an event. `render` in code for the client does nothing.
+- A dynamic component element on the client keeps its first component ([[ref:sec-annex-d-render-pkg-15-components-10]] has the change). Calling undefined or null does nothing.
+- Callbacks that a wrapper function registers, and context that it leaves to later siblings of a component element, follow the reference; they are implementation-defined and not tested.
+- `wrapper_context` is about components that do not set the key themselves and create no trees with a `context` option (`wrapper_as_ancestor` has no such condition), and about results for the key during the call and until an `unmount`: `onDestroy` callbacks run where another component context, or none, is current.
+
+## svelte:element on the server and its hydration {#sec-annex-d-lean-pkg-16-special-elements-10}
+
+The modules `SvelteSSR/Pkg16SpecialElements10*.lean` (package 16-special-elements-10) complete [[ref:sec-annex-d-ssr-render]] for a `svelte:element` ([[ref:sec-svelte-element-server]], [[ref:sec-svelte-element-hydration]]). `svelte-model svelte-element-server` and `svelte-model svelte-element-hydrate` run the definitions; `tools/lean-packages/16-special-elements-10.js` generates `90-formal-pkg-16-special-elements-10` from them.
+
+**Definitions.**
+
+- `dList`, `dNode` and `dRender` are the server rendering of the core language with the check of the tag name, the content of a void element left out, and the nesting check of development mode: they have the stack of the open elements and give the nodes and the reports (`Rep`: child, parent or ancestor). `serX` serializes the nodes; the content of `title` and `textarea` is their escaped text (`textL`; the text of an HTML tag is that of its parsed markup). `outerL` is the HTML fragment serialization algorithm, for the client.
+- `reportsOf` are the reports that an output tree has: `checks` for each element and the elements around it (`elemsL`).
+- `parseX` is the HTML parser of [[ref:sec-annex-d-ssr-render]] with the RCDATA state of the HTML standard for `title` and `textarea`.
+- `Hyd.DTm` is a template with `svelte:element`s, their attributes, actions, attachments and `bind:this`. `Hyd.low` translates it, with the tags of one side, to the hydration model of [[ref:sec-annex-d-ssr-pkg-18-05]]; `Hyd.renderD`, `Hyd.hydrateD`, `Hyd.mountD` and `Hyd.flushD` are server rendering, hydration, mount and the flush, and `Hyd.refOf` the variable of a `bind:this`.
+
+**Theorems.**
+
+- `dRender_law`: a property that the constructs of a template keep holds for every successful rendering. `reports_tree` and `reports_iff` ([[ref:svelte-element.server.placement-dev]]) and `names_valid` ([[ref:svelte-element.server.invalid-tag]]) are instances.
+- `dynamic_text`, `dynamic_ok`, `dynamic_void`, `dynamic_falsy` ([[ref:svelte-element.server]], [[ref:svelte-element.void]]): the output of one `svelte:element`. `client_void`: the HTML serialization on the client, for an HTML element other than `command`; `client_void_shown`: for `command` and in other namespaces the content is in it. `dynamic_bad`, `fragment_bad`: the exception for an invalid tag.
+- `rcdata_context`, `parse_rcdata`, `rcdata` ([[ref:svelte-element.server.rcdata]]): the parser reads the text of a `title` or `textarea` as that of the element of the client, for every content; `dList_mount` and `dRender_mount` give the equality of the texts. `parseX_eq`: the parser agrees with that of the round trip theorems on every input without these elements.
+- `Hyd.hydrate_element`, `Hyd.hydrate_one`, `Hyd.applyAll_same` ([[ref:svelte-element.hydrate]]): hydration claims the elements, repairs them, gives the DOM of a mount, and runs the directives with the claimed elements.
+- `dRender_plain`: without `svelte:element` and `{@html}`, `dRender` gives the nodes of `sRender`, to which `ssr_render` and `ssr_parse` apply.
+
+**Simplifications.** A report is the pair of names, without its message and the `script` element in the head; the reports of content that a boundary discards are discarded. In production mode a truthy tag that is no String is converted to a String (Annex E). `parseX` has the tree construction of `parseHtml`; a `title` in foreign content is an ordinary element. In the templates of `Hyd`, regular elements have no attributes and the content of a void element is not rendered; where the tag is falsy on one side only, which Annex E leaves open, the model replaces the content of the block.
+
+## State on the server (package 04-state-12) {#sec-annex-d-ssr-pkg-04-state-12}
+
+The files `SvelteSSR/Pkg04State12*.lean` (namespace `SvelteSSR.Pkg04State12`) prove [[ref:state.server.value]], [[ref:state.server.mutation-before-render]], [[ref:state.field.server]], [[ref:state.snapshot.server-declaration]] and [[ref:state.eager.server]]. The command `pkg-04-state-12-server` of `svelte-model` runs the definitions of the theorems. `Pkg04State12Axioms.lean` audits the theorems, and `Pkg04State12Examples.lean` has runs checked at build time.
+
+**Definitions.** `Exp` is a language with variables, functions, objects, arrays, classes and the rune calls `$state`, `$state.raw`, `$state.eager` and `$state.snapshot` at any position. `eval` evaluates it on a memory of variables and objects (`S`) and records every write in a trace (`Ev`). `clone` and `snapshot` are Clone and Snapshot ([[ref:sec-snapshot-clone]], [[ref:sec-snapshot]]). `render` renders a template, and `component` the script and then the template. `Exp.erase` replaces `$state(e)`, `$state.raw(e)` and `$state.eager(e)` by `e`. `lastCell` and `lastProp` are the last writes of a trace.
+
+**Theorems.**
+
+- `component_erase`, `server_value`, `eager_server`, `field_server`: a component renders the same as the ordinary program without the runes.
+- `eval_rel`, `server_current`, `read_variable`, `read_property`, `read_after_put`: in every run, a variable or property holds the value written to it last.
+- `render_once`, `render_if`, `render_each`: template expressions are evaluated once, in document order (`Path`): those of one branch of an if block, and those of the body of an each block once for each item.
+- `mutation_before_render`: the template sees all that the script has written.
+- `snapshot_spec`, `snapshot_declaration`, `snapshot_keeps`: a snapshot, also as the initializer of a declaration, is a new object with the values of its time, which later writes to the original do not change; the warning is emitted if and only if it is enabled and a value could not be cloned.
+- `snapshot_total`: Snapshot gives a result for every value of a memory without dangling references.
+
+**Simplifications.** There are no exceptions. The template has text, expression tags, elements with attributes, if blocks and each blocks over arrays, `null` and `undefined`, without index and key; the items of an each block are the elements that the array has when the block is reached. A program that the model does not describe has no result: an undeclared name, a property of a value that is no object, a hole in an array, an assignment to the length of an array, or recursion deeper than the bound. A snapshot has no Map, Set, Date, EventTarget or `toJSON`. The code of a class uses `this` and its parameter only. A private name is a property whose key begins with `#`. State is given back as the value itself, not as a proxy (implementation-defined, [[ref:sec-annex-e-04-state]]).
+
+**Generated tests.** The generator of [[ref:sec-annex-d-async-pkg-04-state-12]] writes 6 tests from this command, which compare the HTML of a server render. `server-snapshot-declaration` is an expected failure ([[ref:sec-annex-f-snapshot-server]]).

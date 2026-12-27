@@ -1,0 +1,4 @@
+<script>
+	import Child from './Child.svelte';
+	let { v, t, xs } = $props();
+</script>{#if v}t{v}{/if}<svelte:element this={t} d="x" viewBox={v}>x<svelte:element this="g">{v}</svelte:element></svelte:element>{#each xs as x}<svelte:element this={x} />{/each}<Child v={v} />

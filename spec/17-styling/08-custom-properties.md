@@ -18,6 +18,8 @@ The namespace of the position is the namespace of the fragment that contains the
 
 The content of the component is rendered inside the wrapper element. A render effect ([[ref:sec-effects]]) keeps the custom properties up to date: for each custom property attribute, in order, if its value is `null`, `undefined` or the empty string, the property is removed from the wrapper's inline style (`style.removeProperty`); otherwise it is set to the value (`style.setProperty`). The effect re-runs when the values of the attributes change.
 
+Two cases are implementation-defined (Annex E), on the client and in server rendering: a value that is an Object whose String is empty, such as `[]`, and a custom property attribute whose name contains a code point that is not an [ident code point](https://www.w3.org/TR/css-syntax-3/#ident-code-point), such as `--a&b`. The requirements below do not apply to them.
+
 - [[req:css.custom-property.not-prop]] A custom property attribute MUST NOT be passed to the component as a prop.
 - [[req:css.custom-property.wrapper]] A component with at least one custom property attribute, in HTML, MUST be rendered inside a `svelte-css-wrapper` element whose inline style has `display: contents` and the custom properties; a component without custom property attributes has no wrapper.
 - [[req:css.custom-property.svg]] In SVG, the wrapper MUST be a `g` element whose inline style has the custom properties (and no `display`).

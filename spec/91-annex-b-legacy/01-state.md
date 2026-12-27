@@ -137,7 +137,7 @@ LegacyTemplateDependencies(expression)
 3. Return deps.
 ```
 
-The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, template bindings, imports, `$$props` and `$$restProps`, then with ReadNestedState of the value, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
+The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, imports, `$$props`, `$$restProps`, and the bindings of `let:` directives, const tags and the `then` and `catch` branches of await blocks, then with ReadNestedState of the value, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
 
 ### ReadNestedState ( value ) {#sec-readnestedstate}
 
@@ -152,6 +152,10 @@ ReadNestedState(value)
 ```
 
 Whether state is also read that is nested more deeply in objects that are not state proxies (a state proxy in an array, or in an object that is a property of an object) is implementation-defined (Annex E).
+
+Whether state nested in the value of an each context or of a snippet parameter is read (so whether `{item.v}` is updated when `item` is a state proxy whose property `v` changes) is implementation-defined too. The slot props object that a slot element passes to a snippet block is an exception: a change of one of its slot props MUST update the expressions that read that property of the parameter ([[ref:legacy.slot.interop-snippet]]).
+
+> NOTE: The reference implementation reads the nested state of the bindings listed above and not that of each contexts and snippet parameters. A legacy component is not meant to follow deeply reactive state that other modules create with runes: the maintainers call its loss in marked legacy components, since sveltejs/svelte#16100, expected (sveltejs/svelte#17677, sveltejs/svelte#16203).
 
 - [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency. The `this` expression of `svelte:component` and of `svelte:element` is an exception: it MUST be evaluated again when one of its static dependencies changes that its last evaluation read, but whether it is also evaluated again when a static dependency changes that its last evaluation did not read (for example `b` in `f(a ? c : b)` while `a` is true), or when state read only inside a called function changes, is implementation-defined ([[ref:sec-annex-e-legacy]]).
 - [[req:legacy.template.unmarked]] In an unmarked legacy component, a template expression MUST depend on the signals read during its evaluation, as in runes mode (including state read inside called functions).

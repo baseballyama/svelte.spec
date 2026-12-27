@@ -1710,7 +1710,7 @@ OnDirective ::= "on:" AttributeName? _ ("=" _ AttributeValue / !["'])
 def rule180 : Expr :=
   .seq (.lit [111, 110, 58] false) (.seq (.opt (.ref 60)) (.seq (.ref 0) (.choice (.seq (.lit [61] false) (.seq (.ref 0) (.ref 62))) (.not (.cls false [(34, 34), (39, 39)])))))
 
-/-- Nonterminal 181, defined in spec/91-annex-b-legacy/05-slots.md:111 (sec-let-directive-syntax):
+/-- Nonterminal 181, defined in spec/91-annex-b-legacy/05-slots.md:116 (sec-let-directive-syntax):
 
 ```
 LetDirective ::= "let:" AttributeName? _ ("=" _ AttributeValue / !["'])

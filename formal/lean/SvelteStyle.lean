@@ -157,6 +157,11 @@ import SvelteStyle.Pkg17Styling10History
 import SvelteStyle.Pkg17Styling10Command
 import SvelteStyle.Pkg17Styling10Examples
 import SvelteStyle.Pkg17Styling10Axioms
+import SvelteStyle.Pkg14ElementDirectives11
+import SvelteStyle.Pkg14ElementDirectives11Examples
+import SvelteStyle.Pkg14ElementDirectives11Axioms
+import SvelteStyle.Pkg17Styling12Axioms
+import SvelteStyle.Pkg17Styling12Command
 
 namespace SvelteStyle
 
@@ -175,5 +180,6 @@ def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.css
   ++ [Pkg17Styling07.matchCommand] -- `css-match`: css.scope.descendant, sec-scoped-styles-global, sec-scoped-styles-nesting
   ++ [Pkg17Styling09.sheetCommand] -- `css-sheet`: sec-effective-style-sheet, sec-css-keyframes-effective
   ++ [Pkg17Styling10.injectCommand] -- `css-inject`: sec-css-output, css.scope.per-component, css.keyframes.per-component
+  ++ [Pkg17Styling12.nestedCommand] -- `nested-style`: sec-nested-style-elements
 
 end SvelteStyle

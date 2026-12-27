@@ -404,6 +404,7 @@ Common n/a reasons:
 
 ### animate.fix / animate.fix.positioned / animate.unfix
 - pos: animate-fix, animate-fix-positioned
+- dyn (not fixed at the last removal, but at an earlier one): animate-unfix-stale (expected failure: reference defect, Annex F)
 - alg (measured after insertion): animate-fix-after-insert
 - ctx (with an out transition): animate-with-transitions
 - n/a: items with running Web Animations (impl-defined)

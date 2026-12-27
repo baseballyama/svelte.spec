@@ -246,15 +246,31 @@
 		"note": "receives_iff says which elements receive the property. One assignment, any number of assignments, and flushes that throw: with no change of a signal that the expression reads (nor of one that the attachment itself read, attach.tracking), the events and the effect of the attachment are the same. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-stable, component-prop)."
 	},
 	"class.css": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatch",
-			"SvelteStyle.attributeMightMatchList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg14ElementDirectives11.class_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.provided_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.alone_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.argument_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.might_provided",
+			"SvelteStyle.Pkg14ElementDirectives11.class_other",
+			"SvelteStyle.Pkg14ElementDirectives11.other_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.only_others_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.applies_at",
+			"SvelteStyle.Pkg14ElementDirectives11.scoped_place",
+			"SvelteStyle.Pkg14ElementDirectives11.Sat.ok",
+			"SvelteStyle.Pkg14ElementDirectives11.satisfied_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.Never.no",
+			"SvelteStyle.Pkg14ElementDirectives11.never_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.never_nested_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.never_argument_reported"
 		],
 		"tests": [
-			"90-formal-style/dynamic-003"
+			"90-formal-pkg-14-element-directives-11/class-used",
+			"90-formal-pkg-14-element-directives-11/class-unused",
+			"90-formal-pkg-14-element-directives-11/class-otherwise"
 		],
-		"note": "In this test the div with only `class:b` is scoped and gets the rule `.c, .b`. Other tests of the family have class: directives that do not decide the result. No test has a selector of another class name that only the directive could match."
+		"note": "For every component, style sheet, rule at any depth and values of literals, about `pruneU` and `warnings`, which `css-unused` runs. First half (class_not_reported, provided_not_reported): if a complex selector without the simple selector `.n` matches an element, with the relative selector that contained `.n` compared with an element that has `class:n` (`At`: the element itself, or an ancestor or sibling), the selector is used and not reported, whatever the condition of the directive; argument_not_reported is the same for each argument of `:is(...)` and `:where(...)` by itself, at any depth and in any relative selector; alone_not_reported for `.n` alone. Second half (class_other, other_reported): AttributeMightMatch for `.n` is the same without the `class:` directives of other names, and a selector with a scoped `.n` is reported if `.n` might match no element when they are left out. The exceptions in other_reported are the nested selectors of css.analysis.nesting-global-parent, the combinator `||` and `:root`. Hypotheses noBlock (no bare `:global` in the compound selector, which starts a global block) and the decomposition of MatchingSelectors(c); `scoped_place` proves that a scoped relative selector without `:root` always has such a place. satisfied_not_reported is the same for `:is(...)`, `:where(...)`, `:has(...)` and `&` (also the one that is written before a nested selector without it) that directives satisfy through arguments and parent rules at any depth (`Sat`). never_reported, never_nested_reported and never_argument_reported are the second half at any depth (`Never`): a selector whose `.n` is in arguments of `:is(...)`, `:where(...)` or `:has(...)` or in the parent rule, and an argument `.n` itself, are reported if `.n` might match no element without the `class:` directives of other names; an argument of `:is(...)` with several relative selectors is left out, since it counts as a match (css.analysis.is-where)."
 	},
 	"class.truthy": {
 		"kind": "proved",
@@ -300,20 +316,14 @@
 		"note": "When the tag is a truthy String, the element that a step renders (kept or newly created) has the classes of ClassTokenSet for its start tag; class_svelte_element_run says so after any sequence of steps, without a hypothesis on the state; a falsy tag renders no element. Without spread attribute and scoping class the classes are those that `render` gives (`attrsOf`). Defect of the reference: sec-annex-f-class-quoted-dynamic. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (svelte-element, created-later, other-items-*)."
 	},
 	"class.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.srvData",
-			"SvelteSSR.dAttrs",
-			"SvelteRender.classState"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.server_class",
+			"SvelteSSR.Pkg14ElementDirectives10.evalTag_values",
+			"SvelteSSR.Pkg14ElementDirectives10.server_parse",
+			"SvelteSSR.Pkg14ElementDirectives10.lastOf_some"
 		],
-		"tests": [
-			"90-formal-ssr/attrs-000",
-			"90-formal-ssr/attrs-001",
-			"90-formal-ssr/attrs-002",
-			"90-formal-ssr/attrs-004",
-			"90-formal-ssr/attrs-006"
-		],
-		"note": "`srvData_eq`, `ssr_render` and `ssr_parse` prove that the parsed server HTML has the class attribute of the client DOM, so the escaping is covered. The comparison of the tests ignores an empty class attribute."
+		"note": "For every program of components with elements, svelte:element, special elements, if, each and key blocks, component elements and content, every oracle for ECMAScript with state and exceptions, and every depth; renderHtml is the function that the subcommand directives-server runs. The tokens of the class attribute that the HTML tokenizer reads in the start tag (after escaping) are those of ClassTokenSet(base, directives), with the values of the expressions in source order (Values), and the attribute is absent exactly when the set is empty, if the base has no white space (with white space it is implementation-defined). Hypotheses that the syntax gives: distinct valid directive names. Values gives the base for start tags with and without spread attributes: the last class (style) of the properties that the items and the spread objects give to the merged object, in source order (lastOf_some). Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (server-class)."
 	},
 	"class.hydrate": {
 		"kind": "proved",
@@ -379,18 +389,15 @@
 		"note": "After a step from any reachable instance the inline style is that of StyleDeclarations for the new base and the new directive values, although `setStyle` only sets and removes the properties of the changed directives when the base is the same. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). The mutation in place of an object in the value is implementation-defined; the model compares Strings. Overlapping shorthand and longhand properties are implementation-defined on update (sec-style-directive-overlap); the model takes the properties as independent. Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (update-runes, update-legacy, values, precedence-declarations)."
 	},
 	"style.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.srvData",
-			"SvelteSSR.serDecls",
-			"SvelteSSR.dAttrs",
-			"SvelteRender.styleState"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.server_style",
+			"SvelteSSR.Pkg14ElementDirectives10.style_text",
+			"SvelteSSR.Pkg14ElementDirectives10.evalTag_values",
+			"SvelteSSR.Pkg14ElementDirectives10.server_parse",
+			"SvelteSSR.Pkg14ElementDirectives10.lastOf_some"
 		],
-		"tests": [
-			"90-formal-ssr/attrs-000",
-			"90-formal-ssr/attrs-007"
-		],
-		"note": "`srvData_eq`, `ssr_render` and `ssr_parse` prove that the parsed server HTML has the style text of the client DOM, so the escaping is covered. The comparison of the tests ignores an empty style attribute."
+		"note": "For every program of components with elements, svelte:element, special elements, if, each and key blocks, component elements and content, every oracle for ECMAScript with state and exceptions, and every depth; renderHtml is the function that the subcommand directives-server runs. The value of the style attribute that the HTML tokenizer reads is parsed (CssTok.tok, declsOf) to the declarations of StyleDeclarations(base, directives), in order and with priorities, and the attribute is absent exactly when there are none. Hypotheses: the base has closed comments, strings, URLs and blocks, and the values have no declaration-list syntax; the rest is implementation-defined (Annex E). Values gives the base for start tags with and without spread attributes: the last class (style) of the properties that the items and the spread objects give to the merged object, in source order (lastOf_some). Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (server-style)."
 	},
 	"style.hydrate": {
 		"kind": "proved",
@@ -1077,5 +1084,66 @@
 			"SvelteRender.Pkg14ElementDirectives09.up_stays"
 		],
 		"note": "As use.svelte-element: `Old.attachs` says that the attachments that the old element has at the change are among the effects that are torn down, and `wanted` has the attach tags of the new one. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (svelte-element)."
+	},
+	"use.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.server_directives",
+			"SvelteSSR.Pkg14ElementDirectives10.server_evaluates"
+		],
+		"note": "For every program of components with elements, svelte:element, special elements, if, each and key blocks, component elements and content, every oracle for ECMAScript with state and exceptions, and every depth; renderHtml is the function that the subcommand directives-server runs. Rendering gives the same HTML or exception and the same state as rendering the program without its use: directives and attach tags, so whatever the action reference and the parameter expression do does not happen; and the recorded evaluated expressions are none of them. Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (server-actions)."
+	},
+	"attach.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.server_directives",
+			"SvelteSSR.Pkg14ElementDirectives10.server_props",
+			"SvelteSSR.Pkg14ElementDirectives10.server_evaluates"
+		],
+		"note": "For every program of components with elements, svelte:element, special elements, if, each and key blocks, component elements and content, every oracle for ECMAScript with state and exceptions, and every depth; renderHtml is the function that the subcommand directives-server runs. As for use.server, for attach tags on elements and on components; an attach tag on a component adds no property to the props object. Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (server-actions)."
+	},
+	"attach.key.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.server_symbols",
+			"SvelteSSR.Pkg14ElementDirectives10.server_symbols_none"
+		],
+		"note": "For every program of components with elements, svelte:element, special elements, if, each and key blocks, component elements and content, every oracle for ECMAScript with state and exceptions, and every depth; renderHtml is the function that the subcommand directives-server runs. The HTML, the exception and the state depend only on the String-keyed properties of the objects that are spread onto elements; the values under Symbol keys are arbitrary. Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (server-attachment-keys)."
+	},
+	"use.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrated",
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrates",
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrate_calls"
+		],
+		"note": "For every template, scope, document and sequence of changes; hydrateRun is the function that the subcommand directives-hydrate runs, and the client is the page of package 14-element-directives-09. The hydrated page is the mounted page with other identities: the elements that a mount creates correspond one to one, in document order, to the elements that were in the document, and the log (calls, order, hosts, attributes and content, teardowns) is the same, also after every change and the unmount. Hydration of the server output of the template succeeds. Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (hydrate-*)."
+	},
+	"attach.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrated",
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrates",
+			"SvelteSSR.Pkg14ElementDirectives10.Hyd.hydrate_calls"
+		],
+		"note": "For every template, scope, document and sequence of changes; hydrateRun is the function that the subcommand directives-hydrate runs, and the client is the page of package 14-element-directives-09. As for use.hydrate. A directive is a function of the scope to a function or nothing, so attachments under Symbol keys of a spread object and attach tags on components that reach an element through a spread are covered as directives that are applied before the content (first). An element with both kinds of attachments is covered when no other host is in its content (the attachments of the spread come first); the interleaving with hosts in its content is not modelled. Generated tests: tests/suite/90-formal-pkg-14-element-directives-10 (hydrate-*, hydrate-keys for spread objects and components)."
+	},
+	"style.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg14ElementDirectives11.style_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.provided_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.alone_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.argument_not_reported",
+			"SvelteStyle.Pkg14ElementDirectives11.might_provided",
+			"SvelteStyle.Pkg14ElementDirectives11.scoped_place",
+			"SvelteStyle.Pkg14ElementDirectives11.Sat.ok",
+			"SvelteStyle.Pkg14ElementDirectives11.satisfied_not_reported"
+		],
+		"tests": [
+			"90-formal-pkg-14-element-directives-11/style-used",
+			"90-formal-pkg-14-element-directives-11/style-unused"
+		],
+		"note": "For every component, style sheet and rule at any depth, about `pruneU` and `warnings`, which `css-unused` runs: if a complex selector without an attribute selector on `style` (any letter case, matcher, value and flags, or `[style]`) matches an element, with the relative selector that contained it compared with an element that has a `style:` directive of any property, the selector is used and not reported. argument_not_reported is the same for each argument of `:is(...)` and `:where(...)` by itself, at any depth and in any relative selector, alone_not_reported for the attribute selector alone. The hypothesis that a matcher is present exactly when a value is holds for every parsed selector. Hypotheses noBlock (no bare `:global` in the compound selector, which starts a global block) and the decomposition of MatchingSelectors(c); `scoped_place` proves that a scoped relative selector without `:root` always has such a place. satisfied_not_reported is the same for `:is(...)`, `:where(...)`, `:has(...)` and `&` (also the one that is written before a nested selector without it) that directives satisfy through arguments and parent rules at any depth (`Sat`)."
 	}
 }

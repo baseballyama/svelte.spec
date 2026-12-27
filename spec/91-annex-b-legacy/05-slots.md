@@ -33,7 +33,7 @@ The slot content passed to a component instance is held in its props object as a
 RenderSlotElement(slot, anchor)
 1. Let props be the props object of the current component instance.
 2. Let name be the slot name of slot.
-3. Let slotProps be an object whose properties are the slot props of slot: for each attribute a other than `name` and `slot`, in source order, a property named by a whose value is the value of a ([[ref:sec-attributepropdefinition]]), read each time it is accessed; and the properties of each spread attribute.
+3. Let slotProps be an object whose properties are the slot props of slot: for each attribute a other than `name` and `slot`, in source order, a property named by a whose value is the value of a ([[ref:sec-attributepropdefinition]]), read each time it is accessed; and the properties of each spread attribute, in source order. A property of a spread attribute replaces a slot prop of the same name, whether it comes from an earlier spread attribute or from an attribute before or after the spread attribute.
 4. Let f be the slot map of props for name, or absent.
 5. If f is true, then
    a. Let s be ? Get(props, "children") if name is "default", and ? Get(props, name) otherwise.
@@ -85,6 +85,8 @@ The rules of this clause do not apply to slot elements.
 
 - [[req:legacy.slot-attr.slot-element]] An attribute named `slot` on a slot element MUST NOT cause any of the errors of this clause: it may appear on a slot element anywhere, with the same value as another `slot` attribute of a sibling, or with an expression value (a slot element whose `slot` attribute is not text belongs to the default slot).
 
+> NOTE: The reference implementation (svelte 5.59.2) throws an internal `TypeError` when it compiles a component element with such a slot element as a direct child for the server. The client output is correct.
+
 Let *a* be an attribute named `slot` of a regular element, `svelte:element`, component, `svelte:component`, `svelte:self` or `svelte:fragment` *e*, and let *owner* be the nearest ancestor of *e* that is a component, `svelte:component`, `svelte:self`, `svelte:element` or a custom element (a regular element whose name contains a hyphen or that has an `is` attribute).
 
 - [[req:legacy.slot-attr.early.static]] If the parent of *e* is a component, `svelte:component`, `svelte:self` or snippet block, it is a compile error with code `slot_attribute_invalid` if *a* has no value or a value that is not text.
@@ -98,6 +100,9 @@ The syntax of `svelte:fragment` is specified by [[ref:sec-special-elements-legac
 
 - [[req:legacy.fragment.slot]] A `svelte:fragment` with `slot="name"` that is a direct child of a component element MUST pass its content (without any element for itself) to the slot `name`.
 - [[req:legacy.fragment.default]] A `svelte:fragment` without a `slot` attribute MUST be part of the default slot content; its `let:` directives receive the slot props of the default slot.
+
+> NOTE: The reference implementation (svelte 5.59.2) has two defects when such a `svelte:fragment` has siblings in the default slot content. The client renders its content at the end of the slot instead of its place, or throws a `TypeError`; and the client and the server make the bindings of its `let:` directives visible to the siblings, although [[ref:sec-let-directive-scoping]] and the scope analysis of the reference limit them to the fragment.
+
 - [[req:legacy.fragment.early.placement]] It is a compile error with code `svelte_fragment_invalid_placement` if a `svelte:fragment` is not a direct child of a component or of `svelte:component`. (A direct child of `svelte:self` is rejected too.)
 - [[req:legacy.fragment.early.attribute]] It is a compile error with code `svelte_fragment_invalid_attribute` if a `svelte:fragment` has an item other than an attribute or a `let:` directive. Attributes other than `slot` are accepted and have no effect.
 
@@ -141,8 +146,10 @@ Each identifier of the pattern of a `let:` directive is declared as a template b
 
 When slot content is rendered with slot props *slotProps*, each binding declared by a `let:` directive with slot prop name *n* has the value obtained by destructuring the current value of *slotProps*[*n*] with the pattern of the directive; it is re-evaluated when the slot prop changes.
 
+A default value or computed key of the pattern can refer to the identifiers that the same pattern declares before it, as in ECMAScript. What a name in a default value or computed key refers to when another `let:` directive of the same start tag declares that name is implementation-defined ([[ref:sec-annex-e-legacy]]).
+
 - [[req:legacy.let.default]] A `let:name` directive on a component element MUST make the slot prop `name` of the default slot available to the default slot content as `name`.
-- [[req:legacy.let.rename]] `let:name={local}` MUST make the slot prop `name` available as `local`.
+- [[req:legacy.let.rename]] `let:name={local}` MUST make the slot prop `name` available as `local`. The slot prop name need not be an identifier (`let:data-x={x}`).
 - [[req:legacy.let.destructure]] `let:name={pattern}` with an object or array literal MUST destructure the slot prop `name` into the identifiers of the pattern, applying the default values of the pattern.
 
 > NOTE: The reference client (svelte 5.59.2) fails this requirement for patterns with default values (`let:x={[a = 1]}`, `let:x={{ k: a = 1 }}`) and for rest elements of array patterns (`let:x={[...a]}`), which is a bug: the compiler accepts the pattern without an error and the server applies it, but the client never registers the identifiers as bindings of the directive, so the content refers to a variable declared only inside a derived and instantiating it throws a `ReferenceError`. The helper that collects the identifiers (`extract_identifiers_from_destructuring`, commit fe8a9ce31) is marked "TODO This isn't complete" and has no case for default values or array rest elements. Svelte 4 rejected these patterns (and object rest elements, which the reference supports) with a compile error `invalid-let`, so rejecting default values would be another way to repair the inconsistency.
@@ -164,7 +171,9 @@ In a component (in either mode), the identifier `$$slots` (when not shadowed) re
 Slots and snippets can be mixed across components:
 
 - the default slot content of a component element is also passed as the `children` snippet when the parent uses no `let:` directives on it ([[ref:sec-component-children]]);
-- a snippet block that is a direct child of a component element marks the slot of the same name (`default` for a snippet named `children`) as filled with the value true in the slot map.
+- a snippet block that is a direct child of a component element marks the slot of the same name (`default` for a snippet named `children`, which does not fill a slot named `children`) as filled with the value true in the slot map. If other content belongs to the same slot ([[ref:sec-slot-attribute]]), before or after the snippet block, the slot map has the slot function of that content instead: the slot element renders the content, and the snippet is passed only as a prop. (For the default slot this is a compile error, [[ref:snippet.props.conflict]].)
 
-- [[req:legacy.slot.interop-snippet]] A slot element whose slot is filled by a snippet block passed as a child of the component element MUST render that snippet with the slot props object as its single argument (so `{#snippet item(props)}` receives the slot props as `props`). A snippet passed as an ordinary attribute does not fill a slot.
+- [[req:legacy.slot.interop-snippet]] A slot element whose slot is filled by a snippet block passed as a child of the component element MUST render that snippet with the slot props object as its single argument (so `{#snippet item(props)}` receives the slot props as `props`), and what the snippet renders from a slot prop MUST be updated when the slot prop changes. A snippet passed as an ordinary attribute does not fill a slot.
 - [[req:legacy.slot.interop-children]] The default slot content passed by a parent (in either mode, without `let:` directives) MUST be available to a runes-mode child as the `children` snippet.
+
+> NOTE: In a marked legacy component, the reference client (svelte 5.59.2) does not update a template expression that reads a slot prop as a property of the snippet parameter (`{#snippet item(props)}{props.v}{/snippet}`) when the slot prop changes, which is a defect. With a destructured parameter (`{#snippet item({ v })}`), and in a runes-mode parent, the expression is updated.

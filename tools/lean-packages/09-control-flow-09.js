@@ -578,7 +578,7 @@ clientTest('sync-update', ['await.sync-settle', 'await.pending', 'await.rejected
 	[
 		{ nodes: inP(FULL), hosts: [LATER, ...ACTS.map((acts) => ({ acts }))], vars: { p: H(0), x: 'x' }, steps: [[FLUSH], [set({ p: H(1) }), FLUSH], [set({ p: H(2) }), FLUSH], [set({ p: H(0) }), FLUSH], [set({ p: H(2), x: 'y' }), FLUSH], [set({ p: 'plain' }), FLUSH]] },
 		{ nodes: [Boundary(inP(NO_CATCH), FAILED('b'))], hosts: [LATER, { acts: ACTS[0] }, { acts: ACTS[1] }], vars: { p: H(0), x: 'x' }, steps: [[FLUSH], [set({ p: H(1) }), TICK], [set({ p: H(0) }), TICK], [set({ p: H(2) }), TICK]] }
-	]);
+	], true);
 
 /** The pending fragment without a mark: whether a task that waits runs before a write is up to the implementation. */
 const QUIET = [T('wait '), X('x')];
@@ -711,7 +711,7 @@ function programs(seed, count, hydrating) {
 const ALL = ['await.thenable', 'await.non-thenable', 'await.pending', 'await.fulfilled', 'await.rejected', 'await.rejected-without-catch', 'await.destroyed', 'await.latest', 'await.missing-clauses'];
 for (const k of [1, 2]) {
 	clientTest(`random-${k}`, [...ALL, 'await.sync-settle'],
-		'Random await blocks in elements, if blocks and boundaries, with random writes, flushes and settlements', programs(9090 + k, 15, false));
+		'Random await blocks in elements, if blocks and boundaries, with random writes, flushes and settlements', programs(9090 + k, 15, false), true);
 }
 hydrateTest('hydrate-random', ['await.hydrate.pending', ...ALL],
 	'Random await blocks in elements, if blocks and boundaries, hydrated over the pending fragment, with random writes, flushes and settlements', programs(9099, 12, true));

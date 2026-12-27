@@ -380,6 +380,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 ### bindable.server.writeback
 - undefined parent value written back: bindable-initial-write
 - defined parent value not written back: bindable-server-defined-no-writeback
+- function binding, content before the component element (EF): bindable-server-function-binding
 
 ## $host
 
@@ -436,6 +437,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 ### inspect.unchanged
 - equal write: inspect-deep
 - derived whose value does not change: inspect-with-derived-unchanged
+- commit of a fork that writes the present value (EF): inspect-fork-same-value
 
 ### inspect.fork
 - discarded fork, unrelated flush after discard, committed fork: inspect-fork

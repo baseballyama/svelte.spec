@@ -38,15 +38,16 @@ def SlotChild.slotName : SlotChild → String
   | .snippet n => n
 
 /-- The entry of the slot map for the slot `name` (sec-slot-attribute, sec-legacy-slots-interop):
-    true (a snippet) if a snippet block marks it, a slot function if a node of the slot renders
-    at least one node, and absent otherwise. -/
+    a slot function if a node of the slot renders at least one node, true (a snippet) if none does
+    and a snippet block marks it, and absent otherwise. A slot with both content and a snippet block
+    of its name is filled by the content. -/
 def fillOf (cs : List SlotChild) (name : String) : Option SlotFill :=
   if cs.any fun c => match c with
-      | .snippet _ => decide (c.slotName = name)
-      | _ => false then some .snippet
-  else if cs.any fun c => match c with
       | .node _ r => r && decide (c.slotName = name)
       | _ => false then some .content
+  else if cs.any fun c => match c with
+      | .snippet _ => decide (c.slotName = name)
+      | _ => false then some .snippet
   else none
 
 /-- What a slot element renders (RenderSlotElement steps 5 to 7, sec-renderslotelement). -/
@@ -96,11 +97,11 @@ theorem fillOf_none_iff (cs : List SlotChild) (name : String) :
       · simp at h
       · rename_i h2
         cases c with
-        | snippet n => exact h1 (List.any_eq_true.2 ⟨_, hc, by simp [hn]⟩)
+        | snippet n => exact h2 (List.any_eq_true.2 ⟨_, hc, by simp [hn]⟩)
         | node s r =>
           cases r with
           | false => rfl
-          | true => exact absurd (List.any_eq_true.2 ⟨_, hc, by simp [hn]⟩) h2
+          | true => exact absurd (List.any_eq_true.2 ⟨_, hc, by simp [hn]⟩) h1
   · intro h
     have h1 : (cs.any fun c => match c with
         | .snippet _ => decide (c.slotName = name)
@@ -126,6 +127,18 @@ theorem fillOf_none_iff (cs : List SlotChild) (name : String) :
         rw [this] at hcn
         cases hcn.1
     simp [h1, h2]
+
+/-- **Content wins over a snippet block** (sec-legacy-slots-interop): if a node of the slot renders
+    at least one node, a slot element renders the content of the slot, also when a snippet block
+    marks the slot. -/
+theorem renderSlot_both {cs : List SlotChild} {name : String} {s : Option String} (hasFallback : Bool)
+    (hc : .node s true ∈ cs) (hn : (SlotChild.node s true).slotName = name) :
+    renderSlot cs name hasFallback = .content := by
+  have h : (cs.any fun c => match c with
+      | .node _ r => r && decide (c.slotName = name)
+      | _ => false) = true := List.any_eq_true.2 ⟨_, hc, by simp [hn]⟩
+  unfold renderSlot fillOf
+  simp only [h, ite_true]
 
 /-- **Fallback content** (legacy.slot.fallback). A slot element renders its fallback content
     exactly when no snippet block marks its slot and no node of its slot renders anything; in

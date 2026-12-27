@@ -542,17 +542,18 @@
 		"note": "By the next tick the binding has assigned the default value once, converted as for an input event; the variable has it if no other member of the form is bound to it. Not for a checkbox in development mode (bind.value.checkbox). These theorems are for a reset while no flush is due; due_reset is the same for a reset directly after assignments, edits and choices (idle_after), where the handlers see the page after the flush. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-inputs,reset-pending}."
 	},
 	"bind.value.focused-deferred": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows1112.bindEff",
-			"SvelteRender.Rows1112.userSt",
-			"SvelteRender.BindEventsExt.fStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg11Bindings11.focused_deferred",
+			"SvelteAsync.Full.Pkg11Bindings11.effect_idle",
+			"SvelteAsync.Full.Pkg11Bindings11.own_last",
+			"SvelteAsync.Full.Pkg11Bindings11.typed_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.text_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.number_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.runX_reach",
+			"SvelteAsync.Full.Pkg11Bindings11.stays_from_start"
 		],
-		"tests": [
-			"90-formal-render-rows-1112/focus-000",
-			"90-formal-render-rows-1112/focus-001"
-		],
-		"note": "A focused input with a pending batch. focused_flush_keeps_el and focused_keeps_typed prove it for the batches of the input listener; the batch in which step 4 of BindValue assigned the value is missing."
+		"note": "On the batches of the extended machine of SvelteAsync (runX_reach: the element adds nothing to it). focused_deferred: at the commit of a batch with a new write of the bound source, the element is kept exactly if it is focused, the binding (its listener or step 4) assigned the value in the batch and nothing wrote it after that; otherwise it is written. own_last: within a task, the last write decides. typed_stays, text_stays, number_stays: as long as only the binding writes the bound value and the focus stays, the element shows what the user typed last, for every component and every order of settlements. stays_from_start: the same from the setup of the binding, without a condition on the state of the page. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{focused-text,focused-number,defect-focused-text-other-code}."
 	},
 	"bind.value.focused-programmatic": {
 		"kind": "proved",
@@ -661,64 +662,41 @@
 		"note": "A FileList is an opaque value; a value that is not a FileList leaves the element as it is (files_laws). No generated test covers it."
 	},
 	"bind.component.get": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.propAcc",
-			"SvelteRender.BindEvents.propChain",
-			"SvelteReactivity.StateExt.Rows46.propsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.component_get",
+			"SvelteRender.Pkg11Bindings10.component_get_unassigned",
+			"SvelteRender.Pkg11Bindings10.component_get_reruns",
+			"SvelteRender.Pkg11Bindings10.bound_prop",
+			"SvelteRender.Pkg11Bindings10.run_ok",
+			"SvelteRender.Pkg11Bindings10.precedence",
+			"SvelteReactivity.Pkg06Props05.not_bindable",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg05DerivedEffects02.no_eval",
+			"SvelteReactivity.Pkg05DerivedEffects02.changed_reruns"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/props-000",
-			"90-formal-render-bindings-events/props-001",
-			"90-formal-render-bindings-events/props-002",
-			"90-formal-render-bindings-events/props-003",
-			"90-formal-render-bindings-events/props-004",
-			"90-formal-render-bindings-events/props-005",
-			"90-formal-render-bindings-events/props-006",
-			"90-formal-render-bindings-events/props-007",
-			"90-formal-render-bindings-events/props-008",
-			"90-formal-render-bindings-events/props-009"
-		],
-		"note": "child_prop_dep, getVar_exec, parent_write_reruns_child and identity_change_child prove it when the binding expression is a state variable of the parent. Member expressions and getters are not covered, and the tests bind a state variable only."
+		"note": "In every state that a page reaches and for every reader, a read of a bound prop is one evaluation of the binding expression, or one call of the getter, at that time: the same value, state and exception. Every signal that it reads becomes a dependency of the effect or derived of the child, which runs in the next flush after a change of a source among them. If the value is undefined, the fallback applies (sec-propvalue). component_get is for props declared with $bindable, component_get_unassigned for props that the child does not assign, declared in any way, and precedence for a read of a property of the props object. A prop that is assigned and not declared with $bindable is read through [[Local]] (not_bindable, read_result), a derived that is evaluated again only after a change of a signal that it read (no_eval, changed_reruns), as the exception of the requirement says. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{component-variable,component-member,component-function,component-not-bindable}."
 	},
 	"bind.component.set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.propAcc",
-			"SvelteRender.BindEvents.propChain",
-			"SvelteRender.Comp.BProp.write"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.component_set",
+			"SvelteRender.Pkg11Bindings10.component_set_variable",
+			"SvelteRender.Pkg11Bindings10.readers_round",
+			"SvelteRender.Pkg11Bindings10.readers_run",
+			"SvelteRender.Pkg11Bindings10.bound_prop",
+			"SvelteRender.Pkg11Bindings10.run_ok",
+			"SvelteStdlib.Pkg11Bindings10.child_store"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/props-000",
-			"90-formal-render-bindings-events/props-001",
-			"90-formal-render-bindings-events/props-002",
-			"90-formal-render-bindings-events/props-003",
-			"90-formal-render-bindings-events/props-004",
-			"90-formal-render-bindings-events/props-005",
-			"90-formal-render-bindings-events/props-006",
-			"90-formal-render-bindings-events/props-007",
-			"90-formal-render-bindings-events/props-008",
-			"90-formal-render-bindings-events/props-009"
-		],
-		"note": "Chains of components that write the bound prop."
+		"note": "An assignment by the child does what [[Set]] does with the assigned value, once and nothing else, and evaluates to that value; the next read by the child is [[Get]] in the state after it. For a state variable, the parent and the child read the new value before any flush, and no other variable changes. The next flush runs every effect, of the parent, of the elements and of the child, that had read a source that the operation changed. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{component-variable,component-member,component-derived,component-self,component-store,member-new-key}."
 	},
 	"bind.component.precedence": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.propValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.precedence",
+			"SvelteRender.Pkg11Bindings10.bound_layer"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/props-000",
-			"90-formal-render-bindings-events/props-001",
-			"90-formal-render-bindings-events/props-002",
-			"90-formal-render-bindings-events/props-003",
-			"90-formal-render-bindings-events/props-004",
-			"90-formal-render-bindings-events/props-006",
-			"90-formal-render-bindings-events/props-007",
-			"90-formal-render-bindings-events/props-008",
-			"90-formal-render-bindings-events/props-009"
-		],
-		"note": "A spread before or after the bind: directive."
+		"note": "For any attributes, spread attributes and directives before and after the directive: [[Get]] and [[Set]] of the prop are those of the directive, and no spread expression is evaluated. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{component-precedence}."
 	},
 	"bind.runtime.update": {
 		"kind": "proved",
@@ -731,73 +709,19 @@
 		"note": "A write of the element notifies the readers of the bound place through Set. The place is a state source."
 	},
 	"bind.runtime.function": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.Accessors",
-			"SvelteRender.BindEventsExt.stepT",
-			"SvelteRender.Rows1112.textFnMB"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.event_sets",
+			"SvelteRender.Pkg11Bindings10.effect_writes"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/resync-000",
-			"90-formal-render-bindings-events-ext/resync-001",
-			"90-formal-render-bindings-events-ext/resync-002",
-			"90-formal-render-bindings-events-ext/resync-003",
-			"90-formal-render-bindings-events-ext/resync-004",
-			"90-formal-render-bindings-events-ext/resync-005",
-			"90-formal-render-rows-1112/bind-000",
-			"90-formal-render-rows-1112/bind-001",
-			"90-formal-render-rows-1112/bind-002",
-			"90-formal-render-rows-1112/bind-003",
-			"90-formal-render-rows-1112/bind-004",
-			"90-formal-render-rows-1112/bind-005",
-			"90-formal-render-rows-1112/focus-000",
-			"90-formal-render-rows-1112/focus-001"
-		],
-		"note": "Function bindings on text inputs."
+		"note": "For any getter and setter, in every state that a page reaches: the state after an event is the one that one call setter(v) leaves, with the value v of the element, and the binding effect writes the value that one call of the getter returned and changes nothing else. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{element-function,element-function-value,element-function-readonly}."
 	},
 	"bind.runtime.function-readonly": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.ROBind",
-			"SvelteRender.BindEventsExt.roStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.readonly_no_getter"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-000",
-			"90-formal-render-bindings-events-ext/ro-001",
-			"90-formal-render-bindings-events-ext/ro-002",
-			"90-formal-render-bindings-events-ext/ro-003",
-			"90-formal-render-bindings-events-ext/ro-004",
-			"90-formal-render-bindings-events-ext/ro-005",
-			"90-formal-render-bindings-events-ext/ro-006",
-			"90-formal-render-bindings-events-ext/ro-007",
-			"90-formal-render-bindings-events-ext/ro-008",
-			"90-formal-render-bindings-events-ext/ro-009",
-			"90-formal-render-bindings-events-ext/ro-010",
-			"90-formal-render-bindings-events-ext/ro-011",
-			"90-formal-render-bindings-events-ext/ro-012",
-			"90-formal-render-bindings-events-ext/ro-013",
-			"90-formal-render-bindings-events-ext/ro-014",
-			"90-formal-render-bindings-events-ext/ro-015",
-			"90-formal-render-bindings-events-ext/ro-016",
-			"90-formal-render-bindings-events-ext/ro-017",
-			"90-formal-render-bindings-events-int/dim-000",
-			"90-formal-render-bindings-events-int/dim-001",
-			"90-formal-render-bindings-events-int/dim-002",
-			"90-formal-render-bindings-events-int/dim-003",
-			"90-formal-render-bindings-events-int/dim-004",
-			"90-formal-render-bindings-events-int/dim-005",
-			"90-formal-render-bindings-events-int/focused-000",
-			"90-formal-render-bindings-events-int/focused-001",
-			"90-formal-render-bindings-events-int/focused-002",
-			"90-formal-render-bindings-events-int/focused-003",
-			"90-formal-render-bindings-events-int/ranges-000",
-			"90-formal-render-bindings-events-int/ranges-001",
-			"90-formal-render-bindings-events-int/ranges-002",
-			"90-formal-render-bindings-events-int/ranges-003",
-			"90-formal-render-bindings-events-int/ranges-004",
-			"90-formal-render-bindings-events-int/ranges-005"
-		],
-		"note": "All the tests use {null, setter}."
+		"note": "If the getters of the read-only bindings are replaced by any others, also by ones that throw or write state, or by an expression that is not callable, the state after the creation of the page and any operations is the same. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{element-function-readonly}."
 	},
 	"bind.readonly.initial": {
 		"kind": "proved",
@@ -1347,5 +1271,148 @@
 			"SvelteRender.Pkg11Bindings09.silent_after_destroy"
 		],
 		"note": "Setup, events, the effect after the insertion (the insertion comes first among the actions), play() and pause(), and the rejection of each pending promise, which assigns true and throws the reason again. runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. silent_after_destroy: nothing happens after the destruction except the rejection of a pending play(). Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{paused,paused-rejected}."
+	},
+	"bind.component.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.component_function",
+			"SvelteRender.Pkg11Bindings10.component_get_unassigned",
+			"SvelteRender.Pkg11Bindings10.component_get",
+			"SvelteRender.Pkg11Bindings10.component_set"
+		],
+		"note": "For any getter and setter: the state of the page after an assignment by the child is the one that the call setter(v) leaves, and a read is a call of the getter. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{component-function,component-dynamic,component-not-bindable}. The exception for a prop that the child assigns and does not declare with $bindable is that of bind.component.get."
+	},
+	"bind.component.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.current_instance",
+			"SvelteRender.Pkg11Bindings10.same_place",
+			"SvelteRender.Pkg11Bindings10.bind_this_new",
+			"SvelteRender.Pkg11Bindings10.component_get",
+			"SvelteRender.Pkg11Bindings10.component_get_unassigned",
+			"SvelteRender.Pkg11Bindings10.component_set",
+			"SvelteRender.Pkg11Bindings10.flush_upToDate",
+			"SvelteRender.Pkg11Bindings10.run_ok"
+		],
+		"note": "For any component expression (a constant for svelte:self) and any operations: after a flush that ended, the instance is one of the component that the expression gives, and each prop that a directive names has the target of the directive; the instances before and after any changes read and assign the same expressions; bind:this performs [[Set]] with the new instance, and a state variable holds it after the old instance has left. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{component-dynamic,component-dynamic-svelte-component,component-self}."
+	},
+	"bind.runtime.member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.member_place",
+			"SvelteRender.Pkg11Bindings10.setProp_assigned",
+			"SvelteRender.Pkg11Bindings10.member_event",
+			"SvelteReactivity.Pkg04State08.set_deep",
+			"SvelteReactivity.Pkg04State08.get_missing"
+		],
+		"note": "[[Get]] and [[Set]] of o[k], for any expressions o and k, evaluate both in the state in which they are performed and read or assign the property that these values denote. member_event: an event assigns exactly the property at the current key, for ordinary objects and state proxies, and [[Get]] then reads it; no other property, source or object changes. This machine gives a state proxy no new properties, so for a key that the proxy does not have, member_place reduces the binding to o[k] = v and o[k], and set_deep and get_missing (machine of state proxies, every key) say what these do. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{element-member,component-member,member-new-key,element-store,component-store}."
+	},
+	"bind.runtime.store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg11Bindings10.binding_set",
+			"SvelteStdlib.Pkg11Bindings10.event_store",
+			"SvelteStdlib.Pkg11Bindings10.child_store",
+			"SvelteStdlib.Pkg11Bindings10.child_event_store",
+			"SvelteStdlib.Pkg11Bindings10.assignment_calls",
+			"SvelteStdlib.Pkg11Bindings10.assignment_heap"
+		],
+		"note": "For $store and for a member expression of any depth rooted at it, on elements and on components: one call of set, with the new value, or with the current value of the store after the assignment of the property; no other property is written and nothing else is called. The path is the list of the keys at the time of the assignment, so a computed key is covered by the quantification over paths; the tests change such a key. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{element-store,component-store}."
+	},
+	"bind.accessors.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings10.derived_place",
+			"SvelteRender.Pkg11Bindings10.event_overrides",
+			"SvelteRender.Pkg11Bindings10.child_overrides",
+			"SvelteRender.Pkg11Bindings10.set_derived",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.input_overrides",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.input_reset",
+			"SvelteStatic.Pkg05DerivedEffects01.component_const_binding_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.component_let_binding_accepted",
+			"SvelteStatic.Pkg05DerivedEffects01.const_binding_iff"
+		],
+		"note": "After an event of an element or an assignment of a bound prop, and any operations: a read gives the assigned value while every dependency of the derived has the same version, and after a change of one the derived is evaluated again and a read gives its result. The SvelteStatic theorems are the early error for const. Generated tests: tests/suite/90-formal-pkg-11-bindings-10/{element-derived,component-derived}."
+	},
+	"bind.runtime.after-attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.after_attributes",
+			"SvelteRender.Pkg11Bindings11.set_up",
+			"SvelteRender.Pkg11Bindings11.attributes_first",
+			"SvelteRender.Pkg11Bindings11.attrs_apply",
+			"SvelteRender.Pkg11Bindings11.run_inv"
+		],
+		"note": "after_attributes: on every page that a run reaches, whatever the items of the start tag and their order, everything that a binding does (setup, [[Get]], [[Set]]) comes in the log after the entry that all attributes and spread attributes of its element are applied. attributes_first: at that entry, the first one, every merged attribute has its value on the element. set_up: the bindings are set up unless the instantiation fails. bind:this is also set up after the attributes in the model, which the requirement does not ask for. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{attributes-first,defect-attributes-after-step}."
+	},
+	"bind.runtime.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.spread_bound_wins",
+			"SvelteRender.Pkg11Bindings11.spread_again",
+			"SvelteRender.Pkg11Bindings11.attrs_apply",
+			"SvelteRender.Pkg11Bindings11.visit_idle"
+		],
+		"note": "spread_bound_wins: at the end of the setup, the property is what [[Get]] gave last, whatever the spread provides and wherever it is in the tag. spread_again: when the attributes are applied again, a key with another value than before sets the property, and no source or derived changes and no [[Set]] is called. A key with the value it had before is not set again (step 6.c of sec-applyspreadattributes), as the last sentence of the requirement says. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{attributes-first,defect-attributes-after-step}."
+	},
+	"bind.runtime.after-blockers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.after_blockers",
+			"SvelteRender.Pkg11Bindings11.set_up",
+			"SvelteRender.Pkg11Bindings11.settle_eq",
+			"SvelteRender.Pkg11Bindings11.lt_needOf",
+			"SvelteRender.Pkg11Bindings11.get_var"
+		],
+		"note": "after_blockers: for every kind of binding, bind:this and function bindings included, everything the binding does comes in the log after the completion of each step that declares or assigns a variable that its target reads. settle_eq: what waited starts from the state that the code of the step left. get_var: [[Get]] of a state variable gives the value that it has at that time. set_up: it is set up then. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{after-script-steps}."
+	},
+	"bind.runtime.set-untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.fire_untracked",
+			"SvelteRender.Pkg11Bindings11.fire_within",
+			"SvelteRender.Pkg11Bindings11.fire_reads",
+			"SvelteRender.Pkg11Bindings11.fire_effect",
+			"SvelteRender.Pkg11Bindings11.listener_assigns"
+		],
+		"note": "The active reaction and its run record are state of the model, which the listeners unset and restore. fire_untracked: every $effect.tracking() during a dispatch is false and the record of what runs is unchanged. fire_within: a dispatch inside an effect, a block effect or a derived does the same as one outside of any reaction, so its writes are allowed. fire_effect: an effect that only dispatches has no dependency and does not run again. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{setter-untracked,defect-setter-tracked}."
+	},
+	"bind.runtime.handler-order-direct": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.handler_order",
+			"SvelteRender.Pkg11Bindings11.handler_sees",
+			"SvelteRender.Pkg11Bindings11.listener_assigns"
+		],
+		"note": "For every type of event. handler_order: on every page the listeners of an element are those of its bindings, all of them if there is a handler, then those of its event attributes, whatever the order in the tag and whatever waited for the script. handler_sees: when the handlers run, [[Set]] has been called and the bound variable has the value read from the element. The reference fails for every event that is not delegated (sec-annex-f-attach-order), so the test of toggle is an expected failure; the order for input and change, which are delegated, is tested as event.attach.after-bindings. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{handler-order-delegated,defect-handler-order}."
+	},
+	"bind.select.focused-deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg11Bindings11.focused_deferred",
+			"SvelteAsync.Full.Pkg11Bindings11.effect_idle",
+			"SvelteAsync.Full.Pkg11Bindings11.own_last",
+			"SvelteAsync.Full.Pkg11Bindings11.typed_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.select_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.select_many_stays",
+			"SvelteAsync.Full.Pkg11Bindings11.runX_reach",
+			"SvelteAsync.Full.Pkg11Bindings11.stays_from_start"
+		],
+		"note": "The same rule and theorems for the state of a select (the index of the selected option; for select multiple, those of the selected options), which has no step like 2.d of BindValue. As in the requirement, the condition is that no other code wrote the bound value in the batch after the listener. stays_from_start: the same from the setup of the binding, without a condition on the state of the page. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{focused-select,focused-select-multiple,defect-focused-select-other-code}."
+	},
+	"bind.dev.non-reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings11.checked_iff",
+			"SvelteRender.Pkg11Bindings11.check_made",
+			"SvelteRender.Pkg11Bindings11.check_first",
+			"SvelteRender.Pkg11Bindings11.warn_once",
+			"SvelteRender.Pkg11Bindings11.check_warns",
+			"SvelteRender.Pkg11Bindings11.check_again",
+			"SvelteRender.Pkg11Bindings11.read_plain",
+			"SvelteRender.Pkg11Bindings11.read_proxy",
+			"SvelteStatic.Pkg00Front09.site_check"
+		],
+		"note": "checked_iff: for which directives the check is made. check_made: its effect exists. check_first: it runs the check at once when the binding is set up. warn_once: at most one warning for a directive on every page, and only for a checked one. check_warns: a run of the check warns exactly if it has not warned before, the object reads no store value indirectly and the read of the property has no dependency. check_again: a change of what the object or the key reads runs it again. read_plain, read_proxy: the two cases that Annex E fixes. site_check covers objects with getters. Generated tests: tests/suite/90-formal-pkg-11-bindings-11/{non-reactive-check,non-reactive-production}."
 	}
 }

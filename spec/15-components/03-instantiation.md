@@ -124,4 +124,6 @@ During server rendering, a component element renders the HTML of an instance of 
 
 - [[req:component.dynamic.server]] During server rendering, the component name expression of a dynamic component element MUST be evaluated once; if its value is undefined or null nothing is rendered for the element.
 
+> NOTE: The reference evaluates the expression twice when its value is not nullish: once for the test and once for the call. This is a defect ([[ref:sec-annex-f-dynamic-component-server-twice]]); the test `15-components/dynamic-server-once` is an expected failure.
+
 Hydration of a component element adopts the DOM nodes rendered by the server for its instance ([[ref:sec-ssr-hydration]]).

@@ -255,6 +255,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### snippet.props.boundary-const-reference
 - failed snippet, const tag and declaration tag, current values: snippet-boundary-const-reference
 - pending snippet: n/a, a pending snippet is rendered only with `experimental.async`, where the reference is rejected
+- server, const tag and declaration tag, `pending` and `failed` (EF server): snippet-boundary-const-reference-server-pending, snippet-boundary-const-reference-server-failed
+- client, declaration tags whose values are not known at compile time (EF client, hydrate): snippet-boundary-declaration-reference
 
 ### snippet.props.invalid-default
 - no content, only white space or comments, attribute `children`: snippet-children-let-no-content
@@ -322,6 +324,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### snippet.raw.setup
 - called with the inserted element: raw-snippet-client
 - inserted between its siblings before setup is called: raw-snippet-setup-inserted (whether the branch is already connected is not specified, so it is not asserted)
+- inserted in an item that an update adds to an each block, without other content (EF client, hydrate): raw-snippet-setup-each-item-added
 - effect created by setup after mount destroyed with the snippet: raw-snippet-setup-inserted (client, hydrate: the snippet is first rendered after hydration)
 - effect created by setup during the first render destroyed with the snippet: raw-snippet-setup-effect-destroyed (client and hydrate: expected failure, sec-annex-f-raw-snippet-effect, sveltejs/svelte#16331; server checks only the HTML)
 - `null` / `undefined`: raw-snippet-setup-nullish (all modes; setup is not called on the server)
@@ -471,9 +474,12 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - forward reference: const-legacy-order
 - order of first reference: const-legacy-order-reference-order
 - svelte:boundary (EF client): const-legacy-order-boundary
+- referenced across a declaration tag (server): decl-const-order-legacy-moved
+- default values and computed keys of the pattern: n/a, implementation-defined (Annex E)
 
 ### const.forward-reference-runes
 - client dev: const-forward-reference-runes-dev (runes via `<svelte:options runes />`; server and hydrate: n/a, server rendering throws, checked by const-forward-reference-server)
+- the later tag has a pattern and an outer binding has the same name, client dev (EF): const-forward-reference-pattern-dev
 - server: const-forward-reference-server
 - closure is not a read: const-forward-reference-closure, const-forward-reference-closure-dev (EF client)
 
@@ -547,6 +553,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### decl.const-order
 - runes (both directions): decl-const-order-runes
 - unmarked legacy (EF server, hydrate): decl-const-order-unmarked
+- legacy, a const tag moved before the declaration tag (server): decl-const-order-legacy-moved
+- content of svelte:boundary (EF client, hydrate): const-boundary-reads-declaration, const-boundary-reads-declaration-dev
 
 ### decl.evaluate-once
 - once, not reactive: decl-evaluate-once; an element with a snippet block in the fragment (EF): snippet-in-element-declarations-once
@@ -559,6 +567,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### decl.let-plain
 - runes, legacy: decl-let-plain, decl-let-unmarked-not-reactive
+- another expression of the fragment is updated: n/a, implementation-defined (Annex E)
 
 ### decl.state
 - each item, `$state.raw`: decl-state
@@ -583,6 +592,14 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### decl.await.derived
 - re-evaluated: decl-await
+
+### decl.await.context
+- after an awaited `$derived` (EF client, hydrate): 08-async/declaration-tag-context-after-awaited-derived
+- after a declarator without a rune whose initializer ends with an await (EF client, hydrate): decl-await-context-plain-declarator
+
+### decl.await.destroyed
+- branch destroyed while a declaration tag is suspended: decl-await-destroyed (client only: the server renders the pending snippet)
+- remaining declarators of the suspended tag: n/a, implementation-defined (Annex E)
 
 ### decl.tdz
 - unmarked legacy, client production / dev: decl-tdz, decl-tdz-dev

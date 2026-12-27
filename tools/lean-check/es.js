@@ -560,6 +560,23 @@ export function compareCodes(kind, expectedError, expectedWarnings, diagnostics,
 }
 
 /**
+ * The diagnostics of a Svelte module without the warnings that the `warningFilter` compile option
+ * filters out (options.compile.warning-filter): `check-module` and `check-module-runes` give the
+ * warnings before the filter. A filter that throws filters nothing, as in tools/lean-check/unified-run.js.
+ */
+export function filterWarnings(diagnostics, co = {}) {
+	if (typeof co.warningFilter !== 'function') return diagnostics;
+	return diagnostics.filter((d) => {
+		if (d.severity !== 'warning') return true;
+		try {
+			return !!co.warningFilter({ code: d.code, message: '', filename: 'main.svelte.js' });
+		} catch {
+			return true;
+		}
+	});
+}
+
+/**
  * The decided error codes that the model reports in a `compile-error` test besides the expected
  * one (the reference implementation stops at its first error, so an extra code is either a
  * second error of the source text or a spurious one; they are listed, not failed).
@@ -713,7 +730,7 @@ export async function modulePass(suite, { exe, leanDir, verbose = false, filter 
 		const t = (await import(path.join(dir, 'test.js'))).default;
 		try {
 			items.push(await moduleInput(fs.readFileSync(path.join(dir, 'main.svelte.js'), 'utf8')));
-			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, source: fs.readFileSync(path.join(dir, 'main.svelte.js'), 'utf8') });
+			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, co: t.compileOptions, source: fs.readFileSync(path.join(dir, 'main.svelte.js'), 'utf8') });
 		} catch {
 			rejected++;
 		}
@@ -726,7 +743,8 @@ export async function modulePass(suite, { exe, leanDir, verbose = false, filter 
 	const perCode = {};
 	outs.forEach((o, j) => {
 		const r = meta[j];
-		const d = compareCodes(r.kind, r.expectedError, r.expectedWarnings, o.diagnostics ?? [], E);
+		o.diagnostics = filterWarnings(o.diagnostics ?? [], r.co);
+		const d = compareCodes(r.kind, r.expectedError, r.expectedWarnings, o.diagnostics, E);
 		const touches = [r.expectedError, ...(r.expectedWarnings ?? []), ...(o.diagnostics ?? []).map((x) => x.code)].filter((c) => E.has(c));
 		for (const c of new Set(touches)) (perCode[c] ??= { agree: 0, disagree: 0 })[d ? 'disagree' : 'agree']++;
 		if (d) {

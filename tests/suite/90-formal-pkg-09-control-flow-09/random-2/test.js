@@ -206,6 +206,8 @@ export default defineTest({
 	description: "Random await blocks in elements, if blocks and boundaries, with random writes, flushes and settlements",
 	kind: 'runtime',
 	modes: ['client'],
+	// a thenable that settles while then is called leaves a batch of the reference that nothing completes
+	isolate: true,
 
 	async test({ module, assert, document }) {
 		for (const [i, steps] of EXPECTED.entries()) {

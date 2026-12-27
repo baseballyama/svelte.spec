@@ -649,17 +649,14 @@
 		"note": "For a FlushBatch of every program. flush_total, micro_ends and sync_ends: the flush ends if every function that it calls returns or throws, with nothing pending, with an unhandled exception, or with the runtime error (flush_outcome). flush_rounds: a bound on the rounds, nested flushes included. never_settles: rounds that never settle end with the runtime error; limit_free: a flush within the limit does not depend on it. endless and Examples.renders_itself: a function that never returns, or an effect that creates itself, does not end. XM.flush_once_nested: at most one run of each effect without writes. Pkg07Reactivity04Examples.gF shows that Flush can perform further FlushBatches."
 	},
 	"reactivity.server.flushsync": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.TopOp.run",
-			"SvelteReactivity.XM.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg07Reactivity10.flushSync_nothing",
+			"SvelteSSR.Pkg07Reactivity10.flushSync_undefined",
+			"SvelteSSR.Pkg07Reactivity10.run_plain",
+			"SvelteSSR.Pkg07Reactivity10.call_recorded"
 		],
-		"tests": [
-			"90-formal-reactivity-machine-unify/server-effects-00",
-			"90-formal-reactivity-machine-unify/server-effects-01",
-			"90-formal-reactivity-machine-unify/server-effects-02"
-		],
-		"note": "server_flushSync states that the state does not change, but the server branch of the machine is a transcription of the requirement; the result undefined is checked by the tests only."
+		"note": "The exports are transcribed from index-server.js (`exports`: `noop as flushSync`) and called by one general operation (`Fn.invoke`). `flushSync_undefined`: in every state of the server (`run`: any programs, renderings and order of happenings), every call that was made returned undefined. `flushSync_nothing`: the call leaves the state as it is, for every state, so no waiting work goes on. `run_plain`: replacing every `flushSync()` by undefined in all programs changes nothing but the records of the calls. `flushSync(fn)` is a parameter (`Impl.flushCalls`, Annex E). Tests 90-formal-pkg-07-reactivity-10/flush-untrack, flush-waiting, on-destroy. `call_recorded`: every call adds its result to the log, so the theorems about the log are about all calls."
 	},
 	"reactivity.set.effects-may-write": {
 		"kind": "proved",
@@ -1661,5 +1658,44 @@
 			"90-formal-pkg-07-reactivity-09/untracked-block"
 		],
 		"note": "site_unsafe: for each of the constructs that the requirement lists and every expression, a write outside untrack to a source that the evaluation did not create, at any point of the expression, makes the mount throw, if the expression does not catch the exception; conds_next and conds_head do this for {:else if}. memo_unsafe: also if a derived evaluates the expression. unsafe_run with trav_throws and flush_throws: the same in a later evaluation, out of the flush. The two exceptions (untrack, owned sources) are those of CheckMutation; the text of the requirement does not name them (patches)."
+	},
+	"reactivity.server.untrack": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg07Reactivity10.untrack_calls",
+			"SvelteSSR.Pkg07Reactivity10.run_plain"
+		],
+		"note": "`untrack_calls`: for every function, state and caller (in a rendering or not), the state after the call is that after one evaluation of fn, and the result is its result; an exception of fn is thrown. `run_plain`: replacing every `untrack(() => fn)` by fn in all programs changes nothing but the records of the calls. Tests 90-formal-pkg-07-reactivity-10/flush-untrack, on-destroy."
+	},
+	"reactivity.server.tick": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg07Reactivity10.tick_settled_promise",
+			"SvelteSSR.Pkg07Reactivity10.tick_settled_then",
+			"SvelteSSR.Pkg07Reactivity10.call_recorded"
+		],
+		"note": "`tick_settled_promise`: in every state of the server, every call of `tick()` that was made returned a promise, which is fulfilled with undefined and stays so whatever happens later. `tick_settled_then`: every callback or rest of a component that waits for it can go on at once and is evaluated with undefined. `tick` is an async function with an empty body; the promise and its value come from the general call. Tests 90-formal-pkg-07-reactivity-10/tick-settled, flush-waiting, signal-boundary-awaited, on-destroy. `call_recorded`: every call adds its result to the log, so the theorems about the log are about all calls."
+	},
+	"reactivity.server.settled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg07Reactivity10.tick_settled_promise",
+			"SvelteSSR.Pkg07Reactivity10.tick_settled_then",
+			"SvelteSSR.Pkg07Reactivity10.call_recorded"
+		],
+		"note": "As for reactivity.server.tick, for `settled()`. Tests 90-formal-pkg-07-reactivity-10/tick-settled, flush-waiting, signal-boundary-awaited, on-destroy. `call_recorded`: every call adds its result to the log, so the theorems about the log are about all calls."
+	},
+	"reactivity.server.abort-signal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg07Reactivity10.abort_signal_returns",
+			"SvelteSSR.Pkg07Reactivity10.abort_signal_inside",
+			"SvelteSSR.Pkg07Reactivity10.abort_signal_outside",
+			"SvelteSSR.Pkg07Reactivity10.abort_signal_same",
+			"SvelteSSR.Pkg07Reactivity10.abort_signal_then",
+			"SvelteSSR.Pkg07Reactivity10.eval_good",
+			"SvelteSSR.Pkg07Reactivity10.call_recorded"
+		],
+		"note": "The model has the global chain of component contexts and the controllers of the renderings of renderer.js; which rendering the code of a call belongs to is known from the program alone. In every state of the server: every call that was made returned a signal (`abort_signal_returns`); a call by code of a rendering returned the signal of its controller, which is aborted if and only if this rendering has ended (`abort_signal_inside`, `abort_signal_then`); a call outside returned a signal of no rendering, not aborted then or ever (`abort_signal_outside`); two calls gave the same signal if and only if both belong to the same rendering (`abort_signal_same`). `eval_good`: the walk through the contexts finds the rendering of the code, with nested renderings, exceptions, boundaries whose content fails at once or after an await, work of replaced content, and onDestroy callbacks (code of whoever renders: sec-rendercomponent, step 8). Tests 90-formal-pkg-07-reactivity-10/signal-outside, signal-components, signal-nested-renderings, signal-awaited, signal-after-end, signal-rejected, signal-boundary-awaited, on-destroy. `call_recorded`: every call adds its result to the log, so the theorems about the log are about all calls."
 	}
 }

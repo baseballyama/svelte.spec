@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { moduleInput, runModel, compareCodes, extraErrors, extCodes } from './lean-check/es.js';
+import { moduleInput, runModel, compareCodes, extraErrors, extCodes, filterWarnings } from './lean-check/es.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leanDir = path.join(root, 'formal/lean');
@@ -57,7 +57,7 @@ async function main() {
 		const source = fs.readFileSync(path.join(dir, 'main.svelte.js'), 'utf8');
 		try {
 			items.push(await moduleInput(source));
-			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings });
+			meta.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, co: t.compileOptions });
 		} catch {
 			rejected++;
 		}
@@ -70,7 +70,7 @@ async function main() {
 	const notes = [];
 	outs.forEach((o, j) => {
 		const r = meta[j];
-		const ds = o.diagnostics ?? [];
+		const ds = filterWarnings(o.diagnostics ?? [], r.co);
 		const d = compareCodes(r.kind, r.expectedError, r.expectedWarnings, ds, C);
 		const touches = [r.expectedError, ...(r.expectedWarnings ?? []), ...ds.map((x) => x.code)].filter((c) => RUNE_CODES.includes(c));
 		for (const c of new Set(touches)) (perCode[c] ??= { agree: 0, disagree: 0 })[d ? 'disagree' : 'agree']++;

@@ -41,6 +41,6 @@ The value of the binding is determined once per component instance, before the i
 
 - [[req:props.id.server-unique]] During one server render, each component instance that uses `$props.id()` receives a distinct string, and the server output contains the information needed to recover that string during hydration ([[ref:sec-hydration-markers]]).
 
-If the `idPrefix` option of `render` is given, every such string starts with it; an `idPrefix` containing `--` is rejected with the runtime error `invalid_id_prefix` ([[ref:sec-api-render]], which owns that option).
+If the `idPrefix` option of `render` is given, every such string starts with it; an `idPrefix` containing `--` is rejected with the runtime error `invalid_id_prefix` ([[ref:sec-api-render]], which owns that option). If the prefix contains U+0000 or U+000D, which the HTML parser replaces, the strings that hydration recovers from the parsed output ([[ref:props.id.hydration]]) are implementation-defined (Annex E).
 
 The format of the strings, and of the information placed in the server output, is implementation-defined (Annex E).

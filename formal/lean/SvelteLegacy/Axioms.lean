@@ -361,3 +361,6 @@ import SvelteLegacy.Examples
 
 /-- info: 'SvelteLegacy.prop_default_not_restored_unread' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteLegacy.prop_default_not_restored_unread
+
+/-- info: 'SvelteLegacy.renderSlot_both' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteLegacy.renderSlot_both

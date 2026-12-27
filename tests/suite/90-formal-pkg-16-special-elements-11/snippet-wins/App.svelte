@@ -1,0 +1,5 @@
+<script>
+	import { f, handler, source, str } from './lib.svelte.js';
+</script>
+
+{#snippet s1(error)}attribute1{/snippet}<svelte:boundary failed={s1}>{#snippet failed(error)}<i>block1 {str(error)}</i>{/snippet}{#if true}{f('t1', { boom: [0, '1', 't1!'] }, () => source.a)}{/if}</svelte:boundary><svelte:boundary failed={undefined}>{#if true}{f('t2', { boom: [0, '1', 't2!'] }, () => source.a)}{/if}{#snippet failed(error)}<i>block2 {str(error)}</i>{/snippet}</svelte:boundary>{#snippet s3(error)}attribute3{/snippet}<svelte:boundary failed={source.a === '0' ? s3 : 'junk'}>{#if true}{f('t3', { boom: [0, '1', 't3!'] }, () => source.a)}{/if}{#snippet failed(error)}<i>block3 {str(error)}</i>{/snippet}</svelte:boundary>{#snippet s4(error)}attribute4 {str(error)}{/snippet}<svelte:boundary failed={s4}>{#if true}{f('t4', { boom: [0, '1', 't4!'] }, () => source.a)}{/if}</svelte:boundary><svelte:boundary onerror={handler('h5')}><p>{#snippet failed(error)}<i>no property {str(error)}</i>{/snippet}{#if true}{f('t5', { boom: [0, '1', 't5!'] }, () => source.a)}{/if}</p></svelte:boundary>

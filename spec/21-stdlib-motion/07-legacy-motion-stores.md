@@ -52,7 +52,7 @@ When `set` is called while the frame task is not empty and the cancel flag is tr
 - [[req:lib.motion.legacy.spring.params]] The returned object MUST have the properties `stiffness`, `damping` and `precision` (by default `0.15`, `0.8`, `0.01`), not clamped, and changes to them MUST apply from the next frame.
 - [[req:lib.motion.legacy.spring.step]] In each frame while the store is moving, its value MUST become the result of SpringStep, as for a `Spring` ([[ref:lib.motion.spring.step]]).
 - [[req:lib.motion.legacy.spring.immediate]] `set` MUST set the value synchronously and return a resolved promise when the value is `undefined` or `null`, when the option `hard` is truthy, or when both `stiffness` and `damping` are at least 1.
-- [[req:lib.motion.legacy.spring.soft]] When `set` is called with a truthy `soft` option, the inverse mass MUST become 0 and recover by `1 / (rate * 60)` per frame, where rate is `0.5` for `soft: true` and the numeric value of `soft` otherwise.
+- [[req:lib.motion.legacy.spring.soft]] When `set` is called with a truthy `soft` option and does not set the value synchronously ([[ref:lib.motion.legacy.spring.immediate]]), the inverse mass MUST become 0 and recover by `1 / (rate * 60)` per frame, where rate is `0.5` for `soft: true` and the numeric value of `soft` otherwise.
 - [[req:lib.motion.legacy.spring.update]] `update(fn)` MUST call `fn` with the target value and the current value and set the result as by `set`.
 - [[req:lib.motion.legacy.spring.promise]] The promise returned by `set` MUST be resolved after the frame in which the store settles if no other `set` was called in the meantime; otherwise it MUST never be settled.
 
@@ -81,7 +81,7 @@ store.set(newValue, opts)
 9. Return task.[[Promise]].
 ```
 
-As for `Tween` ([[ref:sec-tween-set]]), a movement stops every movement started by an earlier `set` of the same store, and a `set` with duration 0 stops every movement.
+As for `Tween` ([[ref:sec-tween-set]]), a movement stops every movement started by an earlier `set` of the same store, and a `set` with duration 0 stops every movement, unless the value is `undefined` or `null` (step 2 returns before the options are read; this can happen during a movement whose interpolate function returns such a value).
 
 > NOTE: As for `Tween`, the reference implementation remembers only the frame task of the last `set` and stops only that task, so a movement that is still running because the `set` after it is in its delay keeps changing the value after a later movement, or a `set` with duration 0, has ended. This is a defect of the reference: it contradicts sveltejs/svelte#1937 (commit b87f93000: "Any previous tweens won't be cancelled until the new one starts") and sveltejs/svelte#4847 (commit ef2a886c8, fixing sveltejs/svelte#4846: a `set` with duration 0 "will cancel any tweens that are in-progress so the value doesn't keep changing after snapping to the specified value"). See the note of [[ref:sec-tween-set]]. The tests `21-stdlib-motion/legacy-tweened-supersede-all` and `21-stdlib-motion/legacy-tweened-duration-zero-all` are expected failures of the reference.
 
@@ -89,6 +89,6 @@ As for `Tween` ([[ref:sec-tween-set]]), a movement stops every movement started 
 
 - [[req:lib.motion.legacy.tweened.store]] `tweened(value)` MUST return an object with the methods `subscribe`, `set` and `update` whose `subscribe` calls the subscriber synchronously with the current value and again whenever the value changes.
 - [[req:lib.motion.legacy.tweened.frames]] In each frame of a movement, the value MUST be computed as for a `Tween` ([[ref:lib.motion.tween.frames]], [[ref:lib.motion.tween.end]]), with the options passed to `set` taking precedence over the defaults passed to `tweened`.
-- [[req:lib.motion.legacy.tweened.immediate]] `set` MUST set the value synchronously and return a resolved promise when the value is `undefined` or `null`, or when the duration is 0; with a duration of 0, it MUST also stop every movement started by an earlier `set` (running, or waiting for its delay), whose promises MUST then never be settled.
+- [[req:lib.motion.legacy.tweened.immediate]] `set` MUST set the value synchronously and return a resolved promise when the value is `undefined` or `null`, or when the duration is 0; with a duration of 0 and a value that is neither `undefined` nor `null`, it MUST also stop every movement started by an earlier `set` (running, or waiting for its delay), whose promises MUST then never be settled.
 - [[req:lib.motion.legacy.tweened.update]] `update(fn)` MUST call `fn` with the target value and the current value and set the result as by `set`.
 - [[req:lib.motion.legacy.tweened.promise]] The promise returned by `set` MUST be resolved after the last frame of the movement; the promise of a movement that is stopped by a later movement MUST never be settled. When a movement starts, every movement started by an earlier `set` MUST stop.

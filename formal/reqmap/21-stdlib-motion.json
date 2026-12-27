@@ -160,48 +160,29 @@
 		"note": "The program with the set and the program without it have the same current, the same calls of the functions of the options and the same earlier movements and promises in every frame before the start time. tween_continues: an active movement stops only by its end, a set that takes step 5, or the start of a later movement, in any program with other sets. Generated tests: 90-formal-pkg-21-stdlib-motion-09/delay, supersede, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.interpolate.number": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullInterp.interp",
-			"SvelteStdlib.Motion.lerp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_number"
 		],
-		"tests": [
-			"90-formal-stdlib-full/interp-000",
-			"90-formal-stdlib-full/interp-002",
-			"90-formal-stdlib-full/interp-003",
-			"90-formal-stdlib-full/interp-004",
-			"90-formal-stdlib-full/interp-005",
-			"90-formal-stdlib-full/interp-008"
-		],
-		"note": "`interp_number` and `lerp_same` restate step 5 for finite numbers. Infinities are not values of the model; two equal ones are now excluded by the requirement (lib.motion.interpolate.same)."
+		"note": "a + t * (b - a) in IEEE 754 double arithmetic, for all Numbers to which lib.motion.interpolate.same does not apply; such a pair never throws. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/number, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.motion.interpolate.same": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullInterp.interp",
-			"SvelteStdlib.FullInterp.JV.seq",
-			"SvelteStdlib.FullInterp.JV.isNaN"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_same"
 		],
-		"tests": [
-			"90-formal-stdlib-full/interp-004",
-			"90-formal-stdlib-full/interp-007",
-			"90-formal-stdlib-full/interp-009",
-			"90-formal-stdlib-full/interp-010"
-		],
-		"note": "`interp_same` restates step 1. The tests have NaN as first value (interp-004) and equal strings and Booleans. Only the NaN case tells step 1 from step 6: for equal strings and Booleans both give the same value. Not modelled: the same object or array passed twice (for which the model gives a copy, not the first value) and equal infinities."
+		"note": "The first value itself, with its identity, also when the types differ (NaN first), for equal infinities and for null and null; such arguments never throw. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/same, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.motion.interpolate.snap": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullInterp.interp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_snap",
+			"SvelteStdlib.Pkg21StdlibMotion10.set_task",
+			"SvelteStdlib.Pkg21StdlibMotion10.start_snap",
+			"SvelteStdlib.Pkg21StdlibMotion10.tween_snap",
+			"SvelteStdlib.Pkg21StdlibMotion10.tween_first"
 		],
-		"tests": [
-			"90-formal-stdlib-full/interp-000",
-			"90-formal-stdlib-full/interp-001",
-			"90-formal-stdlib-full/interp-006",
-			"90-formal-stdlib-full/interp-011"
-		],
-		"note": "Strings and Booleans. `interp_snap` restates step 6 for them; Symbols, BigInts and functions are not values of the model."
+		"note": "The second value for every t. start_snap: with any other movements, current has the value of the target right after the callback in which the movement starts (set_task: the task that set makes). tween_snap: for a Tween without another active movement, also after the whole frame, and current is unchanged before it. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/snap, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.events.on.order": {
 		"kind": "executable",
@@ -270,16 +251,18 @@
 	"lib.motion.interpolate.array": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullInterp.interp_arr"
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_array",
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_new_each"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "A new Array with the length and the element indices (so also the holes) of the second, each element the value of the interpolator for the element that Get finds in the first. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/array, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.motion.interpolate.object": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullInterp.interp_obj"
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_object",
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_new_each"
 		],
-		"note": "Object identity and integer-index keys are not modelled."
+		"note": "A new ordinary object with the own enumerable String keys of the second in their order, each property the value of the interpolator for the property that Get finds in the first (own or inherited). Date objects paired with other objects are included. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/object, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.motion.interpolate.new-entries": {
 		"kind": "proved",
@@ -293,9 +276,11 @@
 	"lib.motion.interpolate.null": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullInterp.interp_null"
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_null",
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_throws",
+			"SvelteStdlib.Pkg21StdlibMotion10.tween_throws"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "An object of any kind (Array, Date object, other) and null. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/null."
 	},
 	"lib.motion.spring.momentum": {
 		"kind": "proved",
@@ -968,5 +953,146 @@
 			"SvelteStdlib.Pkg21StdlibMotion09.tween_target_setter"
 		],
 		"note": "Same state and same results of every further program as set(v) without options; the theorem also states the effects without a reference to set. Generated tests: 90-formal-pkg-21-stdlib-motion-09/target-setter, accessors, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.interpolate.date": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_date",
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_new_each"
+		],
+		"note": "The time value is TimeClip(an + t * (bn - an)), as new Date makes it; the object is new in each call, also for the same t. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/date, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
+	},
+	"lib.motion.interpolate.type-mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_type_mismatch",
+			"SvelteStdlib.Pkg21StdlibMotion10.interpolate_throws",
+			"SvelteStdlib.Pkg21StdlibMotion10.tween_throws",
+			"SvelteStdlib.Pkg21StdlibMotion10.tween_frame_throws"
+		],
+		"note": "interpolate_throws: GetInterpolator throws exactly if the walk reaches a pair that this requirement or lib.motion.interpolate.null rejects (for values whose objects have distinct keys). tween_throws: set and the frames before the start time have a result, and the first frame at or after it throws. tween_frame_throws: with any other movements, a frame throws only through a movement that starts in it. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/type-mismatch, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
+	},
+	"lib.motion.legacy.spring.set-options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_set_options"
+		],
+		"note": "In every state: set is a function of the options hard and soft alone, so every other option changes nothing; and a set with only other options leaves the value and calls no subscriber, in every program that follows without a frame or a further set. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-set-options. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_store",
+			"SvelteStdlib.Pkg21StdlibMotion11.step_fed",
+			"SvelteStdlib.Pkg21StdlibMotion11.not_safeNotEqual",
+			"SvelteStdlib.Pkg21StdlibMotion11.write_spec",
+			"SvelteStdlib.Pkg21StdlibMotion11.subscribe_spec",
+			"SvelteStdlib.Pkg21StdlibMotion11.unsubscribe_spec"
+		],
+		"note": "On the store machine of Store.lean, for every reachable state and every program that follows: a subscriber gets the value before subscribe returns, and then exactly the written values that are SafeNotEqual to the one before. The value of the store and the current value may be the two zeros, which are no change (not_safeNotEqual). Subscribers only log: they do not call set or unsubscribe. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-store. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.params": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_params",
+			"SvelteStdlib.Pkg21StdlibMotion11.get_run"
+		],
+		"note": "For every program; an option that is undefined gives the default. The next frame is SpringStep with the properties as assigned, and everything else as before. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-params, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.step": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_step",
+			"SvelteStdlib.Pkg21StdlibMotion11.frame_is",
+			"SvelteStdlib.Pkg21StdlibMotion11.history_run",
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_like_class",
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_step_plain"
+		],
+		"note": "SpringStep is the definition stepV of the class Spring (Pkg21StdlibMotion07). The time of the last frame and the last value come from the program alone (history). spring_like_class: with the same parameters from 0 to 1 the store and an object of the class go through the same values, targets and settling frames. A frame in which SpringStep throws has no result. spring_step_plain: the inverse mass is 1 in every program without the option soft. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-step, spring-params, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.immediate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_immediate"
+		],
+		"note": "For every reachable state; also that a movement which was running is stopped: the value stays in every program without a further set. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-immediate, spring-immediate-stops, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.soft": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_soft",
+			"SvelteStdlib.Pkg21StdlibMotion11.im_run",
+			"SvelteStdlib.Pkg21StdlibMotion07.recover_spec",
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_soft_immediate"
+		],
+		"note": "In every program that follows, the inverse mass is that of as many recoveries from 0 as there were frames in which the store moved, and the next frame uses it. spring_soft is about a set that is not immediate: an immediate one returns in step 3, before the option is read, and changes neither the inverse mass nor its rate (spring_soft_immediate). Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-soft, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_update",
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_update_new"
+		],
+		"note": "fn is any function that may throw; its arguments are the value of the last set and the current value, and the state and the promise are those of set. spring_update_new: on a store without an earlier set, both arguments are the first argument of spring. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-update, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.spring.promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11.spring_promise",
+			"SvelteStdlib.Pkg21StdlibMotion11.stops_by_settling",
+			"SvelteStdlib.Pkg21StdlibMotion11.stale_run"
+		],
+		"note": "With the microtasks of the reactions. Without another set the promise is pending while the store moves, the store stops only by settling, and the promise is then resolved; with another set (or update) it is pending in every program that follows. Excluded (stopping): a set after an immediate one that is stopping a movement, which Annex E leaves to the implementation. Generated tests: 90-formal-pkg-21-stdlib-motion-11/spring-promise, spring-immediate-stops, spring-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.tweened.store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_store",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.step_wrote",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.not_safeNotEqual"
+		],
+		"note": "As for spring, with any number of writes in a frame and any order of the callbacks; after each operation the value is the last one that it wrote. Subscribers only log. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-store. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.tweened.frames": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_frames",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_options",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.callback_tween",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.set_tween",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.step_tween",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_continues",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_numbers"
+		],
+		"note": "FirstFrame is the first frame at or after the start time, in any program, with other movements; the interpolator and the duration obtained in it describe every later frame of the movement (MovedAt, the relation of the class Tween). tweened_options: each option of set takes precedence over the defaults. step_tween: every operation does to the values, movements and promises what it does to a Tween, except a set while the value is nullish. tweened_continues: an active movement stops only by its end, a set with duration 0, or the start of a later movement. tweened_numbers: frames of Numbers always have a result. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-frames, tweened-promise, tweened-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.tweened.immediate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_immediate",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.set_nullish",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.idle_run"
+		],
+		"note": "For every reachable state and every program that follows. The stop of the earlier movements is stated for a value that is neither undefined nor null: with a nullish value step 2 of set returns before the duration is read, so that no movement stops, whatever the duration is. The case of several active movements, which the reference gets wrong, is in 21-stdlib-motion/legacy-tweened-duration-zero-all. The nullish case is tested. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-immediate, tweened-immediate-stops, tweened-random, tweened-immediate-nullish. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.tweened.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_update",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_update_new"
+		],
+		"note": "fn is any function that may throw; its arguments are the value of the last set and the current value, and the state and the promise are those of set. tweened_update_new: on a store without an earlier set, both arguments are the first argument of tweened. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-update, tweened-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.legacy.tweened.promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_promise",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_supersede",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_started_supersedes",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.tweened_continues",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.resolved_by_end",
+			"SvelteStdlib.Pkg21StdlibMotion11Tweened.stopped_run"
+		],
+		"note": "The promise is pending while the movement is active, resolved by its last frame and in no other way. In every reachable state every movement before one that has started is stopped, is not called again, and its pending promise stays pending. The case of several active movements, which the reference gets wrong, is in 21-stdlib-motion/legacy-tweened-supersede-all. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-promise, tweened-immediate-stops, tweened-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
 	}
 }

@@ -656,6 +656,92 @@ b {name}</pre>
 - Evidence: The first `pre` contains `"\na n"` on the client and `"a n"` in the parsed server output; the same content without the expression tag has no leading line feed on both. `clean_nodes` (`3-transform/utils.js`) drops the first text node only if it is exactly one line feed, and only for `pre`; for a longer text the line feed is dropped by the HTML parser or, in a custom renderer, by the code that creates the template, but text next to an expression tag is a placeholder in the template and gets its data from `$.set_text`.
 - Upstream: no issue searched for. The compiled output of the first test is the same on main at commit b7d22d3f1; the tests were not run there.
 
+#### A function in a spread attribute is applied through a property {#sec-annex-f-spread-function}
+
+Violates [[ref:attr.spread.skipped]]. On an element with a spread attribute, the client converts a function value of `class`, `style` or `value`, and of a name that has a property on the element, such as `title`, `lang` or `hidden`, to a String or a Boolean, so the attribute is present.
+
+Minimal reproduction (test `02-markup/attr-spread-function-property`):
+
+```svelte
+<script>
+	const f = () => 1;
+</script>
+
+<div {...{ title: f, lang: f, hidden: f, class: f, style: f }}></div><input {...{ value: f }} />
+```
+
+- Expected failures: `02-markup/attr-spread-function-property [client]`, `02-markup/attr-spread-function-property [hydrate]`.
+- Evidence: Server rendering omits every function of a spread attribute (the comment in `attributes` of `internal/server/index.js` says "omit functions"), and the client omits one for a name without a property: `set_attributes` (`dom/elements/attributes.js`) tests `typeof value !== 'function'` only in the last branch, after those for `class`, `style`, `value` and properties.
+- Upstream: no issue found. The code for elements that are not in a custom renderer component is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### The empty String of `selected` and `autofocus` counts as false next to a spread attribute {#sec-annex-f-spread-empty-boolean}
+
+Violates [[ref:attr.spread.boolean-string]]. On an element with a spread attribute, the client gives an `option` no `selected` attribute for `selected=""` and an element no `autofocus` attribute for `autofocus=""`, also when the attribute is not a spread property.
+
+Minimal reproduction (test `02-markup/attr-spread-empty-selected-autofocus`):
+
+```svelte
+<select><option>a</option><option {...{ selected: '' }}>b</option></select><select><option>a</option><option {...{}} selected="">b</option></select><input {...{ autofocus: '' }} /><input {...{}} autofocus="" />
+```
+
+- Expected failures: `02-markup/attr-spread-empty-selected-autofocus [client]`, `02-markup/attr-spread-empty-selected-autofocus [hydrate]`.
+- Evidence: Server rendering outputs both attributes, and the client applies the empty String of the other boolean attributes. sveltejs/svelte#18721 states that a boolean attribute written as `""` is to be present on both sides when the attributes go through an object. `set_attributes` passes `Boolean(value)` to `autofocus`, and `set_selected` tests the truthiness.
+- Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### A spread `value` that is removed leaves an attribute behind {#sec-annex-f-spread-value-removed}
+
+Violates [[ref:attr.spread.removed]], [[ref:attr.runtime.nullish-removed]]. When the `value` property of a spread attribute disappears or becomes null, a `progress`, `meter` or `li` element gets `value="0"` and a `button` or `data` element `value=""`, instead of no attribute. A `progress` element with the spread value null is not indeterminate from the start.
+
+Minimal reproduction (test `02-markup/attr-spread-value-removed`; `02-markup/attr-spread-progress-value-null` has the value null from the start):
+
+```svelte
+<script>
+	let on = $state(true);
+</script>
+
+<button onclick={() => (on = false)}>remove</button><progress {...on ? { value: 3, max: 5 } : { max: 5 }}></progress><meter {...on ? { value: 3, max: 5 } : { max: 5 }}></meter><li {...on ? { value: 3 } : {}}>a</li><data {...on ? { value: 'x' } : {}}>b</data>
+```
+
+- Expected failures: `02-markup/attr-spread-value-removed [client]`, `02-markup/attr-spread-value-removed [hydrate]`, `02-markup/attr-spread-progress-value-null [client]`, `02-markup/attr-spread-progress-value-null [hydrate]`.
+- Evidence: Server rendering outputs no attribute. The branch of `set_attributes` that keeps the default value of an `input` when `value` is removed (sveltejs/svelte#15239, commit afae27458, which is about form controls only) runs for every element and assigns null to the `value` property, which these elements reflect.
+- Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### A nullish spread `value` clears the input on later updates {#sec-annex-f-spread-input-default}
+
+Violates [[ref:attr.spread.input-clear]], [[ref:attr.spread.update]]. When a spread `value` (`checked`) that was undefined or absent becomes null, the client sets the input to the empty String (unchecked) instead of its default value. When the value is undefined before and after an update that changes another property, and the input has a default value, the client clears the input, including the text that the user has entered.
+
+Minimal reproduction (test `02-markup/attr-spread-input-undefined-unchanged`):
+
+```svelte
+<script>
+	let title = $state('x');
+</script>
+
+<button onclick={() => (title = 'y')}>change</button>
+<input {...{ defaultValue: 'd', value: undefined, title }} />
+<input {...{ defaultValue: 'd', value: undefined, title }} />
+```
+
+After a click, both inputs are empty; the first should show `d` and the second the text that the user has entered.
+
+- Expected failures: `02-markup/attr-spread-input-undefined-unchanged [client]`, `02-markup/attr-spread-input-undefined-unchanged [hydrate]`, `02-markup/attr-spread-input-default-kept [client]`, `02-markup/attr-spread-input-default-kept [hydrate]`.
+- Evidence: `set_attributes` uses the default value only if there is no previous object at all (`use_default = prev === undefined`), not if the previous value of the key is undefined. It applies an unchanged undefined value again when the element has the content attribute; sveltejs/svelte#16178 (commit 579d0e663) added this to remove attributes during hydration, but the `value` attribute is also there because of `defaultValue`. An unchanged `value` is not to overwrite the text that the user has entered (sveltejs/svelte#18864), and with the value null, or without a spread attribute, it does not.
+- Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### Static `xml:` and `xlink:` attributes are in the wrong namespace with `fragments: "tree"` {#sec-annex-f-fragments-tree-namespaces}
+
+Violates [[ref:options.fragments]], [[ref:attr.runtime.xlink]]. With `fragments: "tree"`, the static attributes `xml:lang`, `xml:space` and `xmlns:xlink` of an SVG or MathML element are in no namespace, and `xlink:href` of an HTML element and `xlink:foo` are in the XLink namespace. The HTML parser, and so `fragments: "html"`, server rendering and hydration, puts them in the XML and XMLNS namespaces, and in no namespace, respectively.
+
+Minimal reproduction (test `02-markup/attr-foreign-namespace-fragments-tree`, `fragments: "tree"`):
+
+```svelte
+<svg xlink:href="b" xml:lang="en"></svg><p xlink:href="c"></p>
+```
+
+- Expected failures: `02-markup/attr-foreign-namespace-fragments-tree`.
+- Evidence: The option is meant to change only how the nodes are created (sveltejs/svelte#15538). `set_attribute` (`dom/operations.js`) calls `setAttributeNS` exactly for the names that start with `xlink:`, whatever the element, and `setAttribute` for the others. A `lang` attribute that is not in the XML namespace does not set the language of the element.
+- Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
 ### Scoping {#sec-annex-f-chapter-03-scoping}
 
 #### Assignment checks ignore patterns and `for` heads {#sec-annex-f-assign-patterns}
@@ -1612,6 +1698,45 @@ export class A {
 - Evidence: The same assignment in the superclass expression of the nested class is rejected (test `04-state/field-invalid-assignment-nested-superclass`). The visitor of `ClassBody` (`2-analyze/visitors/ClassBody.js`) replaces the state fields of the context before the keys are visited.
 - Upstream: no issue found. The result is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
 
+#### A private state field of another instance is not tracked in a constructor {#sec-annex-f-state-field-constructor-receiver}
+
+Violates [[ref:state.field.private-receiver]], [[ref:state.field.reactive]]. In a constructor, a read of a private `$state` or `$state.raw` field of an instance other than `this` is not a dependency of the reaction that runs the constructor.
+
+Minimal reproduction (test `04-state/field-private-other-instance-constructor`):
+
+```svelte
+<script>
+	class Counter {
+		#count = $state(1);
+		#raw = $state.raw(1);
+		text;
+
+		constructor(other) {
+			if (other) this.text = `${other.#count} ${other.#raw}`;
+		}
+
+		up() {
+			this.#count++;
+			this.#raw++;
+		}
+	}
+
+	const a = new Counter();
+
+	$effect(() => {
+		console.log(new Counter(a).text);
+	});
+</script>
+
+<button onclick={() => a.up()}>up</button>
+```
+
+After a click, the effect does not run again.
+
+- Expected failures: `04-state/field-private-other-instance-constructor`, `90-formal-pkg-04-state-10/defect-constructor-receiver`.
+- Evidence: The same read in a method is tracked. `MemberExpression` (`3-transform/client/visitors/MemberExpression.js`) compiles every private state field in a constructor to `object.#name.v`; its comment says "rewrite `this.#foo` as `this.#foo.v` inside a constructor", but it does not look at the object. For `this` the result is that of [[ref:sec-get]], because the reaction owns the sources of the instance that it creates; for another object it is not.
+- Upstream: no issue found. The condition is the same on main at commit b7d22d3f1 (after svelte 5.61.1); sveltejs/svelte#19537 (open) changes other receivers of private fields.
+
 #### Rune in `return` of a constructor is accepted {#sec-annex-f-constructor-return}
 
 Violates [[ref:state.placement.constructor-return]], [[ref:derived.placement.invalid]]. `return this.x = $state(0)` (and `$derived`) is accepted, but the field is not registered, so the internal source object becomes the value.
@@ -2261,6 +2386,38 @@ Minimal reproduction (test `90-formal-reactivity-state-int/inspect-mutation-loca
 - Evidence: `run_eager_effects` (`reactivity/sources.js`) clears the set of eager effects only after its loop, and the write in the callback flushes the eager effects again (`Batch.capture` in `reactivity/batch.js`), so the effect that is running is found dirty and run again. The set and its `clear()` after the loop come from sveltejs/svelte#12065 (commit 69ee547c2) and sveltejs/svelte#17004 (commit c08ecba1b); main at commit b3d8f3e68 is unchanged. A write to state that the callback did not create throws `state_unsafe_mutation` instead, so the loop needs state created in the callback.
 - Upstream: no issue found (sveltejs/svelte#10177 is a loop through bound props).
 
+#### Committing a fork calls `$inspect` for a state that keeps its value {#sec-annex-f-inspect-fork-same-value}
+
+Violates [[ref:inspect.unchanged]], [[ref:inspect.fork]]. In development mode, when a fork is committed and a state already has the value that the fork wrote, for example because another fork wrote the same value and was committed first, the callback of `$inspect(...).with` is called with `"update"` and the values of the call before.
+
+Minimal reproduction (test `06-props/inspect-fork-same-value`, with `experimental.async` and `dev`):
+
+```svelte
+<script>
+	import { fork } from 'svelte';
+
+	let x = $state(0);
+
+	$inspect(x).with((type, value) => console.log(type, value));
+
+	function go() {
+		const a = fork(() => (x = 1));
+		const b = fork(() => (x = 1));
+		a.commit();
+		b.commit();
+	}
+</script>
+
+<button onclick={go}>go</button>
+<p>{x}</p>
+```
+
+A click logs `update 1` twice instead of once. The same happens with one fork that writes `x = 1`, when an update sets `x = 1` before the commit.
+
+- Expected failures: `06-props/inspect-fork-same-value`, `90-formal-pkg-06-props-12/defect-same-value`.
+- Evidence: `commit` of `fork` (`reactivity/batch.js`) marks the reactions of every write of the fork and gives the source the version that the write had in the fork, without comparing the values. A write outside a fork that does not change the value is not marked (`internal_set`), and calls no callback.
+- Upstream: no issue found. `commit` also marks every write without comparing the values on main at commit b7d22d3f1 (after svelte 5.61.1) (read, not run).
+
 #### The label expression of `$inspect.trace` is not compiled {#sec-annex-f-trace-label}
 
 Violates [[ref:inspect.trace.label]], [[ref:inspect.trace.transparent]]. In development mode on the client, the label expression of `$inspect.trace` is emitted as written. A state variable in it is the internal signal object instead of its value. An assignment to a state variable in the label overwrites the variable that holds the signal; a later assignment then throws `TypeError: source.equals is not a function`.
@@ -2466,6 +2623,40 @@ Minimal reproduction (test `06-props/props-read-empty-string-key`):
 - Expected failures: `06-props/props-read-empty-string-key [client]`, `06-props/props-read-empty-string-key [hydrate]`.
 - Evidence: One place of the client transform tests the key for truthiness, every other use of the key and the server test it for nullishness (since sveltejs/svelte#9900, carried over by sveltejs/svelte#12780).
 - Upstream: no issue found.
+
+#### Server rendering does not render the parent again after a function binding was set {#sec-annex-f-function-binding-rerender}
+
+Violates [[ref:bindable.server.writeback]], [[ref:ssr.bind.rerender]]. When the value of a child is written back through the setter of a function binding during server rendering, the parent is not rendered again, so its content before the component element shows the old value.
+
+Minimal reproduction (test `06-props/bindable-server-function-binding`):
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+
+	let v = $state();
+</script>
+
+<p>{v}</p><Child bind:x={() => v, (n) => (v = n)} /><p>{v}</p>
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	let { x = $bindable() } = $props();
+
+	x = 5;
+</script>
+
+<i>{x}</i>
+```
+
+The output is `<p></p><i>5</i><p>5</p>` instead of `<p>5</p><i>5</i><p>5</p>`.
+
+- Expected failures: `06-props/bindable-server-function-binding [server]`.
+- Evidence: With `bind:x={v}` the output is right, and so is the client with either form. The server transform (`3-transform/server/visitors/shared/component.js`) emits `$$settled = false` only in the setter of a binding that is not a function binding; function bindings were added as a separate branch without it (sveltejs/svelte#14307, commit 5771b455c), and the pull request does not mention the difference.
+- Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
 
 #### Update expressions on props do not convert the value {#sec-annex-f-prop-update}
 
@@ -4291,6 +4482,60 @@ Minimal reproduction (test `10-template-tags/const-cycle-legacy-boundary`):
 - Evidence: Ordering applies to every fragment (sveltejs/svelte#11908, sveltejs/svelte#11450); boundary const tags were added by sveltejs/svelte#14993.
 - Upstream: no issue found.
 
+#### Snippets of `svelte:boundary` without the declarations of the content {#sec-annex-f-boundary-snippet-declarations}
+
+Violates [[ref:snippet.props.boundary-const-reference]]. On the client, a `failed` snippet that reads a declaration tag of the boundary content throws a `ReferenceError`, unless the value is known at compile time; const tags work. On the server, a `failed` or `pending` snippet can read neither const tags nor declaration tags of the content.
+
+Minimal reproduction (test `10-template-tags/snippet-boundary-const-reference-server-pending`):
+
+```svelte
+<script>
+	let { n = 1 } = $props();
+</script>
+
+<svelte:boundary>
+	{@const x = n + 1}
+	<p>{x}</p>
+	{#snippet pending()}<i>{x}</i>{/snippet}
+</svelte:boundary>
+<svelte:boundary>
+	{const y = n + 2}
+	<p>{y}</p>
+	{#snippet pending()}<i>{y}</i>{/snippet}
+</svelte:boundary>
+```
+
+The server throws `ReferenceError: x is not defined`.
+
+- Expected failures: `10-template-tags/snippet-boundary-const-reference-server-pending`, `10-template-tags/snippet-boundary-const-reference-server-failed`, `10-template-tags/snippet-boundary-declaration-reference [client]`, `10-template-tags/snippet-boundary-declaration-reference [hydrate]`, `90-formal-pkg-10-template-tags-11/boundary-pending-server [server]`, `90-formal-pkg-10-template-tags-11/boundary-pending-declarations [server]`, `90-formal-pkg-10-template-tags-11/boundary-failed-server [server]`, `90-formal-pkg-10-template-tags-11/boundary-failed-declarations [client]`.
+- Evidence: The compiler accepts the reference and rejects it only with `experimental.async` (sveltejs/svelte#16643). The client visitor `SvelteBoundary.js` duplicates the const tags in the snippets on purpose ("to resolve this we cheat"; the comment calls it a mistake to have allowed this, to be reverted in the future) and leaves out declaration tags, which were added later (sveltejs/svelte#18282). The server visitor duplicates nothing, so a component that works on the client fails in server rendering; the sample of the reference (`const-tag-boundary-deprecated-usage`) runs only on the client. The test `10-template-tags/snippet-boundary-const-reference` passes because its declaration tag is a constant that the compiler inlines. Found by the Lean model of package 10-template-tags-11.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### Const tags of `svelte:boundary` run before its declaration tags on the client {#sec-annex-f-boundary-const-before-declaration}
+
+Violates [[ref:decl.const-order]], [[ref:const.value]]. On the client, a const tag in the content of `svelte:boundary` that reads a preceding declaration tag with `$derived`, or with a `$state` that is assigned somewhere, reads an internal object. In development mode it throws a `ReferenceError` for every declaration tag whose value is not known at compile time. The same content in an if block works, and so does server rendering.
+
+Minimal reproduction (test `10-template-tags/const-boundary-reads-declaration`):
+
+```svelte
+<script>
+	let n = $state(1);
+</script>
+
+<button onclick={() => n++}>inc</button>
+<svelte:boundary>
+	{const d = $derived(n * 2)}
+	{@const e = d + 1}
+	<p>{e}</p>
+</svelte:boundary>
+```
+
+The paragraph shows `[object Object]1` instead of `3`.
+
+- Expected failures: `10-template-tags/const-boundary-reads-declaration [client]`, `10-template-tags/const-boundary-reads-declaration [hydrate]`, `10-template-tags/const-boundary-reads-declaration-dev [client]`, `10-template-tags/const-boundary-reads-declaration-dev [hydrate]`, `90-formal-pkg-10-template-tags-11/boundary-const-derived [client]`, `90-formal-pkg-10-template-tags-11/boundary-const-derived [hydrate]`, `90-formal-pkg-10-template-tags-11/boundary-declarations-dev [client]`, `90-formal-pkg-10-template-tags-11/boundary-declarations-dev [hydrate]`.
+- Evidence: The client visitor `SvelteBoundary.js` visits the const tags before the rest of the content and puts them at its start (`block.body.unshift(...const_tags)`). The reads of the names of declaration tags are not registered yet, and the declarations stand after the const tags. In production the deriveds of the const tags run later, which hides the order for bindings without a rune. [[ref:sec-annex-f-const-boundary]] has the same cause. Found by the Lean model of package 10-template-tags-11.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
 #### Closures over later const tags and snippet parameters read an internal object {#sec-annex-f-const-closure}
 
 Violates [[ref:const.value]], [[ref:snippet.params.defaults]]. On the client, a closure in a const tag that refers to itself or to a later const tag, or in a snippet parameter default that refers to a later parameter, yields the internal derived object when called, in development mode too. The server is correct.
@@ -4308,6 +4553,30 @@ Minimal reproduction (test `10-template-tags/const-forward-reference-closure`):
 - Expected failures: `10-template-tags/const-forward-reference-closure [client]`, `10-template-tags/const-forward-reference-closure [hydrate]`, `10-template-tags/const-forward-reference-closure-dev [client]`, `10-template-tags/const-forward-reference-closure-dev [hydrate]`, `10-template-tags/const-recursive-function [client]`, `10-template-tags/const-recursive-function [hydrate]`, `10-template-tags/snippet-params-default-closure [client]`, `10-template-tags/snippet-params-default-closure [hydrate]`.
 - Evidence: The reference is evaluated after initialization, where the value is defined; the code generator registers the read of a binding only after it has visited the initializer. For const tags this is a regression of 5.0.0-next.214 (sveltejs/svelte#12780, "chore: transformers", which does not mention it); next.213 compiled both the forward and the recursive reference correctly, as `{const f = $derived(...)}` is today. In legacy mode the recursive tag is rejected with `const_tag_cycle`; runes mode has no such check and the server renders it, so the failure on the client is a defect either way. Snippet parameters have the same kind of error in other code (`SnippetBlock.js`), already in the earliest version that compiled the test (5.0.0-next.200 of those tried); the documentation describes the parameters as "like function declarations" with default values. In experiments, the forward reference, the recursive reference and the snippet parameter each needed a change of its own.
 - Upstream: no issue found.
+
+#### A later const tag with a pattern does not shadow an outer binding {#sec-annex-f-const-forward-pattern}
+
+Violates [[ref:const.forward-reference-runes]]. On the client in development mode, when the initializer of a const tag reads a name that the pattern of a later const tag declares, and an enclosing scope declares the same name, it reads the outer binding instead of throwing a `ReferenceError`.
+
+Minimal reproduction (test `10-template-tags/const-forward-reference-pattern-dev`):
+
+```svelte
+<script>
+	let { b } = $props();
+</script>
+
+{#each [1] as x}
+	{@const a = b}
+	{@const [b] = [x]}
+	<p>{a}{b}</p>
+{/each}
+```
+
+With `b` equal to 2 the paragraph shows `21`.
+
+- Expected failures: `10-template-tags/const-forward-reference-pattern-dev [client]`, `90-formal-pkg-10-template-tags-11/forward-pattern-outer-dev [client]`.
+- Evidence: Development mode reads const tags eagerly "in order to hit any 'Cannot access x before initialization' errors". `ConstTag.js` (`3-transform/client/visitors`) declares a variable `computed_const` for a tag with a pattern, not its names, so the name in the earlier initializer is that of the enclosing scope. With an identifier in place of the pattern, or without the outer binding, the read throws. The server throws. Found by the Lean model of package 10-template-tags-11.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
 
 #### A snippet in an element copies the declarations around the element {#sec-annex-f-element-snippet-declarations}
 
@@ -4449,6 +4718,36 @@ Minimal reproduction (test `10-template-tags/raw-snippet-setup-effect-destroyed`
 - Expected failures: `10-template-tags/raw-snippet-setup-effect-destroyed [client]`, `10-template-tags/raw-snippet-setup-effect-destroyed [hydrate]`.
 - Evidence: A regression of 5.35.6: the test passes in every mode against svelte 5.35.5 and fails against 5.35.6 (both run). Commit 8da222f46 ("chore: simplify component pop", sveltejs/svelte#16331) stopped storing the parent effect and reaction of a deferred effect, which sveltejs/svelte#13274 (commit b624380c4) had introduced; its description states that only a top-level `$effect` is ever deferred, which does not hold for `setup` called inside a block during the first render. The teardown that `setup` returns stays with the snippet (reference sample `snippet-raw-teardown`).
 - Upstream: no issue found.
+
+#### `setup` in an added each item runs before the insertion {#sec-annex-f-raw-snippet-item}
+
+Violates [[ref:snippet.raw.setup]]. When an update adds an item to an each block, and the only content of the item is a render tag of a raw snippet, `setup` is called with an element that has not been inserted anywhere: it has no parent and no siblings. The items of the first render, and items with other content around the render tag, are not affected.
+
+Minimal reproduction (test `10-template-tags/raw-snippet-setup-each-item-added`):
+
+```svelte
+<script>
+	import { createRawSnippet } from 'svelte';
+
+	let xs = $state([1]);
+
+	const raw = createRawSnippet((x) => ({
+		render: () => `<i>${x()}</i>`,
+		setup(el) {
+			console.log(`${x()} ${el.nextSibling !== null}`);
+		}
+	}));
+</script>
+
+<p>{#each xs as x}{@render raw(x)}{/each}</p>
+<button onclick={() => (xs = [1, 2])}>add</button>
+```
+
+The callback logs `1 true`, and `2 false` after the click.
+
+- Expected failures: `10-template-tags/raw-snippet-setup-each-item-added [client]`, `10-template-tags/raw-snippet-setup-each-item-added [hydrate]`, `90-formal-pkg-10-template-tags-10/setup-item [client]`, `90-formal-pkg-10-template-tags-10/setup-item [hydrate]`.
+- Evidence: `get_offscreen_anchor` (`client/dom/blocks/each.js`) returns a cached text node without a parent, unless a custom renderer is active, and the render tag passes this anchor on to the raw snippet. The insertion before it does nothing; `reconcile` moves the element to its place after `setup` has run. Before commit 190e64acd (sveltejs/svelte#17258, first released in 5.45.5), which is about the time at which items are destroyed, the anchor of an added item was in a document fragment, so the element was inserted (from reading). Found by the Lean model of package 10-template-tags-10.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
 
 #### An empty raw snippet throws in development mode {#sec-annex-f-raw-snippet-empty}
 
@@ -5004,6 +5303,40 @@ Minimal reproduction (test `11-bindings/input-spread-precedence-server`):
 - Evidence: sveltejs/svelte#14575 (issue sveltejs/svelte#14572) established the precedence of bindings for components, on the client and the server.
 - Upstream: no issue found.
 
+#### A spread attribute after a function binding of a component overrides it {#sec-annex-f-function-binding-spread}
+
+Violates [[ref:bind.component.precedence]]. A prop of a component element that is bound with two functions gets the value of a spread attribute that follows the directive, on the client and on the server.
+
+Minimal reproduction (test `11-bindings/component-function-binding-over-spread`):
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+
+	let a = $state('bound');
+	let b = $state('bound');
+	const props = { x: 'spread' };
+</script>
+
+<Child bind:x={() => a, (v) => (a = v)} {...props} /><Child {...props} bind:x={() => b, (v) => (b = v)} />
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	let { x = $bindable() } = $props();
+</script>
+
+<i>{x}</i>
+```
+
+The first component shows `spread` instead of `bound`.
+
+- Expected failures: `11-bindings/component-function-binding-over-spread`.
+- Evidence: With `bind:x={a}` the binding wins: sveltejs/svelte#14575 (commit ca67aa1b3, "ensure bindings always take precedence over spreads") adds the props of a binding after all others, on both sides. sveltejs/svelte#14307 (commit 5771b455c), merged three days later, added the branch for function bindings to both `shared/component.js` visitors without that delay.
+- Upstream: no issue found. The code of both transforms is the same on main at commit b7d22d3f1 (after svelte 5.61.1).
+
 #### Initial value of a multiple select is not an array {#sec-annex-f-select-initial}
 
 Violates [[ref:bind.select.multiple-initial-undefined]]. A multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array.
@@ -5353,9 +5686,83 @@ Minimal reproduction (test `11-bindings/value-focused-cleared-while-pending`):
 </svelte:boundary>
 ```
 
-- Expected failures: `11-bindings/value-focused-cleared-while-pending`.
+- Expected failures: `11-bindings/value-focused-cleared-while-pending`, `90-formal-pkg-11-bindings-11/defect-focused-text-other-code`.
 - Evidence: The requirements named the batch of the binding and were restated in terms of the write.
 - Upstream: reported in sveltejs/svelte#19819 (open); sveltejs/svelte#19820 and sveltejs/svelte#19828 (open) are two proposals.
+
+#### Other code does not change a focused select after the user did in the same batch {#sec-annex-f-focused-select-merged}
+
+Violates [[ref:bind.select.focused-deferred]]. When a handler assigns the bound value of a focused `select` after the `change` listener of the binding did, in the same batch, the selection stays as the user left it. This does not need async mode. It is the defect of [[ref:sec-annex-f-focused-merged]]; an input is corrected after a tick ([[ref:bind.value.resync]]) if both writes are made in one task, a `select` is not.
+
+Minimal reproduction (test `11-bindings/select-focused-written-by-handler`):
+
+```svelte
+<script>
+	let v = $state('a');
+</script>
+
+<select bind:value={v} onchange={() => (v = 'a')}>
+	<option>a</option>
+	<option>b</option>
+</select>
+<output>{v}</output>
+```
+
+When the user selects `b` with the keyboard, the `select` keeps showing `b`, while `v` is `a`.
+
+- Expected failures: `11-bindings/select-focused-written-by-handler`, `90-formal-pkg-11-bindings-11/defect-focused-select-other-code`.
+- Evidence: `bind_select_value` (`dom/elements/bindings/select.js`) skips the update for every change of a batch in which its listener assigned the value. The comment of the condition speaks only of updates that asynchronous work defers. Without the focus the select shows the value of the handler. Found by the Lean model of package 11-bindings-11.
+- Upstream: sveltejs/svelte#19819 (open) reports the defect for inputs; no issue found for `select`. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### A binding is set up before the attributes when only these wait for an async step {#sec-annex-f-binding-before-blocked-attributes}
+
+Violates [[ref:bind.runtime.after-attributes]], [[ref:bind.runtime.spread]]. In async mode, when a spread attribute reads a variable that a step of the instance script declares, or contains an `await`, and the binding of the same element does not, the binding is set up first. The spread attribute is then applied over the bound value.
+
+Minimal reproduction (test `11-bindings/after-attributes-of-async-step`):
+
+```svelte
+<script>
+	let v = $state('bound');
+	const s = await Promise.resolve({ value: 'spread', title: 't' });
+</script>
+
+<input {...s} bind:value={v} />
+```
+
+The input shows `spread`, while `v` is `bound`.
+
+- Expected failures: `11-bindings/after-attributes-of-async-step`, `90-formal-pkg-11-bindings-11/defect-attributes-after-step`.
+- Evidence: Without the `await` the input shows `bound`, in any order of the spread attribute and the directive. The effect of the attributes waits for the step, and the binding, which reads nothing of the step, does not wait for that effect. Found by the Lean model of package 11-bindings-11.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### Setters of some bindings are called inside the reaction that dispatches the event {#sec-annex-f-binding-setter-tracked}
+
+Violates [[ref:bind.runtime.set-untracked]]. When an effect dispatches an event, the setters of `bind:open`, `bind:indeterminate`, `bind:textContent`, `bind:innerHTML`, `bind:volume` and `bind:muted` run with the effect as active reaction. `$effect.tracking()` is true, and the signals that the setter reads become dependencies of the effect. `bind:value`, `bind:checked`, `bind:group` and `bind:files` are not affected.
+
+Minimal reproduction (test `11-bindings/set-untracked-open`):
+
+```svelte
+<script>
+	let el;
+	let count = $state(0);
+
+	$effect(() => {
+		console.log('effect');
+		el.dispatchEvent(new window.Event('toggle'));
+	});
+
+	const set = () => console.log($effect.tracking(), count);
+</script>
+
+<details bind:this={el} bind:open={() => true, set}></details>
+<button onclick={() => count++}>count</button>
+```
+
+The setter logs `true`, and each click runs the effect again.
+
+- Expected failures: `11-bindings/set-untracked-open`, `11-bindings/set-untracked-content`, `11-bindings/set-untracked-media`, `90-formal-pkg-11-bindings-11/defect-setter-tracked`.
+- Evidence: `bind_property` and `bind_content_editable` (`dom/elements/bindings/universal.js`) and `listen` (`dom/elements/bindings/shared.js`) add the handler as it is, so the other bindings that use them (`bind:focused`, the other bindings of media elements and those of the natural size of images) are affected too (from reading). `listen_to_event_and_reset_event` calls it in `without_reactive_context`, and sveltejs/svelte#18921 did the same for `bind:activeElement`. Found by the Lean model of package 11-bindings-11.
+- Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
 
 ### Events {#sec-annex-f-chapter-12-events}
 
@@ -5373,8 +5780,8 @@ Minimal reproduction (test `12-events/attach-after-bindings-non-delegated`):
 <details bind:open ontoggle={() => console.log('ontoggle', open)}></details>
 ```
 
-- Expected failures: `12-events/attach-after-bindings-non-delegated`, `11-bindings/handler-order-non-delegated`.
-- Evidence: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 made this hold for spread attributes; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems.
+- Expected failures: `12-events/attach-after-bindings-non-delegated`, `11-bindings/handler-order-non-delegated`, `11-bindings/handler-order-non-delegated-spread`, `90-formal-pkg-11-bindings-11/defect-handler-order`.
+- Evidence: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 was to make this hold by attaching the listeners in an effect; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems. In 5.59.2 the handler also runs first when the element has a spread attribute, and when the handler comes from the spread object.
 - Upstream: sveltejs/svelte#17305 (open issue) and sveltejs/svelte#18870 (open pull request).
 
 #### Falsy exceptions of delegated handlers are dropped {#sec-annex-f-delegate-falsy}
@@ -5911,6 +6318,26 @@ After two clicks, `attach`, `cleanup` is logged; a second `attach` is expected.
 - Evidence: `attribute_effect` (`dom/elements/attributes.js`) keeps one object as the previous merged object. `set_attributes` sets String keys that are missing in the next object to null, but Symbol keys keep their old values, so the comparison with the previous value finds no change when the value comes back, although its effect has been destroyed. Found by the Lean model of package 14-element-directives-08.
 - Upstream: no issue searched for; the code is unchanged on main at commit b7d22d3f1.
 
+#### The `important` modifier is lost on the server next to a spread attribute {#sec-annex-f-style-important-spread}
+
+Violates [[ref:style.important]], [[ref:style.server]], [[ref:style.spread]]. On an element with a spread attribute, the server output of a `style:` directive with the `important` modifier has no `!important`. The client sets the priority, also on hydration; without a spread attribute the server output has it.
+
+Minimal reproduction (test `14-element-directives/style-important-spread`):
+
+```svelte
+<script>
+	const rest = { title: 'a' };
+</script>
+
+<p {...rest} style:color|important={'red'} style:width={'1px'}></p>
+```
+
+The server gives `color: red`; expected is `color: red !important`.
+
+- Expected failures: `14-element-directives/style-important-spread [server]`.
+- Evidence: `prepare_element_spread` (`3-transform/server/visitors/shared/element.js`) puts all `style:` directives into one object, while `build_attr_style` in the same file separates the important ones, as `to_style` expects. Found by the Lean model of package 14-element-directives-10.
+- Upstream: sveltejs/svelte#19796 (open) uses the same function for both and names `!important` in its description. The code is unchanged in this respect on main at commit b7d22d3f1.
+
 ### Components {#sec-annex-f-chapter-15-components}
 
 #### Omitted component context leaks lifecycle and context {#sec-annex-f-context-omitted}
@@ -6142,6 +6569,40 @@ Minimal reproduction (test `15-components/lifecycle-in-template-legacy`, compile
 - Evidence: `init` (`dom/legacy/lifecycle.js`) runs between the instance script and the template, and returns early when no callback is registered yet. The reference is not consistent with itself: the callback is called in runes mode, and in a legacy component whose script registers another callback (tests `15-components/lifecycle-in-template-runes` and `15-components/lifecycle-in-template-legacy-script-callback`). Svelte 4 created the template before it collected the `onMount` callbacks, with the component still current (`init` and `mount_component` of 4.2.9, read and not run).
 - Upstream: no issue searched for; the code is unchanged on main at commit b7d22d3f1.
 
+#### The name of a dynamic component is evaluated twice on the server {#sec-annex-f-dynamic-component-server-twice}
+
+Violates [[ref:component.dynamic.server]]. During server rendering, the component name expression of a dynamic component element is evaluated twice if its value is not nullish: once to test the value and once for the call. A side effect of a getter happens twice, and if the two values differ, the second one is called without a test. The client evaluates the expression once.
+
+Minimal reproduction (test `15-components/dynamic-server-once`; the server logs `eval` twice):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import { o as object } from './o.svelte.js';
+	let o = $state.raw(object);
+</script>
+
+<o.C />
+```
+
+`o.svelte.js`:
+
+```js
+import A from './A.svelte';
+
+export const o = {
+	get C() {
+		console.log('eval');
+		return A;
+	}
+};
+```
+
+- Expected failures: `15-components/dynamic-server-once`, `90-formal-pkg-15-components-11/defect-server-dynamic-once [server]`.
+- Evidence: `build_inline_component` (`3-transform/server/visitors/shared/component.js`) emits `if (expression) { ... expression($$renderer, props) ... }` since sveltejs/svelte#17737 (commit 9f48e7620), which is about hydration; before it, the expression was called with `?.` and evaluated once. Found by the Lean model of package 15-components-11.
+- Upstream: no issue found. The file is unchanged on main at commit b7d22d3f1.
+
 ### Special elements {#sec-annex-f-chapter-16-special-elements}
 
 #### Server prefers the `pending` attribute over the snippet {#sec-annex-f-boundary-pending}
@@ -6297,6 +6758,90 @@ Minimal reproduction (reduced from the tests `16-special-elements/element-attrib
 - Expected failures: `16-special-elements/element-attribute-no-value [server]`, `16-special-elements/element-attribute-function [server]`, `16-special-elements/element-attribute-function [hydrate]`.
 - Evidence: The client applies the attributes of a `svelte:element` as with a spread attribute (`SvelteElement.js` compiles them to `attribute_effect`). Server rendering treats the element as a regular element without a spread attribute. For a regular element with a spread attribute, both sides give `data-x="true"` and omit the function. The cause is that of [[ref:sec-annex-f-class-quoted-dynamic]]. That the two sides differ is the defect; which of the two results is intended is not documented. Found by the Lean model of package 16-special-elements-09.
 - Upstream: no issue searched for; the server output is the same on main at commit b7d22d3f1.
+
+#### Hydration markers become text in a `title` or `textarea` created by `svelte:element` {#sec-annex-f-element-rcdata-markers}
+
+Violates [[ref:svelte-element.server.rcdata]], [[ref:svelte-element.hydrate]]. The comments that mark blocks, components and `{@html}` tags for hydration are also written into the content of a `svelte:element` whose tag is `title` or `textarea`. An HTML parser reads comments there as text, so the user sees them until hydration, which then reports `hydration_mismatch` and renders the application again.
+
+Minimal reproduction (test `16-special-elements/element-rcdata-block`):
+
+```svelte
+<svelte:element this={'title'}>{#if true}a{/if}</svelte:element>
+<svelte:element this={'textarea'}>{#each ['b', 'c'] as x}{x}{/each}</svelte:element>
+```
+
+The texts are `<!--[0-->a<!--]-->` and `<!--[--><!---->b<!---->c<!--]-->`; expected are `a` and `bc`.
+
+- Expected failures: `16-special-elements/element-rcdata-block [server]`, `16-special-elements/element-rcdata-block [hydrate]`, `16-special-elements/element-rcdata-html-tag [server]`, `16-special-elements/element-rcdata-html-tag [hydrate]`.
+- Evidence: `element` (`internal/server/index.js`) leaves out its own marker for the elements `textarea`, `script`, `style` and `title` (`is_raw_text_element`) for this reason, since sveltejs/svelte#14683 (commit ef8bd6ade, issue sveltejs/svelte#14624), but the content writes its markers without regard to the element. A regular `textarea` cannot have such content ([[ref:markup.textarea.block]]). Found by the Lean model of package 16-special-elements-10.
+- Upstream: no issue about `title` found. The description of sveltejs/svelte#19796 (open) says that children such as blocks in a dynamic `textarea` cannot hydrate the text in place, and creates the content again there; it does not change what the server writes. The code is the same on main at commit b7d22d3f1 in this respect.
+
+#### Leading line feed of the content of a dynamic `textarea` is lost {#sec-annex-f-element-textarea-newline}
+
+Violates [[ref:svelte-element.server.rcdata]]. When the content of a `svelte:element` whose tag is `textarea` starts with a line feed, the server writes it directly after the start tag, where the HTML parser drops it. Hydration restores the text.
+
+Minimal reproduction (test `16-special-elements/element-textarea-newline`):
+
+```svelte
+<svelte:element this={'textarea'}>{'\nfoo'}</svelte:element>
+```
+
+- Expected failures: `16-special-elements/element-textarea-newline [server]`.
+- Evidence: The rule of the HTML parser is the one of [[ref:sec-annex-f-textarea-newline]], which is about the value of a regular `textarea`; `element` (`internal/server/index.js`) has no protection for it. Found by the Lean model of package 16-special-elements-10.
+- Upstream: no issue found for the content. sveltejs/svelte#19796 (open) protects the line feed only for a `value` or `defaultValue` attribute of a dynamic `textarea`.
+
+#### Hydration keeps the `value` and `checked` attributes of a dynamic `input` {#sec-annex-f-element-input-defaults}
+
+Violates [[ref:svelte-element.hydrate]], [[ref:attr.runtime.hydration-remove-defaults]]. After hydration, a `svelte:element` whose tag is `input` still has the `value` and `checked` content attributes of the server output, so its default value and default checkedness differ from those after `mount`, and a form reset gives another result. A regular `input`, with or without a spread attribute, loses the attributes.
+
+Minimal reproduction (test `16-special-elements/element-hydrate-remove-defaults`):
+
+```svelte
+<script>
+	let v = $state('x');
+	let c = $state(true);
+</script>
+
+<svelte:element this={'input'} value={v} />
+<svelte:element this={'input'} type="checkbox" checked={c} />
+```
+
+- Expected failures: `16-special-elements/element-hydrate-remove-defaults [hydrate]`.
+- Evidence: `RegularElement.js` of the client transform passes `should_remove_defaults` to `attribute_effect` for an `input` with a spread attribute, and `set_attributes` then checks the name of the element at runtime; `SvelteElement.js` uses the same `attribute_effect` without the argument. Found by the Lean model of package 16-special-elements-10.
+- Upstream: no issue found; `SvelteElement.js` is the same on main at commit b7d22d3f1 in this respect.
+
+#### Boundary tasks queued after one that throws are lost {#sec-annex-f-boundary-task-lost}
+
+Violates [[ref:svelte-boundary.timing]], [[ref:svelte-boundary.onerror]], [[ref:svelte-boundary.failed]]. When two boundaries take an exception in one flush and the `onerror` function of the first throws an exception that no boundary handles, the second boundary stays empty: its content has been removed, but its `onerror` function is never called and its `failed` snippet is never rendered, not even by a later `flushSync()`.
+
+Minimal reproduction (test `16-special-elements/boundary-task-after-onerror-throws`; `fail()` is called, and then `flushSync()` twice):
+
+```svelte
+<script>
+	let a = $state(0);
+
+	function f(label) {
+		if (a) throw new Error(label);
+		return label;
+	}
+
+	export function fail() {
+		a = 1;
+	}
+</script>
+
+<svelte:boundary onerror={() => { throw new Error('from onerror'); }}>{f('one')}</svelte:boundary>
+<svelte:boundary onerror={(e) => console.log(e.message)}>
+	{f('two')}
+	{#snippet failed(e)}failed {e.message}{/snippet}
+</svelte:boundary>
+```
+
+The first `flushSync()` throws `from onerror`, as expected; the log stays empty and the document has no `failed two`.
+
+- Expected failures: `16-special-elements/boundary-task-after-onerror-throws`.
+- Evidence: `run_micro_tasks` (`dom/task.js`) empties the queue before it runs the tasks with `run_all`, which ends at the first exception. The queue is shared by all components of the page, so an error of one of them leaves an unrelated one without content and without a report of its error. Unlike the effects of [[ref:reactivity.error.effect-no-boundary-ends-flush]], nothing schedules such a task again. The function has had this form since commit 63456f1df at the latest; no comment or test speaks of the case. Found by the Lean models of packages 16-special-elements-11 and 16-special-elements-12.
+- Upstream: no issue found; `task.js` has the same code on main at commit b7d22d3f1.
 
 ### Styling {#sec-annex-f-chapter-17-styling}
 
@@ -8099,9 +8644,69 @@ Minimal reproduction (test `91-legacy/let-destructure-rest`):
 <slot x={[2, 3]} />
 ```
 
-- Expected failures: `91-legacy/let-destructure-default [client]`, `91-legacy/let-destructure-default [hydrate]`, `91-legacy/let-destructure-rest [client]`, `91-legacy/let-destructure-rest [hydrate]`.
+- Expected failures: `91-legacy/let-destructure-default [client]`, `91-legacy/let-destructure-default [hydrate]`, `91-legacy/let-destructure-rest [client]`, `91-legacy/let-destructure-rest [hydrate]`, and the generated tests `90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-defaults` and `90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-rest`, each `[client]` and `[hydrate]`.
 - Evidence: The server supports them; Svelte 4 rejected some forms (`invalid-let`), so rejecting would be another remedy, but Svelte 5 has no error for them. The helper that collects the identifiers (`extract_identifiers_from_destructuring`, commit fe8a9ce31) is marked as incomplete and lacks a case for each form; comments nearby say that the pattern cannot contain spread elements, although object rest is collected. In experiments, a case for rest fixed only the rest test and a case for defaults only the default test.
 - Upstream: no issue found.
+
+#### A slot prop name that is not an identifier breaks `let:` on the client {#sec-annex-f-let-hyphen}
+
+Violates [[ref:legacy.let.rename]], [[ref:legacy.let.syntax]]. For `let:data-x={y}` the client reads `$$slotProps.data-x`, a subtraction, and throws `ReferenceError: x is not defined`.
+
+Minimal reproduction (test `90-formal-pkg-91-annex-b-legacy-12/defect-let-name-hyphen`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child let:data-x={y}>{y}</Child>
+```
+
+`Child.svelte`:
+
+```svelte
+<p><slot data-x="x" /></p>
+```
+
+- Expected failures: `90-formal-pkg-91-annex-b-legacy-12/defect-let-name-hyphen [client]`, `90-formal-pkg-91-annex-b-legacy-12/defect-let-name-hyphen [hydrate]`.
+- Evidence: The server renders `x`: it quotes the name. `LetDirective.js` (`3-transform/client/visitors`) builds the member access with the name of the directive as an identifier. A slot element can have such an attribute, as every element.
+- Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
+
+#### A legacy-mode snippet does not follow the slot props that it reads from its parameter {#sec-annex-f-snippet-parameter-member}
+
+Violates [[ref:legacy.slot.interop-snippet]]. In a marked legacy component, `{props.v}` in a snippet block that fills a slot keeps its first value when the slot prop `v` changes.
+
+Minimal reproduction (test `90-formal-pkg-91-annex-b-legacy-12/defect-interop-snippet-legacy`):
+
+`main.svelte`:
+
+```svelte
+<svelte:options runes={false} />
+
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child>{#snippet item(props)}{props.v}{/snippet}</Child>
+```
+
+`Child.svelte`:
+
+```svelte
+<svelte:options runes={false} />
+
+<script>
+	let n = 1;
+</script>
+
+<p><slot name="item" v={n} /></p><button onclick={() => { n += 1 }}>x</button>
+```
+
+- Expected failures: `90-formal-pkg-91-annex-b-legacy-12/defect-interop-snippet-legacy [client]`, `90-formal-pkg-91-annex-b-legacy-12/defect-interop-snippet-legacy [hydrate]`.
+- Evidence: With `{#snippet item({ v })}`, with a `let:` directive and in a runes-mode parent the expression is updated, and with 5.34.3 this form was too (from its compiled output). Since sveltejs/svelte#16100 (commit b224c3fb4), `build_expression` (`3-transform/client/visitors/shared/utils.js`) reads the member untracked; it reads the properties of the values of props, imports and `template` bindings before that, but not those of snippet parameters, so nothing depends on the getter of the slot prop. The maintainers call it expected that a marked legacy component does not follow state created with runes in other modules (sveltejs/svelte#17677, sveltejs/svelte#16203); here both components are in legacy mode and no rune is used.
+- Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
 
 #### Exported class is compiled as a prop {#sec-annex-f-export-class}
 
@@ -8422,7 +9027,7 @@ Minimal reproduction (test `91-legacy/let-default-slot-attribute`):
 <button on:click={() => (n += 1)}>+1</button>
 ```
 
-- Expected failures: `91-legacy/let-default-slot-attribute`, `91-legacy/let-default-slot-attribute-assign`, `91-legacy/let-on-default-slot-element [client]`, `91-legacy/let-on-default-slot-element [hydrate]`.
+- Expected failures: `91-legacy/let-default-slot-attribute`, `91-legacy/let-default-slot-attribute-assign`, `91-legacy/let-on-default-slot-element [client]`, `91-legacy/let-on-default-slot-element [hydrate]`, `90-formal-pkg-91-annex-b-legacy-12/defect-let-slot-default [client]`, `90-formal-pkg-91-annex-b-legacy-12/defect-let-slot-default [hydrate]`.
 - Evidence: The client and the server disagree in both cases. Svelte 4 supported both: `InlineComponent.js` copied the `let:` directives of the component to the content for `slot="default"`, with the comment "as they are for `slot="default"` only", and its change that hides these bindings from named slots (sveltejs/svelte#6049) kept that. The scope analysis gives every child with a `slot` attribute a scope of its own (`scope.js`, sveltejs/svelte#10395, commit 255693e78); the server replaces the directives of the component by those of the child (`lets[slot_name] = ...` in the server `component.js`, sveltejs/svelte#12611, commit c66d2cfcc); the client passes the content as `children` unless the component or a `svelte:fragment` has a `let:` directive (sveltejs/svelte#12421, commit 51f12d243).
 - Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
 
@@ -8471,6 +9076,83 @@ Minimal reproduction (test `91-legacy/slot-attr-default-component-alone`):
 - Expected failures: `91-legacy/slot-attr-default-component-alone`, `91-legacy/slot-attr-default-svelte-element-alone`.
 - Evidence: The message is "Found default slot content alongside an explicit slot="default"", and there is no such content. The loop over the children in `validate_slot_attribute` (`2-analyze/visitors/shared/attribute.js`) skips only regular elements and `svelte:fragment` elements with a `slot` attribute, so it reports the child that is being validated. The same elements are accepted with any other slot name.
 - Upstream: no issue searched for. The compiled output is the same on main at commit b7d22d3f1; the test was not run there.
+
+#### A `svelte:fragment` with siblings in the default slot is misplaced on the client {#sec-annex-f-fragment-siblings}
+
+Violates [[ref:legacy.fragment.default]], [[ref:legacy.slot.default]]. When a `svelte:fragment` without a `slot` attribute has siblings in the default slot content, the client inserts its content at the end of the slot instead of its place, or throws a `TypeError` when it looks for a node after the fragment.
+
+Minimal reproduction (test `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-siblings`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+	let a = 'a';
+</script>
+
+<Child>{a}<svelte:fragment><b>b{a}</b></svelte:fragment><i>c{a}</i></Child>
+<button onclick={() => { a = 'A' }}>x</button>
+```
+
+`Child.svelte`:
+
+```svelte
+<p><slot /></p>
+```
+
+- Expected failures: `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-siblings [client]`, `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-siblings [hydrate]`.
+- Evidence: The server output is correct. `process_children` (`3-transform/client/visitors/shared/fragment.js`) takes a sibling node for the fragment, but the `SvelteFragment` visitor adds no node to the template and appends its content to the anchor of the slot. Svelte 4 rejected a `svelte:fragment` without a `slot` attribute next to other default content ("Found elements without slot attribute when using slot="default""), so an error would be another remedy, but Svelte 5 reports `slot_default_duplicate` only for `slot="default"` and accepts this form.
+- Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
+
+#### The `let:` names of a `svelte:fragment` are visible to its siblings {#sec-annex-f-fragment-let-scope}
+
+Violates [[ref:legacy.fragment.default]], [[ref:legacy.slot.content-scope]]. The bindings of the `let:` directives of a `svelte:fragment` without a `slot` attribute hide the names of the parent in the other nodes of the default slot content ([[ref:sec-let-directive-scoping]]): the `i` element shows the slot prop.
+
+Minimal reproduction (test `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+	let v = 'parent';
+</script>
+
+<Child><i>{v}</i><svelte:fragment let:v><b>{v}</b></svelte:fragment></Child>
+<button onclick={() => { v = 'changed' }}>x</button>
+```
+
+`Child.svelte`:
+
+```svelte
+<p><slot v="slot prop" /></p>
+```
+
+- Expected failures: `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [client]`, `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [server]`, `90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [hydrate]`.
+- Evidence: The analysis gives the fragment a scope of its own (`scope.js`), so `{v}` beside it refers to the variable of the script, but both transforms declare the bindings in the slot function (`lets.default.push` in the server `component.js`, the `SvelteFragment` visitor of the client). A variable that is never assigned is inlined, and the output is then right. Svelte 4 rejected a `svelte:fragment` next to other default content ([[ref:sec-annex-f-fragment-siblings]]).
+- Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
+
+#### An expression as `slot` attribute of a slot element crashes the server compiler {#sec-annex-f-slot-expression-server}
+
+Violates [[ref:legacy.slot-attr.slot-element]], [[ref:legacy.slot.forward]]. A component element with a direct child that is a slot element with an expression as `slot` attribute does not compile for the server: `TypeError: Cannot read properties of undefined (reading 'data')`, without an error code.
+
+Minimal reproduction (test `90-formal-pkg-91-annex-b-legacy-11/defect-slot-attribute-expression`):
+
+`Mid.svelte`:
+
+```svelte
+<script>
+	import Leaf from './Leaf.svelte';
+	let n = 'x';
+</script>
+
+<Leaf><slot slot={n} /></Leaf>
+```
+
+- Expected failures: `90-formal-pkg-91-annex-b-legacy-11/defect-slot-attribute-expression`.
+- Evidence: The analysis and the client transform accept it and put the slot element in the default slot (`determine_slot`). `build_inline_component` of the server reads `slot.value[0].data`, but the value of `slot={n}` is not a list. The test `91-legacy/slot-forward-not-validated`, which compiles only for the client, passes.
+- Upstream: no issue found. The compiled output is the same on main at commit b7d22d3f1; the tests were not run there.
 
 #### A parameter named `$$slots` conflicts with render tags {#sec-annex-f-slots-shadowed}
 
@@ -8798,7 +9480,7 @@ Minimal reproduction (test `04-state/snapshot-server-declaration`):
 <p>{copy.count} {data.count}</p>
 ```
 
-- Expected failures: `04-state/snapshot-server-declaration`.
+- Expected failures: `04-state/snapshot-server-declaration`, `90-formal-pkg-04-state-12/server-snapshot-declaration`.
 - Evidence: sveltejs/svelte#12413 made snapshots copy on the server in other positions; sveltejs/svelte#18809 (issue sveltejs/svelte#18808) corrected the same transformation for another rune.
 - Upstream: fixed by sveltejs/svelte#18996, commit 4994d2464, in svelte 5.61.1.
 
@@ -9453,13 +10135,13 @@ Minimal reproduction (test `08-async/eager-state-failed-read-keeps-content`):
 </svelte:boundary>
 ```
 
-- Expected failures: `08-async/eager-state-failed-read-keeps-content`.
+- Expected failures: `08-async/eager-state-failed-read-keeps-content`, `90-formal-pkg-04-state-12/eager-failed-read`.
 - Evidence: The description of the fix, a follow-up to sveltejs/svelte#19695, says that reading `data.id` "shouldn't send the page to an error boundary". The test passes on 5.55.0 and fails on 5.56.1 and later. This document did not define the case before.
 - Upstream: fixed by sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1.
 
 ### Effects that read `$state.eager` run twice for one change {#sec-annex-f-eager-duplicate-run}
 
-Violates [[ref:state.eager.once]], [[ref:reactivity.inv.no-spurious-reruns]]. With `experimental.async`, a reaction that reads the same state directly and with `$state.eager` runs twice for one change when no batch is pending: once in the flush of the change, where it already reads the latest value, and again when the scheduled update of the eager version is flushed.
+Violates [[ref:state.eager.once]], [[ref:reactivity.inv.no-spurious-reruns]]. A reaction that reads the same state directly and with `$state.eager` runs twice for one change when no batch is pending, with and without `experimental.async`: once in the flush of the change, where it already reads the latest value, and again when the scheduled update of the eager version is flushed.
 
 Minimal reproduction (test `08-async/eager-state-effect-runs-once`):
 
@@ -9477,7 +10159,7 @@ Minimal reproduction (test `08-async/eager-state-effect-runs-once`):
 
 One click logs `1 1` twice.
 
-- Expected failures: `08-async/eager-state-effect-runs-once`.
+- Expected failures: `08-async/eager-state-effect-runs-once`, `04-state/eager-effect-runs-once` (without `experimental.async`), `90-formal-pkg-04-state-12/eager-once`, `90-formal-pkg-04-state-12/eager-once-async`.
 - Evidence: The same pull request "also fixes duplicate effect runs". The test passes on 5.55.0 and fails on 5.56.1 and later. Step 6 of [[ref:sec-evaluateeager]] had the same defect.
 - Upstream: fixed by sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1.
 
@@ -9836,7 +10518,7 @@ Minimal reproduction (test `08-async/expr-call-of-awaited-argument-tracked`):
 
 ### Declarators after an awaited `$derived` in a declaration tag have no context {#sec-annex-f-decl-await-context}
 
-Violates [[ref:decl.await.context]], [[ref:context.get]]. In a declaration tag with several declarators, the ones that follow an awaited `$derived` are evaluated on the client without component context: `getContext` throws `lifecycle_outside_component`, and the content is not shown.
+Violates [[ref:decl.await.context]], [[ref:context.get]]. In a declaration tag with several declarators, the ones that follow an awaited `$derived` are evaluated on the client without component context: `getContext` throws `lifecycle_outside_component`, and the content is not shown. The same holds for the declarators that follow one without a rune whose initializer evaluates nothing after its last `await`: in `{const a = await load(), b = getContext('greeting')}` the second initializer throws `lifecycle_outside_component`, and in `{const a = await load(), b = $derived(await load())}` it throws `async_derived_orphan`. With `await load() + 1`, or with the declarators in separate tags, both work.
 
 Minimal reproduction (test `08-async/declaration-tag-context-after-awaited-derived`; `Child.svelte`, whose parent calls `setContext('greeting', 'world')`):
 
@@ -9851,13 +10533,13 @@ Minimal reproduction (test `08-async/declaration-tag-context-after-awaited-deriv
 {/if}
 ```
 
-- Expected failures: `08-async/declaration-tag-context-after-awaited-derived [client]`, `08-async/declaration-tag-context-after-awaited-derived [hydrate]`.
+- Expected failures: `08-async/declaration-tag-context-after-awaited-derived [client]`, `08-async/declaration-tag-context-after-awaited-derived [hydrate]`, `10-template-tags/decl-await-context-plain-declarator [client]`, `10-template-tags/decl-await-context-plain-declarator [hydrate]`.
 - Evidence: The declarators of a tag are compiled to one async function in which the `await` of the derived does not restore the context. The server renders `1 world`.
 - Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1.
 
 ### `getContext` after an `await` reads the context of another render {#sec-annex-f-ssr-context-leak}
 
-Violates [[ref:context.outside]], [[ref:context.get]]. During asynchronous server rendering, `getContext` called after an `await` in an async function of a component returns the context of whichever render restored its context last, if that render is suspended, instead of throwing `lifecycle_outside_component`. Two concurrent renders can so exchange the values of their contexts, which can hold request data.
+Violates [[ref:context.outside]], [[ref:context.get]], [[ref:reactivity.server.abort-signal]], [[ref:async.ssr.abort-signal-outside-render]]. During asynchronous server rendering, `getContext` called after an `await` in an async function of a component returns the context of whichever render restored its context last, if that render is suspended, instead of throwing `lifecycle_outside_component`. Two concurrent renders can so exchange the values of their contexts, which can hold request data. For the same reason `getAbortSignal()` called outside every render returns the signal of the suspended render, which is aborted when that render ends. The context also stays set after a boundary has handled an asynchronous rejection, while the render waits for later content.
 
 Minimal reproduction (test `08-async/ssr-context-not-leaked-between-renders`; `Reader.svelte` is rendered with the context `secret: 'reader'` and `Other.svelte` with `secret: 'other'`; `gate` is resolved after `entered` was called and before `second` is resolved, and `Reader` renders `other`):
 
@@ -9891,8 +10573,8 @@ Minimal reproduction (test `08-async/ssr-context-not-leaked-between-renders`; `R
 {/if}
 ```
 
-- Expected failures: `08-async/ssr-context-not-leaked-between-renders`.
-- Evidence: `save` (`internal/server/context.js`) sets the module-level `ssr_context` when an expression resumes, and nothing clears it when that expression suspends again. A `$derived` whose last operand is awaited ([[ref:sec-annex-f-await-last]]) reads the foreign context in the same way (reproduced, no test).
+- Expected failures: `08-async/ssr-context-not-leaked-between-renders`, `07-reactivity/server-abort-signal-outside-while-expression-waits`, `07-reactivity/server-abort-signal-outside-after-handled-rejection`.
+- Evidence: `save` (`internal/server/context.js`) sets the module-level `ssr_context` when an expression resumes, and nothing clears it when that expression suspends again. A `$derived` whose last operand is awaited ([[ref:sec-annex-f-await-last]]) reads the foreign context in the same way (reproduced, no test). `#collect_content_async` (`internal/server/renderer.js`) sets the context before it renders the `failed` snippet of a boundary and does not reset it.
 - Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1.
 
 ### The context is lost inside the statement of a top-level await {#sec-annex-f-script-await-context}
@@ -10802,6 +11484,33 @@ Minimal reproduction (test `13-transitions/animate-fix-several-items`):
 - Evidence: `reconcile` (`dom/blocks/each.js`) calls `fix()` for each removed item, and `fix` (`dom/elements/transitions.js`) reads the computed style and then writes the position. Step 5 of [[ref:sec-animateeachupdate]] had the same order and was corrected.
 - Upstream: fixed by sveltejs/svelte#18267 (issue sveltejs/svelte#6733), commit dc0dd306f, in svelte 5.60.0.
 
+### Selecting a removed item again restores the inline styles of an earlier removal {#sec-annex-f-animate-unfix-stale}
+
+Violates [[ref:animate.unfix]], [[ref:animate.fix.positioned]]. An item of an animated each block whose position was fixed at an earlier removal, but not at the last one because its computed `position` is `absolute` or `fixed` by then (or because it is animated), gets the inline styles from before the earlier removal when it is selected again. Styles that were set in between are lost.
+
+Minimal reproduction (test `13-transitions/animate-unfix-stale`):
+
+```svelte
+<script>
+	let items = $state([1, 2]);
+	const move = () => ({ duration: 0 });
+	const out = () => ({ duration: 100 });
+</script>
+
+<button onclick={() => (items = [2])}>remove</button>
+<button onclick={() => (items = [1, 2])}>restore</button>
+
+{#each items as item (item)}
+	<p id="i{item}" animate:move out:out>{item}</p>
+{/each}
+```
+
+Click "remove" and "restore", set the inline styles `position: absolute; width: 50px` of the first item, and click "remove" and "restore" again. The inline styles must be unchanged; in 5.59.2 both are empty.
+
+- Expected failures: `13-transitions/animate-unfix-stale`.
+- Evidence: `animation` (`dom/elements/transitions.js`) keeps `original_styles` after `unfix()`, and `fix()` returns without changing it when it does not fix the item, so the next `unfix()` writes the old values. Found by the Lean model of package 13-transitions-10.
+- Upstream: fixed by sveltejs/svelte#18267, commit dc0dd306f, in svelte 5.60.0, whose `capture_size` resets `original_styles` (read in the source, not run); the pull request is about [[ref:sec-annex-f-animate-fix-several]] and does not mention this effect.
+
 ### Nested changes are applied to a branch that starts its outro in the same flush {#sec-annex-f-outro-deferred-commit}
 
 Violates [[ref:transition.outro.nested-change]], [[ref:if.update.resume-outro]]. When an effect changes a block nested in a branch and a later effect of the same flush removes the branch, which has an outro, the change of the nested block is still applied. An intro is played again in the branch that is being removed, and its parameters read a value that the condition of the branch excludes.
@@ -11395,6 +12104,22 @@ Minimal reproduction (test `02-markup/ignore-not-siblings-component`):
 - Evidence: `visit_component` (`2-analyze/visitors/shared/component.js`) puts the comments seen so far before each child when it divides the children by slot, and clears the list only after a child of a named slot, so every later child has the comment directly before it.
 - Upstream: fixed by sveltejs/svelte#19713 (commit 4782e1130), after svelte 5.61.1. The component of the test was compiled with main at commit b7d22d3f1 and gives the expected warning.
 
+### A comment with a line break in the `style` attribute hides the declaration after it {#sec-annex-f-style-comment-line-feed}
+
+Violates [[ref:style.precedence]], [[ref:style.server]]. On an element with `style:` directives, a comment of the `style` attribute that contains a line break is not removed. The declaration after it then does not count as one of its property, so it stays although a directive replaces or removes that property.
+
+Minimal reproduction (test `14-element-directives/style-precedence-comment-line-feed`):
+
+```svelte
+<div style={'/* a\n b */ color: red; width: 1px'} style:color={null}></div>
+```
+
+The element has `color: red`; expected is no `color`, as with a comment without a line break.
+
+- Expected failures: `14-element-directives/style-precedence-comment-line-feed`.
+- Evidence: `to_style` (`internal/shared/attributes.js`) removes comments with a regular expression in which `.` does not match a line break, and takes the text from the end of the previous declaration as the name of the property. sveltejs/svelte#19791 says that comments are not to be part of the property names, "For example, `/* note */ color` would no longer match `style:color`". Found by the Lean model of package 14-element-directives-10.
+- Upstream: fixed by sveltejs/svelte#19791, commit 3edb6cec5, after svelte 5.61.1, which searches for the end of the comment instead (read in the source, not run). The related defect [[ref:sec-annex-f-style-comment]] is only partly fixed by it.
+
 ## Unclear items {#sec-annex-f-unclear}
 
 The following behavior is unclear. This document leaves it implementation-defined, and no test asserts it, except where an item says otherwise:
@@ -11435,6 +12160,28 @@ The following behavior is unclear. This document leaves it implementation-define
 - **Default values of await patterns that refer to a later identifier** ([[ref:await.value-pattern]]): the server throws a `ReferenceError`, the client reads an internal object, in development mode too. For a defect: development mode checks the temporal dead zone of each patterns on purpose (sveltejs/svelte#10714, sveltejs/svelte#15369). For implementation-defined behavior: no documentation or test of the reference mentions await patterns.
 - **`[open]` for `svelte:element`** ([[ref:css.analysis.attribute-open]]): `<svelte:element this={tag}>` with `[open]` is reported as unused and the rule is removed, also when `tag` is `details` or `dialog` at runtime, where the user agent sets the attribute (reproduced on 5.59.2). For a defect: a type selector is treated as a possible match of every `svelte:element` because its tag is not known, and the same reason holds here. For intent: `whitelist_attribute_selector` (`css-prune.js`) names the two elements, and nothing mentions `svelte:element`. Unlike the other items, this behavior is specified, as the reference has it. Is such an element to count as a possible `details` or `dialog` element?
 - **`:root:has(...)` and `:global(...):has(...)` before a combinator** ([[ref:css.analysis.has]], [[ref:sec-applycombinator]]): with `<b></b><p></p>` as the whole template, `:root:has(b) p` and `:global(body):has(b) p` are reported as unused and removed, although they match the `p`; `:root:has(b)` alone is kept, and `:root:has(b) p` is kept when both elements are in a `div` (reproduced on 5.59.2). For a defect: sveltejs/svelte#15140 (commit 522557559, issue sveltejs/svelte#14910) stopped the removal of `:global(.foo):has(.scoped)` for elements at the root of a component. For intent: that change covers only the compound selector that has the elements of the component as candidates, and the analysis is documented as approximate. Unlike the other items, this behavior is specified, as the reference has it (see the NOTE of [[ref:sec-css-selector-analysis]]). Is a compound selector that can match an element outside the component to be compared with all elements of the component?
+- **Store subscriptions of a component whose server rendering throws** ([[ref:store.sub.server]]): the generated server code calls `unsubscribe_stores` as its last statement, so when the rendering of the component throws, its store subscriptions are never ended (reproduced on 5.59.2; the generated call is the same on main at commit b7d22d3f1 (after svelte 5.61.1)). For a defect: a store that outlives the request keeps the subscribers of every failed render, and the `onDestroy` callbacks do run after a failure ([[ref:ssr.render.ondestroy-throw-failed]]). For intent: no source speaks of the case. Are the subscriptions to be ended?
+- **`null` as the function of an effect** ([[ref:effect.not-callable]]): outside development mode, `$effect(null)` and `$effect.pre(null)` have no effect, while `undefined`, a number or a string cause a `TypeError` when the effect runs, because `create_effect` (`client/reactivity/effects.js`) uses `null` internally for an effect without a function. In development mode the rune call itself throws a `TypeError` for every argument that is not an object, also for `null` (reproduced on 5.59.2). The types of the runes do not permit such arguments. Is `null` to throw in every mode?
+- **Event attributes and bindings of `svelte:window` and `svelte:document`** ([[ref:event.attach.after-bindings]]): the listeners of the event attributes are added before those of the bindings, so with `<svelte:window bind:innerWidth={w} onresize={() => log(w)} />` the handler sees the value from before the event (test `12-events/special-window-before-binding`). This document specifies the reference behavior ([[ref:sec-instantiatewindowelement]]). For a defect: the documentation says that event attributes "always fire after events from bindings", and [[ref:sec-annex-f-attach-order]] is a defect for elements. For intent: the example of the documentation is an `oninput` handler on an element, and Svelte 4 also added the event handlers of `svelte:window` before the listeners of its bindings (`Window.js` of 4.2.9, read and not run). Is the documented order to hold for the special elements too?
+- **Upper-case property names in the text of a `css` function** ([[ref:transition.run.css-parse]]): `` css: (t) => `WIDTH: ${100 * t}px` `` has no effect, because the reference passes the name `WIDTH` unchanged to `Element.prototype.animate`, which ignores it. This document leaves it implementation-defined. For a defect: CSS compares property names ASCII case-insensitively, and Svelte 4 inserted the text into an `@keyframes` rule. For intent: the documentation shows only lower-case names, and no issue is known to ask for it.
+- **Readers of a bound legacy prop whose value did not change** ([[ref:sec-createlegacyprop]], [[ref:legacy.props.equality]], [[ref:legacy.immutable.props]]): with `let o = { a: 1, b: 1 }` in a legacy parent, `<C bind:p={o.a} />` and `o.b = 2`, the statement `$: console.log(p)` of a legacy child runs again although `p` is still 1; with `p={o.a}` it does not. An immutable child whose prop is bound to `x` runs again after `x.n = 2` in the same way (both reproduced on 5.59.2). For a defect: a comment in `prop` (`client/reactivity/props.js`) says that in legacy mode a derived is always created, because Svelte 4 did not trigger updates when a primitive value was updated to the same value, and a bound prop returns before that. For intent: every read of a bound prop evaluates the expression of the parent ([[ref:bind.component.get]]). Are the readers to run again?
+- **Repeated `class:this` and `style:this` directives** ([[ref:attr.duplicate]]): `<div class:this={true} class:this={false}>` and `<div style:this="a" style:this="b">` are accepted, while any other repeated `class:` or `style:` directive is `attribute_duplicate` (reproduced on 5.59.2). For a defect: the comment at the check (`1-parse/state/element.js`) gives `<svelte:element bind:this this=..>` as the only reason for the exemption of the name `this`, and that reason does not hold for these directives. For intent: the exemption is written for the name alone, and an attribute `this` of a regular element, for which the reason does not hold either, is exempt too. Unlike the other items, this behavior is specified, as that of the reference, and tested (`02-markup/attr-duplicate-this-directives`). Is the exemption meant for `bind:this` and `this` only?
+- **`$name` in the instance script for a module-script store that a snippet shadows** ([[ref:scope.top-level-snippet]]): when the module script declares a store `foo` and a snippet at the top level of the template is named `foo` too, `$foo` in the instance script compiles without an error, but the generated component subscribes to the function of the snippet and throws a `TypeError` ("store.subscribe is not a function") on the client and on the server (reproduced on 5.59.2 with a snippet that is not hoisted; a hoisted one fails before that, [[ref:sec-annex-f-snippet-module-name]]). The analysis (`2-analyze/index.js`) looks the store name up in the scope of the instance script, where it finds the module declaration, and the generated code uses the name, which is then that of the snippet. Is it to subscribe to the store of the module script, or to be rejected, as `$foo` in the template is?
+- **Operators in the key path of `bind:group`** ([[ref:bind.group.identity]]): `<input type="checkbox" bind:group={a[u + 1]}>` and `<input type="checkbox" bind:group={a[u - 1]}>` are in one binding group, so a click on one assigns the values that are checked in both, although they bind different places; the same holds for ``a[`x`]`` and ``a[`y`]`` (`extract_all_identifiers_from_expression` in `compiler/utils/ast.js` collects identifiers, literals and `this` only; reproduced on 5.59.2 and on main at commit b7d22d3f1 for the operators). For a defect: `a[i]` and `a[j]` are in different groups. For intent: no source speaks of operators (the function was added by sveltejs/svelte#10368). Unlike most items, this behavior is specified, as that of the reference, and tested (`11-bindings/group-key-path-operators`). Is the group to depend on the operators?
+- **Assignments to `$$props` that change `$$restProps`** ([[ref:legacy.props.dollar-props-write]], [[ref:legacy.props.rest-props-delete]]): with `<Child a={1} />`, after `$$props.a = 'A'` in the child `$$restProps.a` is `'A'` too, and after `delete $$props.a` it is absent; an assignment to `$$restProps.a` does not change `$$props` (reproduced on 5.59.2; `transform-client.js` creates `$$restProps` over the view for `$$props`, also on main at commit b7d22d3f1). For a defect: each view is documented as giving the props that the parent passes. For intent: `$$restProps` is the rest of `$$props`, and sveltejs/svelte#11348, which made both views writable, kept this construction; its tests write each view alone. Is an assignment to `$$props` to be visible in `$$restProps`?
+- **An exception of an update of a `pending` snippet** ([[ref:svelte-boundary.catch.update]], [[ref:sec-async-pending-snippet]]): it goes to the next enclosing boundary, although an exception of the first rendering of the snippet is handled by the boundary of the snippet itself, when that boundary has `onerror` or `failed` (both reproduced on 5.59.2; `#render` in `dom/blocks/boundary.js` catches the first one, and the branch of the snippet is not marked as content of the boundary). For a defect: the two cases differ, and an exception of an update of a `failed` snippet is handled by its own boundary. For intent: `$effect.pending()` in the snippet does not count the work of its boundary either ([[ref:async.effect-pending.count]]). Is the boundary of the snippet to handle both?
+- **Exported `declare enum`** ([[ref:ts.invalid.enum]]): the reference rejects `declare enum E { A }` with `typescript_invalid_feature`, but erases `export declare enum E { A }` and `export declare const enum E { A }`, because the parser marks an exported `declare` declaration as type-only and `ExportNamedDeclaration` (`1-parse/remove_typescript_nodes.js`) then does not visit it. For a defect: the two differ in `export` only, and `export enum` is rejected. For intent: an ambient enum needs no code, which the documentation gives as the reason for not supporting enums, and sveltejs/svelte#19961 (open) proposes to erase `declare enum` as well. Is an ambient enum to be erased or rejected?
+- **Changes of an `autofocus` attribute** ([[ref:attr.runtime.autofocus]]): when `f` changes from false to true, `<input autofocus={f}>` neither gets the `autofocus` property nor the focus, while `<input {...{ autofocus: f }}>` gets both (`RegularElement.js` emits the call for the attribute in the initialization only; `set_attributes` applies every changed key). For a defect: other attributes follow their value. For intent: `autofocus` of HTML acts when the element is inserted. Is a later change to have an effect, and is it to focus the element?
+- **Nodes of others between the nodes of a mounted root** ([[ref:component.unmount]]): `unmount` removes every node from the first to the last node of the instance, so it also removes the content of another root that was mounted with a node of the instance as its `anchor`, and nodes that other code inserted there; the other root stays mounted without its nodes (reproduced on 5.59.2; `remove_effect_dom` in `reactivity/effects.js` is the same on main at commit b7d22d3f1). For a defect: these nodes do not belong to the instance, and `mount` accepts any child of the target as `anchor`. For intent: the runtime records the content of every effect as a range of siblings, and a block removes its content in the same way (an `{#if}` also removes a node that other code inserted between its nodes); no source was found that promises anything for such nodes. This document leaves it implementation-defined. Found by the Lean model of package 15-components-09. Is `unmount` to keep these nodes?
+- **The `xmlns` expression of a `svelte:element` with a falsy tag** ([[ref:svelte-element.falsy]]): for `<svelte:element this={null} xmlns={f()} />` the client calls `f`, so an exception of `f` is thrown although the element renders nothing (reproduced on 5.59.2; `element` in `dom/blocks/svelte-element.js` calls `get_namespace` before it checks the tag, also on main at commit b7d22d3f1). For a defect: the expressions of the other attributes are not evaluated then, and server rendering does not evaluate this one either. For intent: no source speaks of it. This document leaves it implementation-defined. Found by the Lean model of package 16-special-elements-08. Is the expression to be evaluated only when an element is created?
+- **Stop and cleanup functions that use their own store** ([[ref:sec-storesubscribe]], [[ref:lib.store.derived.stopped]]): when the stop function of a `writable` store subscribes to that store, the store is started again, but `set` does not notify the new subscriber and the second stop function is never called; when the cleanup function of a derived store stops the store during a recomputation, the callback is called once more and the cleanup function that it returns is never called (reproduced on 5.59.2; `subscribe` in `store/shared/index.js` sets `stop = null` after `stop()` returned; the file is the same on main at commit b7d22d3f1). For a defect: a subscriber that is never notified, and resources that are never released. For intent: no source speaks of such functions, Svelte 4 has the same code (from reading), and stores are in maintenance mode. Unlike most items, this behavior is specified, as that of the reference, and tested (`20-stdlib-reactivity/writable-stop-subscribes-again`, `20-stdlib-reactivity/derived-cleanup-stops-store`). Is the store to be in the stopped state while its stop function runs?
+- **An attribute without a value next to a spread attribute** ([[ref:attr.spread.merge]], [[ref:attr.class.static-empty]]): `<p data-x class {...{}}>` gets `data-x="true"` and `class="true"`, on the client and on the server, while `<p data-x class>` gets two empty attributes. For intent: an attribute without a value is the value `true` of the merged object, as for a component, and both sides agree. For a defect: adding a spread attribute that does not name the attribute changes its value, and the class name `true` is a defect next to a scoping class or a `class:` directive ([[ref:sec-annex-f-class-no-value]]). This document specifies the behavior of the reference, and the test `02-markup/attr-no-value-spread` asserts it.
+- **`defaultValue` that disappears from a spread attribute** ([[ref:attr.spread.removed]]): `<input {...o} />` shows the text `null` after `o` changes from `{ defaultValue: 'x' }` to `{}`, because the property is set to null, and `<input defaultValue={undefined} />` shows `undefined`. Server rendering outputs no `value` attribute for a nullish `defaultValue`. For intent: the properties `defaultValue` and `defaultChecked` are assigned as they are, with and without a spread attribute. For a defect: no user wants to see these texts. This document has the steps of the reference (step 9 of [[ref:sec-applyattribute]], step 6.l of [[ref:sec-applyspreadattributes]]); no test asserts it.
+- **`toJSON` of a function, and `Date` objects of another realm, in `$state.snapshot`** ([[ref:state.snapshot.uncloneable]], [[ref:state.snapshot.date]]): the documentation says that the snapshot of "a value" with a `toJSON` method clones the value returned from `toJSON`. The reference returns a function with a `toJSON` property itself, and gives the ISO string of a `Date` of another realm, because it tests `typeof value === 'object'` and `value instanceof Date`. This document specifies both; `04-state/snapshot-function-tojson` asserts the first, and no test asserts the second.
+- **A reset while a boundary task is in progress** ([[ref:sec-boundaryfail]], [[ref:svelte-boundary.failed]]): the `failed` snippet of a boundary throws in an update, `transformError` returns a thenable that is pending, and the program calls the reset function of the earlier exception, which it has not used yet. The content is created again; when the thenable is fulfilled, `onerror` is called and the `failed` snippet is rendered next to the new content, which stays (reproduced on 5.59.2). For a defect: a boundary otherwise shows its content or its `failed` snippet, not both. For intent: nothing found; the second exception did happen, and no source speaks of the case. Unlike the other items, this behavior is specified, as that of the reference, and tested (`90-formal-pkg-16-special-elements-12/reset-during-task`). Is the reset to cancel the task, or is the task to remove the new content?
+- **Objects with an empty String as custom properties of a component** ([[ref:sec-component-custom-properties]]): for `<C --c={[]} />` the server writes the declaration `--c: ;`, and the client, also on hydration, removes the property, because `style.setProperty` does so for an empty String (server output reproduced on 5.59.2; the client was read in `css-props.js`). For a defect of the client: sveltejs/svelte#18634 made the client remove only `null`, `undefined` and the empty String "matching the server and `style:`", and for a `style:` directive this document requires the empty value ([[ref:sec-annex-f-style-empty-object]]). For intent: nothing found. Is the property to have the empty value, or not to be set?
+- **Order of attributes and spread attributes of a slot element** ([[ref:sec-renderslotelement]]): in `<slot {...o} b="2" />` a property `b` of `o` wins over the attribute after it, on the client and the server (reproduced on 5.59.2; both `SlotElement` visitors collect all attributes before the spread attributes, since commit fe8a9ce31). For a defect: on elements and components the later one wins, and Svelte 4 kept the source order for slot elements too (`get_slot_data`). For intent: client and server agree, and no source speaks of it. Unlike most items, this behavior is specified, as that of the reference, and tested (`91-legacy/slot-props-spread-precedence`). Is the later attribute to win?
+- **A snippet block and other content for the same named slot** ([[ref:sec-legacy-slots-interop]]): `<C>{#snippet item()}s{/snippet}<b slot="item">c</b></C>` is accepted, and `<slot name="item" />` renders the `b` element, in either order (reproduced on 5.59.2; the generated slot map has the key `item` twice). For a defect: the same conflict for the default slot is the compile error `snippet_conflict`, and two elements for one slot are `slot_attribute_duplicate`. For intent: client and server agree, the snippet is still passed as a prop, and sveltejs/svelte#13427, which introduced the interoperability, does not mention the case. Unlike most items, this behavior is specified, as that of the reference, and tested (`91-legacy/slot-interop-snippet-and-content`). Is it to be an error?
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 
@@ -11461,21 +12208,6 @@ For the following confirmed defects only the remedy is unclear:
 - [[ref:sec-annex-f-state-fields]]: is `['x'] = 1` after `x = $state(0)` to be kept, or to be rejected as a duplicate?
 - [[ref:sec-annex-f-each-class]]: is the class to become reactive, as in Svelte 4, or only not to crash?
 - [[ref:sec-annex-f-export-implicit]]: is the binding to be a prop or an export of the component?
-- **Store subscriptions of a component whose server rendering throws** ([[ref:store.sub.server]]): the generated server code calls `unsubscribe_stores` as its last statement, so when the rendering of the component throws, its store subscriptions are never ended (reproduced on 5.59.2; the generated call is the same on main at commit b7d22d3f1 (after svelte 5.61.1)). For a defect: a store that outlives the request keeps the subscribers of every failed render, and the `onDestroy` callbacks do run after a failure ([[ref:ssr.render.ondestroy-throw-failed]]). For intent: no source speaks of the case. Are the subscriptions to be ended?
-- **`null` as the function of an effect** ([[ref:effect.not-callable]]): outside development mode, `$effect(null)` and `$effect.pre(null)` have no effect, while `undefined`, a number or a string cause a `TypeError` when the effect runs, because `create_effect` (`client/reactivity/effects.js`) uses `null` internally for an effect without a function. In development mode the rune call itself throws a `TypeError` for every argument that is not an object, also for `null` (reproduced on 5.59.2). The types of the runes do not permit such arguments. Is `null` to throw in every mode?
-- **Event attributes and bindings of `svelte:window` and `svelte:document`** ([[ref:event.attach.after-bindings]]): the listeners of the event attributes are added before those of the bindings, so with `<svelte:window bind:innerWidth={w} onresize={() => log(w)} />` the handler sees the value from before the event (test `12-events/special-window-before-binding`). This document specifies the reference behavior ([[ref:sec-instantiatewindowelement]]). For a defect: the documentation says that event attributes "always fire after events from bindings", and [[ref:sec-annex-f-attach-order]] is a defect for elements. For intent: the example of the documentation is an `oninput` handler on an element, and Svelte 4 also added the event handlers of `svelte:window` before the listeners of its bindings (`Window.js` of 4.2.9, read and not run). Is the documented order to hold for the special elements too?
-- **Upper-case property names in the text of a `css` function** ([[ref:transition.run.css-parse]]): `` css: (t) => `WIDTH: ${100 * t}px` `` has no effect, because the reference passes the name `WIDTH` unchanged to `Element.prototype.animate`, which ignores it. This document leaves it implementation-defined. For a defect: CSS compares property names ASCII case-insensitively, and Svelte 4 inserted the text into an `@keyframes` rule. For intent: the documentation shows only lower-case names, and no issue is known to ask for it.
-- **Readers of a bound legacy prop whose value did not change** ([[ref:sec-createlegacyprop]], [[ref:legacy.props.equality]], [[ref:legacy.immutable.props]]): with `let o = { a: 1, b: 1 }` in a legacy parent, `<C bind:p={o.a} />` and `o.b = 2`, the statement `$: console.log(p)` of a legacy child runs again although `p` is still 1; with `p={o.a}` it does not. An immutable child whose prop is bound to `x` runs again after `x.n = 2` in the same way (both reproduced on 5.59.2). For a defect: a comment in `prop` (`client/reactivity/props.js`) says that in legacy mode a derived is always created, because Svelte 4 did not trigger updates when a primitive value was updated to the same value, and a bound prop returns before that. For intent: every read of a bound prop evaluates the expression of the parent ([[ref:bind.component.get]]). Are the readers to run again?
-- **Repeated `class:this` and `style:this` directives** ([[ref:attr.duplicate]]): `<div class:this={true} class:this={false}>` and `<div style:this="a" style:this="b">` are accepted, while any other repeated `class:` or `style:` directive is `attribute_duplicate` (reproduced on 5.59.2). For a defect: the comment at the check (`1-parse/state/element.js`) gives `<svelte:element bind:this this=..>` as the only reason for the exemption of the name `this`, and that reason does not hold for these directives. For intent: the exemption is written for the name alone, and an attribute `this` of a regular element, for which the reason does not hold either, is exempt too. Unlike the other items, this behavior is specified, as that of the reference, and tested (`02-markup/attr-duplicate-this-directives`). Is the exemption meant for `bind:this` and `this` only?
-- **`$name` in the instance script for a module-script store that a snippet shadows** ([[ref:scope.top-level-snippet]]): when the module script declares a store `foo` and a snippet at the top level of the template is named `foo` too, `$foo` in the instance script compiles without an error, but the generated component subscribes to the function of the snippet and throws a `TypeError` ("store.subscribe is not a function") on the client and on the server (reproduced on 5.59.2 with a snippet that is not hoisted; a hoisted one fails before that, [[ref:sec-annex-f-snippet-module-name]]). The analysis (`2-analyze/index.js`) looks the store name up in the scope of the instance script, where it finds the module declaration, and the generated code uses the name, which is then that of the snippet. Is it to subscribe to the store of the module script, or to be rejected, as `$foo` in the template is?
-- **Operators in the key path of `bind:group`** ([[ref:bind.group.identity]]): `<input type="checkbox" bind:group={a[u + 1]}>` and `<input type="checkbox" bind:group={a[u - 1]}>` are in one binding group, so a click on one assigns the values that are checked in both, although they bind different places; the same holds for ``a[`x`]`` and ``a[`y`]`` (`extract_all_identifiers_from_expression` in `compiler/utils/ast.js` collects identifiers, literals and `this` only; reproduced on 5.59.2 and on main at commit b7d22d3f1 for the operators). For a defect: `a[i]` and `a[j]` are in different groups. For intent: no source speaks of operators (the function was added by sveltejs/svelte#10368). Unlike most items, this behavior is specified, as that of the reference, and tested (`11-bindings/group-key-path-operators`). Is the group to depend on the operators?
-- **Assignments to `$$props` that change `$$restProps`** ([[ref:legacy.props.dollar-props-write]], [[ref:legacy.props.rest-props-delete]]): with `<Child a={1} />`, after `$$props.a = 'A'` in the child `$$restProps.a` is `'A'` too, and after `delete $$props.a` it is absent; an assignment to `$$restProps.a` does not change `$$props` (reproduced on 5.59.2; `transform-client.js` creates `$$restProps` over the view for `$$props`, also on main at commit b7d22d3f1). For a defect: each view is documented as giving the props that the parent passes. For intent: `$$restProps` is the rest of `$$props`, and sveltejs/svelte#11348, which made both views writable, kept this construction; its tests write each view alone. Is an assignment to `$$props` to be visible in `$$restProps`?
-- **An exception of an update of a `pending` snippet** ([[ref:svelte-boundary.catch.update]], [[ref:sec-async-pending-snippet]]): it goes to the next enclosing boundary, although an exception of the first rendering of the snippet is handled by the boundary of the snippet itself, when that boundary has `onerror` or `failed` (both reproduced on 5.59.2; `#render` in `dom/blocks/boundary.js` catches the first one, and the branch of the snippet is not marked as content of the boundary). For a defect: the two cases differ, and an exception of an update of a `failed` snippet is handled by its own boundary. For intent: `$effect.pending()` in the snippet does not count the work of its boundary either ([[ref:async.effect-pending.count]]). Is the boundary of the snippet to handle both?
-- **Exported `declare enum`** ([[ref:ts.invalid.enum]]): the reference rejects `declare enum E { A }` with `typescript_invalid_feature`, but erases `export declare enum E { A }` and `export declare const enum E { A }`, because the parser marks an exported `declare` declaration as type-only and `ExportNamedDeclaration` (`1-parse/remove_typescript_nodes.js`) then does not visit it. For a defect: the two differ in `export` only, and `export enum` is rejected. For intent: an ambient enum needs no code, which the documentation gives as the reason for not supporting enums, and sveltejs/svelte#19961 (open) proposes to erase `declare enum` as well. Is an ambient enum to be erased or rejected?
-- **Changes of an `autofocus` attribute** ([[ref:attr.runtime.autofocus]]): when `f` changes from false to true, `<input autofocus={f}>` neither gets the `autofocus` property nor the focus, while `<input {...{ autofocus: f }}>` gets both (`RegularElement.js` emits the call for the attribute in the initialization only; `set_attributes` applies every changed key). For a defect: other attributes follow their value. For intent: `autofocus` of HTML acts when the element is inserted. Is a later change to have an effect, and is it to focus the element?
-- **Nodes of others between the nodes of a mounted root** ([[ref:component.unmount]]): `unmount` removes every node from the first to the last node of the instance, so it also removes the content of another root that was mounted with a node of the instance as its `anchor`, and nodes that other code inserted there; the other root stays mounted without its nodes (reproduced on 5.59.2; `remove_effect_dom` in `reactivity/effects.js` is the same on main at commit b7d22d3f1). For a defect: these nodes do not belong to the instance, and `mount` accepts any child of the target as `anchor`. For intent: the runtime records the content of every effect as a range of siblings, and a block removes its content in the same way (an `{#if}` also removes a node that other code inserted between its nodes); no source was found that promises anything for such nodes. This document leaves it implementation-defined. Found by the Lean model of package 15-components-09. Is `unmount` to keep these nodes?
-- **The `xmlns` expression of a `svelte:element` with a falsy tag** ([[ref:svelte-element.falsy]]): for `<svelte:element this={null} xmlns={f()} />` the client calls `f`, so an exception of `f` is thrown although the element renders nothing (reproduced on 5.59.2; `element` in `dom/blocks/svelte-element.js` calls `get_namespace` before it checks the tag, also on main at commit b7d22d3f1). For a defect: the expressions of the other attributes are not evaluated then, and server rendering does not evaluate this one either. For intent: no source speaks of it. This document leaves it implementation-defined. Found by the Lean model of package 16-special-elements-08. Is the expression to be evaluated only when an element is created?
-- **Stop and cleanup functions that use their own store** ([[ref:sec-storesubscribe]], [[ref:lib.store.derived.stopped]]): when the stop function of a `writable` store subscribes to that store, the store is started again, but `set` does not notify the new subscriber and the second stop function is never called; when the cleanup function of a derived store stops the store during a recomputation, the callback is called once more and the cleanup function that it returns is never called (reproduced on 5.59.2; `subscribe` in `store/shared/index.js` sets `stop = null` after `stop()` returned; the file is the same on main at commit b7d22d3f1). For a defect: a subscriber that is never notified, and resources that are never released. For intent: no source speaks of such functions, Svelte 4 has the same code (from reading), and stores are in maintenance mode. Unlike most items, this behavior is specified, as that of the reference, and tested (`20-stdlib-reactivity/writable-stop-subscribes-again`, `20-stdlib-reactivity/derived-cleanup-stops-store`). Is the store to be in the stopped state while its stop function runs?
 
 ## Behavior found to be intended {#sec-annex-f-intended}
 
@@ -11496,6 +12228,7 @@ The following candidates were intended behavior. The specification was corrected
 - Mutating a prop that is bound, through the bound prop of a component in between, to a store subscription sets the store ([[ref:bindable.mutation.notify]]): `capture_store_binding` (`client/reactivity/store.js`) is documented to tell whether a getter "reads a prop that is a store binding", at any depth (sveltejs/svelte#13887).
 - `ownership_invalid_mutation` is not emitted for a destructuring assignment to a member of a prop ([[ref:props.mutate.warning]], where it is now implementation-defined): sveltejs/svelte#15678 replaced a check that caught more cases by one that warns only "in simple and easy-to-reason-about cases".
 - `ownership_invalid_binding` is also emitted when a member of an unbound prop is bound (`bind:value={o.inner}`, [[ref:state.dev.ownership-binding]], [[ref:props.ownership.binding]]): the compiler looks up the innermost object of the bound expression on purpose (`object(attribute.expression)` in `3-transform/client/visitors/shared/component.js`, sveltejs/svelte#15678), and the runtime tests the value of the whole expression. As with the prop itself, the child can change state that the component does not own.
+- In a marked legacy component, `{item.v}` is not updated when `item` is an each context or a snippet parameter whose value is a state proxy and its property `v` changes. This document required it and now leaves it implementation-defined ([[ref:sec-readnestedstate]]); the maintainers call it expected that such a component does not follow state created with runes elsewhere (sveltejs/svelte#17677, sveltejs/svelte#16203).
 
 ## Observations not investigated {#sec-annex-f-observations}
 

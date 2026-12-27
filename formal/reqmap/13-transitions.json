@@ -420,92 +420,56 @@
 		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. `svelte_element_hide`: a nullish value starts exactly the outros of TransitionsOf of the unit; without outros it is destroyed at once, otherwise it stays; `leaving_stays`, `leaving_ends`: until all these outros have ended, and is then destroyed; `outs_iff`: these are exactly the directives with an outro, of elements of the unit that are not in a nested unit that is being removed already, that are global or whose element no scoping block in the unit encloses; `outs_own`: so every outro directive of the element itself is among them. `svelte_element_show`: a tag name after a nullish value creates the element with IntrosEnabled true and plays its intros by the rule of sec-intros. Hypothesis `hn`: no element with this name is being removed (transition.svelte-element.reselect). Generated tests: tests/suite/90-formal-pkg-13-transitions-08/svelte-element-toggle, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"animate.run": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.applyAnimation",
-			"SvelteRender.MotionU.rowTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_run",
+			"SvelteRender.Pkg13Transitions10.animate_document",
+			"SvelteRender.Pkg13Transitions10.animate_only_flush"
 		],
-		"tests": [
-			"90-formal-render-motion-units/anim-000",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-002",
-			"90-formal-render-motion-units/anim-003",
-			"90-formal-render-motion-units/anim-004",
-			"90-formal-render-motion-units/anim-005",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-motion-units/anim-007",
-			"90-formal-render-motion-units/anim-008"
-		],
-		"note": "The rectangles are rows of height 10 in list order, which the tests install as the layout; `from.top` and `to.top` are compared. `Motion.animate_run` unfolds the selection for one item."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). `animate_run` gives the calls of a flush exactly: one for each item that existed, is in the new collection, was not being removed and whose left, right, top or bottom changed, with `from` measured in the document before and `to` in the document after the update; `animate_document` describes that document (order of the new collection, same elements, inline styles of the result, animations up to this item aborted). The calls are in the log of the state in which the flush returns; no other operation calls the function. The layout is a parameter that depends on the order, the inline styles and the Web Animations. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/run, run-left, run-right, run-top, run-bottom, abort, random-*."
 	},
 	"animate.run.unchanged": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.applyAnimation"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_unchanged",
+			"SvelteRender.Pkg13Transitions10.animate_run",
+			"SvelteRender.Pkg13Transitions10.animate_only_flush"
 		],
-		"tests": [
-			"90-formal-render-motion-units/anim-000",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-003",
-			"90-formal-render-motion-units/anim-004",
-			"90-formal-render-motion-units/anim-005",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-motion-units/anim-007",
-			"90-formal-render-motion-units/anim-008",
-			"90-formal-render-motion-units/anim-009"
-		],
-		"note": "The tests compare the calls of the animation function per item, so an extra call fails them. `Motion.animate_unchanged` unfolds the selection."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). No call for an added item, a removed item or an item with the same rectangle; `animate_run` has it as an equivalence. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/run, run-left, run-right, run-top, run-bottom, abort-unchanged, random-*."
 	},
 	"animate.play": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.applyAnimation",
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.MotionU.finishRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_play_run",
+			"SvelteRender.Pkg13Transitions10.animate_play",
+			"SvelteRender.Pkg13Transitions10.animate_progress",
+			"SvelteRender.Pkg13Transitions10.animate_ticks",
+			"SvelteRender.Pkg13Transitions10.animate_begins",
+			"SvelteRender.Pkg13Transitions10.animate_play_frame",
+			"SvelteRender.Pkg13Transitions10.animate_play_flush",
+			"SvelteRender.Pkg13Transitions10.animate_styles",
+			"SvelteRender.Pkg13Transitions10.animate_play_delay_only",
+			"SvelteRender.Pkg13Transitions10.animate_play_zero"
 		],
-		"tests": [
-			"90-formal-render-motion-units/anim-000",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-002",
-			"90-formal-render-motion-units/anim-003",
-			"90-formal-render-motion-units/anim-004",
-			"90-formal-render-motion-units/anim-005",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-motion-units/anim-007",
-			"90-formal-render-motion-units/anim-008"
-		],
-		"note": "The tests compare the `tick` values, the items with styles during and after the animation, and the clock times, for a delay 0 or 20 and the linear easing. `Motion.animation_full` unfolds `startTiming`; `Rows091321.reach_reverse` proves that a playing run without counterpart starts from 0."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). Each call has a run with the returned configuration (`animate_play_run`). A run is an intro run without counterpart: it waits for the delay, plays with the timing of StartRun from progress 0 for the duration, and is then over without styles (`animate_play`, `animate_play_frame`); the progress is `easing` of the elapsed part and 1 at the end (`animate_progress`); `tick` gets 0 at the request, the progress on each frame, and 1 at the end (`animate_begins`, `animate_ticks`, `animate_play_frame`). The functions that start and finish runs are the same for transitions. While the run is not over, the document has the styles of `css` for progress 0 during the delay and then for the progress of the run, and none after it (`animate_styles`). A run whose duration is 0 finishes at the first frame after its delay (`animate_play_delay_only`), or in the flush when it has no delay either (`animate_play_zero`). A deferred configuration is taken as the one that it returns, in the same flush; the tests play and random-* have deferred ones. The tests compare the progress of the styles, for the identity easing, and of the last `tick`, and check that the second argument is 1 - t. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/play, abort, events, random-*."
 	},
 	"animate.no-events": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.startRun",
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.MotionU.applyAnimation"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_no_events",
+			"SvelteRender.Pkg13Transitions10.animate_silent"
 		],
-		"tests": [
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-002",
-			"90-formal-render-motion-units/anim-004",
-			"90-formal-render-motion-units/anim-006"
-		],
-		"note": "In these tests the animated element also has a transition directive and logs the four transition events, and the animation function is called; an event dispatched by the animation would change the compared log. The animated elements of the other `anim-*` tests have no listeners, so they would not notice one."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). Every transition event in the log belongs to the run of a transition directive; without transition directives there is never one. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/run, play (listeners, no transitions), events, random-*."
 	},
 	"animate.abort": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.applyAnimation",
-			"SvelteRender.MotionU.abortRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_abort",
+			"SvelteRender.Pkg13Transitions10.animate_document",
+			"SvelteRender.Pkg13Transitions10.animate_run",
+			"SvelteRender.Pkg13Transitions10.animate_aborted"
 		],
-		"tests": [
-			"90-formal-render-motion-units/anim-000",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-007",
-			"90-formal-render-motion-units/anim-008"
-		],
-		"note": "Found by reading the scenarios: a reorder while the previous animation runs calls the function again and the old run ends without its final `tick`. That the abort comes before the measurement has no visible effect with the fixed layout of the tests."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). For every item that the update could animate, each earlier run of an animation is aborted by the flush, whether or not the rectangle changed, and no animation of the directive applies to the element in the document in which `to` is measured. An aborted run stays aborted, applies no styles and never calls `tick` again, whatever operation follows (`animate_aborted`). Generated tests: tests/suite/90-formal-pkg-13-transitions-10/abort (the layout moves an animated element), abort-unchanged, random-*."
 	},
 	"transition.outro.nested-change": {
 		"kind": "proved",
@@ -518,18 +482,19 @@
 	"animate.fix": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteRender.Motion.fix_size",
-			"SvelteRender.Motion.fix_place",
-			"SvelteRender.Motion.fix_other"
+			"SvelteRender.Pkg13Transitions10.animate_fix",
+			"SvelteRender.Pkg13Transitions10.animate_fix_out",
+			"SvelteRender.Pkg13Transitions10.animate_fix_document"
 		],
-		"note": "Over a layout oracle, for the list of removed items of one update; fix_place needs a layout in which a translation moves only its element. Not connected to the transition machine."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). The inline position, width, height and transform after the flush, with the computed values and the from rectangle of the document after step 4 of AnimateEachUpdate (`animate_fix_document`) and the new rectangle in the document in which all fixed items of the update are out of the layout (`animate_fix_out`). `getAnimations()` returns the Web Animations of the runs and animations that user code started. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/fix, fix-animated, unfix-previous, random-*. Layouts in which removed items depend on each other are left out of the generated tests (Annex F, sec-annex-f-animate-fix-several)."
 	},
 	"animate.fix.positioned": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteRender.Motion.fix_other"
+			"SvelteRender.Pkg13Transitions10.animate_fix_positioned",
+			"SvelteRender.Pkg13Transitions10.animate_fix_document"
 		],
-		"note": "Over a layout oracle."
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). The four inline styles after the flush are those before it. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/fix-positioned, random-*."
 	},
 	"transition.name.missing": {
 		"kind": "proved",
@@ -938,5 +903,29 @@
 			"SvelteRender.Pkg13Transitions09.shown_stays"
 		],
 		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. A flush gives a `<svelte:element>` the tag name `t`. An element with the tag name `t` that is being removed is shown again and no element is created for `t`; elements with other tag names that are being removed are unchanged, so their outros go on; without an element for `t` a new one is created. `outro_resume`: the selected element is kept with its content and TransitionIn is performed for it. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/svelte-element, tests/suite/90-formal-pkg-13-transitions-09/random-*."
+	},
+	"animate.run.resumed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_resumed",
+			"SvelteRender.Pkg13Transitions10.animate_run"
+		],
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). No call for an item whose removal had started, whatever the rectangles are. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/resumed, random-*."
+	},
+	"animate.params": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_params",
+			"SvelteRender.Pkg13Transitions10.animate_run"
+		],
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). The third argument is undefined without a value, and otherwise the value of the parameters expression for the item in the state when the animation starts, after the writes of the flush and of its effects. Generated tests: tests/suite/90-formal-pkg-13-transitions-10/params, params-undefined, random-*."
+	},
+	"animate.unfix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions10.animate_unfix",
+			"SvelteRender.Pkg13Transitions10.animate_unfix_unchanged"
+		],
+		"note": "For every state that `mount` and any operations reach, every host layout and every component (`Reach`; durations and delays of animation functions not negative). From the state before the removal, over any operations that neither select the item nor set its inline styles, to the state after the flush that selects it again: the four inline styles are the same. It holds for items that were not fixed too, also when they were fixed at an earlier removal. `animate_unfix_unchanged`, the last sentence: when the last removal did not fix the item, its four inline styles are what they were just before the flush that selects it, also if user code has set them since the removal. 5.59.2 can restore older styles then (sec-annex-f-animate-unfix-stale). Generated tests: tests/suite/90-formal-pkg-13-transitions-10/fix, fix-positioned, fix-animated, unfix-previous, resumed, random-*."
 	}
 }

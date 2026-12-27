@@ -1,31 +1,15 @@
 {
 	"const.before-use": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.constBinds",
-			"SvelteRender.fragScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.const_value",
+			"SvelteRender.Pkg10TemplateTags11.const_position"
 		],
 		"tests": [
-			"90-formal-render/consttag-001",
-			"90-formal-render/consttag-003",
-			"90-formal-render/consttag-005",
-			"90-formal-render/consttag-006",
-			"90-formal-render/consttag-007",
-			"90-formal-render/consttag-008",
-			"90-formal-render/consttag-009",
-			"90-formal-render/consttag-016",
-			"90-formal-render/consttag-018",
-			"90-formal-render/consttag-019",
-			"90-formal-render/consttag-021",
-			"90-formal-render/consttag-024",
-			"90-formal-render/consttag-026",
-			"90-formal-render/consttag-028",
-			"90-formal-render/consttag-029"
+			"90-formal-pkg-10-template-tags-11/patterns",
+			"90-formal-pkg-10-template-tags-11/fragments"
 		],
-		"note": "The model computes the bindings of the whole fragment before its nodes."
+		"note": "All nodes of a fragment have the scope with all const tags (const_value); const_position: the positions of the const tags among the other nodes do not matter for the HTML."
 	},
 	"const.cycle": {
 		"kind": "proved",
@@ -62,24 +46,23 @@
 		]
 	},
 	"const.reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.constBinds",
-			"SvelteRender.fragScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.const_value",
+			"SvelteRender.Pkg10TemplateTags11.const_update",
+			"SvelteRender.Pkg10TemplateTags11.const_update_new",
+			"SvelteRender.Pkg10TemplateTags11.puN_old"
 		],
 		"tests": [
-			"90-formal-render/consttag-001",
-			"90-formal-render/consttag-002",
-			"90-formal-render/consttag-008",
-			"90-formal-render/consttag-010",
-			"90-formal-render/consttag-011",
-			"90-formal-render/consttag-017",
-			"90-formal-render/consttag-025"
+			"90-formal-pkg-10-template-tags-11/patterns",
+			"90-formal-pkg-10-template-tags-11/fragments",
+			"90-formal-pkg-10-template-tags-11/runs",
+			"90-formal-pkg-10-template-tags-11/component-nested",
+			"90-formal-pkg-10-template-tags-11/boundary-failed",
+			"90-formal-pkg-10-template-tags-11/runs-throw",
+			"90-formal-pkg-10-template-tags-11/boundary-const-derived"
 		],
-		"note": "In each test an item of the each block stays and its const value changes; the DOM after each step is compared."
+		"note": "const_value holds after any assignments, for the present values. const_update: an update gives the instance that the evaluation of all initializers anew gives (puF), whatever the deriveds kept; const_update_new: its HTML is that of a component created with the present values."
 	},
 	"const.sequence": {
 		"kind": "proved",
@@ -101,25 +84,25 @@
 		]
 	},
 	"const.value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.constBinds",
-			"SvelteRender.fragScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.const_value",
+			"SvelteRender.Pkg10TemplateTags11.eager_values",
+			"SvelteRender.Pkg10TemplateTags11.tagVal_spec",
+			"SvelteRender.Pkg10TemplateTags11.tagVal_id",
+			"SvelteRender.Pkg10TemplateTags11.pick_bound",
+			"SvelteRender.Pkg10TemplateTags11.const_outer"
 		],
 		"tests": [
-			"90-formal-render/consttag-000",
-			"90-formal-render/consttag-004",
-			"90-formal-render/consttag-010",
-			"90-formal-render/consttag-011",
-			"90-formal-render/consttag-013",
-			"90-formal-render/consttag-014",
-			"90-formal-render/consttag-020",
-			"90-formal-render/consttag-023"
+			"90-formal-pkg-10-template-tags-11/patterns",
+			"90-formal-pkg-10-template-tags-11/fragments",
+			"90-formal-pkg-10-template-tags-11/legacy-order",
+			"90-formal-pkg-10-template-tags-11/forward-not-read",
+			"90-formal-pkg-10-template-tags-11/boundary-failed",
+			"90-formal-pkg-10-template-tags-11/boundary-declarations",
+			"90-formal-pkg-10-template-tags-11/boundary-const-derived"
 		],
-		"note": "One destructuring pattern `{ d, w }` over an object literal, in an each block; no test has an identifier or array pattern. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+		"note": "Reach: every instance of a component after its creation and any number of updates, each after any assignments; At: every fragment in it, at any depth, with its scope. const_value: reading a name in the scope of its fragment gives tagVal, which is BindingInitialization of the pattern with the value of the initializer (tagVal_spec), and the value of the initializer for an identifier (tagVal_id); pick_bound: every name of the pattern is bound. Hypotheses: distinct names, no cycle (compile errors), and the evaluation reads no later const tag, which is the matter of the other requirements; eager_values derives this last one when the creation completes on the server or in development mode."
 	},
 	"debug.invalid-arguments": {
 		"kind": "proved",
@@ -1627,5 +1610,448 @@
 			"90-formal-pkg-10-template-tags-09/nullish-update"
 		],
 		"note": "nullish_param: for an object or array pattern without a default value whose argument is undefined or null, reading any name of it throws a TypeError before anything else of the pattern is evaluated, and so does BindingInitialization. arg_missing: a missing argument is undefined. nullish_tag: the render tag throws it, on both sides and in both modes. These are about {x} at the top level of the body; param_shown: in an instance that shows the present state (every reachable one, Pkg10TemplateTags06.reach_shows) each such place at any depth shows a value, so none exists whose name throws. The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.raw.render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.raw_tag",
+			"SvelteSSR.Pkg10TemplateTags10.raw_inserted",
+			"SvelteSSR.Pkg10TemplateTags10.frag_shows",
+			"SvelteSSR.Pkg10TemplateTags10.mounted_now",
+			"SvelteSSR.Pkg10TemplateTags10.flushed_now",
+			"SvelteSSR.Pkg10TemplateTags10.mounted_tag",
+			"SvelteSSR.Pkg10TemplateTags10.flushed_tag"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/place",
+			"90-formal-pkg-10-template-tags-10/callee",
+			"90-formal-pkg-10-template-tags-10/single-element-dev",
+			"90-formal-pkg-10-template-tags-10/single-element-prod",
+			"90-formal-pkg-10-template-tags-10/first-node-dev"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. raw_tag: a render tag whose callee evaluates to a raw snippet shows one element, between the DOM of the nodes before and after the tag. raw_inserted: it is the first node that parsing the trimmed result of render gives, and only setup and its effects changed it since. mounted_tag, flushed_tag: what a tag shows was made for the arguments of this tag with the state of the mount or flush that rendered it, or was there before the flush."
+	},
+	"snippet.raw.getters": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.raw_getters",
+			"SvelteSSR.Pkg10TemplateTags10.effect_reads",
+			"SvelteSSR.Pkg10TemplateTags10.effect_reruns",
+			"SvelteSSR.Pkg10TemplateTags10.getter_effect"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/getter-count",
+			"90-formal-pkg-10-template-tags-10/getter-values",
+			"90-formal-pkg-10-template-tags-10/not-reactive",
+			"90-formal-pkg-10-template-tags-10/teardown"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. raw_getters: there are as many getters as arguments, and a call of one, whatever the state is at that time, reads and yields what the argument reads and yields in the scope of the render tag. effect_reads: what an effect that calls a getter reads changes when what the argument reads changes, whatever the effect does before and after the call. effect_reruns: an effect of setup runs again in a flush exactly when what it reads changed. getter_effect: in a run, an effect that calls a getter runs again in every flush in which what the argument reads changes."
+	},
+	"snippet.raw.setup": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.raw_events",
+			"SvelteSSR.Pkg10TemplateTags10.raw_setup",
+			"SvelteSSR.Pkg10TemplateTags10.flush_each",
+			"SvelteSSR.Pkg10TemplateTags10.silent",
+			"SvelteSSR.Pkg10TemplateTags10.unmounted"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/setup",
+			"90-formal-pkg-10-template-tags-10/place",
+			"90-formal-pkg-10-template-tags-10/teardown",
+			"90-formal-pkg-10-template-tags-10/callee",
+			"90-formal-pkg-10-template-tags-10/hydrate-nested",
+			"90-formal-pkg-10-template-tags-10/setup-item",
+			"90-formal-pkg-10-template-tags-10/teardown-unmount"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. raw_setup: setup is called exactly when it is neither undefined nor null. raw_events: exactly once in the whole run, after the insertion before the anchor, with the inserted element, which nothing has changed. flush_each and silent: the effects that it created are destroyed with the rendered snippet and nothing about them happens in any later step. The reference fails the test setup-item (sec-annex-f-raw-snippet-item) and keeps the known defect sec-annex-f-raw-snippet-effect. unmounted: the unmount destroys the effects, too."
+	},
+	"snippet.raw.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.torn_down",
+			"SvelteSSR.Pkg10TemplateTags10.raw_removed",
+			"SvelteSSR.Pkg10TemplateTags10.flush_each",
+			"SvelteSSR.Pkg10TemplateTags10.unmounted"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/teardown",
+			"90-formal-pkg-10-template-tags-10/teardown-each",
+			"90-formal-pkg-10-template-tags-10/callee",
+			"90-formal-pkg-10-template-tags-10/teardown-unmount"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. torn_down: a raw snippet that was rendered and is not any more, whatever removed it, had exactly one call of the function that setup returned, after its creation. flush_each: this call is in the flush that destroys it, after the teardown functions of its effects. raw_removed gives the premise for a callee that changes. unmounted: the same when the component is unmounted after any run; then every raw snippet that the run rendered had exactly one call."
+	},
+	"snippet.raw.not-reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.render_once",
+			"SvelteSSR.Pkg10TemplateTags10.raw_kept",
+			"SvelteSSR.Pkg10TemplateTags10.flush_each"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/not-reactive",
+			"90-formal-pkg-10-template-tags-10/getter-values",
+			"90-formal-pkg-10-template-tags-10/callee"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. render_once: in the whole run, render and the function are called once for each render. raw_kept: after any change of the state, a render tag whose callee still evaluates to the same raw snippet shows the same element, changed only by the runs of the effects of setup."
+	},
+	"snippet.raw.single-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.single_element"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/single-element-dev",
+			"90-formal-pkg-10-template-tags-10/single-element-later-dev",
+			"90-formal-pkg-10-template-tags-10/single-element-prod",
+			"90-formal-pkg-10-template-tags-10/first-node-dev"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount or a hydration, then any number of steps that assign any values to any state cells and flush), any functions given to createRawSnippet, and every render tag at any depth (Frag), and hold for the runs that complete. single_element: the warning is emitted, once, exactly in development mode when the trimmed HTML does not parse as exactly one element, and only the first node of the HTML is inserted. HTML without a node, for which the reference throws in development mode, is the known defect sec-annex-f-raw-snippet-empty. The tests cover HTML that begins with a text or a comment, or has something after the element."
+	},
+	"snippet.raw.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.server_raw",
+			"SvelteSSR.Pkg10TemplateTags10.server_tag",
+			"SvelteSSR.Pkg10TemplateTags10.server_events",
+			"SvelteSSR.Pkg10TemplateTags10.server_client"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/server-verbatim",
+			"90-formal-pkg-10-template-tags-10/place",
+			"90-formal-pkg-10-template-tags-10/getter-count",
+			"90-formal-pkg-10-template-tags-10/setup"
+		],
+		"note": "For any component and state. server_raw: the server calls the function with one getter per argument, which yields the value of the argument, and render once, and outputs the trimmed String. server_tag: this String is at the place of the render tag, verbatim. server_events: no setup, teardown or effect runs on the server. server_client: the client with the same state gets the same String."
+	},
+	"snippet.raw.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags10.adopt_order",
+			"SvelteSSR.Pkg10TemplateTags10.hydrated",
+			"SvelteSSR.Pkg10TemplateTags10.hydrate_same",
+			"SvelteSSR.Pkg10TemplateTags10.hydrate_no_mismatch"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-10/place",
+			"90-formal-pkg-10-template-tags-10/hydrate-nested",
+			"90-formal-pkg-10-template-tags-10/setup",
+			"90-formal-pkg-10-template-tags-10/single-element-later-dev"
+		],
+		"note": "For any component. adopt_order: the rendered raw snippets have, in document order, the first nodes of the raw snippets of the server-rendered DOM: the same nodes. hydrated: no render is called and nothing is inserted, and setup is called once with the adopted element. hydrate_same: for the server output of the same component and state, this element is the one that the client would have created. hydrate_no_mismatch: the hydration of this output finds the nodes that it expects."
+	},
+	"const.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.const_runs",
+			"SvelteRender.Pkg10TemplateTags11.update_runs",
+			"SvelteRender.Pkg10TemplateTags11.first_read",
+			"SvelteRender.Pkg10TemplateTags11.no_change",
+			"SvelteRender.Pkg10TemplateTags11.creation_lazy",
+			"SvelteRender.Pkg10TemplateTags11.write_sig",
+			"SvelteRender.Pkg10TemplateTags11.next_spec",
+			"SvelteRender.Pkg10TemplateTags11.valid_getS"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/runs",
+			"90-formal-pkg-10-template-tags-11/runs-dev",
+			"90-formal-pkg-10-template-tags-11/runs-throw",
+			"90-formal-pkg-10-template-tags-11/runs-throw-update"
+		],
+		"note": "A run is counted also if the initializer throws; the derived then keeps the exception (Memo.value). const_runs: in every reachable store an initializer has run at most once more than the names that it references changed (versions, defined by write_sig and next_spec); update_runs: in one update each initializer runs at most once, and one that has run before only if something that its last run read is not up to date; first_read: it has run after the first read, and a second read runs nothing, for values and exceptions; creation_lazy: on the client outside development mode the creation runs nothing. How often it runs beyond that is implementation-defined (Annex E), so the tests compare the runs of a step without their order. The const tags of a boundary have a second derived for its snippet, which is counted by itself."
+	},
+	"const.legacy-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.legacy_initializer",
+			"SvelteRender.Pkg10TemplateTags11.legacy_refs_before",
+			"SvelteRender.Pkg10TemplateTags11.legacy_order",
+			"SvelteRender.Pkg10TemplateTags11.legacy_creation",
+			"SvelteRender.Pkg10TemplateTags11.legacy_refs",
+			"SvelteRender.Pkg10TemplateTags11.legacyOrder_sound",
+			"SvelteRender.Pkg10TemplateTags11.legacyOrder_cycle",
+			"SvelteRender.Pkg10TemplateTags11.legacyOrder_acyclic"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/legacy-order",
+			"90-formal-pkg-10-template-tags-11/legacy-order-else",
+			"90-formal-pkg-10-template-tags-11/legacy-order-boundary-server"
+		],
+		"note": "For every fragment, the content of svelte:boundary included. legacy_initializer: the initializer of every const tag has the value that it has in the scope with all const tags of the fragment; legacy_refs_before: every const tag that it references is evaluated before it, so there is no ReferenceError on the server and in development mode. Nothing is assumed about the patterns there. legacy_order and legacy_creation are about the whole tag and need PatternsOk: the default values and computed keys of patterns reference no const tag that is evaluated later; LegacyTagOrder orders by the initializers only, and what a default value or computed key reads from a later const tag is implementation-defined. The client side of the boundary is the known defect sec-annex-f-const-boundary."
+	},
+	"const.forward-reference-runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.forward_reference",
+			"SvelteRender.Pkg10TemplateTags11.runAll_value",
+			"SvelteRender.Pkg10TemplateTags11.reads_error"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/forward-dev",
+			"90-formal-pkg-10-template-tags-11/forward-pattern-dev",
+			"90-formal-pkg-10-template-tags-11/forward-pattern-outer-dev",
+			"90-formal-pkg-10-template-tags-11/forward-server",
+			"90-formal-pkg-10-template-tags-11/forward-not-read"
+		],
+		"note": "Any fragment in any scope, on the server and in development mode. ReadsName: the evaluation reaches the read. The enclosing scope may declare the name, too; the const tags before it are assumed not to throw. forward-pattern-outer-dev is an expected failure."
+	},
+	"const.forward-reference-runes.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.forward_lazy",
+			"SvelteRender.Pkg10TemplateTags11.creation_lazy"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/forward-lazy"
+		],
+		"note": "The creation of the const tags never throws; the instance is the one of the nodes in a scope in which a later const tag has some value (Cfg.unspec, about which nothing is assumed)."
+	},
+	"const.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.server_runs",
+			"SvelteRender.Pkg10TemplateTags11.start_once",
+			"SvelteRender.Pkg10TemplateTags11.eager_values"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/patterns",
+			"90-formal-pkg-10-template-tags-11/runs",
+			"90-formal-pkg-10-template-tags-11/runs-dev",
+			"90-formal-pkg-10-template-tags-11/legacy-order",
+			"90-formal-pkg-10-template-tags-11/forward-server",
+			"90-formal-pkg-10-template-tags-11/fragments"
+		],
+		"note": "server_runs: the runs at the creation are those of the const tags in the order of EvaluateConstTags, before the nodes, and after the whole rendering each has run once; eager_values: the values."
+	},
+	"snippet.props.const-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.snippet_reference",
+			"SvelteRender.Pkg10TemplateTags11.snippet_throws",
+			"SvelteRender.Pkg10TemplateTags11.nested_reference",
+			"SvelteStatic.Rows.constRefSpans_sync"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/component-reference",
+			"90-formal-pkg-10-template-tags-11/component-reference-server",
+			"90-formal-pkg-10-template-tags-11/component-nested"
+		],
+		"note": "constRefSpans_sync: without experimental.async the compiler reports nothing for such a reference. Cfg.known: the value of a const tag that is known at compile time; the hypothesis is the condition of the requirement."
+	},
+	"snippet.props.boundary-const-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags11.decl_value",
+			"SvelteRender.Pkg10TemplateTags11.reachB_scope",
+			"SvelteRender.Pkg10TemplateTags11.failed_declarations",
+			"SvelteRender.Pkg10TemplateTags11.pending_declarations",
+			"SvelteRender.Pkg10TemplateTags11.decl_bindings",
+			"SvelteRender.Pkg10TemplateTags11.decl_initial",
+			"SvelteRender.Pkg10TemplateTags11.boundary_failed",
+			"SvelteRender.Pkg10TemplateTags11.boundary_pending",
+			"SvelteRender.Pkg10TemplateTags11.const_value"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-11/boundary-failed",
+			"90-formal-pkg-10-template-tags-11/boundary-failed-mount",
+			"90-formal-pkg-10-template-tags-11/boundary-pending-server",
+			"90-formal-pkg-10-template-tags-11/boundary-declarations",
+			"90-formal-pkg-10-template-tags-11/boundary-failed-declarations",
+			"90-formal-pkg-10-template-tags-11/boundary-pending-declarations",
+			"90-formal-pkg-10-template-tags-11/boundary-failed-server",
+			"90-formal-pkg-10-template-tags-11/boundary-declaration-patterns"
+		],
+		"note": "Const tags at any depth: boundary_failed, boundary_pending, and const_value with At.copy. Content with declaration tags, with any patterns and several declarators, for a boundary in any scope and any store, between whose updates other parts of the component run (ReachB.other): reachB_scope: the snippet has the scope of the content; decl_value: it reads the present values; decl_initial: which are those of the initializers after the creation. failed_declarations and boundary_failed hold on the client and on the server with transformError. boundary-pending-server, boundary-pending-declarations, boundary-failed-server and boundary-failed-declarations are expected failures: the reference has only const tags in the snippets, and only on the client."
+	},
+	"decl.const-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.const_order",
+			"SvelteRender.Pkg10TemplateTags12.const_order_runes",
+			"SvelteRender.Pkg10TemplateTags12.const_order_legacy",
+			"SvelteRender.Pkg10TemplateTags12.legacyOrder_sound",
+			"SvelteRender.Pkg10TemplateTags12.legacyOrder_total",
+			"SvelteRender.Pkg10TemplateTags12.vis_refs",
+			"SvelteRender.Pkg10TemplateTags12.vis_decl_order",
+			"SvelteRender.Pkg10TemplateTags12.legacy_keeps_tags",
+			"SvelteRender.Pkg10TemplateTags12.reads_preceding",
+			"SvelteRender.Pkg10TemplateTags12.derived_read"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/order-runes",
+			"90-formal-pkg-10-template-tags-12/order-legacy",
+			"90-formal-pkg-10-template-tags-12/tdz-const",
+			"90-formal-pkg-10-template-tags-12/tdz-const-server"
+		],
+		"note": "const_order: the initializers that run at the creation run once each, in the order Cfg.dcls, for every list of tags, scope and store; const_order_runes: this is the source order in runes mode; const_order_legacy: in legacy mode it is that of LegacyTagOrder, which exists without a cycle (const.cycle) and has every tag once. reads_preceding: a read of a variable of a preceding declarator gives its value. legacy_keeps_tags: a declaration tag comes before a const tag that follows it, in legacy mode unless a const tag before the declaration tag references that const tag, which is the exception of the last sentence of the requirement (example tags'). derived_read: a read of a preceding $derived gives its current value."
+	},
+	"decl.evaluate-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.evaluate_once",
+			"SvelteRender.Pkg10TemplateTags12.evaluated_at_creation",
+			"SvelteRender.Pkg10TemplateTags12.plain_keeps_value",
+			"SvelteRender.Pkg10TemplateTags12.instance_kept_or_new"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/order-runes",
+			"90-formal-pkg-10-template-tags-12/instances",
+			"90-formal-pkg-10-template-tags-12/plain",
+			"90-formal-pkg-10-template-tags-12/plain-legacy",
+			"90-formal-pkg-10-template-tags-12/scopes",
+			"90-formal-pkg-10-template-tags-12/plain-blocks"
+		],
+		"note": "For every template of the model, every scope and every state after the mount and any clicks (Reach), and every instance of a fragment in it (Sub). evaluate_once: the log has exactly one run of the initializer of each declarator without a rune or with $state; evaluated_at_creation: it is at the creation of the instance; plain_keeps_value: a click that does not assign to the variable keeps its value. instance_kept_or_new: a click keeps the cells of every instance that stays at its place, and an instance at a new place has new cells, for which nothing had run."
+	},
+	"decl.before-use": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.before_use",
+			"SvelteRender.Pkg10TemplateTags12.nodes_use",
+			"SvelteRender.Pkg10TemplateTags12.nested_use"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/derived",
+			"90-formal-pkg-10-template-tags-12/instances",
+			"90-formal-pkg-10-template-tags-12/patterns",
+			"90-formal-pkg-10-template-tags-12/scopes",
+			"90-formal-pkg-10-template-tags-12/before-blocks"
+		],
+		"note": "For every template of the model, every scope and every state after the mount and any clicks (Reach), and every instance of a fragment in it (Sub). The text at every position, also before the tag, is evaluated in the scope that has the bindings of all tags of the fragment, and shows their values. nodes_use: the same for the tests of if blocks, the number of items of each blocks and the scopes of handlers; nested_use: also in the elements, branches and items inside the fragment, at every depth, unless something in between declares the name. Attributes, components and snippets are not nodes of the model."
+	},
+	"decl.let-plain": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.let_plain",
+			"SvelteRender.Pkg10TemplateTags12.let_plain_value"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/plain",
+			"90-formal-pkg-10-template-tags-12/plain-legacy",
+			"90-formal-pkg-10-template-tags-12/plain-blocks"
+		],
+		"note": "For every template of the model, every scope and every state after the mount and any clicks (Reach), and every instance of a fragment in it (Sub). let_plain: a click whose handler assigns only to let bindings without a rune leaves the whole instance as it is; let_plain_value: a later read gives the assigned value. This is stronger than the requirement, by which a part of the template may show the new value when another expression of the same fragment is updated (Annex E): the theorem is proved for an implementation in which every text has its own effect. The reference updates the texts of a fragment together, so the tests have the text of such a binding alone in its fragment."
+	},
+	"decl.state": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.state_shown",
+			"SvelteRender.Pkg10TemplateTags12.state_assigned",
+			"SvelteRender.Pkg10TemplateTags12.state_own",
+			"SvelteRender.Pkg10TemplateTags12.instance_kept_or_new"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/state",
+			"90-formal-pkg-10-template-tags-12/instances",
+			"90-formal-pkg-10-template-tags-12/patterns-runes",
+			"90-formal-pkg-10-template-tags-12/before-blocks"
+		],
+		"note": "For every template of the model, every scope and every state after the mount and any clicks (Reach), and every instance of a fragment in it (Sub). state_shown, state_assigned: after an assignment and the flush every text that reads the binding shows the assigned value; state_own: a new instance has new cells, which no other instance has. $state proxies are not modelled. instance_kept_or_new: a branch or an item that is created has new cells, one that stays keeps its cells."
+	},
+	"decl.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.derived_shown",
+			"SvelteRender.Pkg10TemplateTags12.derived_shown_unique",
+			"SvelteRender.Pkg10TemplateTags12.derived_read",
+			"SvelteRender.Pkg10TemplateTags12.now_unique",
+			"SvelteRender.Pkg10TemplateTags12.gives_unique"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/derived",
+			"90-formal-pkg-10-template-tags-12/state",
+			"90-formal-pkg-10-template-tags-12/patterns-runes",
+			"90-formal-pkg-10-template-tags-12/before-blocks"
+		],
+		"note": "For every template of the model, every scope and every state after the mount and any clicks (Reach), and every instance of a fragment in it (Sub). Every text that reads the binding shows its current value (Now: what the initializer gives for the current values of what it reads); this value is unique; a read at any time, also in a handler, gives the current value. Assignments to deriveds are not modelled here (derived.override)."
+	},
+	"decl.destructuring": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.destructuring",
+			"SvelteRender.Pkg10TemplateTags12.destructuring_derived",
+			"SvelteRender.Pkg10TemplateTags12.prog_destructures",
+			"SvelteRender.Pkg10TemplateTags12.reads_preceding"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/patterns",
+			"90-formal-pkg-10-template-tags-12/patterns-runes"
+		],
+		"note": "For every pattern with nested object and array patterns, computed keys, default values, elisions and rest elements: the names of the declarator are those of the pattern, and each has the part of the value at its path, with defaults evaluated in the scope of the fragment (Destructured), for variables, state and deriveds; reads_preceding: a later declarator reads an earlier one."
+	},
+	"decl.tdz": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags12.tdz",
+			"SvelteRender.Pkg10TemplateTags12.tdz_later",
+			"SvelteRender.Pkg10TemplateTags12.tdz_derived",
+			"SvelteRender.Pkg10TemplateTags12.no_tdz",
+			"SvelteRender.Pkg10TemplateTags12.tdz_through"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/tdz",
+			"90-formal-pkg-10-template-tags-12/tdz-server",
+			"90-formal-pkg-10-template-tags-12/tdz-const",
+			"90-formal-pkg-10-template-tags-12/tdz-const-server"
+		],
+		"note": "tdz: if the evaluation of an initializer comes to the read of a name of its own or of a later declarator, the creation throws a ReferenceError; tdz_later: in the terms of the source, for a name of a later tag; tdz_derived: also through a derived; no_tdz: after the creation nothing is in its temporal dead zone. tdz_through: also through any number of deriveds (Dead), as an exception of the creation."
+	},
+	"decl.await.once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg10TemplateTags12.await_at_most_once",
+			"SvelteAsync.Pkg10TemplateTags12.await_once",
+			"SvelteAsync.Pkg10TemplateTags12.await_keeps"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/await-once",
+			"90-formal-pkg-10-template-tags-12/await-derived",
+			"90-formal-pkg-10-template-tags-12/await-context",
+			"90-formal-pkg-10-template-tags-12/await-modes"
+		],
+		"note": "For every fragment with declaration tags (initializers are arbitrary codes that read state, bindings and contexts and await), and every state after any events in any order (Reach): creations, destructions, fulfillments, state changes, resumptions, and other code that leaves any context. The initializer starts at most once, and exactly once when the binding is initialized; its value is that of this evaluation, in which every await gives the fulfillment value; the binding, the text and the log of the evaluation stay the same after any later events."
+	},
+	"decl.await.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg10TemplateTags12.derived_shown",
+			"SvelteAsync.Pkg10TemplateTags12.derived_again",
+			"SvelteAsync.Pkg10TemplateTags12.derived_settled",
+			"SvelteAsync.Pkg10TemplateTags12.Gives.unique"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/await-derived",
+			"90-formal-pkg-10-template-tags-12/await-context",
+			"90-formal-pkg-10-template-tags-12/await-modes"
+		],
+		"note": "For every fragment with declaration tags (initializers are arbitrary codes that read state, bindings and contexts and await), and every state after any events in any order (Reach): creations, destructions, fulfillments, state changes, resumptions, and other code that leaves any context. derived_again: when a state variable that the latest evaluation read changes, the derived has to be evaluated again, and starts at the beginning of its code; derived_shown: when its latest evaluation is complete, the text is the only value of the code for the current state, bindings and promises; derived_settled: when nothing can go on, this is so unless a promise is not fulfilled or a ReferenceError was thrown. That the changes of a batch are shown together is sec-async-batches, not modelled here. A ReferenceError is thrown only by an evaluation that came to the read of its own binding or of that of a later declarator (Forward)."
+	},
+	"decl.await.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg10TemplateTags12.context_restored",
+			"SvelteAsync.Pkg10TemplateTags12.owner_restored",
+			"SvelteAsync.Pkg10TemplateTags12.no_context_error",
+			"SvelteAsync.Pkg10TemplateTags12.goes_on",
+			"SvelteAsync.Pkg10TemplateTags12.goes_on_ordered"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/await-context",
+			"90-formal-pkg-10-template-tags-12/await-modes"
+		],
+		"note": "For every fragment with declaration tags (initializers are arbitrary codes that read state, bindings and contexts and await), and every state after any events in any order (Reach): creations, destructions, fulfillments, state changes, resumptions, and other code that leaves any context. context_restored: every getContext, before or after an await, in an initializer or in a derived, gives the context of the component of the fragment; owner_restored: every derived belongs to the effect of its instance; no_context_error: no evaluation throws lifecycle_outside_component or async_derived_orphan; goes_on: the following declarators are evaluated unless something waits or throws. The reference violates this for a declarator after an awaited $derived and after an initializer with nothing evaluated after its last await (sec-annex-f-decl-await-context). goes_on_ordered: if the initializers read only earlier bindings, nothing throws, and the declarators are all evaluated unless something waits for a promise. await-modes checks the server, too."
+	},
+	"decl.await.destroyed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg10TemplateTags12.destroyed_stops"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-12/await-destroyed",
+			"10-template-tags/decl-await-destroyed"
+		],
+		"note": "For every fragment with declaration tags (initializers are arbitrary codes that read state, bindings and contexts and await), and every state after any events in any order (Reach), whatever happens after the destruction, the fulfillment of the awaited promise included: no initializer of a declarator after the one that was being evaluated starts, and no derived of such a declarator is created. A declarator is a tag of its own in the machine, and a const tag is a declarator with $derived; whether the remaining declarators of the suspended tag are evaluated is implementation-defined, and the machine does not evaluate them. The suspended initializer itself goes on to its end, as an async function does. The tests have one declarator in each tag."
 	}
 }

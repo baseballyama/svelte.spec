@@ -223,6 +223,29 @@ import SvelteStdlib.Pkg21StdlibMotion09Command
 import SvelteStdlib.Pkg21StdlibMotion09Examples
 import SvelteStdlib.Pkg21StdlibMotion09Audit
 import SvelteStdlib.Pkg21StdlibMotion09Axioms
+import SvelteStdlib.Pkg11Bindings10
+import SvelteStdlib.Pkg11Bindings10Examples
+import SvelteStdlib.Pkg11Bindings10Axioms
+import SvelteStdlib.Pkg21StdlibMotion10
+import SvelteStdlib.Pkg21StdlibMotion10Proofs
+import SvelteStdlib.Pkg21StdlibMotion10Tween
+import SvelteStdlib.Pkg21StdlibMotion10Command
+import SvelteStdlib.Pkg21StdlibMotion10Examples
+import SvelteStdlib.Pkg21StdlibMotion10Axioms
+import SvelteStdlib.Pkg21StdlibMotion11Store
+import SvelteStdlib.Pkg21StdlibMotion11
+import SvelteStdlib.Pkg21StdlibMotion11Inv
+import SvelteStdlib.Pkg21StdlibMotion11Reqs
+import SvelteStdlib.Pkg21StdlibMotion11Frames
+import SvelteStdlib.Pkg21StdlibMotion11Class
+import SvelteStdlib.Pkg21StdlibMotion11Tweened
+import SvelteStdlib.Pkg21StdlibMotion11TweenedInv
+import SvelteStdlib.Pkg21StdlibMotion11TweenedReqs
+import SvelteStdlib.Pkg21StdlibMotion11Command
+import SvelteStdlib.Pkg21StdlibMotion11Examples
+import SvelteStdlib.Pkg21StdlibMotion11TweenedAudit
+import SvelteStdlib.Pkg21StdlibMotion11Audit
+import SvelteStdlib.Pkg21StdlibMotion11Axioms
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

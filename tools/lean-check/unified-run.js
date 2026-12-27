@@ -25,8 +25,8 @@
  *
  * `unifiedModules(rows, { warnings })`: for each `{ source, co, filename }`, the tree of acorn
  * (es.js), the side table and the compile options that the harness passes to `compileModule`
- * (`filename`, `generate`, `dev`, and `experimental` and `rootDir` when they are truthy,
- * tests/harness/compile.js), then `check-module-unified`. Sets on each row
+ * (those of the test with `filename`, `generate` and `dev`, tests/harness/compile.js) and the
+ * warning codes that `warningFilter` filters, then `check-module-unified`. Sets on each row
  * `acornRejects` or `out`.
  */
 import path from 'node:path';
@@ -223,7 +223,7 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 		} catch {
 			r.facts = false;
 		}
-		const ax = a11yExtras(input.component, r.co, a11y);
+		const ax = a11yExtras(input.component, r.co, a11y, r.filename);
 		inputs.push({ ...input, es, renderer: ax.renderer, text: ax.text, filtered: [...new Set([...(input.filtered ?? []), ...ax.filtered])], side: sideTable(r.source) });
 		idx.push(i);
 	});
@@ -275,10 +275,8 @@ export async function unifiedModules(mods, { warnings }) {
 		try {
 			const m = await moduleInput(r.source);
 			// the options that the harness passes to compileModule (tests/harness/compile.js)
-			const co = { filename: r.filename, generate: 'client', dev: false };
-			if (r.co.experimental) co.experimental = r.co.experimental;
-			if (r.co.rootDir) co.rootDir = r.co.rootDir;
-			minputs.push({ ...m, experimentalAsync: !!r.co.experimental?.async, side: await moduleSideTable(r.source), compileOptions: optValue(co, r.filename), filtered: [] });
+			const co = { ...r.co, filename: r.filename, generate: 'client', dev: false };
+			minputs.push({ ...m, experimentalAsync: !!r.co.experimental?.async, side: await moduleSideTable(r.source), compileOptions: optValue(co, r.filename), filtered: filteredBy(r.co, warnings, r.filename) });
 			midx.push(i);
 		} catch {
 			r.acornRejects = true;

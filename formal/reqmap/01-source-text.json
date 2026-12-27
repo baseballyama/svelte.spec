@@ -49,354 +49,208 @@
 		"note": "The mode is the one that the references without the resolved ones determine; an occurrence inside a function with a parameter of that name is not free in its fragment; and a component whose rune names are all shadowed, candidates or absent is in legacy mode. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (shadowed-*)."
 	},
 	"options.ce.empty-tag": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.empty_tag",
+			"SvelteElements.Pkg01SourceText10.no_tagError_iff",
+			"SvelteElements.Pkg01SourceText10.no_code_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-tag-021"
-		],
-		"note": "Only customElement=\"\" is generated; the object form with tag: \"\" is only in the definition. The lemma validateTagName_empty is one step of the definition and is not counted."
+		"note": "Both spellings, the object literal next to any valid other properties: none of the five codes is reported, and the component is accepted exactly when it is without the attribute, as a custom element component. Hypothesis `Setting` as in options.ce.null. `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (empty-tag-*)."
 	},
 	"options.ce.non-object": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.non_object",
+			"SvelteElements.Pkg01SourceText10.invalid_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-022",
-			"90-formal-static-codes/ce-value-023",
-			"90-formal-static-codes/ce-value-024",
-			"90-formal-static-codes/ce-value-025",
-			"90-formal-static-codes/ce-value-026"
-		],
-		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "For every expression whose form, without the parentheses that enclose it, is neither the literal null nor an object literal. As in ReadCustomElementOption step 2, only the first part of the value counts, so the theorem also covers a quoted value that starts with an expression tag. `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (non-object-*)."
 	},
 	"options.ce.null": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.null_accepted",
+			"SvelteElements.Pkg01SourceText10.null_configures_nothing",
+			"SvelteElements.Pkg01SourceText10.no_code_iff",
+			"SvelteElements.Pkg01SourceText10.null_valid"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-000"
-		],
-		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "Accepted: none of the five codes is reported, and the component has exactly the errors that it has without the attribute and with the same value of the compile option. Configure nothing: the client module has no configuration, and does in every program what the module without the attribute does. no_code_iff with null_valid: none of the codes, without further hypotheses. Hypothesis `Setting` of the comparison: the attribute is the only one, the compile options are an object whose customElement option is absent or is or returns a Boolean, and `BoolEq`, the closed fact that the derived equality of OptValue, a partial function, finds a Boolean equal to itself (evaluated in the examples). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (null-*; the placement of $host shows whether the component is a custom element component)."
 	},
 	"options.ce.object-shape": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.object_shape",
+			"SvelteElements.Pkg01SourceText10.invalid_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-027"
-		],
-		"note": "Only the spread element is generated; a computed key is only in the definition. The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "Whatever the other properties are. invalid_iff: also a key that is a string or number literal, the rest of step 7. `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (object-shape-*)."
 	},
 	"options.ce.props": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.props_iff",
+			"SvelteElements.Pkg01SourceText10.rejected"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-016",
-			"90-formal-static-codes/ce-value-017",
-			"90-formal-static-codes/ce-value-018"
-		],
-		"note": "Generated: a props value that is not an object literal and a property whose value is not an object literal. Invalid type, reflect and attribute values, unknown keys and computed keys are only in the definition (validPropOption)."
+		"note": "Exactly when the object literal passes the steps before (keys, tag), has a `props` property, and its value is not a `PropsValue`, the conditions of step 10.b as a predicate. The values of properties are nodes of the ECMAScript tree, which has no parentheses (JsSyntax.bareShape removes them only around the whole expression). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (props-*)."
 	},
 	"options.ce.reserved": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.reserved_iff",
+			"SvelteElements.Pkg01SourceText10.reserved_match",
+			"SvelteElements.Pkg01SourceText10.rejected"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-tag-015",
-			"90-formal-static-codes/ce-tag-016",
-			"90-formal-static-codes/ce-tag-017",
-			"90-formal-static-codes/ce-tag-018",
-			"90-formal-static-codes/ce-tag-019"
-		],
-		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "Exactly when the single text, or the string literal of `tag` in an object literal whose keys pass step 7, is one of the eight names. The values of properties are nodes of the ECMAScript tree, which has no parentheses (JsSyntax.bareShape removes them only around the whole expression). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (reserved-*: each name, as a text or as a property)."
 	},
 	"options.ce.shadow": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.shadow_iff",
+			"SvelteElements.Pkg01SourceText10.rejected"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-007",
-			"90-formal-static-codes/ce-value-008",
-			"90-formal-static-codes/ce-value-009",
-			"90-formal-static-codes/ce-value-010",
-			"90-formal-static-codes/ce-value-011",
-			"90-formal-static-codes/ce-value-012"
-		],
-		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "Exactly when the object literal passes the steps before (keys, tag, props), has a `shadow` property, and its value is neither \"open\", \"none\" nor an object literal. The values of properties are nodes of the ECMAScript tree, which has no parentheses (JsSyntax.bareShape removes them only around the whole expression). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (shadow-*)."
 	},
 	"options.ce.tagname": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.tagname_iff",
+			"SvelteElements.Pkg01SourceText10.matchesTagName_iff",
+			"SvelteElements.Pkg01SourceText10.no_tagError_iff",
+			"SvelteElements.Pkg01SourceText10.rejected"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-tag-000",
-			"90-formal-static-codes/ce-tag-001",
-			"90-formal-static-codes/ce-tag-002",
-			"90-formal-static-codes/ce-tag-003",
-			"90-formal-static-codes/ce-tag-004",
-			"90-formal-static-codes/ce-tag-005",
-			"90-formal-static-codes/ce-tag-006",
-			"90-formal-static-codes/ce-tag-007",
-			"90-formal-static-codes/ce-tag-008",
-			"90-formal-static-codes/ce-tag-009",
-			"90-formal-static-codes/ce-tag-010",
-			"90-formal-static-codes/ce-tag-011",
-			"90-formal-static-codes/ce-tag-012",
-			"90-formal-static-codes/ce-tag-013",
-			"90-formal-static-codes/ce-tag-014",
-			"90-formal-static-codes/ce-tag-020",
-			"90-formal-static-codes/ce-value-004",
-			"90-formal-static-codes/ce-value-005",
-			"90-formal-static-codes/ce-value-006"
-		],
-		"note": "Tag names in the attribute (ce-tag) and tag properties that are not string literals (ce-value-004 to -006). The lemmas validateTagName_* are single steps of the definition and are not counted."
+		"note": "Exactly when the value is a text with something after it, a single non-empty text that TagNameRegExp does not match, or a valid list of properties whose (first) `tag` is not a string literal or is such a String. TagNameMatch states `^[a-z]C*-C*$` with the ranges of the class as data; matchesTagName_iff relates it to the function that the check runs. rejected: the component is rejected. The values of properties are nodes of the ECMAScript tree, which has no parentheses (JsSyntax.bareShape removes them only around the whole expression). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (tagname-*: every end of every range, code points next to the ranges, character references, escapes, and the forms of a tag property)."
 	},
 	"options.ce.valid-object": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.readCustomElement",
-			"SvelteStatic.XCtx.validateTagName",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.valid_object",
+			"SvelteElements.Pkg01SourceText10.object_valid_iff",
+			"SvelteElements.Pkg01SourceText10.no_code_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-value-001",
-			"90-formal-static-codes/ce-value-013",
-			"90-formal-static-codes/ce-value-014",
-			"90-formal-static-codes/ce-value-015",
-			"90-formal-static-codes/ce-value-019",
-			"90-formal-static-codes/ce-value-002",
-			"90-formal-static-codes/ce-value-028"
-		],
-		"note": "Each known property alone and all four together (ce-value-028). A property with another identifier key is not generated."
+		"note": "None of the five codes is reported exactly for an object literal that is a `ValidConfig` (which asks nothing of `extend` and of other keys), and the component is then accepted exactly when it is without the attribute, as a custom element component. Hypothesis `Setting` as in options.ce.null. The values of properties are nodes of the ECMAScript tree, which has no parentheses (JsSyntax.bareShape removes them only around the whole expression). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (valid-object-*, props-valid, shadow-open, shadow-none, shadow-object)."
 	},
 	"options.combine.element-wins": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows.resolveRun",
-			"SvelteRender.Rows.lowerComponentCo",
-			"SvelteStatic.effectiveRunes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.element_wins",
+			"SvelteElements.Pkg01SourceText11.compile_option_used",
+			"SvelteElements.Pkg01SourceText11.mode_effective",
+			"SvelteElements.Pkg01SourceText11.legacy_effective",
+			"SvelteElements.Pkg01SourceText11.render_effective",
+			"SvelteElements.Pkg01SourceText11.css_effective"
 		],
-		"tests": [
-			"90-formal-render-options/ns-001",
-			"90-formal-render-options/ns-003",
-			"90-formal-render-options/ns-004",
-			"90-formal-render-options/pw-001",
-			"90-formal-render-options/pw-003"
-		],
-		"note": "resolveRun_ns_record and resolveRun_pw_record give the precedence for namespace and preserveWhitespace; effectiveRunes defines it for runes. Only these two options are generated in both places."
+		"note": "For each of the six options: the resolved value is that of the attribute when it is there, else that of the compile option. mode_effective, legacy_effective and render_effective: the resolved mode, immutable, accessors, namespace and preserveWhitespace are those that the static checks and the render models use. css_effective: the model of the styles injects them for a css attribute, whatever the compile option is; without the attribute, the link of css to that model is only tested, because its comparison of option values is a partial function. Generated tests: 90-formal-pkg-01-source-text-11 (combine-*)."
 	},
 	"options.compile.css-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.invalid_iff",
+			"SvelteElements.Pkg01SourceText11.css_value",
+			"SvelteElements.Pkg01SourceText11.rejected_only"
 		],
-		"tests": [
-			"90-formal-static-codes/options-028",
-			"90-formal-static-codes/options-029",
-			"90-formal-static-codes/options-030"
-		],
-		"note": "The values injected, external and none."
+		"note": "Without a css attribute, options_invalid_value is reported for every value but undefined, \"external\" and \"injected\". rejected_only: this error is the only one, whatever the source text, and there are no resolved options. Generated tests: 90-formal-pkg-01-source-text-11 (css-*)."
 	},
 	"options.compile.custom-renderer-function": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.componentRendererModule"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.renderer_function",
+			"SvelteElements.Pkg01SourceText11.renderer_function_unused",
+			"SvelteElements.Pkg01SourceText11.renderer_result",
+			"SvelteElements.Pkg01SourceText11.calls_filename",
+			"SvelteElements.Pkg01SourceText11.rejected_only"
 		],
-		"tests": [
-			"90-formal-elements-full/select-015",
-			"90-formal-elements-full/select-016",
-			"90-formal-elements-full/select-017",
-			"90-formal-elements-full/select-019",
-			"90-formal-elements-full/select-020",
-			"90-formal-elements-full/select-022",
-			"90-formal-elements-full/select-018",
-			"90-formal-elements-full/select-021",
-			"90-formal-elements-full/select-023"
-		],
-		"note": "Functions with string, null and undefined results, with and without the attribute; select-021 is the rejection of an undefined result and select-022, -023 show that the result is not validated when the attribute is present. That the function gets { filename }, or is not called, is not observed. select_function and select_attribute only unfold the definition."
+		"note": "Without the attribute: one call with { filename } unless css or customElement has already ended the compilation, and options_invalid_value for a result that is neither a String nor null. With the attribute: no call, and the outcome is the same for any two functions. A String or null is used as the renderer (renderer_result). calls_filename: the filename of the argument is the compile option filename, or \"(unknown)\". rejected_only: this error is the only one, whatever the source text, and there are no resolved options. Generated tests: 90-formal-pkg-01-source-text-11 (renderer-function-*)."
 	},
 	"options.compile.custom-renderer-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.validOption",
-			"SvelteElements.Full.isRelative"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.badRenderer_iff",
+			"SvelteElements.Pkg01SourceText11.renderer_value",
+			"SvelteElements.Pkg01SourceText11.renderer_value_module",
+			"SvelteStatic.Pkg01SourceText11.relative_iff"
 		],
-		"tests": [
-			"90-formal-elements-full/select-006",
-			"90-formal-elements-full/select-014",
-			"90-formal-static-unified/module--options--custom-renderer-dot",
-			"90-formal-static-unified/module--options--custom-renderer-number"
-		],
-		"note": "select_relative_rejected covers the relative strings through the definition."
+		"note": "BadRenderer: not undefined, true, a String or a function, or a String that begins with a relative path segment. `Rejects`: no diagnostic but one error of the option, which has this code when the object has no other fault (which of several faults is reported is implementation-defined). Generated tests: 90-formal-pkg-01-source-text-11 (renderer-*, module-renderer-*)."
 	},
 	"options.compile.deprecated-warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions",
-			"SvelteStatic.Options.otherWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.deprecated_codes",
+			"SvelteElements.Pkg01SourceText11.deprecated_warning"
 		],
-		"tests": [
-			"90-formal-static-codes/options-021",
-			"90-formal-static-codes/options-022",
-			"90-formal-static-codes/options-023"
-		],
-		"note": "The compile options accessors and immutable, true and false, in the default mode of the test component."
+		"note": "The warning is reported exactly when the value is not undefined and warningFilter keeps it, for every component, thus in either mode. Generated tests: 90-formal-pkg-01-source-text-11 (option-warnings-*, undefined-all)."
 	},
 	"options.compile.invalid-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions",
-			"SvelteStatic.Options.accepts"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.invalid_fault_iff",
+			"SvelteElements.Pkg01SourceText11.invalid_value",
+			"SvelteElements.Pkg01SourceText11.invalid_value_module",
+			"SvelteStatic.Pkg01SourceText11.validate_ok_iff",
+			"SvelteStatic.Pkg01SourceText11.validateModule_ok_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/options-026",
-			"90-formal-static-codes/options-027",
-			"90-formal-static-codes/options-033",
-			"90-formal-static-codes/options-036",
-			"90-formal-static-codes/options-038",
-			"90-formal-static-codes/options-039",
-			"90-formal-static-codes/options-040",
-			"90-formal-static-codes/options-044",
-			"90-formal-static-codes/options-045",
-			"90-formal-static-codes/options-047",
-			"90-formal-static-codes/options-051",
-			"90-formal-static-codes/options-053",
-			"90-formal-static-codes/options-054",
-			"90-formal-static-codes/options-056",
-			"90-formal-static-codes/options-058",
-			"90-formal-static-codes/options-060",
-			"90-formal-static-codes/options-061",
-			"90-formal-static-codes/options-063",
-			"90-formal-static-codes/options-066",
-			"90-formal-static-codes/options-068",
-			"90-formal-static-codes/options-069",
-			"90-formal-static-unified/module--options--experimental-async-number",
-			"90-formal-static-unified/module--options--root-dir"
-		],
-		"note": "accepts is the table of accepted values; each listed test has one rejected value or one accepted module value."
+		"note": "BadOption is the list of the requirement, one constructor for each kind of option; the validation has this fault exactly for such an object. `Rejects`: no diagnostic but one error of the option, which has this code when the object has no other fault (which of several faults is reported is implementation-defined). Generated tests: 90-formal-pkg-01-source-text-11 (invalid-*, module-invalid-*, accepted-all, undefined-all)."
 	},
 	"options.compile.removed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions",
-			"SvelteStatic.Options.removedErrors"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.removed_iff",
+			"SvelteElements.Pkg01SourceText11.removed"
 		],
-		"tests": [
-			"90-formal-static-codes/options-008",
-			"90-formal-static-codes/options-009",
-			"90-formal-static-codes/options-010",
-			"90-formal-static-codes/options-011",
-			"90-formal-static-codes/options-012",
-			"90-formal-static-codes/options-013"
-		],
-		"note": "validate_removed is for an options object with one property."
+		"note": "For each of the six options with a value that is not undefined. `Rejects`: no diagnostic but one error of the option, which has this code when the object has no other fault (which of several faults is reported is implementation-defined). Generated tests: 90-formal-pkg-01-source-text-11 (removed-*, module-component-only, undefined-all)."
 	},
 	"options.compile.removed-warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions",
-			"SvelteStatic.Options.removedWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.removed_codes",
+			"SvelteElements.Pkg01SourceText11.removed_warning",
+			"SvelteElements.Pkg01SourceText11.removed_option_inert"
 		],
-		"tests": [
-			"90-formal-static-codes/options-014",
-			"90-formal-static-codes/options-015",
-			"90-formal-static-codes/options-016",
-			"90-formal-static-codes/options-017"
-		],
-		"note": "One warning per option that is present, also for false."
+		"note": "The warning is reported exactly when the value is not undefined and warningFilter keeps it; without the option every other diagnostic, the calls and the resolved options are the same (no other effect). Generated tests: 90-formal-pkg-01-source-text-11 (option-warnings-*, module-component-only, undefined-all)."
 	},
 	"options.compile.unrecognised": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Options.validate",
-			"SvelteStatic.XCtx.checkCompileOptions",
-			"SvelteStatic.Options.validateFlat"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.unrecognised_iff",
+			"SvelteElements.Pkg01SourceText11.unrecognised",
+			"SvelteElements.Pkg01SourceText11.unrecognised_module",
+			"SvelteStatic.Pkg01SourceText11.unknown_iff",
+			"SvelteStatic.Pkg01SourceText11.validate_spec",
+			"SvelteStatic.Pkg01SourceText11.validateModule_spec"
 		],
-		"tests": [
-			"90-formal-static-codes/options-004",
-			"90-formal-static-codes/options-005",
-			"90-formal-static-codes/options-006",
-			"90-formal-static-codes/options-007",
-			"90-formal-static-codes/options-018",
-			"90-formal-static-codes/options-037",
-			"90-formal-static-codes/options-046",
-			"90-formal-static-unified/module--options--unrecognised-experimental"
-		],
-		"note": "validate_unrecognised (component, top level) and validateModule_unrecognised are partial theorems."
+		"note": "For every options object with a name that is not in the schema, at the top level and inside experimental and compatibility, whatever its value. A module compilation does not validate the component-only option compatibility (step 3.b of ValidateCompileOptions). `Rejects`: no diagnostic but one error of the option, which has this code when the object has no other fault (which of several faults is reported is implementation-defined). Generated tests: 90-formal-pkg-01-source-text-11 (unrecognised-*, module-unrecognised-*)."
 	},
 	"options.compile.warning-filter": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.a11yReported",
-			"SvelteStatic.checkAll",
-			"SvelteStatic.Unified.checkModuleFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.filtered_not_reported",
+			"SvelteElements.Pkg01SourceText11.filtered_not_reported_module",
+			"SvelteElements.Pkg01SourceText11.warning_filter",
+			"SvelteElements.Pkg01SourceText11.warning_filter_module",
+			"SvelteElements.Pkg01SourceText11.every_warning_filtered",
+			"SvelteElements.Pkg01SourceText11.source_filter"
 		],
-		"tests": [
-			"90-formal-static-a11y/filter-000",
-			"90-formal-static-a11y/filter-001",
-			"90-formal-static-a11y/filter-002",
-			"90-formal-static-a11y/filter-003"
-		],
-		"note": "All three checks filter their warnings: a11yReported by the function, checkAll (also the warnings of the options) and checkModuleFull by the list of filtered codes that an oracle gives. The generated tests with a warningFilter have accessibility warnings only."
+		"note": "No reported warning has a falsy result of the function, for an argument with the code of the warning; and the diagnostics with the function are those without it, filtered (errors are kept). every_warning_filtered and source_filter also cover css_unused_selector, for any answer of the selector analysis of SvelteStyle. Generated tests: 90-formal-pkg-01-source-text-11 (filter-*, module-filter-*)."
 	},
 	"options.css.external": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.cssRunOps",
-			"SvelteStyle.serverHead",
-			"SvelteSSR.Head.stylesOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.Css.css_external"
 		],
 		"tests": [
-			"90-formal-ssr-full/head-001",
-			"90-formal-ssr-full/head-002",
-			"90-formal-ssr-full/head-004"
+			"90-formal-pkg-01-source-text-12/css-external",
+			"90-formal-pkg-01-source-text-12/css-default"
 		],
-		"note": "The cited tests check the server head only: components without css injected have no style in it. The client half has the theorem external_none, but no cited test. That the compiler returns the style sheet is not modelled."
+		"note": "For every set of components: the compiler returns the effective style sheet; no sequence of operations adds a style element for such components, and a new style element comes from another, injected component; the head of server rendering never has it. Hypothesis: the component is not compiled as a custom element (ce.compile.css-injected)."
 	},
 	"options.css.injected": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.cssRunOps",
-			"SvelteStyle.serverHead",
-			"SvelteSSR.Head.stylesOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.Css.css_injected"
 		],
 		"tests": [
-			"90-formal-ssr-full/head-000",
-			"90-formal-ssr-full/head-001",
-			"90-formal-ssr-full/head-002"
+			"90-formal-pkg-01-source-text-12/css-injected",
+			"90-formal-pkg-01-source-text-12/css-external",
+			"90-formal-pkg-01-source-text-12/css-default"
 		],
-		"note": "The cited tests check the server head only. The runtime half has theorems: injected_present (client), serverHead_spec and styles_complete (server). That the result of the compiler has no separate CSS is not modelled."
+		"note": "For every set of components, by the compile option or the attribute: nothing is returned; after a mount anywhere in a document the head has the style sheet and its rules apply; the head of server rendering has it once exactly for the rendered components. Hypothesis: the component is not compiled as a custom element (ce.server.no-css). On `compile`, `run` and `serverHead` of Pkg17Styling10, which the command runs."
 	},
 	"options.element.attribute-kind": {
 		"kind": "proved",
@@ -444,16 +298,18 @@
 		"note": "Exactly when there is a customElement attribute and the effective compile option (`effectiveOption`: also the result of a function) is false; `missing_custom_element_null`: also for the value null. Both unless `warningFilter` or a `svelte-ignore` comment drops the warning. The warning is computed in `diagnostics`, not taken from `compile`, whose comparison of compile options uses an opaque derived equality. No theorem relates the two; the command fails if they differ, so every generated test compares them. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (missing-*)."
 	},
 	"options.element.namespace-uri": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows.nsOfValue",
-			"SvelteRender.Rows.resolveRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.namespace_uri",
+			"SvelteElements.Pkg01SourceText12.namespace_uri_run",
+			"SvelteElements.Pkg01SourceText12.uri_accepted"
 		],
 		"tests": [
-			"90-formal-render-unify/opts-009",
-			"90-formal-static/options-016"
+			"90-formal-pkg-01-source-text-12/ns-uri-html",
+			"90-formal-pkg-01-source-text-12/ns-uri-tree",
+			"90-formal-pkg-01-source-text-12/ns-mathml-html"
 		],
-		"note": "nsOfValue maps the URIs to the same namespace as the short names, by definition."
+		"note": "`uri_accepted`: SvelteOptionsRecord accepts both URIs, without an error, with the record of the short name. `namespace_uri`, `namespace_uri_run`: replacing every URI by its short name changes nothing on the client, for both values of `fragments` and with updates, and on the server. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. Directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator."
 	},
 	"options.element.namespace-value": {
 		"kind": "proved",
@@ -466,14 +322,19 @@
 		"note": "Exactly when StaticOptionValue is none of the five strings. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Hypothesis `DistinctItems`: different items have different positions, which holds for a parsed source text. Parentheses around the literal are ignored (JsSyntax.bareShape). Generated tests: 90-formal-pkg-01-source-text-09 (namespace-*)."
 	},
 	"options.element.no-output": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows.lowerComponentCo"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.options_no_output",
+			"SvelteElements.Pkg01SourceText12.options_only",
+			"SvelteElements.Pkg01SourceText12.options_shows_nothing"
 		],
 		"tests": [
-			"90-formal-render-options/ns-001"
+			"90-formal-pkg-01-source-text-12/options-between-html",
+			"90-formal-pkg-01-source-text-12/options-between-tree",
+			"90-formal-pkg-01-source-text-12/pw-element-html",
+			"90-formal-pkg-01-source-text-12/pw-element-tree"
 		],
-		"note": "The component with svelte:options is compared with the DOM of the model, in which the element has no node."
+		"note": "`options_no_output`: a component renders what its nodes without the `<svelte:options>` elements render with the resolved options, wherever the elements are; also the texts around them are one run. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. Directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator."
 	},
 	"options.element.tag": {
 		"kind": "proved",
@@ -492,40 +353,57 @@
 		"note": "Exactly for a plain attribute whose name is none of the nine names. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (unknown-*)."
 	},
 	"options.namespace": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows.nsOfValue",
-			"SvelteRender.Rows.resolveRun",
-			"SvelteRender.Rows.lowerComponentCo"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.render_shows",
+			"SvelteElements.Pkg01SourceText12.known_compile",
+			"SvelteElements.Pkg01SourceText12.root_undetermined",
+			"SvelteElements.Pkg01SourceText12.block_undetermined",
+			"SvelteElements.Pkg01SourceText12.regular_unaffected",
+			"SvelteElements.Pkg01SourceText12.svg_math_unaffected",
+			"SvelteElements.Pkg01SourceText12.kids_unaffected",
+			"SvelteElements.Pkg01SourceText12.server_shows",
+			"SvelteRender.Rows.resolveRun_ns_compile",
+			"SvelteElements.Pkg01SourceText12.root_dyn",
+			"SvelteElements.Pkg01SourceText12.part_dyn",
+			"SvelteElements.Pkg01SourceText12.block_ctx",
+			"SvelteElements.Pkg01SourceText12.comp_ctx",
+			"SvelteElements.Pkg01SourceText12.block_unaffected"
 		],
 		"tests": [
-			"90-formal-render-options/ns-000",
-			"90-formal-render-options/ns-001",
-			"90-formal-render-options/ns-002",
-			"90-formal-render-options/ns-003",
-			"90-formal-render-options/ns-004",
-			"90-formal-render-options/ns-005",
-			"90-formal-render-options/ns-006",
-			"90-formal-render-options/ns-007",
-			"90-formal-render-options/ns-008"
+			"90-formal-pkg-01-source-text-12/ns-svg-html",
+			"90-formal-pkg-01-source-text-12/ns-svg-tree",
+			"90-formal-pkg-01-source-text-12/ns-element-wins-html",
+			"90-formal-pkg-01-source-text-12/ns-element-wins-tree",
+			"90-formal-pkg-01-source-text-12/ns-unaffected-html",
+			"90-formal-pkg-01-source-text-12/ns-unaffected-tree",
+			"90-formal-pkg-01-source-text-12/ns-mathml-html"
 		],
-		"note": "lowerCo_namespace and lowerCo_namespace_compile cover only svelte:element at the root."
+		"note": "`root_dyn`: by `render_shows` and `server_shows`, a `svelte:element` at the top level of a template creates its element in the resolved namespace of its own component, whether the compile option or `<svelte:options>` gives it and whatever the other components have; `part_dyn` with `block_ctx`: also in blocks; `comp_ctx`: a child component is a root fragment with the options of its own source. `root_undetermined`, `block_undetermined`: a fragment in which the inference finds no element has the namespace of the option. `regular_unaffected`, `svg_math_unaffected`, `kids_unaffected`: an element whose name or content determines its namespace has the same one for all values. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. Directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator. `block_unaffected`: the same for the fragments of blocks."
 	},
 	"options.preserve-whitespace": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Rows.resolveRun",
-			"SvelteRender.Rows.lowerComponentCo"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.render_shows",
+			"SvelteElements.Pkg01SourceText12.server_shows",
+			"SvelteElements.Pkg01SourceText12.known_preserve",
+			"SvelteElements.Pkg01SourceText12.frag_exact",
+			"SvelteElements.Pkg01SourceText12.nodes_exact",
+			"SvelteElements.Pkg01SourceText12.text_shown",
+			"SvelteElements.Pkg01SourceText12.src_exact",
+			"SvelteElements.Pkg01SourceText12.preserve_kid",
+			"SvelteElements.Pkg01SourceText12.block_ctx",
+			"SvelteElements.Pkg01SourceText12.comp_ctx"
 		],
 		"tests": [
-			"90-formal-render-options/pw-000",
-			"90-formal-render-options/pw-001",
-			"90-formal-render-options/pw-003",
-			"90-formal-render-options/pw-005",
-			"90-formal-render-options/pw-006",
-			"90-formal-render-options/pw-008"
+			"90-formal-pkg-01-source-text-12/pw-true-html",
+			"90-formal-pkg-01-source-text-12/pw-true-tree",
+			"90-formal-pkg-01-source-text-12/pw-default-html",
+			"90-formal-pkg-01-source-text-12/pw-default-tree",
+			"90-formal-pkg-01-source-text-12/pw-element-html",
+			"90-formal-pkg-01-source-text-12/pw-element-tree"
 		],
-		"note": "lowerCo_preserve and lowerCo_preserve_compile say that the text nodes of the result come from the source, not that none is dropped; the client only."
+		"note": "`src_exact`: a component whose resolved option (compile option or attribute) is true shows what each of its nodes shows, in order, and nothing else, whatever the options of the other components are; `text_shown`: a text shows exactly its characters. `frag_exact`: the same for every fragment that preserves white space; `preserve_kid`, `block_ctx`: these are the elements and blocks of such a component. The only exception is the line feed at the start of `pre` and `textarea` (markup.whitespace.pre-newline), which `frag_exact` states. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. Directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator."
 	},
 	"options.runes": {
 		"kind": "proved",
@@ -1592,5 +1470,130 @@
 			"SvelteElements.Pkg01SourceText09.immutable_iff"
 		],
 		"note": "As accessors-runes. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (immutable-*)."
+	},
+	"options.ce.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.boolean",
+			"SvelteElements.Pkg01SourceText10.invalid_iff"
+		],
+		"note": "A customElement attribute without a value gets the code at the attribute and the component is rejected; invalid_iff: the code is reported there exactly in this case and in those of options.ce.non-object and options.ce.object-shape. `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (boolean-none)."
+	},
+	"options.ce.tagname-text-with-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText10.text_with_expression",
+			"SvelteElements.Pkg01SourceText10.tagname_iff"
+		],
+		"note": "For every value whose first part is a text and which contains an expression tag. A value that starts with the expression tag (`{b}-a`) is an expression for ReadCustomElementOption (invalid_iff, test non-object-expression-text). `Reports u c k sp`: `Pkg01SourceText09.diagnostics`, which the command pkg-01-source-text-09 runs on the whole static compile, contains the code at that position; `CeError` is that at the attribute. For every component, all compile options and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-10 (tagname-text-with-expression-*)."
+	},
+	"options.compile.css-unused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.css_unused"
+		],
+		"note": "With a css attribute the whole outcome of the compilation (diagnostics, calls, resolved options) is the same for any two values of css, and a function is not called. Generated tests: 90-formal-pkg-01-source-text-11 (css-unused-*)."
+	},
+	"options.compile.css-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.css_function",
+			"SvelteElements.Pkg01SourceText11.calls_filename",
+			"SvelteElements.Pkg01SourceText11.rejected_only"
+		],
+		"note": "The function is called once with { filename }; its result is the resolved css value, or options_invalid_value is reported. calls_filename: the filename of the argument is the compile option filename, or \"(unknown)\". rejected_only: this error is the only one, whatever the source text, and there are no resolved options. Generated tests: 90-formal-pkg-01-source-text-11 (css-function-*)."
+	},
+	"options.compile.custom-element-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText11.custom_element_function",
+			"SvelteElements.Pkg01SourceText11.calls_filename",
+			"SvelteElements.Pkg01SourceText11.rejected_only"
+		],
+		"note": "Exactly one call with { filename }, with or without the attribute, unless the css option has already ended the compilation with an error; a result that is not a Boolean is reported as options_invalid_value. calls_filename: the filename of the argument is the compile option filename, or \"(unknown)\". rejected_only: this error is the only one, whatever the source text, and there are no resolved options. Generated tests: 90-formal-pkg-01-source-text-11 (ce-function-*)."
+	},
+	"options.fragments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.fragments_same_run",
+			"SvelteElements.Pkg01SourceText12.fragments_same_render",
+			"SvelteElements.Pkg01SourceText12.render_tree",
+			"SvelteElements.Pkg01SourceText12.html_extends",
+			"SvelteElements.Pkg01SourceText12.tree_extends",
+			"SvelteElements.Pkg01SourceText12.fragments_any_parser",
+			"SvelteElements.Pkg01SourceText12.creators_agree"
+		],
+		"tests": [
+			"90-formal-pkg-01-source-text-12/fragments-static-html",
+			"90-formal-pkg-01-source-text-12/fragments-static-tree",
+			"90-formal-pkg-01-source-text-12/fragments-table-html",
+			"90-formal-pkg-01-source-text-12/fragments-table-tree",
+			"90-formal-pkg-01-source-text-12/fragments-dynamic-html",
+			"90-formal-pkg-01-source-text-12/fragments-dynamic-tree",
+			"90-formal-pkg-01-source-text-12/head-comments-true-html",
+			"90-formal-pkg-01-source-text-12/head-comments-true-tree",
+			"90-formal-pkg-01-source-text-12/head-comments-false-html",
+			"90-formal-pkg-01-source-text-12/head-comments-false-tree"
+		],
+		"note": "`fragments_any_parser`: for any HTML parser `P`, a mount with any updates has the same result for both values: the same calls on the same nodes and the same tree, or the same exception. Hypothesis: `P` gives back the templates that the run uses. For the algorithm of the HTML standard this is a fact about an external standard; the tests check it for `p`, tables, `select`, `button` and other elements. `creators_agree`: for every template, also of elements with directives, the hypothesis holds exactly when both values create the same nodes, so it hides no other difference. `fragments_same_run`: the same for the model of the HTML parser, where `wfList` decides the hypothesis. `render_tree` needs no hypothesis. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. For a run, directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator. For U+000D in static text and static attribute values the hypothesis is false; the normalization is implementation-defined there, for each value. The reference violates the requirement for `xml:`, `xmlns:` and `xlink:` attributes (sec-annex-f-fragments-tree-namespaces)."
+	},
+	"options.preserve-comments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.render_shows",
+			"SvelteElements.Pkg01SourceText12.server_shows",
+			"SvelteElements.Pkg01SourceText12.comment_shown",
+			"SvelteElements.Pkg01SourceText12.no_comments",
+			"SvelteElements.Pkg01SourceText12.comment_in",
+			"SvelteElements.Pkg01SourceText12.head_shows"
+		],
+		"tests": [
+			"90-formal-pkg-01-source-text-12/comments-true-html",
+			"90-formal-pkg-01-source-text-12/comments-true-tree",
+			"90-formal-pkg-01-source-text-12/comments-false-html",
+			"90-formal-pkg-01-source-text-12/comments-false-tree",
+			"90-formal-pkg-01-source-text-12/head-comments-true-html",
+			"90-formal-pkg-01-source-text-12/head-comments-true-tree",
+			"90-formal-pkg-01-source-text-12/head-comments-false-html",
+			"90-formal-pkg-01-source-text-12/head-comments-false-tree"
+		],
+		"note": "`render_shows`, `server_shows`: the nodes on the client and the server output are what the source shows (`SFrag`); there a comment gives one comment with its data at its place when the option is true (`comment_shown`), and there is no comment when it is false (`no_comments`). That a fragment of a single comment gives that comment and not an empty one is implementation-defined (Annex E); the model gives the comment, the tests avoid the case. For every component with the components that it uses, every scope and every depth bound, on `render` and `updL`, which the command elements-pkg-01-source-text-12 runs. Directives, spreads, attachments, dynamic `class` and `style`, `noscript` and a dynamic `textarea` are outside the evaluator. `comment_in`: every comment of a fragment is shown. `head_shows`: the same for the content of `svelte:head` at the top level of a component."
+	},
+	"options.dev.diagnostics": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText12.Dev.errors",
+			"SvelteElements.Pkg01SourceText12.Dev.err_iff",
+			"SvelteElements.Pkg01SourceText12.Dev.errors_only",
+			"SvelteElements.Pkg01SourceText12.Dev.errors_covered",
+			"SvelteElements.Pkg01SourceText12.Dev.warnings",
+			"SvelteStatic.Pkg00Front09.dev_only",
+			"SvelteStatic.Pkg00Front09.dev_diagnostics",
+			"SvelteStatic.Pkg00Front09.covered",
+			"SvelteReactivity.Pkg06Props09.production",
+			"SvelteReactivity.Pkg06Props09.trace_off",
+			"SvelteReactivity.Pkg06Props08.with_init",
+			"SvelteRender.Pkg10TemplateTags09.tdz_tag",
+			"SvelteRender.Pkg09ControlFlow06.dev_tdz",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_dev_throws",
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_dev_throws",
+			"SvelteSSR.Hydratable.srv_same_key_throws",
+			"SvelteSSR.Pkg16SpecialElements10.reports_tree"
+		],
+		"tests": [
+			"90-formal-pkg-01-source-text-12/dev-true",
+			"90-formal-pkg-01-source-text-12/dev-false",
+			"90-formal-pkg-05-derived-effects-03/self-later",
+			"90-formal-pkg-06-props-07/readonly-rest-dev",
+			"90-formal-pkg-06-props-07/readonly-rest-production",
+			"90-formal-pkg-06-props-09/modes-prod",
+			"90-formal-pkg-00-front-09/hydratable-dev",
+			"90-formal-pkg-00-front-09/hydratable-prod",
+			"90-formal-pkg-18-ssr-hydration-03/clobbering-differ",
+			"90-formal-pkg-18-ssr-hydration-03/clobbering-prod",
+			"90-formal-pkg-20-stdlib-reactivity-02/map-invalid-dev",
+			"90-formal-pkg-20-stdlib-reactivity-02/map-invalid-prod"
+		],
+		"note": "`ErrCase` has one constructor for each operation of the models with a development-only runtime error. `errors`: such an error occurs in development mode exactly when its condition holds, and never in production mode, for all inputs; `errors_only`, `errors_covered`: the codes are exactly the development-only runtime errors of Annex C, but for invariant_violation (a failure of the implementation), and each occurs in some run. `warnings`: a run emits each development-only warning as often as its condition occurs, and none in production mode. The development-only behaviors without a code are in the theorems of their chapters (`$inspect`, `$inspect.trace`, names that are not initialized, the arguments of `SvelteMap` and `SvelteSet`, a second call of `hydratable` with a key). The report node_invalid_placement_ssr of server rendering is SvelteSSR.Pkg16SpecialElements10.reports_tree. The tests run nine of the errors, the reads of runes outside Svelte code and `$inspect` in both modes; the listed tests of other packages run the other errors, the warnings and `$inspect.trace`."
 	}
 }

@@ -166,6 +166,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - in a block branch, removed and re-created: comment-preserved-block
 - data not decoded: charref-not-in-comment-style
 - server/hydrate: n/a, the NOTE leaves server output of preserved comments unobserved
+- inside noscript (not created on the client): comment-preserved-noscript
 
 ## svelte-ignore comments ([[sec-svelte-ignore]])
 
@@ -675,6 +676,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - spread properties overriding with null/undefined: attr-spread-null-overrides
 - hydration with client value nullish: attr-hydration-mismatch-repaired
 - xlink attributes (EF): attr-xlink-nullish
+- spread value null of a progress element (EF): attr-spread-progress-value-null
 
 ### attr.runtime.stringified
 - false and 0: attr-stringified
@@ -703,6 +705,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - xlink:href in the XLink namespace: attr-xlink
 - static, on SVG and HTML elements: attr-xlink-static
 - nullish values (EF): attr-xlink-nullish
+- namespaces of static attributes with `fragments: "tree"` (EF): attr-foreign-namespace-fragments-tree
 
 ### attr.runtime.update
 - attribute updated: attr-nullish-removed, attr-boolean-update, attr-boolean-uppercase-update
@@ -777,13 +780,17 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 ### attr.spread.merge
 - last wins: attr-spread-last-wins, attr-spread-syntax
 - null overriding an earlier attribute: attr-spread-null-overrides
+- attribute without a value next to a spread attribute: attr-no-value-spread
 
 ### attr.spread.removed
 - property disappears: attr-spread-update
 - hydration: attr-hydration-mismatch-repaired
+- value of an element that is not a form control (EF): attr-spread-value-removed
 
 ### attr.spread.input-clear
 - value and checked set then undefined, with and without defaultValue/defaultChecked; undefined from the start: attr-spread-input-clear
+- value and checked that become null after being absent (EF): attr-spread-input-default-kept
+- value undefined before and after an update of another property (EF): attr-spread-input-undefined-unchanged
 
 ### attr.spread.input-type-first
 - value before and after type in the merged object, initial and update: attr-spread-input-type-first
@@ -801,9 +808,11 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 ### attr.spread.boolean-string
 - spread property with the empty String present, server `name=""`: attr-spread-boolean-empty-string
 - non-spread attribute whose expression is the empty String, on an element with a spread (present, unlike attr-boolean-empty-string): attr-spread-boolean-empty-string
+- selected and autofocus with the empty String (EF): attr-spread-empty-selected-autofocus
 
 ### attr.spread.skipped
 - functions and `$$` names: attr-spread-skipped
+- functions for class, style, value and names with a property (EF): attr-spread-function-property
 
 ### attr.spread.value
 - value property: attr-spread-value, attr-spread-input-clear
@@ -863,6 +872,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 ### attr.class.static-empty
 - class="" vs class: class-static-empty, class-empty-server-forms (EF in server mode)
 - on SVG: class-svg-static-empty
+- without a value next to a spread attribute (class `true`): attr-no-value-spread
 
 ### attr.class.nullish
 - initial and update: class-nullish
@@ -871,6 +881,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 
 ### attr.class.object
 - keys in order: class-object
+- empty key: class-object-empty-key
+- regular expression literal (not converted): class-regular-expression-literal
 
 ### attr.class.array
 - nested, falsy skipped: class-array, class-quoted-expression
@@ -913,10 +925,13 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - between elements and text: ws-collapse-between
 - comment removed first: ws-comment-between-text
 - snippet block removed first: ws-snippet-removed
+- run split by one and by two comments: ws-comments-split-run
+- between an expression tag and an element: ws-expression-tag-neighbours
 
 ### markup.whitespace.interior
 - inside text and next to expression tags: ws-interior
 - values of expression tags not trimmed: ws-each-block-text
+- next to an expression tag, with the exceptions at an edge and before an element: ws-expression-tag-neighbours
 
 ### markup.whitespace.nbsp
 - nbsp kept: ws-nbsp
@@ -936,6 +951,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - pre and textarea, CRLF: ws-pre-newline
 - only the first line feed, dynamic content, update, empty pre: ws-pre-newline-dynamic
 - fragments: 'tree': fragments-tree-markup
+- after a removed comment: ws-pre-comment-before-newline
 
 ### markup.whitespace.preserve-option
 - preserveWhitespace: ws-preserve-option

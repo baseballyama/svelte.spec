@@ -30,7 +30,7 @@ EvaluateEager(fn)
 - [[req:state.eager.failed-read]] When the evaluation of `e` with the latest values throws, the exception MUST be ignored and `e` MUST be evaluated again as an ordinary expression, with the values that the rest of the reaction reads; only an exception of this second evaluation is an error of the reaction. So content that a pending batch is about to remove stays unchanged although the latest state is no longer valid for it.
 - [[req:state.eager.once]] A change of state that a reaction reads both directly and through `$state.eager` MUST run the reaction only once when the batch of the change has no pending work.
 
-> NOTE: The reference implementation passes an exception of the evaluation with the latest values to the error boundary ([[ref:sec-annex-f-eager-failed-read]]), and with `experimental.async` it always performs the increment of step 6, which runs the reaction twice ([[ref:sec-annex-f-eager-duplicate-run]]). This document had the same steps; both were corrected after the pinned version by sveltejs/svelte#19732 (commit f916714a4).
+> NOTE: The reference implementation passes an exception of the evaluation with the latest values to the error boundary ([[ref:sec-annex-f-eager-failed-read]]), and it always performs the increment of step 6, with and without `experimental.async`, which runs the reaction twice ([[ref:sec-annex-f-eager-duplicate-run]]). This document had the same steps; both were corrected after the pinned version by sveltejs/svelte#19732 (commit f916714a4).
 
 ## Runtime semantics: server {#sec-state-eager-runtime-server}
 

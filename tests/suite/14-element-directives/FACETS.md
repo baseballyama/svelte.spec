@@ -1003,10 +1003,10 @@ Unless restricted by `modes`, every `runtime` test runs in client, server and hy
 - edge: n/a
 - negative: n/a
 - modes: client/server/hydrate: style-important; dev: style-dev
-- interactions: n/a
+- interactions: spread attribute: style-important-spread (expected failure on the server: reference defect, Annex F)
 - dynamic: style-important-update
 - branches: single
-- cited by: style-dev, style-important, style-important-update
+- cited by: style-dev, style-important, style-important-spread, style-important-update
 
 ## style.custom-property
 
@@ -1033,7 +1033,7 @@ Unless restricted by `modes`, every `runtime` test runs in client, server and hy
 ## style.precedence
 
 - basic: style-precedence
-- edge: !important declarations, absent directive: style-precedence; directive before the attribute: style-precedence-update; a property repeated in the attribute: style-precedence-declaration-list; base property names in another case (discarded) and a custom property differing only in case (kept): style-precedence-case
+- edge: a comment with a line feed before the declaration: style-precedence-comment-line-feed (expected failure: reference defect, Annex F); !important declarations, absent directive: style-precedence; directive before the attribute: style-precedence-update; a property repeated in the attribute: style-precedence-declaration-list; base property names in another case (discarded) and a custom property differing only in case (kept): style-precedence-case
 - negative: n/a
 - modes: client/server/hydrate: style-precedence; dev: style-dev
 - interactions: spread: style-spread-and-attribute

@@ -332,6 +332,8 @@ import SvelteStatic.Pkg03Scoping09Component
 import SvelteStatic.Pkg03Scoping09Command
 import SvelteStatic.Pkg03Scoping09Examples
 import SvelteStatic.Pkg03Scoping09Axioms
+import SvelteStatic.Pkg01SourceText11
+import SvelteStatic.Pkg01SourceText11Axioms
 
 namespace SvelteStatic
 

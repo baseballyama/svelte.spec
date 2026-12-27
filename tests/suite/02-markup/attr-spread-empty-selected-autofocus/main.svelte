@@ -1,0 +1,1 @@
+<select><option>a</option><option {...{ selected: '' }}>b</option></select><select><option>a</option><option {...{}} selected="">b</option></select><input {...{ autofocus: '' }} /><input {...{}} autofocus="" />

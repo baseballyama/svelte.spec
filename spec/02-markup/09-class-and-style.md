@@ -26,9 +26,11 @@ Clsx(value)
    b. For each element x of value, in order, if x is truthy, let s be Clsx(x); if s is not the empty String, append s to parts.
    c. Return the elements of parts joined with " ".
 3. If Type(value) is Object, then
-   a. Let parts be a new empty List.
-   b. For each String-keyed property key k enumerated by a `for-in` statement over value, in order, if value[k] is truthy, append k to parts.
-   c. Return the elements of parts joined with " ".
+   a. Let s be the empty String.
+   b. For each String-keyed property key k enumerated by a `for-in` statement over value, in order, if value[k] is truthy, then
+      i. If s is not the empty String, append " " to s.
+      ii. Append k to s.
+   c. Return s.
 4. Return the empty String.
 ```
 
@@ -41,18 +43,18 @@ ToClassAttribute(value)
 3. Return s.
 ```
 
-The value of a `class` attribute whose value is an unquoted expression value (including the shorthand `{class}`) is ToClassValue(the expression's value), unless the expression is a literal, a template literal or a binary expression, in which case it is the value itself. The value of a quoted `class` value that consists of a single expression chunk (`class="{x}"`) is the expression's value itself, without ToClassValue. A value with several chunks is the concatenation of [[ref:sec-evaluateattributevalue]]. The class String is ToClassAttribute of that value, on the client and on the server. On an element with spread attributes and on a `svelte:element`, every `class` value is a property of the merged object and is converted with ToClassValue, also when it is quoted (step 4 of [[ref:sec-applyspreadattributes]]).
+The value of a `class` attribute whose value is an unquoted expression value is ToClassValue(the expression's value), unless the expression is a literal, a template literal or a binary expression, in which case it is the value itself. The value of a quoted `class` value that consists of a single expression chunk (`class="{x}"`) is the expression's value itself, without ToClassValue. A value with several chunks is the concatenation of [[ref:sec-evaluateattributevalue]]. The class String is ToClassAttribute of that value, on the client and on the server. On an element with spread attributes and on a `svelte:element`, every `class` value is a property of the merged object and is converted with ToClassValue, also when it is quoted (step 4 of [[ref:sec-applyspreadattributes]]).
 
 - [[req:attr.class.quoted-expression]] On a regular element without spread attributes, a quoted `class` value consisting of a single expression chunk MUST NOT be converted with Clsx: an array or object value is converted to a String with ToClassAttribute (for example `class="{['a', { b: true }]}"` gives the class `a,[object Object]`, while `class={['a', { b: true }]}` gives `a b`).
 
 - [[req:attr.class.string]] A `class` attribute whose value is a String MUST set the element's class attribute to that String.
-- [[req:attr.class.static-empty]] A `class` attribute with a static empty value (`class=""`) MUST NOT produce a class attribute, on the client and on the server; a `class` attribute without a value MUST produce an empty class attribute.
+- [[req:attr.class.static-empty]] A `class` attribute with a static empty value (`class=""`) MUST NOT produce a class attribute, on the client and on the server; a `class` attribute without a value, on an element without a spread attribute, MUST produce an empty class attribute. On an element with a spread attribute, an attribute without a value has the value `true` ([[ref:attr.spread.merge]]), so `<p class {...o}>` gets the class `true` ([[ref:attr.class.falsy-primitive]]).
 - [[req:attr.class.nullish]] A `class` attribute whose computed class String (ToClassAttribute) is null MUST NOT be present on an element created or hydrated by the client; when it becomes null on update, it MUST be removed. For the output of server rendering, see [[ref:attr.class.server]].
-- [[req:attr.class.object]] An object value MUST be converted with Clsx: the class String consists of the keys whose values are truthy, in property order, separated by single spaces.
+- [[req:attr.class.object]] An object value, other than that of an expression that is a regular expression literal, MUST be converted with Clsx: the class String consists of the keys whose values are truthy, in property order, separated by single spaces (an empty key before the first other key adds no space).
 - [[req:attr.class.array]] An array value MUST be converted with Clsx: truthy elements are converted recursively (strings and numbers as themselves, arrays and objects as above), and falsy elements are skipped.
 - [[req:attr.class.falsy-primitive]] A primitive value other than `undefined` and `null` MUST be converted with ToString, so `false` gives the class `false` and `0` gives the class `0`.
 - [[req:attr.class.update]] When the value changes, the class attribute MUST be recomputed from the new value.
-- [[req:attr.class.svg]] On SVG and MathML elements the class MUST be set as the `class` attribute (there is no `className` String property).
+- [[req:attr.class.svg]] On SVG and MathML elements the class MUST be set as the `class` attribute (the `className` property of an SVG element is not a String).
 - [[req:attr.class.server]] Server rendering MUST output the same class String as the client, escaped as an attribute value. When it is null, server rendering MUST NOT output a class attribute, not even an empty one, in every form of the value: a string literal (`class={''}`), chunks whose expressions are known at compile time, an expression, and a `class` property of a spread attribute (`{...{ class: '' }}`).
 - [[req:attr.class.spread]] A `class` property of a spread object MUST be converted with ToClassValue when it is truthy.
 

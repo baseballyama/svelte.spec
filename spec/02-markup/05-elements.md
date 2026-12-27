@@ -187,6 +187,8 @@ A regular element named exactly `script` or `style` that is not a top-level `scr
 - [[req:markup.raw-text.content]] The content of a nested raw text element that is not self-closing MUST be the source text up to the first occurrence of `</script>` (respectively `</style>`), exactly (no white space, case-sensitive). It is a single text node whose value is the raw text, without character reference decoding, and without expression tags.
 - [[req:markup.raw-text.unterminated]] If there is no such occurrence, it is a syntax error (compile error `expected_token`).
 
+When the content contains an end tag that an HTML parser recognizes for the element and the rule above does not, such as `</STYLE>` or `</style >` in a `style` element, no HTML text can express the element. The compiler accepts the content; what the client inserts into the DOM and what server rendering outputs for it is implementation-defined (Annex E).
+
 A regular element named exactly `textarea` has **escapable raw text** content.
 
 - [[req:markup.textarea.content]] The content of a `textarea` element that is not self-closing MUST be the longest sequence of text and expression tags (`{` expression `}`) that ends before the first match of the regular expression `</textarea(\s[^>]*)?>` with flag `i` that does not begin inside an expression tag; that match is the end tag. Element syntax is not recognized in the content.

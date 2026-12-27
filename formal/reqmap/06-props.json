@@ -2183,5 +2183,223 @@
 			"90-formal-pkg-06-props-09/trace-label-program-prod",
 			"90-formal-pkg-06-props-09/trace-values-prod"
 		]
+	},
+	"props.server.fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.decl_pattern",
+			"SvelteSSR.Pkg06Props10.decl_prop",
+			"SvelteSSR.Pkg06Props10.Bound.value",
+			"SvelteSSR.Pkg06Props10.Bound.null",
+			"SvelteSSR.Pkg06Props10.decl_order",
+			"SvelteSSR.Pkg06Props10.decl_throws",
+			"SvelteSSR.Pkg06Props10.decl_rest",
+			"SvelteSSR.Pkg06Props10.decl_ident",
+			"SvelteSSR.Pkg06Props10.mem_restKeys",
+			"SvelteSSR.Pkg06Props10.Copied.values",
+			"SvelteSSR.Pkg06Props10.rest_ordinary",
+			"SvelteSSR.Pkg06Props10.decl_later",
+			"SvelteSSR.Pkg06Props10.decl_error"
+		],
+		"note": "For every props object, pattern and state: each prop is read once, in source order; its local gets the value read, or, only if that is undefined, the value of the fallback evaluated at this point in the scope of the props before it (null is a value); an exception ends the declaration there. The rest and identifier-form bindings are references to new ordinary objects whose keys are those of the props object without the names of the pattern (rest) and without the reserved keys, each once; an assignment to any of their properties succeeds and changes only that object. A fallback that uses its own, a later or the rest binding ends the declaration with a ReferenceError (decl_later, decl_error). Computed keys and keys that start with $$ are compile errors.",
+		"tests": [
+			"90-formal-pkg-06-props-10/props-fallbacks",
+			"90-formal-pkg-06-props-10/props-keys",
+			"90-formal-pkg-06-props-10/props-order",
+			"90-formal-pkg-06-props-10/props-random-0",
+			"90-formal-pkg-06-props-10/props-random-1",
+			"90-formal-pkg-06-props-10/props-random-10",
+			"90-formal-pkg-06-props-10/props-random-11",
+			"90-formal-pkg-06-props-10/props-random-2",
+			"90-formal-pkg-06-props-10/props-random-3",
+			"90-formal-pkg-06-props-10/props-random-4",
+			"90-formal-pkg-06-props-10/props-random-5",
+			"90-formal-pkg-06-props-10/props-random-6",
+			"90-formal-pkg-06-props-10/props-random-7",
+			"90-formal-pkg-06-props-10/props-random-8",
+			"90-formal-pkg-06-props-10/props-random-9",
+			"90-formal-pkg-06-props-10/props-rest",
+			"90-formal-pkg-06-props-10/props-throws"
+		]
+	},
+	"props.id.string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.server_id",
+			"SvelteSSR.Pkg06Props10.server_id_kept",
+			"SvelteSSR.Pkg06Props10.Client.client_id_string"
+		],
+		"note": "On the server, the variable of $props.id() of every instance is a String from the call to the end of the instance, unless code assigns the variable, which Svelte rejects. On the client, for every template, target and value, after mount and after hydrate, every instance of a component that calls $props.id() has a String.",
+		"tests": [
+			"90-formal-pkg-06-props-10/ids-rerender",
+			"90-formal-pkg-06-props-10/ids-tree"
+		]
+	},
+	"props.id.hydration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.Client.hydrated_id",
+			"SvelteSSR.Pkg18SsrHydration05.props_id",
+			"SvelteSSR.Pkg06Props10.server_recover"
+		],
+		"note": "hydrated_id: for every template of the hydration model, any values on the two sides and any prefix, the instance at the place of a server instance has the value of the server; an instance of the server has such an instance unless it is in a block for which the two sides chose different branches. server_recover: the HTML text gives the parser the values at their places.",
+		"tests": [
+			"90-formal-pkg-06-props-10/ids-rerender",
+			"90-formal-pkg-06-props-10/ids-tree"
+		]
+	},
+	"props.id.server-unique": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.server_unique",
+			"SvelteSSR.Pkg06Props10.server_id",
+			"SvelteSSR.Pkg06Props10.server_recover",
+			"SvelteSSR.Pkg06Props10.mark_ok",
+			"SvelteSSR.Pkg06Props10.server_markers"
+		],
+		"note": "In every render of every tree of components that completes, also when bindings make templates render again, no value is given to two instances; the output has, in document order, exactly the values of its instances; parsing the HTML text gives these values back. server_markers: for every name of a non-void element without raw text (also p, li, table) and any texts, the tokens of the HTML text have exactly one identifying comment for each of these instances, in document order. server_recover, for the parsed nodes, assumes elements that the parser of the model admits and texts without U+0000. Both assume an idPrefix without U+0000 and U+000D, which an HTML parser replaces (the example shows that this is necessary).",
+		"tests": [
+			"90-formal-pkg-06-props-10/ids-prefix",
+			"90-formal-pkg-06-props-10/ids-rerender",
+			"90-formal-pkg-06-props-10/ids-tree"
+		]
+	},
+	"bindable.server.writeback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.server_writeback",
+			"SvelteSSR.Pkg06Props10.bound_slot",
+			"SvelteSSR.Pkg06Props10.final_values",
+			"SvelteSSR.Pkg06Props10.assigned_member",
+			"SvelteSSR.Pkg06Props10.assigned_function",
+			"SvelteSSR.Pkg06Props10.local_assign",
+			"SvelteSSR.Pkg06Props10.server_writeback_vars",
+			"SvelteSSR.Pkg06Props10.child_keeps",
+			"SvelteSSR.Pkg06Props10.rerender",
+			"SvelteSSR.Pkg06Props10.kept",
+			"SvelteSSR.Pkg06Props10.last_consistent"
+		],
+		"note": "server_writeback and Wrote: for a variable, a member expression and a function binding, the final value of each bindable prop is assigned to the binding exactly if the value of the binding is undefined and the final value is not. assigned_member, assigned_function: the member then has the value and nothing else changes; the setter is called once with the value. local_assign: for every form of binding, an assignment by the child to its local binding changes that variable only, which is not one that existed before the child, so it is not propagated. server_writeback_vars: the closed formula for bindings of variables; a defined value is unchanged, whatever the child assigned. rerender: the output of an instance is that of a last rendering of its template in which no binding of the instance is assigned. Whether the parent is rendered again when the value of the binding is still undefined after the assignment is implementation-defined; the model does so, up to Cfg.fuel, and rerender is about renders that complete. The reference does not render again after a call of the setter of a function binding (sec-annex-f-function-binding-rerender, and with a spread attribute sec-annex-f-function-binding-spread), so the tests avoid content that depends on it.",
+		"tests": [
+			"90-formal-pkg-06-props-10/writeback-nested",
+			"90-formal-pkg-06-props-10/writeback-random-0",
+			"90-formal-pkg-06-props-10/writeback-random-1",
+			"90-formal-pkg-06-props-10/writeback-random-10",
+			"90-formal-pkg-06-props-10/writeback-random-11",
+			"90-formal-pkg-06-props-10/writeback-random-2",
+			"90-formal-pkg-06-props-10/writeback-random-3",
+			"90-formal-pkg-06-props-10/writeback-random-4",
+			"90-formal-pkg-06-props-10/writeback-random-5",
+			"90-formal-pkg-06-props-10/writeback-random-6",
+			"90-formal-pkg-06-props-10/writeback-random-7",
+			"90-formal-pkg-06-props-10/writeback-random-8",
+			"90-formal-pkg-06-props-10/writeback-random-9",
+			"90-formal-pkg-06-props-10/writeback-targets",
+			"90-formal-pkg-06-props-10/writeback-variable"
+		]
+	},
+	"inspect.server.with": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg06Props10.with_dev",
+			"SvelteSSR.Pkg06Props10.with_not_copied",
+			"SvelteSSR.Pkg06Props10.plain_dev",
+			"SvelteSSR.Pkg06Props10.inspect_prod",
+			"SvelteSSR.Pkg06Props10.production",
+			"SvelteReactivity.Pkg06Props10.server_with_once"
+		],
+		"note": "Development mode: the callback expression, the inspected expressions in order, one call with \"init\" and the values themselves (an assignment by the callback changes the object that the render sees); the plain form writes the values once. server_with_once: nothing that runs later calls the callback again. Production mode: every render equals that of the program with undefined in the place of every $inspect.",
+		"tests": [
+			"90-formal-pkg-06-props-10/inspect-plain-dev",
+			"90-formal-pkg-06-props-10/inspect-plain-prod",
+			"90-formal-pkg-06-props-10/inspect-with-dev",
+			"90-formal-pkg-06-props-10/inspect-with-prod"
+		]
+	},
+	"host.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg06Props11.host_value",
+			"SvelteElements.Pkg06Props11.script_host",
+			"SvelteElements.Pkg06Props11.log_spec",
+			"SvelteElements.Pkg06Props11.log_complete"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-11/creation-throws",
+			"90-formal-pkg-06-props-11/entry-and-element",
+			"90-formal-pkg-06-props-11/mount",
+			"90-formal-pkg-06-props-11/nested",
+			"90-formal-pkg-06-props-11/no-shadow",
+			"90-formal-pkg-06-props-11/random-0",
+			"90-formal-pkg-06-props-11/random-1",
+			"90-formal-pkg-06-props-11/random-2",
+			"90-formal-pkg-06-props-11/random-3",
+			"90-formal-pkg-06-props-11/random-4",
+			"90-formal-pkg-06-props-11/self",
+			"90-formal-pkg-06-props-11/shadow"
+		],
+		"note": "For every state that a program reaches (any elements of any classes with or without a shadow root, applications and server renders next to each other; attributes, props, connections, single microtasks, flushes, writes to the state). $host() is read from the props record of the instance. While the element has an instance, any code of the instance gets the element; and every statement of its scripts, effects and teardowns that ran, also in destroyed instances and in creations that threw, got the element (log_complete: the log has them all). script_host: the microtask that creates an instance logs the statements of the instance script with the element. The defect of the reference in production ($host() without another use of the props) is tested by 06-props/host-only-rune (Annex F)."
+	},
+	"host.not-custom-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg06Props11.regular_host",
+			"SvelteElements.Pkg06Props11.script_regular",
+			"SvelteElements.Pkg06Props11.child_host",
+			"SvelteElements.Pkg06Props11.hides_host",
+			"SvelteElements.Pkg06Props11.app_record",
+			"SvelteElements.Pkg06Props11.log_spec",
+			"SvelteElements.Pkg06Props11.log_complete"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-11/creation-throws",
+			"90-formal-pkg-06-props-11/entry-and-element",
+			"90-formal-pkg-06-props-11/entry-children",
+			"90-formal-pkg-06-props-11/hydrate-recover",
+			"90-formal-pkg-06-props-11/legacy-parent",
+			"90-formal-pkg-06-props-11/mount",
+			"90-formal-pkg-06-props-11/nested",
+			"90-formal-pkg-06-props-11/random-0",
+			"90-formal-pkg-06-props-11/random-1",
+			"90-formal-pkg-06-props-11/random-2",
+			"90-formal-pkg-06-props-11/random-3",
+			"90-formal-pkg-06-props-11/random-4",
+			"90-formal-pkg-06-props-11/self",
+			"90-formal-pkg-06-props-11/shadow"
+		],
+		"note": "The same definition of $host(). regular_host: in an application of mount or hydrate and in a server render, undefined in every instance, in scripts, effects, teardowns and later. child_host: undefined in every child instance at any depth and in branches created later, also when the parent is hosted and passes its props on with a rest element, $$props or $$restProps, because these hide the host entry (hides_host). The log includes calls of mount that throw, and hydrations that fail (no server output, a mismatch at any point, an exception) with the mount that follows them (makeApp, sec-hydrate; test hydrate-recover). script_regular: the statements of the root script are in the log with undefined, for mount, hydrate, the mount after a failed hydration, and a server render. The nodes that a hydration claims are not part of the model. A prop that a program itself names $$host is implementation-reserved (sec-props-conventions) and is an ordinary value in the model."
+	},
+	"inspect.fork": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg06Props12.fork_silent",
+			"SvelteAsync.Pkg06Props12.discard_silent",
+			"SvelteAsync.Pkg06Props12.unrelated_silent",
+			"SvelteAsync.Pkg06Props12.resolve_silent",
+			"SvelteAsync.Pkg06Props12.fork_invisible",
+			"SvelteAsync.Pkg06Props12.discard_invisible",
+			"SvelteAsync.Pkg06Props12.fork_commit_calls",
+			"SvelteAsync.Pkg06Props12.fork_commit_update",
+			"SvelteAsync.Pkg06Props12.commit_calls",
+			"SvelteAsync.Pkg06Props12.commit_update",
+			"SvelteAsync.Pkg06Props12.commit_superseded"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-12/async",
+			"90-formal-pkg-06-props-12/commit",
+			"90-formal-pkg-06-props-12/discard",
+			"90-formal-pkg-06-props-12/late",
+			"90-formal-pkg-06-props-12/pending-update",
+			"90-formal-pkg-06-props-12/random-1",
+			"90-formal-pkg-06-props-12/random-2",
+			"90-formal-pkg-06-props-12/random-3",
+			"90-formal-pkg-06-props-12/random-async-1",
+			"90-formal-pkg-06-props-12/random-async-2",
+			"90-formal-pkg-06-props-12/random-async-3",
+			"90-formal-pkg-06-props-12/superseded",
+			"90-formal-pkg-06-props-12/two-forks",
+			"90-formal-pkg-06-props-12/unchanged"
+		],
+		"note": "For every program of the base async machine, all $inspects of sources and deriveds, all writes and every reachable state (async work, other forks and pending batches included). The passes over the eager effects treat the writes of a fork like those of an update; that they call nothing follows from the real world being unchanged. fork_invisible and discard_invisible: the calls are those of the same inputs without the fork, whatever is flushed meanwhile. fork_commit_calls, fork_commit_update: from the creation of the fork to its commit, with any inputs between, the calls are those without the fork and then, for commit(), exactly one \"update\" of each callback that reads a signal changed by the values that the function of the fork wrote. commit_calls: in any reachable state commit() calls exactly the callbacks that read a changed signal, once each, synchronously. commit_update: a source that the fork wrote with another value, not written later, is such a signal. If no signal that is read changes, there is no call (commit_superseded); svelte 5.59.2 calls the callback then (sec-annex-f-inspect-fork-same-value, test defect-same-value). Also 06-props/inspect-fork and 06-props/inspect-fork-pending."
 	}
 }

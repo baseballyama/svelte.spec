@@ -152,7 +152,7 @@ async function main() {
 	const reference = (r, isModule) => {
 		try {
 			const res = isModule
-				? svelteCompileModule(r.source, { filename: r.filename, generate: 'client', dev: r.dev, ...(r.co.experimental ? { experimental: r.co.experimental } : {}), ...(r.co.rootDir ? { rootDir: r.co.rootDir } : {}) })
+				? svelteCompileModule(r.source, { ...r.co, filename: r.filename, generate: 'client', dev: r.dev })
 				: svelteCompile(r.source, { ...r.co, filename: r.filename, generate: 'client', dev: r.dev });
 			return res.warnings.map((w) => w.code);
 		} catch {

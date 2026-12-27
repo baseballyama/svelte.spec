@@ -17,7 +17,7 @@ The **data** of a comment is the text between `<!--` and the first following `--
 ## Runtime semantics {#sec-comments-runtime}
 
 - [[req:markup.comment.removed]] When the compile option `preserveComments` ([[ref:sec-compile-options]]) is false (the default), comments MUST NOT produce DOM nodes and MUST NOT appear in server-rendered output, and they are removed before white space processing ([[ref:sec-whitespace]]).
-- [[req:markup.comment.preserved]] When `preserveComments` is true, each comment of a fragment that is instantiated as part of an element's content or a fragment MUST produce a DOM `Comment` node with its data, at its position.
+- [[req:markup.comment.preserved]] When `preserveComments` is true, each comment of a fragment that is instantiated as part of an element's content or a fragment MUST produce a DOM `Comment` node with its data, at its position. The content of a `noscript` element is not instantiated on the client ([[ref:markup.element.noscript]]), and for a comment that is the only node of a fragment the data of the node is implementation-defined (Annex E).
 
 > NOTE: The reference does not render preserved comments in server output identically in every position; conformance tests only observe comments on the client.
 

@@ -103,6 +103,39 @@ import SvelteElements.Pkg01SourceText09Examples
 import SvelteElements.Pkg01SourceText09Axioms
 import SvelteElements.Pkg22CustomRenderers09Command
 import SvelteElements.Pkg22CustomRenderers09Axioms
+import SvelteElements.Pkg01SourceText10
+import SvelteElements.Pkg01SourceText10Reqs
+import SvelteElements.Pkg01SourceText10Examples
+import SvelteElements.Pkg01SourceText10Axioms
+import SvelteElements.Pkg17Styling11
+import SvelteElements.Pkg17Styling11Tree
+import SvelteElements.Pkg17Styling11Upd
+import SvelteElements.Pkg17Styling11Reqs
+import SvelteElements.Pkg17Styling11Command
+import SvelteElements.Pkg17Styling11Examples
+import SvelteElements.Pkg17Styling11Axioms
+import SvelteElements.Pkg22CustomRenderers10Command
+import SvelteElements.Pkg22CustomRenderers10Axioms
+import SvelteElements.Pkg01SourceText11
+import SvelteElements.Pkg01SourceText11Lemmas
+import SvelteElements.Pkg01SourceText11Reqs
+import SvelteElements.Pkg01SourceText11Combine
+import SvelteElements.Pkg01SourceText11Source
+import SvelteElements.Pkg01SourceText11Command
+import SvelteElements.Pkg01SourceText11Examples
+import SvelteElements.Pkg01SourceText11Axioms
+import SvelteElements.Pkg06Props11Command
+import SvelteElements.Pkg06Props11Reqs
+import SvelteElements.Pkg06Props11Examples
+import SvelteElements.Pkg06Props11Axioms
+import SvelteElements.Pkg01SourceText12Command
+import SvelteElements.Pkg01SourceText12Reqs
+import SvelteElements.Pkg01SourceText12Options
+import SvelteElements.Pkg01SourceText12Server
+import SvelteElements.Pkg01SourceText12Parts
+import SvelteElements.Pkg01SourceText12DevCover
+import SvelteElements.Pkg01SourceText12Examples
+import SvelteElements.Pkg01SourceText12Axioms
 
 namespace SvelteElements
 
@@ -117,6 +150,8 @@ def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] 
     Pkg19CustomElements05.command, Pkg19CustomElements06.command, Pkg22CustomRenderers04.Cmd.command,
     Pkg22CustomRenderers05.Cmd.command, Pkg22CustomRenderers06.Cmd.command,
     Pkg19CustomElements07.command, Pkg00Front07.command, Pkg22CustomRenderers07.Cmd.command,
-    Pkg22CustomRenderers08.Cmd.command, Pkg22CustomRenderers09.Cmd.command, Pkg01SourceText09.command]
+    Pkg22CustomRenderers08.Cmd.command, Pkg22CustomRenderers09.Cmd.command, Pkg01SourceText09.command,
+    Pkg22CustomRenderers10.Cmd.command, Pkg17Styling11.Cmd.command, Pkg01SourceText11.command,
+    Pkg01SourceText12.Cmd.command, Pkg06Props11.command]
 
 end SvelteElements

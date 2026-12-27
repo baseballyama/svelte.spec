@@ -379,10 +379,11 @@ def slotKids (groups : List Group) (snips : List Snip) : List SlotChild :=
   snips.map (fun s => .snippet s.1) ++ groups.map (fun g => .node g.1 (grpRenders g))
 
 /-- The slot map that a component element passes (sec-slot-attribute, sec-legacy-slots-interop):
-    snippet blocks (`children` for the default slot), and the slot content that renders something. -/
+    the slot content that renders something, and the snippet blocks (`children` for the default slot) of
+    the slots without such content. -/
 def slotMap (groups : List Group) (snips : List Snip) (E : Env V) : List (String × Fill V) :=
-  snips.map (fun s => (if s.1 = "children" then "default" else s.1, .snippet s.2.1 s.2.2 E)) ++
-    (groups.filter grpRenders).map (fun g => (g.1.getD "default", .content g.2.1 g.2.2 E))
+  (groups.filter grpRenders).map (fun g => (g.1.getD "default", .content g.2.1 g.2.2 E)) ++
+    snips.map (fun s => (if s.1 = "children" then "default" else s.1, .snippet s.2.1 s.2.2 E))
 
 /-! ## Instances -/
 

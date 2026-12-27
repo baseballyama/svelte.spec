@@ -496,6 +496,7 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 
 - string literal and number in braces: options-ce-string-expression, options-ce-number-expression
 - Tests: `options-ce-number-expression`, `options-ce-string-expression`
+- quoted value that starts with an expression tag: options-ce-expression-then-text
 
 ### options.ce.object-shape
 
@@ -544,10 +545,14 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 ### options.ce.valid-object
 
 - Tests: `options-ce-method-accepted`, `options-ce-props-all-types`, `options-ce-props-empty`, `options-ce-shadow-open-none`, `options-ce-valid-object`
+- parentheses around the object and the values: options-ce-parenthesized-values
+- getters and setters with an identifier key: options-ce-getter-accepted
+- a key written twice, the first counts: options-ce-duplicate-key-first, options-ce-duplicate-key-first-invalid
 
 ### options.compile.unrecognised
 
 - Tests: `compile-options-unrecognised`, `compile-options-unrecognised-compatibility`, `compile-options-unrecognised-experimental`, `module-options-unrecognised-experimental`
+- inside compatibility in a module compilation (accepted): module-options-compatibility-unvalidated
 
 ### options.compile.invalid-value
 

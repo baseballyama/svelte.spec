@@ -25,7 +25,7 @@ Snapshot(value, warn)
 
 ```algorithm
 Clone(value, cloned, path, uncloned, original)
-1. If value is an Object, then
+1. If value is an Object and IsCallable(value) is false, then
    a. If cloned has an entry for value, return that entry's value.
    b. If ! OrdinaryHasInstance(%Map%, value) is true, return ? Construct(%Map%, « value ») (entries are not cloned).
    c. If ! OrdinaryHasInstance(%Set%, value) is true, return ? Construct(%Set%, « value ») (elements are not cloned).
@@ -39,7 +39,7 @@ Clone(value, cloned, path, uncloned, original)
       ii. Add an entry value → copy to cloned, and an entry original → copy if original is not null.
       iii. For each key k of ? EnumerableOwnProperties(value, key), perform ! CreateDataPropertyOrThrow(copy, k, ? Clone(? Get(value, k), cloned, path + "." + k, uncloned, null)); a key `__proto__` thus becomes an own property and does not set the prototype.
       iv. Return copy.
-   f. If value has a [[DateValue]] internal slot, perform ? Invoke(value, "getTime") (which reads the signals of a `SvelteDate`, [[ref:sec-sveltedate]]) and return a new Date with the same time value.
+   f. If ! OrdinaryHasInstance(%Date%, value) is true, perform ? Invoke(value, "getTime") (which reads the signals of a `SvelteDate`, [[ref:sec-sveltedate]]) and return ? StructuredClone(value) (for an object with a [[DateValue]] internal slot, a new Date with the same time value).
    g. If IsCallable(? Get(value, "toJSON")) is true, then
       i. Return Clone(? Invoke(value, "toJSON"), cloned, path + ".toJSON()", uncloned, value).
 2. If value is an EventTarget, return value.
@@ -50,20 +50,22 @@ Clone(value, cloned, path, uncloned, original)
 5. Return result.
 ```
 
+When a getter or a trap of a user Proxy changes an array while step 1.d copies it, whether the elements added or removed by the change are part of the copy is implementation-defined, and so is the order of the [[HasProperty]] and [[Get]] operations on the elements (Annex E).
+
 `path` and `uncloned` are only used for the warning; how the warning reports the paths is implementation-defined.
 
-- [[req:state.snapshot.copy]] For a state proxy of an object or array, `$state.snapshot` MUST return a new plain object or array (not a state proxy) whose properties are the snapshots of the current values; later changes to the state do not change the snapshot.
+- [[req:state.snapshot.copy]] For a state proxy of a plain object or array, `$state.snapshot` MUST return a new plain object or array (not a state proxy) whose properties are the snapshots of the current values; later changes to the state do not change the snapshot.
 - [[req:state.snapshot.plain-objects]] Plain objects and arrays that are not state proxies are copied too. Only own enumerable string-keyed properties are copied; accessor properties are copied as data properties with the value returned by the getter. The copy is not frozen. An own property named `__proto__` is copied as an own property like any other.
 - [[req:state.snapshot.array-holes]] Holes of an array are preserved: an index that the array does not have is not a property of the copy, and the copy has the same length.
-- [[req:state.snapshot.cycles]] Cycles are preserved: an object reached again during the same snapshot yields the same copy.
+- [[req:state.snapshot.cycles]] Cycles are preserved: an array or plain object, or an object replaced by such a value of its `toJSON()`, that is reached again during the same snapshot yields the same copy. A `Map`, `Set` or `Date`, and an object that is structured-cloned, is copied each time it is reached.
 - [[req:state.snapshot.map-set]] A `Map` or `Set` is copied shallowly: the copy is a new `Map` or `Set` whose entries are the same values as in the original.
 - [[req:state.snapshot.map-set-detection]] A value is copied as a `Map` or `Set` if `%Map%.prototype` or `%Set%.prototype` is on its prototype chain (`value instanceof Map`, `value instanceof Set` in the realm of the runtime), and the copy is made by `new Map(value)` or `new Set(value)`, so that errors thrown while iterating `value` propagate: `$state.snapshot(Object.create(Map.prototype))` throws a `TypeError`. A `Map` or `Set` of another realm is not detected by this step and is structured-cloned.
-- [[req:state.snapshot.date]] A `Date` is copied to a new `Date` with the same time value.
-- [[req:state.snapshot.tojson]] An object that is not a plain object, array, `Map`, `Set` or `Date` and has a callable `toJSON` property (also if it is an `EventTarget`) is replaced by the snapshot of the value returned by `toJSON()`.
+- [[req:state.snapshot.date]] A `Date` is copied to a new `Date` with the same time value. As for `Map` and `Set` ([[ref:state.snapshot.map-set-detection]]), a value is taken as a `Date` if `%Date%.prototype` of the realm of the runtime is on its prototype chain, and an exception of its `getTime` method propagates: `$state.snapshot(Object.create(Date.prototype))` throws a `TypeError`. A `Date` of another realm is replaced by the value of its `toJSON()` ([[ref:state.snapshot.tojson]]).
+- [[req:state.snapshot.tojson]] An object that is not a function, plain object, array, `Map`, `Set` or `Date` and has a callable `toJSON` property (also if it is an `EventTarget`) is replaced by the snapshot of the value returned by `toJSON()`.
 - [[req:state.snapshot.plain-tojson]] A `toJSON` property of a plain object is not called by `$state.snapshot`: it is copied like any other property.
 - [[req:state.snapshot.structured-clone]] Other objects (class instances without `toJSON`, objects with a `null` prototype, typed arrays, errors) and primitives are cloned with the HTML structured clone algorithm; for example a class instance becomes a plain object with its own enumerable data properties.
 - [[req:state.snapshot.event-target]] An `EventTarget` without a callable `toJSON` property (for example a DOM element) is returned as is, without a warning. One with a callable `toJSON` property is replaced as [[ref:state.snapshot.tojson]] specifies.
-- [[req:state.snapshot.uncloneable]] A value that cannot be structured-cloned (a function, a symbol, or an object containing one) is returned as is at its position in the copy.
+- [[req:state.snapshot.uncloneable]] A value that cannot be structured-cloned (a function, also one with a `toJSON` property, a symbol, or an object containing one) is returned as is at its position in the copy.
 - [[req:state.snapshot.warning]] In development mode, if one or more values could not be cloned during a snapshot, the runtime MUST emit exactly one warning with code `state_snapshot_uncloneable` for that snapshot.
 - [[req:state.snapshot.warning-prod]] In production mode, `$state.snapshot` MUST NOT emit `state_snapshot_uncloneable`.
 - [[req:state.snapshot.warning-ignored]] A rune call of `$state.snapshot` preceded by a `svelte-ignore state_snapshot_uncloneable` comment MUST NOT emit `state_snapshot_uncloneable`.

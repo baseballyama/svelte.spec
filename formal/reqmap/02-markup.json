@@ -888,38 +888,28 @@
 		"note": "For every element and attribute list with distinct names, the server value is kept exactly for keepsServerValue (src, srcset, href of link) until the client value changes. An attribute that the server did not write stays absent. The absence of a new request is not modelled; the model keeps the attribute untouched."
 	},
 	"attr.spread.merge": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.merge",
-			"SvelteRender.Unify.Spread.apply",
-			"SvelteRender.Unify.Spread.runs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.source_last",
+			"SvelteRender.Pkg02Markup10.spread_shows",
+			"SvelteRender.Pkg02Markup10.spread_string"
 		],
 		"tests": [
-			"90-formal-render-unify/spread-000",
-			"90-formal-render-unify/spread-001",
-			"90-formal-render-unify/spread-002",
-			"90-formal-render-unify/spread-003",
-			"90-formal-render-unify/spread-004",
-			"90-formal-render-unify/spread-005"
+			"90-formal-pkg-02-markup-10/merge"
 		],
-		"note": "data-* keys after a static attribute, with undefined, null, function and other values. SvelteRender.BindEventsExt.Markup.merge_last proves the last-wins rule of the merged object for every key; SvelteRender.Unify.Spread.spread_attr_reach proves the application only for keys of Plain."
+		"note": "The merged object has for each name the value of the last attribute or spread property in source order, and after every application the element shows that value for the name (`Shows`). An attribute without a value is `true` in the merged object (`source_last`)."
 	},
 	"attr.spread.removed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.withRemoved",
-			"SvelteRender.Unify.Spread.apply",
-			"SvelteRender.Unify.Spread.runs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.spread_removed"
 		],
 		"tests": [
-			"90-formal-render-unify/spread-000",
-			"90-formal-render-unify/spread-001",
-			"90-formal-render-unify/spread-002",
-			"90-formal-render-unify/spread-003",
-			"90-formal-render-unify/spread-004",
-			"90-formal-render-unify/spread-005"
+			"90-formal-pkg-02-markup-10/removed",
+			"90-formal-pkg-02-markup-10/merge",
+			"90-formal-pkg-02-markup-10/update"
 		],
-		"note": "data-* keys that disappear from the spread object. SvelteRender.BindEventsExt.Markup.merge_removed proves that a missing key gets null; SvelteRender.Unify.Spread.spread_attr_reach proves the removal only for keys of Plain."
+		"note": "After an application without the name, or with undefined or null for it, the element has no content attribute of the name, whatever came before. The names with rules of their own are excluded by `Removable`: `autofocus` (Annex E), `value` of an `option` (html.option.value), `value` and `checked` of a control (attr.spread.input-clear), `defaultValue` and `defaultChecked` (step 6.l). The reference keeps `value=\"0\"` or `value=\"\"` on progress, meter, li, button and data (sec-annex-f-spread-value-removed); the tests do not contain it."
 	},
 	"attr.spread.input-type-first": {
 		"kind": "proved",
@@ -929,39 +919,31 @@
 		"note": "For every application to an input whose merged object has both keys, all operations for `type` precede all others. The theorem gives the order only: it does not say that an operation for `type` occurs (there is none when the type is unchanged), and the value sanitization of the DOM is not modelled."
 	},
 	"attr.spread.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.Spread.runs",
-			"SvelteRender.Unify.Spread.apply"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.page_current",
+			"SvelteRender.Pkg02Markup10.Page.set",
+			"SvelteRender.Pkg02Markup10.Page.flush_any",
+			"SvelteRender.Pkg02Markup10.flush_keeps",
+			"SvelteRender.Pkg02Markup10.spread_shows"
 		],
 		"tests": [
-			"90-formal-render-unify/spread-000",
-			"90-formal-render-unify/spread-001",
-			"90-formal-render-unify/spread-002",
-			"90-formal-render-unify/spread-003",
-			"90-formal-render-unify/spread-004",
-			"90-formal-render-unify/spread-005",
-			"90-formal-render-unify/spread-006",
-			"90-formal-render-unify/spread-007"
+			"90-formal-pkg-02-markup-10/update"
 		],
-		"note": "A reactive spread object with several steps."
+		"note": "On every page of the reactivity machine (`Page`), after every flush that ends normally the last application of the element has the items of the start tag in the current state, including those of a reactive spread object, and the element shows them. The runs of the effect are the only applications; a flush that does not run it leaves the element, and the theorem proves that it is then current. The reference does not write a clamped `value` of progress and meter (Annex F)."
 	},
 	"attr.spread.skipped": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.Spread.apply",
-			"SvelteRender.Unify.Spread.step6",
-			"SvelteRender.Unify.Spread.stepKM"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.step6_skipped",
+			"SvelteRender.Pkg02Markup10.attr_from_items",
+			"SvelteSSR.Pkg02Markup10.server_skipped"
 		],
 		"tests": [
-			"90-formal-render-unify/spread-000",
-			"90-formal-render-unify/spread-001",
-			"90-formal-render-unify/spread-002",
-			"90-formal-render-unify/spread-003",
-			"90-formal-render-unify/spread-004",
-			"90-formal-render-unify/spread-005"
+			"90-formal-pkg-02-markup-10/skipped",
+			"90-formal-pkg-02-markup-10/skipped-server"
 		],
-		"note": "Functions and `$$x` as values and keys of data-* spreads. SvelteRender.Unify.Spread.spread_setAttr_reach proves that setAttribute is never called for them. Keys with a property setter are not tested."
+		"note": "The step of a function or of a name that starts with `$$` changes nothing, and every content attribute comes from another property, on the client and on the server (there apart from `class` and `style`). The model follows the requirement where steps 6.b, 6.g and 6.l would apply a function. The reference assigns a function to a property such as `title`, and to `class`; the client test has functions only for names without a property."
 	},
 	"attr.server.serialize": {
 		"kind": "executable",
@@ -1031,166 +1013,162 @@
 		"note": "Both Boolean values, for a lawful value interface."
 	},
 	"attr.class.string": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_string",
+			"SvelteRender.Pkg02Markup11.class_string_forms"
 		],
 		"tests": [
-			"90-formal-render/klass-002",
-			"90-formal-render/klass-007",
-			"90-formal-render/klass-015",
-			"90-formal-render/klass-018",
-			"90-formal-render/klass-023"
+			"90-formal-pkg-02-markup-11/class-string",
+			"90-formal-pkg-02-markup-11/hydrate-other"
 		],
-		"note": "A quoted value with an expression. The tests compare the set of tokens, not the exact String."
+		"note": "The exact String is the class attribute, for a static text, an expression, several chunks and a spread property. The empty String is no attribute (attr.class.nullish). For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
 	},
 	"attr.class.static-empty": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_static_empty",
+			"SvelteSSR.Pkg02Markup11.server_static_empty",
+			"SvelteRender.Pkg02Markup11.merged_bare"
 		],
 		"tests": [
-			"90-formal-render/klass-006",
-			"90-formal-render/klass-000"
+			"90-formal-pkg-02-markup-11/class-static-empty",
+			"90-formal-pkg-02-markup-11/class-static-empty-spread"
 		],
-		"note": "`class=\"\"` without directives; `class` without a value only together with a class directive."
+		"note": "Both forms, on the client and in the attributes that the HTML tokenizer reads from the server output. Next to a spread attribute an attribute without a value is `true` in the merged object (`merged_bare`), so the class is \"true\" on both sides; class=\"\" gives no other value there. The reference writes an empty attribute on the server for class=\"\" next to a spread attribute (sec-annex-f-class-empty); the tests leave this out."
 	},
 	"attr.class.nullish": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_nullish",
+			"SvelteRender.Pkg02Markup11.class_removed",
+			"SvelteRender.Pkg02Markup11.class_of_value"
 		],
 		"tests": [
-			"90-formal-render/klass-020"
+			"90-formal-pkg-02-markup-11/class-nullish",
+			"90-formal-pkg-02-markup-11/class-nullish-spread",
+			"90-formal-pkg-02-markup-11/hydrate-other"
 		],
-		"note": "A value that switches between null and a String."
+		"note": "No attribute after a creation, a hydration from any server output, or an update from any state, when the value is undefined or null, its class String is empty, or there is no class. For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
 	},
 	"attr.class.object": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf",
-			"SvelteRender.clsx"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_object",
+			"SvelteRender.Pkg02Markup11.clsx_obj",
+			"SvelteRender.Pkg02Markup11.converted_object",
+			"SvelteRender.Pkg02Markup11.keysText_eq"
 		],
 		"tests": [
-			"90-formal-render/klass-027",
-			"90-formal-render/klass-024"
+			"90-formal-pkg-02-markup-11/class-object",
+			"90-formal-pkg-02-markup-11/class-mutate",
+			"90-formal-pkg-02-markup-11/hydrate-other"
 		],
-		"note": "An object, alone and in an array."
+		"note": "The keys with truthy values in property order, joined as step 3 of Clsx says: `keysText_eq` gives the text, in which an empty key before the first key that is not empty adds nothing and a later one adds a space. The properties are those that a for-in statement enumerates (a parameter). For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`). `converted_object`: the value is converted in every form but the quoted single expression without a spread attribute, given that no literal, template literal or binary expression evaluates to it (true in ECMA-262 except for a regular expression literal, which the requirement excludes)."
 	},
 	"attr.class.array": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf",
-			"SvelteRender.clsx"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_array",
+			"SvelteRender.Pkg02Markup11.clsx_arr",
+			"SvelteRender.Pkg02Markup11.clsx_text",
+			"SvelteRender.Pkg02Markup11.clsx_obj",
+			"SvelteRender.Pkg02Markup11.clsx_sound",
+			"SvelteRender.Pkg02Markup11.clsx_complete",
+			"SvelteRender.Pkg02Markup11.clsx_unique",
+			"SvelteRender.Pkg02Markup11.converted_object"
 		],
 		"tests": [
-			"90-formal-render/klass-024",
-			"90-formal-render/klass-001",
-			"90-formal-render/klass-021"
+			"90-formal-pkg-02-markup-11/class-array",
+			"90-formal-pkg-02-markup-11/class-mutate"
 		],
-		"note": "An array with a String, a falsy element and an object."
+		"note": "The class is the joined parts of the elements (`Parts`): a falsy element is skipped, a truthy one is converted by recursion. The relation `Clsx` has no bound; the computation of the executable has one, and gives the same String for every array that it does not reject. For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`). `converted_object`: the value is converted in every form but the quoted single expression without a spread attribute, given that no literal, template literal or binary expression evaluates to it (true in ECMA-262 except for a regular expression literal, which the requirement excludes)."
 	},
 	"attr.class.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.classBase",
-			"SvelteRender.classState",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_update",
+			"SvelteRender.Pkg02Markup11.class_effect",
+			"SvelteRender.Pkg02Markup11.reach_now",
+			"SvelteRender.Pkg02Markup11.class_shown"
 		],
 		"tests": [
-			"90-formal-render/klass-020",
-			"90-formal-render/klass-024",
-			"90-formal-render/klass-027",
-			"90-formal-render/klass-018"
+			"90-formal-pkg-02-markup-11/class-string",
+			"90-formal-pkg-02-markup-11/class-nullish",
+			"90-formal-pkg-02-markup-11/class-mutate",
+			"90-formal-pkg-02-markup-11/class-nullish-spread"
 		],
-		"note": "Several steps."
+		"note": "An update from any reached state gives the class of the new value, that of an element created in this scope (`class_update`). After a flush the last run of the effect has computed the String of the current state, including the elements and properties of state proxies at any depth (`class_effect`). `class_shown` joins the two: after a flush the attribute of the element, after any earlier runs, is the class String of the current state. The effect theorems are for an attribute of an element without a spread attribute; with one, the effect is that of attr.spread.update."
 	},
 	"attr.style.string": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.styleBase",
-			"SvelteRender.styleState"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.style_string",
+			"SvelteRender.Pkg02Markup11.style_of"
 		],
 		"tests": [
-			"90-formal-ssr/attrs-001",
-			"90-formal-ssr/attrs-003",
-			"90-formal-ssr/attrs-005",
-			"90-formal-render/style-008"
+			"90-formal-pkg-02-markup-11/style-string",
+			"90-formal-pkg-02-markup-11/hydrate-other"
 		],
-		"note": "A style with an expression chunk, with and without style directives; declarations are compared after parsing."
+		"note": "The inline style is the String of the value parsed as a declaration block, each property with the declaration that wins. The CSS tokenizer and the values that a property accepts are parameters (`Css`). For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
 	},
 	"attr.style.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.styleBase",
-			"SvelteRender.styleState",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.style_update",
+			"SvelteRender.Pkg02Markup11.style_effect",
+			"SvelteRender.Pkg02Markup11.reach_now",
+			"SvelteRender.Pkg02Markup11.style_shown"
 		],
 		"tests": [
-			"90-formal-ssr/attrs-001",
-			"90-formal-ssr/attrs-003",
-			"90-formal-ssr/attrs-005",
-			"90-formal-render/style-008"
+			"90-formal-pkg-02-markup-11/style-string",
+			"90-formal-pkg-02-markup-11/style-nullish"
 		],
-		"note": "The new declarations replace the old ones."
+		"note": "An update from any reached state replaces the whole inline style by that of the new value; after a flush the last run of the effect has computed the String of the current state (`style_effect`). `style_shown` joins the two, as for the class."
 	},
 	"markup.whitespace.trim-edges": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.trim_edges",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-000",
-			"90-formal-render-bindings-events-ext/ws-004",
-			"90-formal-render-unify/ws-000",
-			"90-formal-render-unify/ws-004",
-			"90-formal-render-unify/ws-005",
-			"90-formal-render-options/pw-001",
-			"90-formal-render-options/pw-002",
-			"90-formal-render-options/pw-007"
+			"90-formal-pkg-02-markup-12/trim-edges",
+			"90-formal-pkg-02-markup-12/interior",
+			"90-formal-pkg-02-markup-12/trim-blocks"
 		],
-		"note": "Element content and component roots; blocks are not tested."
+		"note": "The first and the last node are no text that starts or ends with white space, and a text loses exactly its white space at the edge. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.collapse-between": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.collapse_between",
+			"SvelteRender.Pkg02Markup12.collapse_blank",
+			"SvelteRender.Pkg02Markup12.collapse_comment",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-unify/ws-008",
-			"90-formal-render-unify/wsgap-002",
-			"90-formal-render-unify/wsgap-003",
-			"90-formal-render-bindings-events-ext/ws-002",
-			"90-formal-render-unify/ws-004"
+			"90-formal-pkg-02-markup-12/collapse-between",
+			"90-formal-pkg-02-markup-12/interior",
+			"90-formal-pkg-02-markup-12/collapse-comment"
 		],
-		"note": "A line feed after an element, spaces before an element, and white space around comments. No white-space-only text between two elements."
+		"note": "`collapse_blank`: white space only between an expression tag and another node is one space too. `collapse_comment`: white space on both sides of one comment is one space together. With two or more comments, each text node is collapsed on its own, as step 5 says, and two spaces can stay (example in the module, test collapse-between). Next to a node that is neither a text nor an expression tag, on either side of a text, and for white space only between two such nodes. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.interior": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.interior",
+			"SvelteRender.Pkg02Markup12.text_dom",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-001",
-			"90-formal-render-unify/ws-000",
-			"90-formal-render-unify/ws-002",
-			"90-formal-render-unify/ws-005",
-			"90-formal-render-unify/wsgap-005"
+			"90-formal-pkg-02-markup-12/interior",
+			"90-formal-pkg-02-markup-12/removable-expressions"
 		],
-		"note": "Inner white space and white space next to expression tags. The exception (a single U+0020 between two expression tags in a removable parent) is step 5.c of cleanN; no generated test has it (02-markup/ws-removable-between-expression-tags is hand-written)."
+		"note": "The part between the first and the last code point that is not white space is unchanged; next to an expression tag also the white space at that end; white space only between two expression tags is unchanged except for the removed single U+0020. White space only between an expression tag and another node is the matter of markup.whitespace.collapse-between (`collapse_blank`). For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.nbsp": {
 		"kind": "proved",
@@ -1201,94 +1179,98 @@
 		"note": "White space processing leaves the sequence of all code points that are not white space unchanged, for every context and node list."
 	},
 	"markup.whitespace.removable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean",
-			"SvelteRender.BindEventsExt.Markup.keepText"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.removable",
+			"SvelteRender.Pkg02Markup12.frag_ctx",
+			"SvelteRender.Pkg02Markup12.strips_svg",
+			"SvelteRender.Pkg02Markup12.strips_html",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-005"
+			"90-formal-pkg-02-markup-12/removable",
+			"90-formal-pkg-02-markup-12/removable-expressions"
 		],
-		"note": "Only a white-space-only text between comments inside `svg`. No generated test has white space between two elements, or a select or table parent; ws-002 of 90-formal-render-unify keeps a longer run of white space between two expression tags in SVG, as the requirement says."
+		"note": "The condition `strips` is read off the enclosing nodes and the namespace of the fragment. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.svg-text": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean",
-			"SvelteRender.BindEventsExt.Markup.keepText"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.svg_text",
+			"SvelteRender.Pkg02Markup12.frag_ctx",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-002",
-			"90-formal-render-bindings-events-ext/ws-006",
-			"90-formal-render-bindings-events-ext/ws-010",
-			"90-formal-render-unify/wsgap-000"
+			"90-formal-pkg-02-markup-12/svg-text"
 		],
-		"note": "White space inside an SVG text element."
+		"note": "For a `text` element at any distance; the parent is not itself one of the elements of markup.whitespace.removable. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.pre": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean",
-			"SvelteRender.Unify.FCtx.inside"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.pre_kept",
+			"SvelteRender.Pkg02Markup12.below_preserve",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-003",
-			"90-formal-render-bindings-events-ext/ws-007",
-			"90-formal-render-bindings-events-ext/ws-011",
-			"90-formal-render-unify/ws-007",
-			"90-formal-render-unify/ws-009"
+			"90-formal-pkg-02-markup-12/pre",
+			"90-formal-pkg-02-markup-12/pre-newline",
+			"90-formal-pkg-02-markup-12/pre-blocks"
 		],
-		"note": "White space directly in pre; no generated test nests an element with white space inside pre except inline ones."
+		"note": "All text nodes of the source text with their values, for a `pre` or `textarea` element at any distance; the line feed at the start of the element itself is markup.whitespace.pre-newline. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.pre-newline": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.pre_newline",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-unify/ws-007",
-			"90-formal-render-unify/ws-009"
+			"90-formal-pkg-02-markup-12/pre-newline",
+			"90-formal-pkg-02-markup-12/preserve-option"
 		],
-		"note": "A line feed at the start of pre."
+		"note": "Exactly one line feed, with or without U+000D, is removed; a text that is empty then is no node. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.preserve-option": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.Rows.resolveRun",
-			"SvelteRender.Rows.lowerComponentCo"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.preserve_option",
+			"SvelteRender.Pkg02Markup12.preserve_component",
+			"SvelteRender.Pkg02Markup12.every_fragment",
+			"SvelteRender.Pkg02Markup12.laid_dom"
 		],
 		"tests": [
-			"90-formal-render-options/pw-000",
-			"90-formal-render-options/pw-005",
-			"90-formal-render-options/pw-006",
-			"90-formal-render-options/pw-008",
-			"90-formal-render-unify/opts-001",
-			"90-formal-render-unify/opts-004"
+			"90-formal-pkg-02-markup-12/preserve-option"
 		],
-		"note": "The compile option and `<svelte:options preserveWhitespace>`, on element content and fragment edges, client and hydrate modes. SvelteRender.Rows.lowerCo_preserve proves that every created text is a text of the template; SvelteRender.Unify.cleanN_pre_kept proves for one fragment with preserved = true that no text is lost."
+		"note": "The compile option, or `<svelte:options>`, which takes precedence. All text nodes of every fragment with their values, except the line feed at the start of `pre` and `textarea`. For every program lowered with any compile options (`progCo`, which the command runs), every component of it and every fragment of its template at any depth (`Frag`): `Renders` says that the program has the fragment as the lowering of `cleaned`, and `laid_dom` and `text_dom` that the DOM of every instance, after a mount and after any update, has these texts."
 	},
 	"markup.whitespace.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.cleanN",
-			"SvelteRender.BindEventsExt.Markup.clean",
-			"SvelteSSR.sNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup12.server",
+			"SvelteSSR.Pkg02Markup12.laid_server",
+			"SvelteSSR.Pkg02Markup12.hydrates",
+			"SvelteRender.Pkg02Markup12.every_fragment"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ws-000",
-			"90-formal-render-bindings-events-ext/ws-001",
-			"90-formal-render-bindings-events-ext/ws-003",
-			"90-formal-render-bindings-events-ext/ws-008",
-			"90-formal-render-unify/ws-000",
-			"90-formal-render-unify/ws-007",
-			"90-formal-render-unify/wsgap-000"
+			"90-formal-pkg-02-markup-12/trim-edges",
+			"90-formal-pkg-02-markup-12/collapse-between",
+			"90-formal-pkg-02-markup-12/interior",
+			"90-formal-pkg-02-markup-12/removable",
+			"90-formal-pkg-02-markup-12/removable-expressions",
+			"90-formal-pkg-02-markup-12/svg-text",
+			"90-formal-pkg-02-markup-12/pre",
+			"90-formal-pkg-02-markup-12/pre-newline",
+			"90-formal-pkg-02-markup-12/preserve-option",
+			"90-formal-pkg-02-markup-12/trim-blocks",
+			"90-formal-pkg-02-markup-12/collapse-comment",
+			"90-formal-pkg-02-markup-12/pre-blocks"
 		],
-		"note": "Server output and hydration of the same templates."
+		"note": "The client and the server run one program; the texts of every client instance and of the server output of a fragment are the same Strings, run by run, over the same nodes. `hydrates`: the hydration of the parsed server output adopts every node, for the programs that satisfy the hypotheses of `ssr_hydrate`."
 	},
 	"ns.svg-names": {
 		"kind": "executable",
@@ -2350,5 +2332,164 @@
 			"90-formal-pkg-02-markup-09/alias-case"
 		],
 		"note": "Every spelling of a name of the two tables is applied as the lowercased name, through its property. The server output is that of the lowercased name: `name=\"\"` for a truthy value of a boolean attribute name (server_alias), and the String of the value for the other names (server_alias_plain). The spellings `defaultValue` and `defaultChecked` themselves are serialized by attr.server.default-value and are outside serverAttrs."
+	},
+	"attr.spread.input-clear": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.input_clear_value",
+			"SvelteRender.Pkg02Markup10.input_clear_checked",
+			"SvelteRender.Pkg02Markup10.clear_value",
+			"SvelteRender.Pkg02Markup10.clear_checked",
+			"SvelteRender.Pkg02Markup10.input_create_value",
+			"SvelteRender.Pkg02Markup10.input_create_checked",
+			"SvelteRender.Pkg02Markup10.clear_value_new",
+			"SvelteRender.Pkg02Markup10.step6_unchanged",
+			"SvelteRender.Pkg02Markup10.input_unchanged"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-10/input-clear",
+			"90-formal-pkg-02-markup-10/input-unchanged"
+		],
+		"note": "For a control whose value is a state of its own: the value is the empty String or, if the previous one was undefined or the element is new, the default value; the default is unchanged. `input_unchanged`: a `value` or `checked` that both merged objects have, with the same value, is not applied again: the value, the default value, the checkedness and the default checkedness stay (step 6.c). The reference uses the default value only at the creation, and applies an undefined value again (sec-annex-f-spread-input-default); the tests do not contain an update from undefined to null, or of another property next to an undefined value."
+	},
+	"attr.spread.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.spread_boolean",
+			"SvelteRender.Pkg02Markup10.spread_selected"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-10/boolean"
+		],
+		"note": "A value that is no String is assigned to the property of the name; a property that reflects a boolean attribute makes it present exactly if the value is truthy. On an element without a property of the name there is nothing to assign, and step 6.m sets the text of the value (`disabled=\"false\"` on a `div`). The reference differs for an empty String (sec-annex-f-spread-empty-boolean)."
+	},
+	"attr.spread.boolean-string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.spread_boolean_string",
+			"SvelteRender.Pkg02Markup10.spread_selected",
+			"SvelteRender.Pkg02Markup10.static_text",
+			"SvelteSSR.Pkg02Markup10.server_boolean_string",
+			"SvelteSSR.Pkg02Markup10.static_entry",
+			"SvelteSSR.Pkg02Markup10.server_empty_string"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-10/boolean-string",
+			"90-formal-pkg-02-markup-10/boolean-string-server"
+		],
+		"note": "The attribute is present for every String value, the empty one included, from a spread property or from an attribute next to one, and the server writes the name with the empty value; for the empty String this also holds in SVG and MathML and on custom elements. The model follows the requirement where steps 6.f and 6.h test the truthiness; the reference has no `selected` and no `autofocus` for the empty String on the client, which the tests leave out."
+	},
+	"attr.spread.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.spread_value",
+			"SvelteRender.Pkg02Markup10.value_no_attribute"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-10/value"
+		],
+		"note": "The property is assigned the last value (for an `input` or a `textarea`: its sanitized String), and the `value` key never gives such a control a content attribute."
+	},
+	"attr.class.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup10.spread_class",
+			"SvelteRender.Pkg02Markup10.class_convert"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-10/class"
+		],
+		"note": "The class attribute is that of ToClassValue of the last value when it is truthy, and that of ToString of the value otherwise."
+	},
+	"attr.class.quoted-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_quoted"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/class-quoted"
+		],
+		"note": "A quoted single expression without a spread attribute gives `'' + v` for every value that is not undefined or null, so an array or object is not converted with Clsx. For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
+	},
+	"attr.class.falsy-primitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_primitive"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/class-primitive"
+		],
+		"note": "ToString of every primitive value that is not undefined or null, converted with ToClassValue or not. For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
+	},
+	"attr.class.svg": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.class_svg"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/class-string",
+			"90-formal-pkg-02-markup-11/class-nullish",
+			"90-formal-pkg-02-markup-11/class-static-empty",
+			"90-formal-pkg-02-markup-11/hydrate-other"
+		],
+		"note": "On an SVG or MathML element the write is setAttribute, and the class content attribute is the class String of the start tag, the same as on an HTML element; an assignment to className leaves the attribute of an SVG element unchanged."
+	},
+	"attr.class.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup11.server_class",
+			"SvelteSSR.Pkg02Markup11.server_class_empty",
+			"SvelteSSR.Pkg02Markup11.serverClass_eq",
+			"SvelteSSR.Pkg02Markup11.folded_run",
+			"SvelteSSR.Pkg02Markup11.server_text"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/class-escape-server",
+			"90-formal-pkg-02-markup-11/class-string",
+			"90-formal-pkg-02-markup-11/class-nullish",
+			"90-formal-pkg-02-markup-11/class-object",
+			"90-formal-pkg-02-markup-11/class-array",
+			"90-formal-pkg-02-markup-11/class-primitive",
+			"90-formal-pkg-02-markup-11/class-quoted"
+		],
+		"note": "The class attribute that the HTML tokenizer reads from the start tag in the server output is the class attribute of the client element, for values that the compiler writes (literals, known chunks), that the runtime computes, and of a spread attribute; none for an empty class in each form. Hypotheses: what the compiler knows is right (`Sound`), and the values have no U+0000. The reference writes class=\"\" for a known empty String and with a spread attribute (sec-annex-f-class-empty); the generated tests leave this out, and 02-markup/class-empty-literal has it. `server_text` gives the text of the output for every value, also one with U+0000."
+	},
+	"attr.style.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup11.style_nullish",
+			"SvelteRender.Pkg02Markup11.style_removed"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/style-nullish",
+			"90-formal-pkg-02-markup-11/hydrate-other"
+		],
+		"note": "No style attribute after a creation, a hydration from any server output, or an update from any state. The tests check the presence of the attribute. For every start tag without class: and style: directives and without a scoping class, all values, every namespace and every state reached by a creation or a hydration and any number of updates (`Reach`)."
+	},
+	"attr.style.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup11.server_style",
+			"SvelteSSR.Pkg02Markup11.server_tokens",
+			"SvelteSSR.Pkg02Markup11.server_text"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-11/class-escape-server",
+			"90-formal-pkg-02-markup-11/style-string",
+			"90-formal-pkg-02-markup-11/style-nullish",
+			"90-formal-pkg-02-markup-11/style-empty-server"
+		],
+		"note": "The style attribute that the HTML tokenizer reads from the server output is the String of the value; none for undefined, null, and the empty String unless there is a spread attribute or the value is known at compile time, where both outputs are allowed (`Compiler.keep`). An element with a style: directive is outside this model (style.server). `server_text` gives the text of the output for every value, also one with U+0000."
+	},
+	"markup.whitespace.pre-newline-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup12.pre_newline_value",
+			"SvelteSSR.Pkg02Markup12.pre_value_server"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-12/pre-newline-value"
+		],
+		"note": "On the client in every scope, so after the instantiation and after every update. On the server the HTML has a second line feed, and the HTML parser of the model gives the content back; this holds for the server output of the model, the text of the reference is implementation-defined, so the test has no server mode."
 	}
 }

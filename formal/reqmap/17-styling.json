@@ -142,7 +142,7 @@
 		"theorems": [
 			"SvelteStyle.customProps_last"
 		],
-		"note": "After any sequence of runs of the render effect, a custom property whose value in the last run is null, undefined or the empty string has no value on the wrapper, whatever the earlier runs set (the last attribute of a name decides). That the effect runs again when a value changes is assumed. No generated test covers it."
+		"note": "After any sequence of runs of the render effect, a custom property whose value in the last run is null, undefined or the empty string has no value on the wrapper, whatever the earlier runs set (the last attribute of a name decides). An Object whose String is empty is implementation-defined. That the effect runs again when a value changes is assumed. No generated test covers it."
 	},
 	"css.syntax.accept": {
 		"kind": "proved",
@@ -2060,5 +2060,273 @@
 			"90-formal-pkg-17-styling-10/page"
 		],
 		"note": "hydrate_server: for every tree of instances, let the page have the output of server rendering, with the head of `serverHead` (css.injected.server) and any other content; hydrating it adds no style element to any node. no_second_copy: on any page and for any operations, the number of copies of a style sheet that a node already has does not change. A component compiled as a custom element is not in the server head, so its style sheet is added once; hydrate_server excludes it, no_second_copy does not. Simplification: the instances take over the nodes of the target instead of matching them one by one. In the test the server head lacks the style sheet of one component, compiled as a custom element, and hydration adds only that one."
+	},
+	"css.custom-property.not-prop": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.comp_part",
+			"SvelteReactivity.Pkg15Components04.custom_not_passed",
+			"SvelteReactivity.Pkg15Components04.custom_key"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/not-prop"
+		],
+		"note": "comp_part: for every element that renders a component (static, dynamic, svelte:component), the props that it passes are the values of the attributes without the custom property attributes, none has a name that starts with `--`, and a declared prop with such a name gets its default value. custom_not_passed, custom_key: the same for the props object of the component model of chapter 15. The model of this package has no spread attributes on components; those are in chapter 15."
+	},
+	"css.custom-property.wrapper": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.wrapper_fragment",
+			"SvelteElements.Pkg17Styling11.wrapper_node",
+			"SvelteElements.Pkg17Styling11.no_wrapper",
+			"SvelteElements.Pkg17Styling11.wrapper_name",
+			"SvelteElements.Pkg17Styling11.effect_first",
+			"SvelteElements.Pkg17Styling11.self_comp",
+			"SvelteElements.Pkg17Styling11.dom_ev",
+			"SvelteElements.Pkg17Styling11.wrapper_mounted",
+			"SvelteElements.Pkg17Styling11.elem_inside"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/wrapper",
+			"90-formal-pkg-17-styling-11/dynamic-component",
+			"90-formal-pkg-17-styling-11/svelte-self",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "wrapper_fragment: in the tree of any fragment at any depth, an element that renders a component and has a custom property attribute gives exactly one wrapper, in the namespace of the fragment, whose content is that of the component (`Content`: its root fragment, in the scope of the props and snippets of this element). wrapper_mounted: in the store after the mount and after any update this element is there, with the `style` attribute and the children. elem_inside: the content of a regular element is such a fragment too. wrapper_name, effect_first: outside SVG it is `svelte-css-wrapper`, and its inline style after the effect is `display: contents` and the custom properties that have a value. no_wrapper: without such an attribute the element gives the content of the component alone. self_comp: `svelte:self` is evaluated as such an element. dom_ev: the tree is the one that the update algorithm of package 22-custom-renderers-04 mounts."
+	},
+	"css.custom-property.svg": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.wrapper_fragment",
+			"SvelteElements.Pkg17Styling11.wrapper_name",
+			"SvelteElements.Pkg17Styling11.effect_first",
+			"SvelteElements.Pkg22CustomRenderers04.inside_svg",
+			"SvelteElements.Pkg17Styling11.root_svg",
+			"SvelteElements.Pkg17Styling11.wrapper_mounted",
+			"SvelteElements.Pkg17Styling11.same_ns",
+			"SvelteElements.Pkg17Styling11.elem_inside"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/svg",
+			"90-formal-pkg-17-styling-11/svg-root",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "wrapper_fragment with the namespace SVG; wrapper_name: the wrapper is `g` and its initial inline style is empty; effect_first: so the inline style has the custom properties and no `display`. inside_svg, same_ns, root_svg: the positions in SVG elements, in blocks, snippets and components without a regular element of their own in such a position, and in a component root whose regular elements are all SVG elements. wrapper_mounted: the element in the store. A `g` wrapper outside an `svg` element is not hydrated in the tests (the HTML parser changes its namespace; NOTE in the chapter)."
+	},
+	"css.custom-property.mathml": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.inside_mathml",
+			"SvelteElements.Pkg17Styling11.wrapper_fragment",
+			"SvelteElements.Pkg17Styling11.wrapper_name",
+			"SvelteElements.Pkg17Styling11.effect_first",
+			"SvelteElements.Pkg17Styling11.wrapper_mounted",
+			"SvelteElements.Pkg17Styling11.same_ns",
+			"SvelteElements.Pkg17Styling11.elem_inside"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/mathml"
+		],
+		"note": "inside_mathml: the content of a regular element is a MathML position exactly when the element is a MathML and no SVG element; same_ns: so is the content of a block or component in it that has no regular element. The wrapper there is `svelte-css-wrapper` in this namespace with `display: contents`. jsdom has no `style` on MathML elements, so the test adds one that is backed by a detached style declaration while its component is mounted."
+	},
+	"css.custom-property.inherit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.custom_inherit",
+			"SvelteElements.Pkg17Styling11.comp_val",
+			"SvelteElements.Pkg17Styling11.comp_all",
+			"SvelteElements.Pkg17Styling11.custom_unset"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/inherit",
+			"90-formal-pkg-17-styling-11/dynamic-component",
+			"90-formal-pkg-17-styling-11/svelte-self",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "compL computes the value of a custom property for every element of a document from the root down (comp_all: for each, comp_val: along its path), with the declarations of the style sheets as any function of the place, the name and the attributes of an element, so any selector. custom_inherit: at any depth of any document, an element in the wrapper has the passed value, and `var(--name)` stands for it, unless a declaration on this element or on one between replaces it. The value has no CSS-wide keyword and no `var()` itself (`Plain`); `!important` declarations against the inline style of the wrapper are not modelled. custom_unset: below a wrapper without a value for the name, the value is that of the parent of the wrapper. The tests compare getComputedStyle and a `color: var(...)`."
+	},
+	"css.custom-property.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.effect_next",
+			"SvelteElements.Pkg17Styling11.effect_history",
+			"SvelteElements.Pkg17Styling11.wrapper_update",
+			"SvelteElements.Pkg17Styling11.update_again",
+			"SvelteElements.Pkg17Styling11.wrapper_mounted"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/wrapper",
+			"90-formal-pkg-17-styling-11/svg",
+			"90-formal-pkg-17-styling-11/mathml",
+			"90-formal-pkg-17-styling-11/dynamic-component",
+			"90-formal-pkg-17-styling-11/inherit",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "effect_next, effect_history: after any sequence of values the inline style has the current ones, and nothing of earlier ones. wrapper_update: an update from any scope to any other keeps the wrapper element in the store, whose `style` attribute and inline style then have the values of the new scope; update_again: for any number of updates. That a change of a value runs the effect is the reactivity of chapter 7: here an update is the evaluation in a new scope."
+	},
+	"css.custom-property.dynamic-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.wrapper_update",
+			"SvelteElements.Pkg17Styling11.update_again",
+			"SvelteElements.Pkg17Styling11.wrapper_place",
+			"SvelteElements.Pkg17Styling11.custom_inherit"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/dynamic-component",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "wrapper_update: for any two scopes, also when the component is another one or none, the wrapper after the update is the same node of the store, at its place, and its children are the content of the component that is rendered now (`Content`, with the props and snippets of the element in the new scope). wrapper_place: the wrapper has the same place in every scope. custom_inherit applies to the new content."
+	},
+	"css.custom-property.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg17Styling11.server_fragment",
+			"SvelteElements.Pkg17Styling11.server_wrapper",
+			"SvelteElements.Pkg17Styling11.server_style",
+			"SvelteElements.Pkg17Styling11.server_tag",
+			"SvelteElements.Pkg17Styling11.server_none",
+			"SvelteElements.Pkg17Styling11.server_live"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-11/escape",
+			"90-formal-pkg-17-styling-11/wrapper",
+			"90-formal-pkg-17-styling-11/svg",
+			"90-formal-pkg-17-styling-11/svg-root",
+			"90-formal-pkg-17-styling-11/mathml",
+			"90-formal-pkg-17-styling-11/dynamic-component",
+			"90-formal-pkg-17-styling-11/svelte-self",
+			"90-formal-pkg-17-styling-11/inherit",
+			"90-formal-pkg-17-styling-11/not-prop",
+			"90-formal-pkg-17-styling-11/random-01",
+			"90-formal-pkg-17-styling-11/random-02",
+			"90-formal-pkg-17-styling-11/random-03",
+			"90-formal-pkg-17-styling-11/random-04",
+			"90-formal-pkg-17-styling-11/random-05"
+		],
+		"note": "server_fragment, server_wrapper: the HTML text has the start tag of the wrapper, the HTML of the component and the end tag. server_style: the text of the `style` attribute is `display: contents; ` (not in SVG) and `name: value;` for exactly the attributes with a value, in order and escaped. server_tag: the HTML tokenizer reads this start tag with the value before the escaping, for any values without U+0000. server_none: no wrapper without such attributes. server_live: the declarations are those of the client when no value is an Object with an empty String, for which the output is implementation-defined. A name with a code point that is no ident code point is implementation-defined too, so server_style is about names without a character that is escaped."
+	},
+	"css.nested-style.as-is": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling12.nested_content",
+			"SvelteStyle.Pkg17Styling12.any_content",
+			"SvelteStyle.Pkg17Styling12.page_shows",
+			"SvelteStyle.Pkg17Styling12.page_applied",
+			"SvelteStyle.Pkg17Styling12.showsF_unique",
+			"SvelteStyle.Pkg17Styling12.Clean.checkAll_css",
+			"SvelteStyle.Pkg17Styling12.css_errors",
+			"SvelteStyle.Pkg17Styling12.unused_selectors",
+			"SvelteStatic.Pkg01SourceText06.styles_outside",
+			"SvelteStyle.Pkg17Styling12.All.every_sheet",
+			"SvelteStyle.Pkg17Styling12.All.every_text",
+			"SvelteStyle.Pkg17Styling12.All.contains_occurs"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-12/as-is",
+			"90-formal-pkg-17-styling-12/whole-document",
+			"90-formal-pkg-17-styling-12/server-white-space",
+			"90-formal-pkg-17-styling-12/not-checked",
+			"90-formal-pkg-17-styling-12/constructs",
+			"90-formal-pkg-17-styling-12/boundary"
+		],
+		"note": "nested_content: in the abstract syntax of every source text the content of a nested style element is one text, the source text between its tags. page_shows: after mounting a component and any updates, the contents of the style elements of the document, in tree order, are exactly these raw texts of the style elements that ShowsF gives for the source and the last scope (showsF_unique: one answer); so nothing is trimmed, scoped, removed or added. page_applied: with the parsing and matching of CSS as parameters, the rules that apply to an element of the page, of whatever component, are those of these texts. any_content: every text without </style> is accepted. Clean.checkAll_css, css_errors: the early errors of chapter 17 are reported exactly for the top-level style elements; unused_selectors: so is css_unused_selector; styles_outside: these are never inside a template node. page_shows is about the lowering lowProg: if, each, key and await blocks, components with attributes, svelte:head and regular elements. every_sheet, every_text: for the lowering allProg, which also has snippets, render tags, const and html tags, content of component elements, svelte:element and svelte:boundary, in every instance that a run reaches, also after a boundary has failed, the content of each style element is the raw text of a style element of the source (contains_occurs: one that nested_content speaks about); which of them are there is given by the rendering semantics (update_sheets), not by a relation on the source. Both lowerings reject element names such as STYLE, declaration tags, spread attributes, legacy slots and most directives; a style element that svelte:element makes is excluded (dynPlainL). unused_selectors: the template of the selector analysis has no text at all, so the content cannot matter. A shadow tree is a document for the model. Whether the client keeps white space at the edges of the content is implementation-defined: page_shows proves the case of an implementation that keeps it, the reference trims it, and no client test has any."
+	},
+	"css.nested-style.raw-text": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling12.nested_content",
+			"SvelteStyle.Pkg17Styling12.nested_brace",
+			"SvelteStyle.Pkg17Styling12.nested_self_closing",
+			"SvelteStyle.Pkg17Styling12.any_content",
+			"SvelteStyle.Pkg17Styling12.page_shows",
+			"SvelteStyle.Pkg17Styling12.All.every_sheet",
+			"SvelteStyle.Pkg17Styling12.All.contains_occurs"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-12/as-is",
+			"90-formal-pkg-17-styling-12/not-checked",
+			"90-formal-pkg-17-styling-12/constructs"
+		],
+		"note": "nested_content: the only child of a nested style element that is not self-closing is a text node with the source text up to the first </style>, so there is no expression tag in it; nested_brace: every { between the tags is a character of the text. any_content: a source text with { in any position there is well-formed. page_shows: the document has this text in every scope, so {x} is not evaluated. every_sheet: the same in every construct, snippets and boundaries included."
+	},
+	"css.nested-style.lifecycle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling12.page_shows",
+			"SvelteStyle.Pkg17Styling12.showsF_unique",
+			"SvelteStyle.Pkg17Styling12.if_shown",
+			"SvelteStyle.Pkg17Styling12.if_hidden",
+			"SvelteStyle.Pkg17Styling12.page_applied",
+			"SvelteStyle.Pkg17Styling12.update_sheets",
+			"SvelteStyle.Pkg17Styling12.steps_view",
+			"SvelteStyle.Pkg17Styling12.All.every_sheet"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-12/if-branches",
+			"90-formal-pkg-17-styling-12/blocks",
+			"90-formal-pkg-17-styling-12/head",
+			"90-formal-pkg-17-styling-12/whole-document",
+			"90-formal-pkg-17-styling-12/constructs",
+			"90-formal-pkg-17-styling-12/boundary"
+		],
+		"note": "ShowsF follows the source: of an if block it takes the branch that the conditions pick, of an each block the body once for each item or the else fragment, of an await block the fragment of the current state, of a key block its body, and the templates of components in the scope of their props. page_shows: after mounting and any sequence of updates the document has the style elements that ShowsF gives in the last scope, no more and no fewer. if_hidden: an if block whose conditions are falsy has none, and page_applied: then its rules apply to no element. update_sheets: for every construct of the core language, snippets, svelte:element and boundaries included, the style elements after an update are those of a render from nothing in the new scope (as long as no boundary shows its failed snippet). The exact set of style elements from the source (page_shows) is proved for the constructs of lowProg only; for the others update_sheets says that nothing is left behind or forgotten, every_sheet that nothing else is there, and the tests constructs and boundary compare the set with the reference."
+	},
+	"css.nested-style.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling12.server_shows",
+			"SvelteStyle.Pkg17Styling12.server_written",
+			"SvelteStyle.Pkg17Styling12.dSheetsL_norm",
+			"SvelteStyle.Pkg17Styling12.written_list",
+			"SvelteStyle.Pkg17Styling12.nested_content",
+			"SvelteSSR.ssr_render",
+			"SvelteStyle.Pkg17Styling12.All.server_every"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-12/server-white-space",
+			"90-formal-pkg-17-styling-12/as-is",
+			"90-formal-pkg-17-styling-12/head",
+			"90-formal-pkg-17-styling-12/whole-document",
+			"90-formal-pkg-17-styling-12/blocks",
+			"90-formal-pkg-17-styling-12/if-branches",
+			"90-formal-pkg-17-styling-12/constructs",
+			"90-formal-pkg-17-styling-12/boundary"
+		],
+		"note": "server_shows: whenever the client can mount the component in the server context, server rendering succeeds, its body and head without markers are the DOM of the client (so each style element is at its position) and the contents of its style elements are the raw texts that ShowsF gives, those in svelte:head in the head. server_written: the HTML text has each of them as start tag, raw text verbatim, end tag, in order. Hypotheses: the program is admissible (progAdm, a check that the command computes), and for the text the style elements are HTML elements (plainStylesL): style elements in SVG and MathML are in Annex F (sec-annex-f-raw-text-foreign). server_every: for every construct (allProg), when the client mounts in the server context and no boundary fails, the server output is the DOM of the client without markers and its style elements have the raw texts of the source; server_shows and server_written are about the constructs of lowProg, and written_list gives the text for both."
+	},
+	"css.scope.mark-stable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling12.mark_stable",
+			"SvelteStyle.Pkg17Styling12.mark_runs",
+			"SvelteStyle.Pkg17Styling12.mark_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-12/mark-class-values",
+			"90-formal-pkg-17-styling-12/mark-spread",
+			"90-formal-pkg-17-styling-12/mark-directives"
+		],
+		"note": "mark_stable: for every template of regular elements and svelte:element with any start tags, after mounting and any sequence of updates, every element instance that has a scoping class has it in its class list, whatever the class attribute, the spread attributes and the class: directives give now or gave before. mark_runs: the same for the attribute writes on one element. Hypotheses: TagOK (distinct class: names without white space, from the early errors and the syntax), and that no class: directive has exactly the name of the scoping class; mark_iff: only such a falsy directive removes it (class.precedence)."
 	}
 }

@@ -1481,3 +1481,160 @@ Simplifications:
 - A constructor that is called while another component is created flushes in the model. In the reference implementation effects can be lost then ([[ref:sec-annex-f-inv-detached]]), so the tests use a component without effects there.
 - `hostCE` is only the creation of the instance in the microtask. When it runs, and attributes, properties and slots, are in the models of chapter 19.
 - The reference implementation fails when `mount` without the `renderer` option, or `createClassComponent`, is called while a custom renderer is current. The model follows the requirement, and the generator leaves the case out.
+
+## The customElement attribute {#sec-annex-d-elements-options-custom-element}
+
+`SvelteElements/Pkg01SourceText10*.lean` states the requirements of [[ref:sec-svelte-options-custom-element]] for the diagnostics of a whole component (`Pkg01SourceText09.diagnostics`, which `svelte-model pkg-01-source-text-09` runs).
+
+**Definitions.**
+
+- `TagNameMatch` is the language of TagNameRegExp, with the ranges of its character class as data (`nameRanges`); `TagError` has the two errors of ValidateCustomElementTagName.
+- `Property` is the first property of an object literal with a given identifier key. `TagValue`, `PropsValue` and `ShadowValue` are the accepted values of `tag`, `props` and `shadow`; `ValidConfig` is a valid object literal.
+- `ObjectError` and `ValueError` have one constructor for each step of ReadCustomElementOption that throws.
+- `Setting` has the hypotheses under which a component can be compared with the same component without the attribute.
+
+**Theorems.**
+
+- `matchesTagName_iff`, `validateTagName_some_iff`, `no_tagError_iff`: the functions of the check decide the regular expression and give the errors of ValidateCustomElementTagName.
+- `readCustomElement_error_iff`: ReadCustomElementOption, as the check runs it, throws exactly the errors of `ValueError`; `valueError_unique`: a value has at most one.
+- `value_iff`: each of the five codes is reported exactly at a `customElement` attribute of `<svelte:options>` whose value has the error, and by no other rule (`XClean.mem_rules`).
+- `invalid_iff`, `tagname_iff`, `reserved_iff`, `props_iff`, `shadow_iff`: when each code is reported; `boolean`, `non_object`, `object_shape`, `text_with_expression`: the single requirements; `rejected`: the component is rejected.
+- `valid_object`, `empty_tag`, `null_accepted`, `null_configures_nothing`: the accepted values. The component is accepted exactly when it is without the attribute, and for `null` it has the same errors and its client module has no configuration.
+
+**Simplifications.**
+
+- The values of properties of object literals are nodes of an ECMAScript tree, without the parentheses that enclose them, as the syntax oracle gives them.
+- Strings are lists of Unicode scalar values: a string literal with a lone surrogate is not in the model.
+- `Setting` contains `BoolEq`, that a Boolean compile option equals itself: the derived equality of `OptValue` is a `partial` function, about which nothing can be proved. It is a closed fact, and the examples evaluate it.
+
+## Component custom properties {#sec-annex-d-style-custom-properties}
+
+`SvelteElements/Pkg17Styling11{,Tree,Upd,Reqs,Command,Examples,Axioms}.lean` (namespace `SvelteElements.Pkg17Styling11`, package 17-styling-11) state the requirements of [[ref:sec-component-custom-properties]] on whole component trees. They use the evaluation and the update algorithm of packages 22-custom-renderers-03 and -04 for components that the DOM renders (`DomProg`); the files are in the library SvelteElements for this reason.
+
+**Definitions.** `evFragN` evaluates a fragment to a tree `NT` that keeps the namespaces and the wrappers with their values. `domT` is its view as the tree that the update algorithm mounts, `srvT` as the nodes that server rendering writes, and `srvHtml` the HTML text. `effect` is the render effect of a wrapper on its inline style, `styleAfter` any number of its runs. `compL` gives the computed value of a custom property for every element of a document, with the declarations of the style sheets as a parameter that depends on the place of the element (`Cascade`), and `varOf` what `var()` stands for. `selfL` replaces `svelte:self` by an element of the component.
+
+**Theorems.** They hold for all components, attributes, values, scopes and depths.
+
+- `dom_ev`: the DOM view of the tree is the tree of package 22-custom-renderers-04.
+- `comp_part`: the props of a component have no custom property attribute ([[ref:css.custom-property.not-prop]]).
+- `wrapper_fragment`, `wrapper_node`, `no_wrapper`, `self_comp`, `wrapper_name`, `effect_first`: which components have a wrapper, its element, inline style and content, which gets the props of the element ([[ref:css.custom-property.wrapper]]). `wrapper_mounted`: the element that the store has for it after the mount and after every update. `inside_mathml`, `same_ns`, `root_svg`, `elem_inside`: the namespace of a position ([[ref:css.custom-property.svg]], [[ref:css.custom-property.mathml]]).
+- `effect_next`, `effect_history`, `wrapper_update`, `update_again`: the inline style and the `style` attribute follow the values, and in every update the wrapper is the same node, with the content of the component that is rendered now ([[ref:css.custom-property.dynamic]], [[ref:css.custom-property.dynamic-component]]).
+- `custom_inherit`, `comp_val`, `comp_all`, `custom_unset`: the content of the component has the value that was passed, unless a declaration between replaces it ([[ref:css.custom-property.inherit]]).
+- `server_fragment`, `server_wrapper`, `server_style`, `server_tag`, `server_none`, `server_live`: the text of the server output, that no value can end the attribute, and that its declarations are those of the client ([[ref:css.custom-property.server]]).
+
+**Simplifications.** An update is the evaluation in a new scope; which changes schedule it belongs to SvelteReactivity. The server output comes from the same evaluation as the DOM; `await` blocks and `{@html}` are not distinguished. Components have no spread attributes, bindings or `let:` directives. The model sets every value that is not the empty String; the DOM ignores a value that is no valid CSS value. The computed values leave out `!important`, and `custom_inherit` excludes values with `var()` or a CSS-wide keyword. The names of the attributes are taken without characters that HTML escapes.
+
+`svelte-model css-custom-properties` runs these definitions, and `tools/lean-packages/17-styling-11.js` generates the tests `90-formal-pkg-17-styling-11` from it: after every step the tree with its namespaces, inline styles and node identities, the computed values, and once the parsed server output and the names of the props.
+
+## Bindings, actions, legacy components, slots, effects and `await` with renderers {#sec-annex-d-elements-pkg-22-10}
+
+The files `SvelteElements/Pkg22CustomRenderers10*.lean` state that the remaining constructs of [[ref:sec-custom-renderer-constructs]] and slots ([[ref:renderer.snippet.slots]]) work with renderers as in the DOM. A program is the source of a component element (`Src`). The machine has the node stores of the renderers and the log of the connections (`World` of [[ref:sec-annex-d-elements-pkg-22-07]]), the attribute calls, the current renderer, the signals, the instance exports objects, and the console.
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers10.lean` | scripts (`Stmt`), effects (`Eff`), sources `Src`, `elab'` (puts slot content at the `<slot>` elements, with its renderer), `mk` (instantiation), `upd` (a traversal), `react` (the effects that are due), `tear` (teardowns), `flushL` (a flush), `mount`, `op` |
+| `Pkg22CustomRenderers10Store.lean` | the machine does with the stores what `Pkg22CustomRenderers07.mk` and `upd` do (`mk_ref`, `upd_ref`); `Placed`: where the content is |
+| `Pkg22CustomRenderers10Pure.lean` | the machine without renderers; `mount_alike`, `ops_alike`: two programs that differ only in renderers |
+| `Pkg22CustomRenderers10Cur.lean` | `Shows`: after a flush that ends the content shows the signals |
+| `Pkg22CustomRenderers10Elems.lean` | `els`, the elements with their renderers; invariants of actions, attachments and effects; owners of slot content; the last attribute calls |
+| `Pkg22CustomRenderers10Reqs.lean` | the requirements |
+| `Pkg22CustomRenderers10Async.lean` | `await` expressions: any `Machine` that commits batches with the templates of package 07 (`machine_shows`, `machine_as_dom`), and the batches of `SvelteAsync` as such a machine |
+| `Pkg22CustomRenderers10Late.lean` | the machine `Late`: `await` expressions in content that an update creates |
+| `Pkg22CustomRenderers10Command.lean`, `Pkg22CustomRenderers10Examples.lean`, `Pkg22CustomRenderers10Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-10`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-10.js`, `tests/suite/90-formal-pkg-22-custom-renderers-10/` | the generator and its tests |
+
+- **As in the DOM.** `program_as_dom`: a program with any renderers and the same program with DOM components have the same console, signals, exports objects, results and content but for the nodes, after any operations ([[ref:renderer.construct.bind-component]], [[ref:renderer.construct.legacy]], [[ref:renderer.construct.effects]]). `effects_run`: after a flush all effects have run.
+- **Bindings.** `bound_prop`, `function_prop` (function bindings), `bound_assign`, `bind_this_effect`, `bind_this_set`, `bind_this_null` ([[ref:renderer.construct.bind-component]]).
+- **Actions and attachments.** `use_attach` ([[ref:renderer.construct.use-attach]]): they are called with the node that the renderer of the element created, and with no other.
+- **Rendering.** `program_rendered` ([[ref:renderer.construct.legacy]]): the content is at its place in the stores and current, and the last call for every attribute, `slot` too, has its value.
+- **Slots.** `slot_content`, `slot_crossing`, `fill_renderer` ([[ref:renderer.snippet.slots]]).
+- **`await`.** `async_shows`, `async_settled` (when all promises are settled the content is inserted and current), `async_as_dom`; and `late_shows`, `late_settled`, `late_as_dom` for expressions in content that an update creates ([[ref:renderer.construct.async]]).
+
+Simplifications:
+
+- Templates have texts, elements, if blocks without `{:else}`, components and `<slot>` elements. Values are Strings, `undefined`, `null` and exports objects; expressions are names, Strings, concatenations and a test for truth. Effects, actions and attachments only log; no code of the program throws, and `Linked` excludes crossings that no renderer supports. Exceptions are the subject of [[ref:sec-annex-d-elements-pkg-22-07]] and [[ref:sec-annex-d-elements-pkg-22-09]].
+- The setter of a function binding assigns one variable. The binding expression is a variable, not a member of an object. When a legacy statement `$: x = e` assigns a prop with a function binding, the model also takes the signals that the setter reads as dependencies of the statement; in the generated tests a setter reads only its argument.
+- The fallback value of a prop is used only when the prop is not given; a given value that is `undefined` stays `undefined`. The fallback for it, and the error of [[ref:bindable.bind-undefined]], are the subject of the packages of [[ref:sec-props-rune]]; the generated tests give no `undefined`.
+- The effects of a script are not nested.
+- With `await` expressions in content that an update creates (`Late`), batches do not overlap: an update comes only when no batch waits. Overlapping batches are in the model of `SvelteAsync`, where every expression exists from the mount on. `machine_shows` and `machine_as_dom` do not depend on this.
+- A prop that is given without `bind:` cannot be assigned in the component. A call of a function that the value does not have gives `undefined`.
+- Theorems about a state after a flush have the hypothesis that the bound for its rounds was enough; effects that write signals forever exceed every bound.
+- In the model, what a reactive statement assigns is seen by all later effects of the same traversal. In the reference implementation effects that it makes dirty can run in the next round, after other effects. No requirement gives this order, and the generator uses such variables only in texts and attributes. The model has the same order for all renderers, and so has the reference implementation.
+- With `await`, the model makes the content when the first batch commits. An implementation may make nodes and connections before, as long as nothing is inserted; the tests compare the calls of `embed` and `host` only once the content is shown, and not their order.
+- Slot content of another renderer in named slots and with `let:` directives is not in the generated tests, because the reference implementation does not follow [[ref:renderer.snippet.slots]] there (see its NOTE).
+
+## The options object {#sec-annex-d-elements-compile-options}
+
+`SvelteStatic/Pkg01SourceText11.lean` and `SvelteElements/Pkg01SourceText11*.lean` state the errors, the function options and the warnings of [[ref:sec-compile-options-errors]] and [[ref:sec-compile-options-warnings]], and the combination of [[ref:sec-compile-options-combination]], on a whole compilation with its options object.
+
+**Definitions.** `PVal` is a value of the options object, in which a function is a function on values. `compile` validates the object, resolves the options (`resolve`, [[ref:sec-resolvecomponentoptions]], with a log of the calls of function options), and runs the static checks with the resolved options (`Effective`); `compileModule` does the same for a module. `Fault` is the list of the faults of an options object, `UnknownName`, `BadOption` and `BadRenderer` the lists of the requirements, and `Rejects` says that the compilation reports one error only, with the given code if the object has no other fault.
+
+`compileSource` adds the file name of the calls, which is the option `filename` of the same object, and the warnings `css_unused_selector`, for the selectors that the selector analysis of [[ref:sec-annex-d-style]] reports (an input).
+
+The command `pkg-01-source-text-11` runs `compileSource` and `compileModule` and prints the diagnostics, the calls, the resolved options and the codes of all warnings.
+
+**Theorems.**
+
+- `unrecognised`, `unrecognised_module`: [[ref:options.compile.unrecognised]]. `invalid_value`, `invalid_value_module`: [[ref:options.compile.invalid-value]]. `renderer_value`, `renderer_value_module`: [[ref:options.compile.custom-renderer-value]]. `removed`: [[ref:options.compile.removed]].
+- `css_value`: [[ref:options.compile.css-value]]. `css_unused`: [[ref:options.compile.css-unused]]. `css_function`: [[ref:options.compile.css-function]]. `custom_element_function`: [[ref:options.compile.custom-element-function]]. `renderer_function`, `renderer_function_unused`: [[ref:options.compile.custom-renderer-function]].
+- `calls_filename`: the argument of every call is `{ filename }` with the option `filename`, or `"(unknown)"`. `rejected_only`: a value or a result that is not accepted gives one error only. `renderer_result`: the result of the renderer function is used.
+- `removed_warning`, `removed_option_inert`: [[ref:options.compile.removed-warning]]. `deprecated_warning`: [[ref:options.compile.deprecated-warning]]. `filtered_not_reported`, `warning_filter` and their forms for modules, and `every_warning_filtered` and `source_filter` with the warnings of the style sheet: [[ref:options.compile.warning-filter]].
+- `element_wins`, `compile_option_used`: [[ref:options.combine.element-wins]]. `mode_effective`, `legacy_effective` and `render_effective` connect the resolved options with the mode of the static checks and with the models of legacy mode and of rendering; `css_effective` does this for a `css` attribute and the model of the styles.
+
+**Simplifications.**
+
+- A function option is a total function of its argument: it has no side effects and throws nothing.
+- The function options are called in the order `css`, `runes`, `customElement`, `experimental.customRenderer`. An invalid result ends the compilation, so that the later functions are not called; `custom_element_function` and `renderer_function` say so. The order is not observable for functions without side effects.
+- The option warnings are emitted for each compilation; that an implementation may emit them once per process is not modeled.
+- The names of the properties of %Object.prototype%, about which the result is implementation-defined, are accepted and ignored by the model, as by the reference; `UnknownName` leaves them out.
+- The older checks compare option values with the derived equality test of `OptValue`, a `partial` function about which nothing can be proved. `compile` therefore gives them the resolved options and computes the diagnostics of the options itself. The command fails if the codes differ from those of the older checks on the original object.
+
+## `$host()` in every instance {#sec-annex-d-elements-pkg-06-props-11}
+
+`Pkg06Props11.lean` (package 06-props-11) evaluates `$host()` ([[ref:sec-host-rune-runtime]]) in all instances of a program that uses components in every way that creates one: custom elements, with the host of [[ref:sec-annex-d-elements-pkg-19-06]] and all its operations; `mount` and `hydrate`; server renders; and child components of any of them, at any depth and in branches created later. `$host()` has one definition (`hostOf`): the host entry of the props record of the instance. Nothing in the model says which instances are hosted.
+
+| File | Contents |
+| --- | --- |
+| `Pkg06Props11.lean` | props records and the attributes of component elements (`Arg`, `build`), templates with attributes (`HT`), the creation of an application with the recovery of `hydrate` (`makeApp`), server renders (`srv`), units (`U`), programs (`World.step`), the log of the evaluations and the values in the live instances (`U.now`) |
+| `Pkg06Props11Paths.lean` | every statement that the machine or a server render logs belongs to an instance of the template (`machine_ok`, `srvLog_ok`) |
+| `Pkg06Props11Reqs.lean` | the invariant of programs (`WInv`) and the requirements |
+| `Pkg06Props11Command.lean`, `Pkg06Props11Examples.lean`, `Pkg06Props11Axioms.lean` | the subcommand `elements-pkg-06-props-11`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/06-props-11.js`, `tests/suite/90-formal-pkg-06-props-11/` | the generator and its tests |
+
+- **The log** (`log_spec`, `log_complete`). The log has one entry for every statement of a script, effect or teardown that ran, with the value of `$host()` at that moment, and every entry belongs to an instance that exists.
+- **Hosted instances** ([[ref:host.value]]). `host_value`: while the element has an instance, any code of the root instance gets the element; every logged statement of its instances got it, also in a creation that threw and in teardowns. `script_host`: the step that creates an instance logs the statements of its script with the element. The class may attach a shadow root or not.
+- **Other instances** ([[ref:host.not-custom-element]]). `regular_host`: `$host()` is undefined in every instance of an application and of a server render, also in calls that throw, in a hydration that fails and in the `mount` that follows it; `script_regular`: this holds of the statements of the root script while it runs; `app_record`: the record is the one that `mount` makes of its options. `child_host`: it is undefined in every child instance, also of a hosted parent. The reason is `hides_host`: the rest element of `$props()`, `$$props` and `$$restProps` do not contain the host entry, so that no attribute hands it on (`build_noHost`).
+
+**Simplifications.** The attributes of a component element are constants, props of the enclosing instance and spreads of its props objects; a spread of another object can only add values, like a constant. `hydrate` creates the instances of `mount`; the nodes that it claims are left out, and the program says whether the target has a server output that fits, and after how many statements a mismatch is detected ([[ref:sec-hydrate]]). An exception thrown to the program by an operation on an element ends it, and one thrown during a server render is left out. A custom element in the template of a hosted component is an element of its own, whose operations the program gives. The values that context functions return are not recorded. A server render runs the instance scripts and the `onDestroy` callbacks. A prop that a program itself names `$$host` is a value and not a host entry; such names are reserved for the implementation ([[ref:sec-props-conventions]]). In production the reference throws when `$host()` is the only use of the props in a component ([[ref:sec-annex-f-host]]); the generated components also call `$props()`.
+
+## Options that change the output {#sec-annex-d-elements-pkg-01-12}
+
+The files `SvelteElements/Pkg01SourceText12*.lean` state what the compile options and the attributes of `<svelte:options>` change in what a component renders ([[ref:sec-compile-options-semantics]], [[ref:sec-svelte-options]]).
+
+| File | Contents |
+| --- | --- |
+| `Pkg01SourceText12.lean` | `skel` (the template of a fragment), the creators `mkHtml` and `mkTree` of its nodes, `render` and `runO` (client), `serverHtml` (server) |
+| `Pkg01SourceText12Fragments.lean` | the two values of `fragments` |
+| `Pkg01SourceText12Shows.lean`, `Pkg01SourceText12Reqs.lean` | `SFrag`: what a source shows, as a relation without templates; `render_shows` |
+| `Pkg01SourceText12Options.lean` | `<svelte:options>`, the namespace URIs, `namespace` |
+| `Pkg01SourceText12Server.lean` | `server_shows`; comments and white space |
+| `Pkg01SourceText12Parts.lean` | each component with its own options, blocks, and the content of `svelte:head` |
+| `Pkg01SourceText12Css.lean` | the option `css`, on the model of [[ref:sec-annex-d-style]] |
+| `Pkg01SourceText12Dev.lean`, `Pkg01SourceText12DevCover.lean` | the development-only runtime errors, each with a run in which it occurs |
+| `Pkg01SourceText12Command.lean`, `Pkg01SourceText12Examples.lean`, `Pkg01SourceText12Axioms.lean` | the subcommand `elements-pkg-01-source-text-12`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/01-source-text-12.js`, `tests/suite/90-formal-pkg-01-source-text-12/` | the generator and its tests |
+
+- **Fragments.** `fragments_same_run` ([[ref:options.fragments]]): a mount and its updates make the same calls on the same nodes, whether the templates are parsed or created node by node, if the HTML parser gives the templates back. `render_tree` needs no hypothesis. `fragments_any_parser` says this for any HTML parser and also for runs that throw; by `creators_agree` its hypothesis is necessary for each template.
+- **Comments and white space.** `render_shows` and `server_shows` say that the nodes on the client and the server output are what the source shows. `comment_shown` and `no_comments` ([[ref:options.preserve-comments]]), `frag_exact` and `text_shown` ([[ref:options.preserve-whitespace]]) say what that is for each value. `src_exact` and `comment_in` say it for one component with its own options, and `head_shows` for the content of `svelte:head`.
+- **Namespace.** `root_dyn`, `part_dyn`, `block_ctx`, `comp_ctx`, `block_unaffected`, `known_compile`, `root_undetermined`, `block_undetermined`, `regular_unaffected` ([[ref:options.namespace]]); `uri_accepted`, `namespace_uri`, `namespace_uri_run` ([[ref:options.element.namespace-uri]]).
+- **`<svelte:options>`.** `options_no_output` ([[ref:options.element.no-output]]): a component renders the same without the element, given the resolved options.
+- **Styles.** `Css.css_injected` ([[ref:options.css.injected]]) and `Css.css_external` ([[ref:options.css.external]]) put the result of the compiler, the client and the server together.
+- **Development mode.** `Dev.errors` and `Dev.warnings` ([[ref:options.dev.diagnostics]]): a development-only error or warning occurs exactly in development mode when its condition holds. `Dev.errors_covered`: the errors are all those of Annex C but `invariant_violation`.
+
+Simplifications:
+
+- The evaluator has static and dynamic attributes, texts, comments, HTML tags, blocks, snippets, components, `svelte:element` and boundaries. It fails for directives, spreads, attachments, dynamic `class` and `style`, an `xmlns` attribute of `svelte:element`, `noscript` and a `textarea` with dynamic content; `renderHead` renders the content of `svelte:head`, and the other elements that render outside the tree are left out. A value that the implementation sets as a property of an element is an item with the name of the attribute. The theorems are about runs that do not fail.
+- The model of the HTML parser does not cover all elements (for example `p`, tables, `select`, `a` and `button`) and does not adjust attribute names of SVG elements. For templates with them the hypothesis `mkChk` fails, and `fragments_same_run` says nothing; `fragments_any_parser` covers them with the parser of the HTML standard, and the generated tests compare the reference with `mkTree` there.
+- Each update evaluates the whole component again, and `updL` keeps the nodes with the same position or key.
+- Which white space characters are removed when white space is not preserved is the subject of [[ref:sec-whitespace]]; `SNodes` leaves it open there.
+- The operations of `ErrCase` come from the models of other chapters; reading a global variable outside Svelte code (`readGlobal`) is defined here.

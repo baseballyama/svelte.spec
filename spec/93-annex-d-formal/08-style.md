@@ -712,3 +712,47 @@ The command `css-match` gives the effective selectors, the elements that bear th
 **Command.** `css-inject` compiles components from the text of their style sheets, runs operations on a page, and gives after each operation the style elements of each node and the properties of each element instance.
 
 **Tests.** `tools/lean-packages/17-styling-10.js` writes `tests/suite/90-formal-pkg-17-styling-10`: eight tests with programs for one requirement each, one with 40 random programs, and one page with components of the same text inside each other that is rendered on the server, mounted and hydrated. One component is compiled as a custom element, and one passes its elements to others as children. Not generated, because the reference fails there: targets whose root has a property `host` without being a ShadowRoot, and two `filename` options with the same hash.
+
+## `class:` and `style:` directives in the selector analysis (package 14-element-directives-11) {#sec-annex-d-style-directives}
+
+`SvelteStyle/Pkg14ElementDirectives11.lean`, with examples and axiom audit in `Pkg14ElementDirectives11{Examples,Axioms}.lean`; generated tests `90-formal-pkg-14-element-directives-11`, which run the existing subcommand `css-unused` (package 17-styling-05).
+
+**Definitions.**
+
+| Lean | Specification |
+|---|---|
+| `Provided` | the simple selectors that a directive satisfies: `.n` for `class:n`, every attribute selector on `style` for a `style:` directive |
+| `withoutOther` | the attributes of an element without its `class:` directives of other names |
+| `Reach`, `At` | a match of a complex selector ([[ref:sec-applyselector]]) that names the element with which one of its relative selectors is compared |
+| `Fwd` | `At` for ApplySelector in the direction ~forward~, as in the arguments of `:has(...)` |
+| `Sat` | the simple selectors that directives satisfy, also through arguments of `:is(...)`, `:where(...)`, `:has(...)` and parent rules, at any depth |
+| `Down`, `Walk` | the analysis of a complex selector from an element compares another element with an argument of `:is(...)` or `:where(...)`, at any depth |
+| `Never` | the simple selectors that allow no element because of a class selector that no element might have, also through arguments and parent rules, at any depth |
+| `Linked` | the complex selector has no `\|\|` combinator |
+
+**Theorems.**
+
+- `might_provided`, `provided_not_reported`, `class_not_reported`, `style_not_reported` ([[ref:class.css]], [[ref:style.css]]): a selector that matches an element of the component without the simple selector that a directive provides is used and not reported with it, for rules at any depth, any place of the simple selector, and whatever the value of the directive. `argument_not_reported` states it for each argument of `:is(...)` and `:where(...)` by itself, at any depth and in any relative selector, `alone_not_reported` for a selector that is only `.n` or `[style...]`.
+- `class_other`, `other_reported`, `only_others_reported` ([[ref:class.css]]): the `class:` directives of other names change nothing in AttributeMightMatch for `.n`, and a selector with a scoped `.n` is reported if `.n` might match no element without them.
+- `Sat.ok`, `satisfied_not_reported` ([[ref:class.css]], [[ref:style.css]]): the first statement for `:is(...)`, `:where(...)`, `:has(...)` and `&` that directives satisfy at any depth, so for `p:has(> .n)` and for `b` in `.n { b { } }`.
+- `Never.no`, `never_reported`, `never_nested_reported`, `never_argument_reported` ([[ref:class.css]]): the second statement at any depth: `p:has(> .n)`, `b` in `.n { b { } }` and the argument `.n` of `:is(...)` are reported if `.n` might match no element without the `class:` directives of other names.
+- `applies_at`, `scoped_place`: `At` leaves out no match of a scoped relative selector, and each scoped relative selector without `:root` has a place among those that are compared.
+
+**Simplifications.** The analysis does not compare what is before a `||` combinator, so `other_reported` leaves it out. An argument of `:is(...)` or `:where(...)` with several relative selectors counts as a match ([[ref:css.analysis.is-where]]), so `Never` leaves it out.
+
+## Nested style elements and the stable scope {#sec-annex-d-style-nested}
+
+`SvelteStyle/Pkg17Styling12{,Shows,Clean,Source,Server,All,Scope,Command,Examples,Axioms}.lean` (namespace `SvelteStyle.Pkg17Styling12`, package 17-styling-12) state the requirements of [[ref:sec-nested-style-elements]] and [[ref:css.scope.mark-stable]] on the models of rendering, server rendering, syntax and diagnostics.
+
+**Definitions.** `lowFrag` lowers a template to the core language that `mount`, `update` and `ssrTree` run, with the content of an element named exactly `style` or `script` as one text; `lowProg` does so for the components of a program. `page` mounts a component and updates it to a list of scopes. `inHead` and `inBody` are the contents of the `style` elements of a document, in tree order. `ShowsF` is a relation on the abstract syntax alone: which `style` elements a fragment shows in a scope, with their raw texts; it follows if, each, key and await blocks, `svelte:head` and components. `applied` gives the rules of the page for an element, with the parsing and matching of CSS as parameters (`Css`). `dSheetsL` is `inBody` for the nodes of the server output, and `Written` says that a text has given contents, in order, each between the start tag and the end tag of a `style` element. `All.allProg` is a lowering with the constructs that `lowProg` leaves out: snippets, render tags, const and HTML tags, content of component elements, `svelte:element` and `svelte:boundary`. The subcommand `nested-style` runs `page` and `ssrTree` on the program of `lowProg`, or else on that of `allProg`.
+
+**Theorems.** They hold for all components, scopes, updates and evaluations of expressions.
+
+- `nested_content`, `nested_brace`, `nested_self_closing`: the content of a nested `style` element is one text with the source text between its tags ([[ref:css.nested-style.raw-text]]). `any_content`: every text without `</style>` is accepted.
+- `render_shows`, `page_shows`, `showsF_unique`: after mounting and any updates, the `style` elements of the document are exactly those of `ShowsF` in the last scope, with their raw texts ([[ref:css.nested-style.as-is]], [[ref:css.nested-style.lifecycle]]). `page_applied`: so are the rules that apply to an element of any component. `if_shown`, `if_hidden`: the case of an if block. `update_sheets`: for every construct of the core language, an update gives the `style` elements of a new render.
+- `All.every_text`, `All.every_sheet`: in every construct, after a mount and any updates, also when a boundary has failed, the content of each `style` element of the document is the raw text of a `style` element of the source. `All.server_every`: so is that of each one of the server output, which is the DOM of the client without markers.
+- `Clean.checkAll_css`, `css_errors`, `unused_selectors`: the errors and warnings of chapter 17 are about the top-level `style` elements only.
+- `server_shows`, `server_written`: the server output has the same `style` elements at the same positions, written verbatim ([[ref:css.nested-style.server]]).
+- `mark_stable`, `mark_runs`, `mark_iff`: an element with a scoping class keeps it through every change of its `class` attribute, spread attributes and `class:` directives ([[ref:css.scope.mark-stable]]).
+
+**Simplifications.** `ShowsF`, `page_shows` and `server_shows` are about the programs of `lowProg`, without snippets, render tags, declarations, `{@html}`, special elements other than `svelte:head` and content of component elements. For the programs of `allProg` there is no relation on the source that says which `style` elements are shown; `update_sheets` and `every_sheet` hold for them. Both lowerings reject names such as `STYLE`, whose content is not raw text but which make a `style` element, and `every_sheet` excludes a `svelte:element` that makes one (`dynPlainL`). The document of the model is the light tree of one page. The server theorems need an admissible program (`progAdm`) and, for the text, `style` elements in the HTML namespace. `mark_stable` excludes a `class:` directive with the name of the scoping class, which would have precedence ([[ref:class.precedence]]).

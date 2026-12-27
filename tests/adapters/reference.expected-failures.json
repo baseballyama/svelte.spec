@@ -5070,5 +5070,361 @@
 	{
 		"test": "90-formal-pkg-16-special-elements-08/mathml-xmlns [client]",
 		"reason": "svelte-element.ns.mathml: On the client a svelte:element with the static MathML namespace is created in the SVG namespace. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-16-special-elements-08); same cause as 16-special-elements/element-ns-mathml: the runtime receives a single foreign-namespace flag. Upstream: fixed by sveltejs/svelte#19295, commit 64fd0ce62, in svelte 5.60.1. See sec-annex-f-element-mathml."
+	},
+	{
+		"test": "02-markup/attr-spread-function-property [client]",
+		"reason": "attr.spread.skipped: On an element with a spread attribute, the client converts a function value of class, style or value, and of a name that has a property on the element, such as title, lang or hidden, to a String or a Boolean, so the attribute is present. BUG: Server rendering omits every function of a spread attribute (the comment in attributes of internal/server/index.js says \"omit functions\"), and the client omits one for a name without a property: set_attributes (dom/elements/attributes.js) tests typeof value !== 'function' only in the last branch, after those for class, style, value and properties. Upstream: no issue found. The code for elements that are not in a custom renderer component is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-function."
+	},
+	{
+		"test": "02-markup/attr-spread-function-property [hydrate]",
+		"reason": "attr.spread.skipped: On an element with a spread attribute, the client converts a function value of class, style or value, and of a name that has a property on the element, such as title, lang or hidden, to a String or a Boolean, so the attribute is present. BUG: Server rendering omits every function of a spread attribute (the comment in attributes of internal/server/index.js says \"omit functions\"), and the client omits one for a name without a property: set_attributes (dom/elements/attributes.js) tests typeof value !== 'function' only in the last branch, after those for class, style, value and properties. Upstream: no issue found. The code for elements that are not in a custom renderer component is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-function."
+	},
+	{
+		"test": "02-markup/attr-spread-empty-selected-autofocus [client]",
+		"reason": "attr.spread.boolean-string: On an element with a spread attribute, the client gives an option no selected attribute for selected=\"\" and an element no autofocus attribute for autofocus=\"\", also when the attribute is not a spread property. BUG: Server rendering outputs both attributes, and the client applies the empty String of the other boolean attributes. sveltejs/svelte#18721 states that a boolean attribute written as \"\" is to be present on both sides when the attributes go through an object. set_attributes passes Boolean(value) to autofocus, and set_selected tests the truthiness. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-empty-boolean."
+	},
+	{
+		"test": "02-markup/attr-spread-empty-selected-autofocus [hydrate]",
+		"reason": "attr.spread.boolean-string: On an element with a spread attribute, the client gives an option no selected attribute for selected=\"\" and an element no autofocus attribute for autofocus=\"\", also when the attribute is not a spread property. BUG: Server rendering outputs both attributes, and the client applies the empty String of the other boolean attributes. sveltejs/svelte#18721 states that a boolean attribute written as \"\" is to be present on both sides when the attributes go through an object. set_attributes passes Boolean(value) to autofocus, and set_selected tests the truthiness. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-empty-boolean."
+	},
+	{
+		"test": "02-markup/attr-spread-value-removed [client]",
+		"reason": "attr.spread.removed, attr.runtime.nullish-removed: When the value property of a spread attribute disappears or becomes null, a progress, meter or li element gets value=\"0\" and a button or data element value=\"\", instead of no attribute. A progress element with the spread value null is not indeterminate from the start. BUG: Server rendering outputs no attribute. The branch of set_attributes that keeps the default value of an input when value is removed (sveltejs/svelte#15239, commit afae27458, which is about form controls only) runs for every element and assigns null to the value property, which these elements reflect. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-value-removed."
+	},
+	{
+		"test": "02-markup/attr-spread-value-removed [hydrate]",
+		"reason": "attr.spread.removed, attr.runtime.nullish-removed: When the value property of a spread attribute disappears or becomes null, a progress, meter or li element gets value=\"0\" and a button or data element value=\"\", instead of no attribute. A progress element with the spread value null is not indeterminate from the start. BUG: Server rendering outputs no attribute. The branch of set_attributes that keeps the default value of an input when value is removed (sveltejs/svelte#15239, commit afae27458, which is about form controls only) runs for every element and assigns null to the value property, which these elements reflect. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-value-removed."
+	},
+	{
+		"test": "02-markup/attr-spread-progress-value-null [client]",
+		"reason": "attr.spread.removed, attr.runtime.nullish-removed: When the value property of a spread attribute disappears or becomes null, a progress, meter or li element gets value=\"0\" and a button or data element value=\"\", instead of no attribute. A progress element with the spread value null is not indeterminate from the start. BUG: Server rendering outputs no attribute. The branch of set_attributes that keeps the default value of an input when value is removed (sveltejs/svelte#15239, commit afae27458, which is about form controls only) runs for every element and assigns null to the value property, which these elements reflect. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-value-removed."
+	},
+	{
+		"test": "02-markup/attr-spread-progress-value-null [hydrate]",
+		"reason": "attr.spread.removed, attr.runtime.nullish-removed: When the value property of a spread attribute disappears or becomes null, a progress, meter or li element gets value=\"0\" and a button or data element value=\"\", instead of no attribute. A progress element with the spread value null is not indeterminate from the start. BUG: Server rendering outputs no attribute. The branch of set_attributes that keeps the default value of an input when value is removed (sveltejs/svelte#15239, commit afae27458, which is about form controls only) runs for every element and assigns null to the value property, which these elements reflect. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-value-removed."
+	},
+	{
+		"test": "02-markup/attr-spread-input-undefined-unchanged [client]",
+		"reason": "attr.spread.input-clear, attr.spread.update: When a spread value (checked) that was undefined or absent becomes null, the client sets the input to the empty String (unchecked) instead of its default value. When the value is undefined before and after an update that changes another property, and the input has a default value, the client clears the input, including the text that the user has entered. BUG: set_attributes uses the default value only if there is no previous object at all (use_default = prev === undefined), not if the previous value of the key is undefined. It applies an unchanged undefined value again when the element has the content attribute; sveltejs/svelte#16178 (commit 579d0e663) added this to remove attributes during hydration, but the value attribute is also there because of defaultValue. An unchanged value is not to overwrite the text that the user has entered (sveltejs/svelte#18864), and with the value null, or without a spread attribute, it does not. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-input-default."
+	},
+	{
+		"test": "02-markup/attr-spread-input-undefined-unchanged [hydrate]",
+		"reason": "attr.spread.input-clear, attr.spread.update: When a spread value (checked) that was undefined or absent becomes null, the client sets the input to the empty String (unchecked) instead of its default value. When the value is undefined before and after an update that changes another property, and the input has a default value, the client clears the input, including the text that the user has entered. BUG: set_attributes uses the default value only if there is no previous object at all (use_default = prev === undefined), not if the previous value of the key is undefined. It applies an unchanged undefined value again when the element has the content attribute; sveltejs/svelte#16178 (commit 579d0e663) added this to remove attributes during hydration, but the value attribute is also there because of defaultValue. An unchanged value is not to overwrite the text that the user has entered (sveltejs/svelte#18864), and with the value null, or without a spread attribute, it does not. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-input-default."
+	},
+	{
+		"test": "02-markup/attr-spread-input-default-kept [client]",
+		"reason": "attr.spread.input-clear, attr.spread.update: When a spread value (checked) that was undefined or absent becomes null, the client sets the input to the empty String (unchecked) instead of its default value. When the value is undefined before and after an update that changes another property, and the input has a default value, the client clears the input, including the text that the user has entered. BUG: set_attributes uses the default value only if there is no previous object at all (use_default = prev === undefined), not if the previous value of the key is undefined. It applies an unchanged undefined value again when the element has the content attribute; sveltejs/svelte#16178 (commit 579d0e663) added this to remove attributes during hydration, but the value attribute is also there because of defaultValue. An unchanged value is not to overwrite the text that the user has entered (sveltejs/svelte#18864), and with the value null, or without a spread attribute, it does not. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-input-default."
+	},
+	{
+		"test": "02-markup/attr-spread-input-default-kept [hydrate]",
+		"reason": "attr.spread.input-clear, attr.spread.update: When a spread value (checked) that was undefined or absent becomes null, the client sets the input to the empty String (unchecked) instead of its default value. When the value is undefined before and after an update that changes another property, and the input has a default value, the client clears the input, including the text that the user has entered. BUG: set_attributes uses the default value only if there is no previous object at all (use_default = prev === undefined), not if the previous value of the key is undefined. It applies an unchanged undefined value again when the element has the content attribute; sveltejs/svelte#16178 (commit 579d0e663) added this to remove attributes during hydration, but the value attribute is also there because of defaultValue. An unchanged value is not to overwrite the text that the user has entered (sveltejs/svelte#18864), and with the value null, or without a spread attribute, it does not. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-spread-input-default."
+	},
+	{
+		"test": "02-markup/attr-foreign-namespace-fragments-tree",
+		"reason": "options.fragments, attr.runtime.xlink: With fragments: \"tree\", the static attributes xml:lang, xml:space and xmlns:xlink of an SVG or MathML element are in no namespace, and xlink:href of an HTML element and xlink:foo are in the XLink namespace. The HTML parser, and so fragments: \"html\", server rendering and hydration, puts them in the XML and XMLNS namespaces, and in no namespace, respectively. BUG: The option is meant to change only how the nodes are created (sveltejs/svelte#15538). set_attribute (dom/operations.js) calls setAttributeNS exactly for the names that start with xlink:, whatever the element, and setAttribute for the others. A lang attribute that is not in the XML namespace does not set the language of the element. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-fragments-tree-namespaces."
+	},
+	{
+		"test": "04-state/field-private-other-instance-constructor",
+		"reason": "state.field.private-receiver, state.field.reactive: In a constructor, a read of a private $state or $state.raw field of an instance other than this is not a dependency of the reaction that runs the constructor. BUG: The same read in a method is tracked. MemberExpression (3-transform/client/visitors/MemberExpression.js) compiles every private state field in a constructor to object.#name.v; its comment says \"rewrite this.#foo as this.#foo.v inside a constructor\", but it does not look at the object. For this the result is that of sec-get, because the reaction owns the sources of the instance that it creates; for another object it is not. Upstream: no issue found. The condition is the same on main at commit b7d22d3f1 (after svelte 5.61.1); sveltejs/svelte#19537 (open) changes other receivers of private fields. See sec-annex-f-state-field-constructor-receiver."
+	},
+	{
+		"test": "90-formal-pkg-04-state-10/defect-constructor-receiver",
+		"reason": "state.field.private-receiver, state.field.reactive: In a constructor, a read of a private $state or $state.raw field of an instance other than this is not a dependency of the reaction that runs the constructor. BUG: The same read in a method is tracked. MemberExpression (3-transform/client/visitors/MemberExpression.js) compiles every private state field in a constructor to object.#name.v; its comment says \"rewrite this.#foo as this.#foo.v inside a constructor\", but it does not look at the object. For this the result is that of sec-get, because the reaction owns the sources of the instance that it creates; for another object it is not. Upstream: no issue found. The condition is the same on main at commit b7d22d3f1 (after svelte 5.61.1); sveltejs/svelte#19537 (open) changes other receivers of private fields. See sec-annex-f-state-field-constructor-receiver."
+	},
+	{
+		"test": "06-props/inspect-fork-same-value",
+		"reason": "inspect.unchanged, inspect.fork: In development mode, when a fork is committed and a state already has the value that the fork wrote, for example because another fork wrote the same value and was committed first, the callback of $inspect(...).with is called with \"update\" and the values of the call before. BUG: commit of fork (reactivity/batch.js) marks the reactions of every write of the fork and gives the source the version that the write had in the fork, without comparing the values. A write outside a fork that does not change the value is not marked (internal_set), and calls no callback. Upstream: no issue found. commit also marks every write without comparing the values on main at commit b7d22d3f1 (after svelte 5.61.1) (read, not run). See sec-annex-f-inspect-fork-same-value."
+	},
+	{
+		"test": "90-formal-pkg-06-props-12/defect-same-value",
+		"reason": "inspect.unchanged, inspect.fork: In development mode, when a fork is committed and a state already has the value that the fork wrote, for example because another fork wrote the same value and was committed first, the callback of $inspect(...).with is called with \"update\" and the values of the call before. BUG: commit of fork (reactivity/batch.js) marks the reactions of every write of the fork and gives the source the version that the write had in the fork, without comparing the values. A write outside a fork that does not change the value is not marked (internal_set), and calls no callback. Upstream: no issue found. commit also marks every write without comparing the values on main at commit b7d22d3f1 (after svelte 5.61.1) (read, not run). See sec-annex-f-inspect-fork-same-value."
+	},
+	{
+		"test": "06-props/bindable-server-function-binding [server]",
+		"reason": "bindable.server.writeback, ssr.bind.rerender: When the value of a child is written back through the setter of a function binding during server rendering, the parent is not rendered again, so its content before the component element shows the old value. BUG: With bind:x={v} the output is right, and so is the client with either form. The server transform (3-transform/server/visitors/shared/component.js) emits $$settled = false only in the setter of a binding that is not a function binding; function bindings were added as a separate branch without it (sveltejs/svelte#14307, commit 5771b455c), and the pull request does not mention the difference. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-function-binding-rerender."
+	},
+	{
+		"test": "11-bindings/component-function-binding-over-spread",
+		"reason": "bind.component.precedence: A prop of a component element that is bound with two functions gets the value of a spread attribute that follows the directive, on the client and on the server. BUG: With bind:x={a} the binding wins: sveltejs/svelte#14575 (commit ca67aa1b3, \"ensure bindings always take precedence over spreads\") adds the props of a binding after all others, on both sides. sveltejs/svelte#14307 (commit 5771b455c), merged three days later, added the branch for function bindings to both shared/component.js visitors without that delay. Upstream: no issue found. The code of both transforms is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-function-binding-spread."
+	},
+	{
+		"test": "04-state/eager-effect-runs-once",
+		"reason": "state.eager.once: Also without experimental.async, an effect that reads the same state directly and with $state.eager runs twice for one change: in the flush of the change and again when the update of the eager version is flushed. BUG and upstream: as for 08-async/eager-state-effect-runs-once (sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1). See sec-annex-f-eager-duplicate-run."
+	},
+	{
+		"test": "90-formal-pkg-04-state-12/eager-failed-read",
+		"reason": "state.eager.failed-read: While a batch waits for async work, an exception of the argument of $state.eager with the latest values goes to the nearest boundary, which replaces the content that is still shown by its failed snippet. BUG and upstream: as for 08-async/eager-state-failed-read-keeps-content (sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1). See sec-annex-f-eager-failed-read."
+	},
+	{
+		"test": "90-formal-pkg-04-state-12/eager-once",
+		"reason": "state.eager.once: Also without experimental.async, an effect that reads the same state directly and with $state.eager runs twice for one change: in the flush of the change and again when the update of the eager version is flushed. BUG and upstream: as for 08-async/eager-state-effect-runs-once (sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1). See sec-annex-f-eager-duplicate-run."
+	},
+	{
+		"test": "90-formal-pkg-04-state-12/eager-once-async",
+		"reason": "state.eager.once: With experimental.async, an effect that reads the same state directly and with $state.eager runs twice for one change: in the flush of the change and again when the update of the eager version is flushed. BUG and upstream: as for 08-async/eager-state-effect-runs-once (sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1). See sec-annex-f-eager-duplicate-run."
+	},
+	{
+		"test": "90-formal-pkg-04-state-12/server-snapshot-declaration",
+		"reason": "state.snapshot.server-declaration: let s = $state.snapshot(e), at the top level and in a function, is compiled for the server as let s = e, so later mutations are visible through the snapshot. BUG and upstream: as for 04-state/snapshot-server-declaration (sveltejs/svelte#18996, commit 4994d2464, in svelte 5.61.1). See sec-annex-f-snapshot-server."
+	},
+	{
+		"test": "10-template-tags/raw-snippet-setup-each-item-added [client]",
+		"reason": "snippet.raw.setup: In an item that an update adds to an each block and whose only content is a render tag, setup of a raw snippet is called while the element is not inserted. BUG: The items that an update creates get a cached text node without a parent as their anchor (get_offscreen_anchor in each.js, since sveltejs/svelte#17258), so the insertion before it does nothing; in the first render and next to other content the element is inserted. Upstream: no issue found. See sec-annex-f-raw-snippet-item."
+	},
+	{
+		"test": "10-template-tags/raw-snippet-setup-each-item-added [hydrate]",
+		"reason": "snippet.raw.setup: In an item that an update adds to an each block and whose only content is a render tag, setup of a raw snippet is called while the element is not inserted. BUG: The items that an update creates get a cached text node without a parent as their anchor (get_offscreen_anchor in each.js, since sveltejs/svelte#17258), so the insertion before it does nothing; in the first render and next to other content the element is inserted. Upstream: no issue found. See sec-annex-f-raw-snippet-item."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-10/setup-item [client]",
+		"reason": "snippet.raw.setup: In an item that an update adds to an each block and whose only content is a render tag, setup of a raw snippet is called while the element is not inserted. BUG: The items that an update creates get a cached text node without a parent as their anchor (get_offscreen_anchor in each.js, since sveltejs/svelte#17258), so the insertion before it does nothing; in the first render and next to other content the element is inserted. Upstream: no issue found. See sec-annex-f-raw-snippet-item."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-10/setup-item [hydrate]",
+		"reason": "snippet.raw.setup: In an item that an update adds to an each block and whose only content is a render tag, setup of a raw snippet is called while the element is not inserted. BUG: The items that an update creates get a cached text node without a parent as their anchor (get_offscreen_anchor in each.js, since sveltejs/svelte#17258), so the insertion before it does nothing; in the first render and next to other content the element is inserted. Upstream: no issue found. See sec-annex-f-raw-snippet-item."
+	},
+	{
+		"test": "10-template-tags/snippet-boundary-const-reference-server-pending",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-boundary-const-reference-server-failed",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-boundary-declaration-reference [client]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-boundary-declaration-reference [hydrate]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-pending-server [server]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-pending-declarations [server]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-failed-server [server]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-failed-declarations [client]",
+		"reason": "snippet.props.boundary-const-reference: A failed or pending snippet of svelte:boundary that reads a declaration tag of the content, or on the server also a const tag, throws a ReferenceError. BUG: Without experimental.async the reference is accepted and works for const tags on the client, whose visitor SvelteBoundary.js copies the const tags into the snippets; it leaves out declaration tags, and the server visitor copies nothing. Upstream: no issue found. See sec-annex-f-boundary-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/const-boundary-reads-declaration [client]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "10-template-tags/const-boundary-reads-declaration [hydrate]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "10-template-tags/const-boundary-reads-declaration-dev [client]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "10-template-tags/const-boundary-reads-declaration-dev [hydrate]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-const-derived [client]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-const-derived [hydrate]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-declarations-dev [client]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/boundary-declarations-dev [hydrate]",
+		"reason": "decl.const-order, const.value: A const tag in the content of svelte:boundary that reads a preceding declaration tag reads an internal object on the client, and throws a ReferenceError in development mode. BUG: The client visitor SvelteBoundary.js visits and emits the const tags before the declaration tags; the same content in an if block, and the server, evaluate them in source order. Upstream: no issue found. See sec-annex-f-boundary-const-before-declaration."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-pattern-dev [client]",
+		"reason": "const.forward-reference-runes: In development mode, a read of a name that the pattern of a later const tag declares yields the value of an outer binding with the same name instead of throwing a ReferenceError. BUG: The client output declares one variable for a const tag with a pattern and not its names; with an identifier instead of the pattern, and on the server, the read throws. Upstream: no issue found. See sec-annex-f-const-forward-pattern."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-11/forward-pattern-outer-dev [client]",
+		"reason": "const.forward-reference-runes: In development mode, a read of a name that the pattern of a later const tag declares yields the value of an outer binding with the same name instead of throwing a ReferenceError. BUG: The client output declares one variable for a const tag with a pattern and not its names; with an identifier instead of the pattern, and on the server, the read throws. Upstream: no issue found. See sec-annex-f-const-forward-pattern."
+	},
+	{
+		"test": "11-bindings/select-focused-written-by-handler",
+		"reason": "bind.select.focused-deferred: A focused select keeps the option that the user chose when a handler assigns another value after the change listener of the binding, in the same batch. BUG: The same defect as for inputs, which sveltejs/svelte#19819 (open) reports: only the batch is compared; a select has no resync after a tick, so it also happens without async work. Upstream: no issue found for select. See sec-annex-f-focused-select-merged."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-11/defect-focused-select-other-code",
+		"reason": "bind.select.focused-deferred: A focused select keeps the option that the user chose when a handler assigns another value after the change listener of the binding, in the same batch. BUG: The same defect as for inputs, which sveltejs/svelte#19819 (open) reports: only the batch is compared; a select has no resync after a tick, so it also happens without async work. Upstream: no issue found for select. See sec-annex-f-focused-select-merged."
+	},
+	{
+		"test": "11-bindings/after-attributes-of-async-step",
+		"reason": "bind.runtime.after-attributes, bind.runtime.spread: When only the attributes of an element wait for an async step, its binding is set up before they are applied, and the value of a spread attribute replaces the bound value. BUG: Without the step the bound value wins, in any order in the start tag; the effect of the attributes waits for the step and the binding does not wait for that effect. Upstream: no issue found. See sec-annex-f-binding-before-blocked-attributes."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-11/defect-attributes-after-step",
+		"reason": "bind.runtime.after-attributes, bind.runtime.spread: When only the attributes of an element wait for an async step, its binding is set up before they are applied, and the value of a spread attribute replaces the bound value. BUG: Without the step the bound value wins, in any order in the start tag; the effect of the attributes waits for the step and the binding does not wait for that effect. Upstream: no issue found. See sec-annex-f-binding-before-blocked-attributes."
+	},
+	{
+		"test": "11-bindings/set-untracked-open",
+		"reason": "bind.runtime.set-untracked: An event that an effect dispatches calls the setter of bind:open, bind:textContent, bind:volume and other bindings inside the reaction: $effect.tracking() is true, and the signals that the setter reads become dependencies of the effect. BUG: bind_property, bind_content_editable and listen add the handler as it is, while the bindings of value, checked, group and files call it in without_reactive_context. Upstream: no issue found. See sec-annex-f-binding-setter-tracked."
+	},
+	{
+		"test": "11-bindings/set-untracked-content",
+		"reason": "bind.runtime.set-untracked: An event that an effect dispatches calls the setter of bind:open, bind:textContent, bind:volume and other bindings inside the reaction: $effect.tracking() is true, and the signals that the setter reads become dependencies of the effect. BUG: bind_property, bind_content_editable and listen add the handler as it is, while the bindings of value, checked, group and files call it in without_reactive_context. Upstream: no issue found. See sec-annex-f-binding-setter-tracked."
+	},
+	{
+		"test": "11-bindings/set-untracked-media",
+		"reason": "bind.runtime.set-untracked: An event that an effect dispatches calls the setter of bind:open, bind:textContent, bind:volume and other bindings inside the reaction: $effect.tracking() is true, and the signals that the setter reads become dependencies of the effect. BUG: bind_property, bind_content_editable and listen add the handler as it is, while the bindings of value, checked, group and files call it in without_reactive_context. Upstream: no issue found. See sec-annex-f-binding-setter-tracked."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-11/defect-setter-tracked",
+		"reason": "bind.runtime.set-untracked: An event that an effect dispatches calls the setter of bind:open, bind:textContent, bind:volume and other bindings inside the reaction: $effect.tracking() is true, and the signals that the setter reads become dependencies of the effect. BUG: bind_property, bind_content_editable and listen add the handler as it is, while the bindings of value, checked, group and files call it in without_reactive_context. Upstream: no issue found. See sec-annex-f-binding-setter-tracked."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-11/defect-focused-text-other-code",
+		"reason": "bind.value.focused-deferred, bind.value.focused-programmatic: The write of other code that merges into the pending batch of the binding does not update a focused input. Upstream: reported in sveltejs/svelte#19819 (open). See sec-annex-f-focused-merged."
+	},
+	{
+		"test": "11-bindings/handler-order-non-delegated-spread",
+		"reason": "bind.runtime.handler-order-direct, event.attach.after-bindings: The handler of an event attribute for toggle, which is not delegated, runs before the binding of the same element has assigned the bound value, also when the element has a spread attribute. BUG: The documentation says that event attributes fire after events from bindings. Upstream: sveltejs/svelte#17305 (open). See sec-annex-f-attach-order."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-11/defect-handler-order",
+		"reason": "bind.runtime.handler-order-direct, event.attach.after-bindings: The handler of an event attribute for toggle, which is not delegated, runs before the binding of the same element has assigned the bound value. BUG: The documentation says that event attributes fire after events from bindings. Upstream: sveltejs/svelte#17305 (open). See sec-annex-f-attach-order."
+	},
+	{
+		"test": "10-template-tags/decl-await-context-plain-declarator [client]",
+		"reason": "decl.await.context, context.get: A declarator that follows, in the same declaration tag, a declarator without a rune whose initializer ends with an await is evaluated without component context, so getContext throws lifecycle_outside_component. BUG: The await is compiled without restoring the context; the server renders the value, and the declarators work in separate tags. Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1. See sec-annex-f-decl-await-context."
+	},
+	{
+		"test": "10-template-tags/decl-await-context-plain-declarator [hydrate]",
+		"reason": "decl.await.context, context.get: A declarator that follows, in the same declaration tag, a declarator without a rune whose initializer ends with an await is evaluated without component context, so getContext throws lifecycle_outside_component. BUG: The await is compiled without restoring the context; the server renders the value, and the declarators work in separate tags. Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1. See sec-annex-f-decl-await-context."
+	},
+	{
+		"test": "07-reactivity/server-abort-signal-outside-while-expression-waits",
+		"reason": "reactivity.server.abort-signal, async.ssr.abort-signal-outside-render: getAbortSignal() called outside every rendering, while an expression of a rendering waits at its second await, returns the signal of that rendering, which is aborted when it ends. BUG: save (internal/server/context.js) sets the module-level context when an expression resumes, and nothing clears it when the expression suspends again. Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1. See sec-annex-f-ssr-context-leak."
+	},
+	{
+		"test": "07-reactivity/server-abort-signal-outside-after-handled-rejection",
+		"reason": "reactivity.server.abort-signal, async.ssr.abort-signal-outside-render: getAbortSignal() called outside every rendering, after a boundary of a waiting rendering has handled a rejection, returns the signal of that rendering, which is aborted when it ends. BUG: #collect_content_async (internal/server/renderer.js) sets the module-level context for the failed snippet and does not reset it. Upstream: fixed by sveltejs/svelte#19570, commit 1850784b2, in svelte 5.61.1. See sec-annex-f-ssr-context-leak."
+	},
+	{
+		"test": "13-transitions/animate-unfix-stale",
+		"reason": "animate.unfix, animate.fix.positioned: An item of an animated each block whose position was fixed at an earlier removal, but not at the last one because it is positioned by then, gets the inline styles from before the earlier removal when it is selected again. BUG: animation() in dom/elements/transitions.js never resets original_styles, neither in unfix() nor when fix() returns early. Upstream: fixed by sveltejs/svelte#18267, commit dc0dd306f, in svelte 5.60.0. See sec-annex-f-animate-unfix-stale."
+	},
+	{
+		"test": "14-element-directives/style-important-spread [server]",
+		"reason": "style.important, style.server, style.spread: On an element with a spread attribute, the server output of a style: directive with the important modifier has no !important. BUG: prepare_element_spread (3-transform/server/visitors/shared/element.js) ignores the modifiers; the client, and the server without a spread attribute, keep the priority. Upstream: sveltejs/svelte#19796 (open) covers it. See sec-annex-f-style-important-spread."
+	},
+	{
+		"test": "14-element-directives/style-precedence-comment-line-feed",
+		"reason": "style.precedence, style.server: With a style: directive, a declaration of the style attribute after a comment that contains a line break is kept although the directive replaces its property. BUG: to_style (internal/shared/attributes.js) removes comments with a regular expression in which . does not match a line break. Upstream: fixed by sveltejs/svelte#19791, commit 3edb6cec5, after svelte 5.61.1. See sec-annex-f-style-comment-line-feed."
+	},
+	{
+		"test": "15-components/dynamic-server-once",
+		"reason": "component.dynamic.server: On the server the component name expression of a dynamic component element is evaluated twice when its value is not nullish. BUG: Since sveltejs/svelte#17737 the compiled code tests the expression in an if statement and evaluates it again for the call. Upstream: no issue found. See sec-annex-f-dynamic-component-server-twice."
+	},
+	{
+		"test": "90-formal-pkg-15-components-11/defect-server-dynamic-once [server]",
+		"reason": "component.dynamic.server: On the server the component name expression of a dynamic component element is evaluated twice when its value is not nullish. BUG: Generated from the Lean model (package 15-components-11); same cause as 15-components/dynamic-server-once. Upstream: no issue found. See sec-annex-f-dynamic-component-server-twice."
+	},
+	{
+		"test": "16-special-elements/element-textarea-newline [server]",
+		"reason": "svelte-element.server.rcdata: The server writes a line feed at the start of the content of a svelte:element whose tag is textarea directly after the start tag, where the HTML parser drops it. BUG: element (internal/server/index.js) has no protection for it, unlike the static value of a regular textarea. Upstream: no issue found. See sec-annex-f-element-textarea-newline."
+	},
+	{
+		"test": "16-special-elements/element-hydrate-remove-defaults [hydrate]",
+		"reason": "svelte-element.hydrate, attr.runtime.hydration-remove-defaults: After hydration a svelte:element whose tag is input keeps the value and checked content attributes of the server output, which it does not have after mount. BUG: SvelteElement.js of the client transform does not pass should_remove_defaults to attribute_effect, as RegularElement.js does. Upstream: no issue found. See sec-annex-f-element-input-defaults."
+	},
+	{
+		"test": "16-special-elements/boundary-task-after-onerror-throws",
+		"reason": "svelte-boundary.timing, svelte-boundary.onerror, svelte-boundary.failed: When the onerror function of a boundary throws and no boundary handles the exception, another boundary that took an exception in the same flush never calls its onerror function and never renders its failed snippet. BUG: run_micro_tasks (dom/task.js) empties the queue before it runs the tasks, and run_all ends at the first exception. Upstream: no issue found. See sec-annex-f-boundary-task-lost."
+	},
+	{
+		"test": "16-special-elements/element-rcdata-block [server]",
+		"reason": "svelte-element.server.rcdata, svelte-element.hydrate: The hydration markers of blocks in a svelte:element whose tag is title or textarea become part of its text, and hydration reports a mismatch. BUG: element (internal/server/index.js) leaves out only its own marker in these elements (sveltejs/svelte#14683), not those of the content. Upstream: no issue found. See sec-annex-f-element-rcdata-markers."
+	},
+	{
+		"test": "16-special-elements/element-rcdata-block [hydrate]",
+		"reason": "svelte-element.server.rcdata, svelte-element.hydrate: The hydration markers of blocks in a svelte:element whose tag is title or textarea become part of its text, and hydration reports a mismatch. BUG: element (internal/server/index.js) leaves out only its own marker in these elements (sveltejs/svelte#14683), not those of the content. Upstream: no issue found. See sec-annex-f-element-rcdata-markers."
+	},
+	{
+		"test": "16-special-elements/element-rcdata-html-tag [server]",
+		"reason": "svelte-element.server.rcdata, svelte-element.hydrate: The hydration markers of an html tag in a svelte:element whose tag is title or textarea become part of its text, and hydration reports a mismatch. BUG: element (internal/server/index.js) leaves out only its own marker in these elements (sveltejs/svelte#14683), not those of the content. Upstream: no issue found. See sec-annex-f-element-rcdata-markers."
+	},
+	{
+		"test": "16-special-elements/element-rcdata-html-tag [hydrate]",
+		"reason": "svelte-element.server.rcdata, svelte-element.hydrate: The hydration markers of an html tag in a svelte:element whose tag is title or textarea become part of its text, and hydration reports a mismatch. BUG: element (internal/server/index.js) leaves out only its own marker in these elements (sveltejs/svelte#14683), not those of the content. Upstream: no issue found. See sec-annex-f-element-rcdata-markers."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-fragment-siblings [client]",
+		"reason": "legacy.fragment.default, legacy.slot.default: A svelte:fragment without a slot attribute that has siblings in the default slot content is inserted at the end of the slot instead of its place on the client, and the nodes after it are not found (TypeError). BUG: The compiler accepts the form and the server output is correct. process_children takes a node for the fragment, but the SvelteFragment visitor adds none to the template. Svelte 4 rejected the form. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-fragment-siblings."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-fragment-siblings [hydrate]",
+		"reason": "legacy.fragment.default, legacy.slot.default: A svelte:fragment without a slot attribute that has siblings in the default slot content is inserted at the end of the slot instead of its place on the client, and the nodes after it are not found (TypeError). BUG: The compiler accepts the form and the server output is correct. process_children takes a node for the fragment, but the SvelteFragment visitor adds none to the template. Svelte 4 rejected the form. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-fragment-siblings."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [client]",
+		"reason": "legacy.fragment.default, legacy.slot.content-scope: The let: names of a svelte:fragment without a slot attribute are visible to its siblings, where they hide names of the parent. BUG: The scope analysis of the reference gives the fragment a scope of its own, so the sibling refers to the variable of the script, but the bindings are declared at the start of the slot function. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-fragment-let-scope."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [server]",
+		"reason": "legacy.fragment.default, legacy.slot.content-scope: The let: names of a svelte:fragment without a slot attribute are visible to its siblings, where they hide names of the parent. BUG: The scope analysis of the reference gives the fragment a scope of its own, so the sibling refers to the variable of the script, but the bindings are declared at the start of the slot function. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-fragment-let-scope."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-fragment-let-scope [hydrate]",
+		"reason": "legacy.fragment.default, legacy.slot.content-scope: The let: names of a svelte:fragment without a slot attribute are visible to its siblings, where they hide names of the parent. BUG: The scope analysis of the reference gives the fragment a scope of its own, so the sibling refers to the variable of the script, but the bindings are declared at the start of the slot function. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-fragment-let-scope."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-11/defect-slot-attribute-expression",
+		"reason": "legacy.slot-attr.slot-element, legacy.slot.forward: A slot element with an expression as slot attribute that is a direct child of a component element does not compile for the server: internal TypeError without an error code. BUG: The analysis and the client accept it. The server reads the text of the first chunk of the value without a check; the client uses determine_slot. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-slot-expression-server."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-name-hyphen [client]",
+		"reason": "legacy.let.rename, legacy.let.syntax: let:data-x={y} makes the client throw a ReferenceError for x. BUG: The LetDirective visitor generates $$slotProps.data-x with the slot prop name as an identifier; the server quotes the name and is correct. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-let-hyphen."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-name-hyphen [hydrate]",
+		"reason": "legacy.let.rename, legacy.let.syntax: let:data-x={y} makes the client throw a ReferenceError for x. BUG: The LetDirective visitor generates $$slotProps.data-x with the slot prop name as an identifier; the server quotes the name and is correct. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-let-hyphen."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-interop-snippet-legacy [client]",
+		"reason": "legacy.slot.interop-snippet: In a marked legacy component, {props.v} in a snippet block that fills a slot is not updated when the slot prop changes. BUG: It is updated with a destructured parameter, with let: and in runes mode, and was before sveltejs/svelte#16100. build_expression reads the member untracked and does not read the properties of the value of a snippet parameter. The loss of external runes state that maintainers call expected (sveltejs/svelte#17677) is another case: no rune is used here. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-snippet-parameter-member."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-interop-snippet-legacy [hydrate]",
+		"reason": "legacy.slot.interop-snippet: In a marked legacy component, {props.v} in a snippet block that fills a slot is not updated when the slot prop changes. BUG: It is updated with a destructured parameter, with let: and in runes mode, and was before sveltejs/svelte#16100. build_expression reads the member untracked and does not read the properties of the value of a snippet parameter. The loss of external runes state that maintainers call expected (sveltejs/svelte#17677) is another case: no rune is used here. Upstream: no issue found; same compiled output on main at commit b7d22d3f1. See sec-annex-f-snippet-parameter-member."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-defaults [client]",
+		"reason": "legacy.let.destructure: Default values in the pattern of a let: directive make the client throw a ReferenceError. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). extract_identifiers_from_destructuring lacks a case for default values; the server is correct. Upstream: no issue found. See sec-annex-f-let-destructure."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-defaults [hydrate]",
+		"reason": "legacy.let.destructure: Default values in the pattern of a let: directive make the client throw a ReferenceError. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). extract_identifiers_from_destructuring lacks a case for default values; the server is correct. Upstream: no issue found. See sec-annex-f-let-destructure."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-rest [client]",
+		"reason": "legacy.let.destructure: The rest element of an array pattern of a let: directive makes the client throw a ReferenceError. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). extract_identifiers_from_destructuring lacks a case for rest elements of array patterns; the server is correct. Upstream: no issue found. See sec-annex-f-let-destructure."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-destructure-rest [hydrate]",
+		"reason": "legacy.let.destructure: The rest element of an array pattern of a let: directive makes the client throw a ReferenceError. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). extract_identifiers_from_destructuring lacks a case for rest elements of array patterns; the server is correct. Upstream: no issue found. See sec-annex-f-let-destructure."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-slot-default [client]",
+		"reason": "legacy.let.named-slot: A let: directive on an element with slot=\"default\" gives undefined on the client, because the content is passed as the children snippet. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). The server renders the slot prop, as Svelte 4 did. Upstream: no issue found. See sec-annex-f-let-default-slot."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-slot-default [hydrate]",
+		"reason": "legacy.let.named-slot: A let: directive on an element with slot=\"default\" gives undefined on the client, because the content is passed as the children snippet. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). The server renders the slot prop, as Svelte 4 did. Upstream: no issue found. See sec-annex-f-let-default-slot."
 	}
 ]

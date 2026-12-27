@@ -139,18 +139,15 @@
 		"note": "The destruction by a branch slot (an if block or a dynamic component element) without outros: the DOM of the branch is removed, the teardowns of its instances run in post-order, no effect of them is left, and the effects outside the branch keep their state. The removal is an event of the model; other blocks that contain instances are not in the instance tree. machine_branch gives the unaffected effects for the state after the first flush of a mount."
 	},
 	"component.function.wrapper": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.mountW",
-			"SvelteRender.Integ.flushEffs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg15Components11.wrapper_behaves",
+			"SvelteSSR.Pkg15Components11.depends_on_visible",
+			"SvelteSSR.Pkg15Components11.wrapper_as_ancestor",
+			"SvelteSSR.Pkg15Components11.wrapper_context",
+			"SvelteSSR.Pkg15Components11.wrapper_context_life"
 		],
-		"tests": [
-			"90-formal-render-integration/context-000",
-			"90-formal-render-integration/context-001",
-			"90-formal-render-integration/context-002",
-			"90-formal-render-integration/context-004"
-		],
-		"note": "mount_flush_log proves that the context set by the wrapper is visible to the instance, during its initialization and in its effects, under mount. The tests mount a wrapper from an event handler. A wrapper as the component of an element, with hydrate or with render, and the props and exports, are not modelled."
+		"note": "wrapper_behaves: for every component, the function that calls it with its arguments and returns the result gives the same observations as the component with mount, hydrate (after any events) and render, and as the component of a static element (with props and bind:this) or a value of a dynamic element on the client and on the server; depends_on_visible is the general form for any two programs that are equal up to wrappers at any places. wrapper_as_ancestor: for every component without a restriction, a wrapper that sets entries and calls the component does what the component does below a new instance that has set them, whose visible entries are the entries of the caller with the new ones set. wrapper_context: if the wrapper sets a key before the call, every hasContext and getContext with a SameValueZero key in the component, its descendants, their later effects and what they mount gives true and the value, if the component does not itself set the key and creates no tree with a context of its own (Fits); wrapper_context_life states it for the whole log of mount and hydrate. Generated tests: tests/suite/90-formal-pkg-15-components-11 (wrapper-*, random-*)."
 	},
 	"component.dynamic.reactive": {
 		"kind": "proved",
@@ -334,18 +331,13 @@
 		"note": "The key of a call is the number of the call, which models a new object; the keys of any number of calls are pairwise different, and setting one key does not change what get reads for another. There is no generated test. That different numbers stand for different objects is the assumption of the model."
 	},
 	"context.mount-option": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.mount",
-			"SvelteRender.Upd.mountM",
-			"SvelteRender.Integ.mountW"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg15Components11.option_only",
+			"SvelteSSR.Pkg15Components11.option_as_ancestor",
+			"SvelteSSR.Pkg15Components11.given_map_unchanged"
 		],
-		"tests": [
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-004",
-			"90-formal-render-integration/context-000"
-		],
-		"note": "For mount, mount_read with mount_option_isolation prove that the entries are those of an ancestor and the only inherited ones, and machine_store that no operation changes the record of the root context. The option of hydrate and of render is not modelled."
+		"note": "option_only: with the option, what the tree does (log with all context reads, HTML, bound instances, after any flushes, writes and unmount) is the same from any two states with the same module state, so no entry of the caller is visible; for mount, hydrate and the content of render. option_as_ancestor: the component does what it does below an instance whose script calls setContext for each entry, and the calls equal those without the option of a wrapper that sets the entries. given_map_unchanged: for a compiled component, [[Contexts]] of the root context, which is the given Map, has exactly the given entries in the same order after the call and after any events, whatever the instances, wrappers of descendants, effects and nested trees set, and also for render with its callbacks. Generated tests: tests/suite/90-formal-pkg-15-components-11 (option-*, random-*), which also compare the given Maps after every step on the client and at the end of a server rendering, except those of trees whose root is a wrapper that sets context (implementation-defined)."
 	},
 	"lifecycle.during-init": {
 		"kind": "proved",
@@ -428,18 +420,13 @@
 		"note": "called_after_removal: every onMount cleanup and onDestroy callback in the log finds no node of its instance in the document, neither its marker nor any element of its template, in a block or not, for unmount, blocks, nested instances and the end of an outro. destroy_order: all nodes of the destroyed branch are gone in the document that its teardowns find. cleans_eq: while an outro plays, nothing has been called. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (destroyed-after-removal, destroyed-after-outro, random-*)."
 	},
 	"lifecycle.onmount.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.ELIntServer.odOf",
-			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg15Components11.onMount_never_called",
+			"SvelteSSR.Pkg15Components11.onMount_does_nothing",
+			"SvelteSSR.Pkg15Components11.render_strip"
 		],
-		"tests": [
-			"90-formal-legacy-el-int/server-001",
-			"90-formal-legacy-el-int/server-002",
-			"90-formal-legacy-el-int/server-003",
-			"90-formal-legacy-el-int/server-005"
-		],
-		"note": "server_only_ondestroy proves that every callback that runs is an onDestroy callback, but the exclusion of onMount is the definition of odOf. The component of the model is a legacy mode component."
+		"note": "For every component (nested instances, dynamic elements, wrappers, nested render calls), props, context option and state: the log of the render, its onDestroy callbacks included, has no start of an onMount callback; and the program without its onMount calls (Code.strip) has the same execution, the same result of render and the same log. Generated tests: tests/suite/90-formal-pkg-15-components-11 (server-onmount, random-server-*)."
 	},
 	"lifecycle.ondestroy.server": {
 		"kind": "proved",
@@ -1040,5 +1027,23 @@
 			"SvelteRender.Pkg15Components10.unmount_none"
 		],
 		"note": "If no directive of TransitionsOf the content has an outro, the document is empty, each teardown has run once and the promise is resolved in the page in which the call returns, before any frame. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (unmount-none, unmount-none-nested, unmount-none-instant, random-*)."
+	},
+	"component.mount.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg15Components11.server_api",
+			"SvelteSSR.Pkg15Components11.server_error",
+			"SvelteSSR.Pkg15Components11.render_fails",
+			"SvelteSSR.Pkg15Components11.server_api_never_returns"
+		],
+		"note": "server_api: a call of mount, hydrate or unmount, with any component, props and options, in a script, a wrapper function or an onDestroy callback throws lifecycle_function_unavailable and changes nothing; a try statement catches it. render_fails: if a render reaches such a call outside of try (Code.Reaches), at any depth, in scripts, wrappers, nested renders, static and dynamic component elements and onDestroy callbacks, it fails with this code; server_error: no other exception arises in the model. server_api_never_returns: no call of mount or hydrate returns a root during a render. Generated tests: tests/suite/90-formal-pkg-15-components-11 (server-api-caught, server-api-uncaught, random-server-*)."
+	},
+	"component.dynamic.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg15Components11.name_evaluated_once",
+			"SvelteSSR.Pkg15Components11.dynamic_server"
+		],
+		"note": "name_evaluated_once: in every program, at every label, the number of evaluations of the component name expression in the log grows by exactly the number of renderings of the elements with this label. dynamic_server: one rendering evaluates the expression first, calls the value of this evaluation, and renders nothing if it is undefined or null. The getter has a counter, so a second evaluation would give the next value. The reference evaluates it twice on the server if the value is not nullish (sec-annex-f-dynamic-component-server-twice). Generated tests: tests/suite/90-formal-pkg-15-components-11 (server-dynamic, server-dynamic-nullish-once, defect-server-dynamic-once)."
 	}
 }
