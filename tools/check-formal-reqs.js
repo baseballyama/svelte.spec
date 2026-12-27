@@ -35,7 +35,7 @@ import { parseArgs } from 'node:util';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAP_DIR = path.join(ROOT, 'formal', 'reqmap');
 const LEAN_DIR = path.join(ROOT, 'formal', 'lean');
-const COVERAGE = path.join(ROOT, 'src', 'lib', 'generated', 'coverage.json');
+const COVERAGE = path.join(ROOT, 'site', 'src', 'lib', 'generated', 'coverage.json');
 const KINDS = ['proved', 'executable', 'external', 'impl-defined', 'undefined'];
 const LIBS = ['SvelteReactivity', 'SvelteCore', 'SvelteSyntax', 'SvelteStatic', 'SvelteRender', 'SvelteSSR', 'SvelteAsync', 'SvelteStyle', 'SvelteStdlib', 'SvelteLegacy', 'SvelteElements'];
 
