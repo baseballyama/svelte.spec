@@ -68,7 +68,7 @@ theorem Cov.move {A A' H H' : Nat → Prop} {a b : TS V X R} (c : Cov A H a) (hs
     · exact .inr ⟨h1, k⟩
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 /-- A new list of ProcessBatch operations whose elements come from the old ones. -/
 theorem setF_rest {T : Nat → Prop} {F : List Pf} {st : TS V X R} (t : Tree Non st) (u : Bat st) (v : Vl g.x st)
@@ -84,13 +84,13 @@ theorem setF_rest {T : Nat → Prop} {F : List Pf} {st : TS V X R} (t : Tree Non
 
 /-- Clearing the mark of a branch or root effect. -/
 theorem clean_rest {T : Nat → Prop} {r : Nat} {q : Ef V X} {st : TS V X R} (t : Tree Non st) (u : Bat st) (v : Vl g.x st) (hr : st.effs r = some q) (hb : q.k.br = true) :
-    let b := upE r (fun q => { q with st := .clean }) st
+    let b := upE r (fun q => { q with st := .clean, left := none }) st
     Tree Non b ∧ Bat b ∧ Vl g.x b ∧ Cn T st b ∧ b.shp = st.shp ∧ (∀ x, NC b x ↔ NC st x ∧ x ≠ r) ∧ b.sched = st.sched ∧ b.unproc = st.unproc ∧ b.frames = st.frames ∧
       b.fresh = st.fresh ∧ b.nfl = st.nfl := by
   intro b
-  have h1 : Sh st b := upE_sh (e := r) (f := fun q => { q with st := .clean }) (fun _ => rfl) st
-  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := upE_rest r (fun q => { q with st := .clean }) st
-  have he : ∀ x, b.effs x = if x = r then some { q with st := .clean } else st.effs x := fun x => by
+  have h1 : Sh st b := upE_sh (e := r) (f := fun q => { q with st := .clean, left := none }) (fun _ => rfl) st
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := upE_rest r (fun q => { q with st := .clean, left := none }) st
+  have he : ∀ x, b.effs x = if x = r then some { q with st := .clean, left := none } else st.effs x := fun x => by
     show (upE _ _ st).effs x = _; rw [upE_eff, hr]; rfl
   have hk : Ks st b := by show Ks st (upE _ _ st); unfold upE; split <;> exact .refl _
   have hu : ∀ x, InU b x ↔ InU st x := fun x => by unfold InU; rw [show b.unproc = st.unproc from r2]
@@ -124,7 +124,7 @@ theorem walk_inv {H' Z T : Nat → Prop} {f f' : Pf} {fs : List Pf} {cl : Option
     (hz1 : ∀ x, Z x → Open st.shp x → cl = some x ∨ H' x ∨ ¬ NC st x ∨ (¬ Br st.shp x ∧ x ∈ f'.effs))
     (hz2 : ∀ x, Z x → Open st.shp x → (Br st.shp x → NC st x) → ∀ y, Kid st.shp x y → ∃ q' ∈ f'.todo, q'.1 = x ∧ y ∉ q'.2)
     (hz3 : ∀ x, cl = some x → ∀ y, Kid st.shp x y → ∃ q' ∈ f'.todo, q'.1 = x ∧ y ∉ q'.2) :
-    let b := (match cl with | some r => upE r (fun q => { q with st := .clean }) { st with frames := f' :: fs } | none => { st with frames := f' :: fs } : TS V X R)
+    let b := (match cl with | some r => upE r (fun q => { q with st := .clean, left := none }) { st with frames := f' :: fs } | none => { st with frames := f' :: fs } : TS V X R)
     Inv g.x Non Non H' b ∧ Cn T st b ∧ b.frames = f' :: fs := by
   intro b
   have key : Tree Non b ∧ Bat b ∧ Vl g.x b ∧ Cn T st b ∧ b.shp = st.shp ∧ (∀ x, NC b x ↔ NC st x ∧ cl ≠ some x) ∧ b.sched = st.sched ∧ b.unproc = st.unproc ∧ b.frames = f' :: fs ∧
@@ -210,11 +210,11 @@ theorem openB_inv {T : Nat → Prop} {b0 : Nat} {st : TS V X R} (hc : st.cur = s
       let m := l.foldl (fun s p => { upE p.1 (Ef.raiseTo p.2) s with sched := s.sched ++ [p.1] }) a
       m.shp = a.shp ∧ m.next = a.next ∧ m.fresh = a.fresh ∧ m.nfl = a.nfl ∧ m.act = a.act ∧ m.stk = a.stk ∧ m.ar = a.ar ∧ m.d = a.d ∧ m.frames = a.frames ∧ m.cur = a.cur ∧ m.bn = a.bn ∧
       (∀ x, x ∈ m.sched ↔ x ∈ a.sched ∨ ∃ s, (x, s) ∈ l) ∧ (∀ x, NC a x → NC m x) ∧ (∀ x, (∃ s, (x, s) ∈ l) → NC m x) ∧ (∀ x, NC m x → NC a x ∨ ∃ s, (x, s) ∈ l) ∧
-      (∀ x r, a.effs x = some r → ∃ r', m.effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.st = .dirty → r'.st = .dirty)) ∧
+      (∀ x r, a.effs x = some r → ∃ r', m.effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ Rz r r') ∧
       (∀ x, (¬ ∃ s, (x, s) ∈ l) → m.effs x = a.effs x) := by
     intro l
     induction l with
-    | nil => intro a _; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun x => ⟨.inl, fun h => h.elim id (fun ⟨_, h⟩ => nomatch h)⟩, fun _ h => h, fun x ⟨_, h⟩ => (nomatch h), fun _ h => .inl h, fun x r h => ⟨r, h, rfl, rfl, id⟩, fun _ _ => rfl⟩
+    | nil => intro a _; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun x => ⟨.inl, fun h => h.elim id (fun ⟨_, h⟩ => nomatch h)⟩, fun _ h => h, fun x ⟨_, h⟩ => (nomatch h), fun _ h => .inl h, fun x r h => ⟨r, h, rfl, rfl, .refl r⟩, fun _ _ => rfl⟩
     | cons p l ih =>
       intro a h
       have hsh := upE_sh (e := p.1) (f := Ef.raiseTo p.2) (fun _ => rfl) a
@@ -249,9 +249,11 @@ theorem openB_inv {T : Nat → Prop} {b0 : Nat} {st : TS V X R} (hc : st.cur = s
           · exact .inl k
           · exact .inr ⟨p.2, by rw [k]; exact List.mem_cons_self ..⟩
         · exact .inr ⟨s, List.mem_cons_of_mem _ k⟩
-      · obtain ⟨r', k1, k2, k3, k4⟩ := raise_rec p.2 a x r hr
+      · obtain ⟨r', k1, k2, k3, k4⟩ := raise_rec hp.1 a x r hr
         obtain ⟨r2, n1, n2, n3, n4⟩ := m16 x r' k1
-        exact ⟨r2, n1, n2.trans k2, n3.trans k3, n4 ∘ k4⟩
+        refine ⟨r2, n1, n2.trans k2, n3.trans k3, n4.1 ∘ k4.1, fun hc => (n4.2 hc).trans (k4.2 (Classical.byContradiction (fun hn => ?_)))⟩
+        obtain ⟨q, z1, z2⟩ := m13 x ⟨r', k1, hn⟩
+        rw [n1] at z1; cases z1; exact z2 hc
       · rw [m17 x (fun ⟨s, k⟩ => hx ⟨s, List.mem_cons_of_mem _ k⟩)]
         show (upE _ _ a).effs x = _
         rw [upE_eff, ite_eq_right (fun h => hx ⟨p.2, by rw [h]; exact List.mem_cons_self ..⟩)]
@@ -259,7 +261,7 @@ theorem openB_inv {T : Nat → Prop} {b0 : Nat} {st : TS V X R} (hc : st.cur = s
   obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17⟩ := fold st.unproc st (fun p hp => u7 p.1 p.2 hp)
   unfold openB; dsimp only
   generalize List.foldl _ st st.unproc = m at m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m16 m17 ⊢
-  have hback : ∀ {x r'}, m.effs x = some r' → ∃ r, st.effs x = some r ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.st = .dirty → r'.st = .dirty) ∧ r'.shp = r.shp := by
+  have hback : ∀ {x r'}, m.effs x = some r' → ∃ r, st.effs x = some r ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ Rz r r' ∧ r'.shp = r.shp := by
     intro x r' hr
     have h1 := shp_some hr; rw [m1] at h1
     obtain ⟨r, h2, h3⟩ := shp_inv h1
@@ -288,14 +290,14 @@ theorem openB_inv {T : Nat → Prop} {b0 : Nat} {st : TS V X R} (hc : st.cur = s
     obtain ⟨r, h1, h2, h3, h4, h5⟩ := hback hr
     obtain ⟨v1, v2⟩ := i.vl.val x r h1 (by rw [← show r'.dead = r.dead from congrArg Shp.dead h5]; exact hd) (by rw [← show r'.k = r.k from congrArg Shp.k h5]; exact hb)
       (by unfold stkE at *; rw [← m6]; exact hs)
-    refine ⟨v1.imp (fun k => h3.trans k) h4, fun hcl => ?_⟩
+    refine ⟨v1.imp (fun k => h3.trans k) h4.1, fun hcl => ?_⟩
     have hnm : ¬ NC m x := by rintro ⟨q, k1, k2⟩; rw [show m.effs x = some r' from hr] at k1; cases k1; exact k2 hcl
     have : r.st = .clean := Classical.byContradiction (fun h => hnm (m13 x ⟨r, h1, h⟩))
     rcases v2 this with k | k
     · exact absurd (m14 x k) hnm
     · refine .inr ?_
-      show CleanDeps m.d r'.deps
-      rw [m8, h2]; exact k
+      show Seen m.d x r'
+      rw [m8]; exact k.of h2 (h4.2 hcl) (fun _ _ h => h)
   · intro x r' hr hb
     obtain ⟨r, h1, h2, _, _, h5⟩ := hback hr
     rw [h2]; exact i.vl.dp.bd x r h1 (by rw [← show r'.k = r.k from congrArg Shp.k h5]; exact hb)
@@ -627,8 +629,15 @@ theorem climb_inv : ∀ (n a : Nat) (st : TS V X R), a < n → (∃ r, st.effs a
             rintro ⟨s, k1, k2⟩ _; rw [hsp] at k1; cases k1
             exact absurd ⟨_, hsp, by show rp.k.br = true; rw [show rp.k = .root from k2]; rfl⟩ hbr')
 
-theorem ncB_iff {st : TS V X R} {x : Nat} : st.nc x = true ↔ NC st x := by
-  unfold TS.nc NC; cases st.effs x <;> simp
+theorem nsB_iff {st : TS V X R} {x : Nat} : st.nc x = true ↔ NS st x := by
+  unfold TS.nc NS; cases st.effs x <;> simp
+
+/-- An exception leaves no mark on a branch or root effect (step 3.b of sec-flushbatch). -/
+theorem NS.nc {st : TS V X R} {x : Nat} (h : NS st x) (hb : Br st.shp x) : NC st x := by
+  obtain ⟨r, h1, h2⟩ := h
+  obtain ⟨s, h3, h4⟩ := hb
+  rw [shp_some h1] at h3; cases h3
+  exact ⟨r, h1, by rw [← status_br h4]; exact h2⟩
 
 /-- ResolveRoots (sec-resolveroots) empties [[Scheduled]] and loses no effect. -/
 theorem resolveL_inv : ∀ (es : List Nat) (st : TS V X R), st.sched = es → HF st → st.frames ≠ [] → Inv g.x Non Non Non st →
@@ -676,7 +685,7 @@ theorem resolveL_inv : ∀ (es : List Nat) (st : TS V X R), st.sched = es → HF
           have hrt' : Rt st.shp e := hrt
           obtain ⟨s, k1, k2⟩ := hrt
           have o : Open st.shp e := .root k1 (by have := Option.some.inj (k1.symm.trans (shp_some (st := { st with sched := es }) hr')); rw [this]; exact hd) k2
-          rcases i.cov e id o (ncB_iff.mp hc.2) with k | ⟨k, _⟩
+          rcases i.cov e id o ((nsB_iff.mp hc.2 : NS st e).nc ⟨s, k1, by rw [k2]; rfl⟩) with k | ⟨k, _⟩
           · rcases k.root i.tree hrt' with k | k
             · exact k.elim
             · exact .base (.inr (.inr (.inl k)))
@@ -689,7 +698,7 @@ theorem resolveL_inv : ∀ (es : List Nat) (st : TS V X R), st.sched = es → HF
         obtain ⟨r, k3, rfl⟩ := shp_inv k1
         apply hc
         simp only [Bool.and_eq_true]
-        exact ⟨liveB_iff.mpr ⟨r, k3, k2⟩, ncB_iff.mpr hn⟩)⟩
+        exact ⟨liveB_iff.mpr ⟨r, k3, k2⟩, nsB_iff.mpr hn.ns⟩)⟩
       exact ⟨l1, rl.trans l2, l3, l4⟩
 
 /-! ### The end of ProcessBatch -/
@@ -801,7 +810,7 @@ theorem commitB_inv {T : Nat → Prop} {st : TS V X R} {f : Pf} {fs : List Pf} (
         rw [List.foldl_cons]
         by_cases hy : a.nc y = true
         · rw [ite_eq_left hy]
-          have hyn := ncB_iff.mp hy
+          have hyn := nsB_iff.mp hy
           obtain ⟨u, q⟩ := scheduleE_upv (g := g) (T := T) y .maybe h (by simp) (hl y (by simp)) (fun hq => .inl (fun r hr => by
             cases hb : r.k.br with
             | true => rfl
@@ -815,7 +824,7 @@ theorem commitB_inv {T : Nat → Prop} {st : TS V X R} {f : Pf} {fs : List Pf} (
           obtain ⟨u2, q2⟩ := ih a h (fun x hx => hl x (by simp [hx]))
           refine ⟨u2, fun x hx hn => ?_⟩
           rcases List.mem_cons.mp hx with hx | hx
-          · subst hx; exact absurd (ncB_iff.mpr hn) hy
+          · subst hx; exact absurd (nsB_iff.mpr hn.ns) hy
           · exact q2 x hx hn
     obtain ⟨u2, q2⟩ := key f.ups (ensure s1) ve.vl (fun x hx => by rw [ue.sh.shp]; exact hNonR x hx)
     have u := ve.trans u2

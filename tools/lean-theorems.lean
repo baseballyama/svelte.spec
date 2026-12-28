@@ -4,7 +4,7 @@
     cd formal/lean && lake env lean --run ../../tools/lean-theorems.lean
 
   A theorem is a declaration of kind `theorem` whose module belongs to the library (the root
-  module or a module under it), excluding the theorems that Lean generates (injectivity of
+  module or a module under it, also one that only `Main.lean` imports), excluding the theorems that Lean generates (injectivity of
   constructors, equation lemmas, `brecOn`, congruence lemmas and the like, `generated`). With
   the environment variable `LIST` set, every theorem is listed. The run fails (exit 1) if a theorem depends on an axiom other than `propext`,
   `Classical.choice` and `Quot.sound`.
@@ -35,7 +35,8 @@ instance : MonadEnv EnvM where
 
 def main : IO UInt32 := do
   initSearchPath (← findSysroot)
-  let env ← importModules (libs.map fun l => ({ module := l } : Import)).toArray {} 0
+  -- `Main` imports the modules that no library root can import, because they use several libraries
+  let env ← importModules ((libs ++ [`Main]).map fun l => ({ module := l } : Import)).toArray {} 0
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
   let mut total := 0
   let mut bad := false

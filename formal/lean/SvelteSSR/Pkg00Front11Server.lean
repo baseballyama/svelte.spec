@@ -27,12 +27,13 @@ def Exp.clean : Exp → Bool
   | .var _ => true
   | .add a b | .cat a b | .eq a b => a.clean && b.clean
   | .cond c a b => c.clean && a.clean && b.clean
+  | .un _ e => e.clean
 
 /-- The literals of an expression in a scope are `clean`. -/
 def CE.clean : CE → Bool
   | .lit v => v.clean
   | .get _ => true
-  | .memo e | .prop e | .nth e _ => e.clean
+  | .memo e | .prop e | .nth e _ | .un _ e => e.clean
   | .add a b | .cat a b | .eq a b => a.clean && b.clean
   | .cond c a b => c.clean && a.clean && b.clean
 
@@ -78,6 +79,7 @@ theorem eval_cleanV {S : Store} (hS : CleanS S) : ∀ {e : CE}, e.clean = true �
   | .memo e, h => eval_cleanV hS (e := e) h
   | .prop e, h => eval_cleanV hS (e := e) h
   | .nth e i, _ => by simp only [CE.eval, Val.nth]; split <;> rfl
+  | .un f _, _ => by cases f <;> rfl
   | .add a b, _ => by simp only [CE.eval, Val.add]; split <;> rfl
   | .cat a b, h => by
     simp only [CE.clean, Bool.and_eq_true] at h
@@ -104,6 +106,7 @@ theorem close_clean {env : Env} (h : CleanE env) : ∀ {e : Exp}, e.clean = true
   | .cond c a b, h' => by
     simp only [Exp.clean, Bool.and_eq_true] at h'
     simp only [Exp.close, CE.clean, close_clean h h'.1.1, close_clean h h'.1.2, close_clean h h'.2, Bool.and_self]
+  | .un _ e, h' => close_clean h (e := e) h'
 
 theorem cleanE_snoc {env : Env} (h : CleanE env) {e : CE} (he : e.clean = true) : CleanE (env ++ [e]) := by
   intro x hx
@@ -133,10 +136,12 @@ def Tm.isText : Tm → Bool
 mutual
 /-- What the serialization needs (sec-annex-d-ssr-parse): elements that the parser does not move, with
     different valid attribute names, no content in a void element, no raw text elements, no text next to a
-    text (the parser joins them; a text of a template is one text run), and no U+0000. -/
+    text (the parser joins them; a text of a template is one text run), and no U+0000. An element of
+    `<svelte:element>` is left out, because its name is a value. -/
 def Tm.good : Tm → Bool
   | .text e => e.clean
-  | .el tag as _ kids =>
+  | .el .item _ _ _ => false
+  | .el (.lit tag) as _ kids =>
     safeName tag.toList && !rawIn .html tag.toList && (!voidIn .html tag.toList || kids.isEmpty) &&
       as.all (fun a => attrNameOK a.1.toList && a.2.clean) && decide (as.map fun a => a.1.toList).Nodup && goodL kids
   | .ifb c a b => c.clean && goodL a && goodL b
@@ -276,7 +281,8 @@ theorem srv_wf {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (
     · rename_i hv
       have := noNul_text (eval_cleanV hS (close_clean he h))
       simp [wfList, wfNode, headIsText, not_empty hv, this]
-  | .el tag as click kids, L, env, S, h, he, hS => by
+  | .el .item _ _ _, _, _, _, h, _, _ => by simp [Tm.good] at h
+  | .el (.lit tag) as click kids, L, env, S, h, he, hS => by
     simp only [Tm.good, Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
     obtain ⟨g1, g2⟩ := srvL_wf hM kids L 0 env S h6 he hS
@@ -286,7 +292,7 @@ theorem srv_wf {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (
         simp only [Bool.and_eq_true] at this
         exact eval_cleanV hS (close_clean he this.2)
       have h2 : rawIn .html tag.toList = false := by simpa using h2
-      simp only [srv, wfList, wfNode, elemOK, h1, ha, h2, List.isEmpty_nil, Bool.true_and, headIsText, Bool.and_false,
+      simp only [srv, TagName.name, wfList, wfNode, elemOK, h1, ha, h2, List.isEmpty_nil, Bool.true_and, headIsText, Bool.and_false,
         Bool.not_false, Bool.and_true, Bool.false_eq_true, ite_false]
       split
       · rename_i hv
@@ -409,7 +415,7 @@ theorem srv_dom (M : Markers) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store),
     obtain ⟨h1, h2⟩ := srvKeys_dom (f := fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S)
       (g := fun k S =>
         let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
-        (r.1, r.2.1, Node.item [] k r.2.2))
+        (r.1, r.2.1, Node.item true [] k r.2.2))
       (fun k S => by
         obtain ⟨h1, h2⟩ := srvL_dom M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
         exact ⟨by simp [domN, h1], h2⟩)

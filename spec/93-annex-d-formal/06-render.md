@@ -4044,3 +4044,34 @@ Simplifications, besides those of the package 12:
 - A parameter of a snippet that is an identifier is modelled as a derived; in the reference it is a getter.
 - In the executable, values have no identity: every object counts as another one, so `Intact` holds in every run, and a mutation is written as the assignment of an object.
 - In a marked legacy component a template expression also depends on names that its evaluation did not read ([[ref:legacy.template.coarse]]). Such effects are among those that run without being dirty (`again`).
+
+## Svelte modules: the semantics of the compiled code (package 00-front-21) {#sec-annex-d-render-pkg-front-21}
+
+`SvelteRender/Pkg00Front21*.lean` say that the compilation of a Svelte module keeps its semantics, for the whole syntax of ECMAScript 2025 modules ([[ref:conformance.compiler.module]]). Acceptance is that of [[ref:sec-annex-d-static-pkg-front-14]]. The command `pkg-00-front-21` compiles the modules of a program and runs the output.
+
+**Definitions.**
+
+- `J` is the syntax tree of ECMAScript, with the forms that compiled code adds. `toEs` gives the tree that the static rules read, so acceptance and semantics speak of one tree.
+- `Tr V` is the behavior of code: the operations it performs, in order and with their arguments, and what follows each completion of each operation. An operation (`Op`) is one of ECMA-262, or a function of the runtime (`Op.rt`). A function is given to the engine with its behavior.
+- `ev` is the evaluation of a tree by the rules of this document, given the answers of the static semantics (`Info`). With the answers `Info.js` no name has a rune, and `ev` is the evaluation of ECMAScript with calls of the runtime. `infoOf` computes the answers from the static models.
+- `comp` is the compilation of a tree. It is defined without `ev`.
+- `TJ` is `J` with the syntax of TypeScript, and `strip` removes the types from it ([[ref:sec-typescript-erasure]]). It keeps everything else, also what the static rules do not read, such as the operators. `TMod` is a `.svelte.ts` module.
+- `Mod` is a module, `Rec` its module record, with the import attributes of its requests, and `evMod` its linking and evaluation. `Mod.compile` rejects the module or gives the record of the output.
+
+**Theorems.**
+
+- `ev_comp`: for every tree, all answers, every environment and every bound of the loops, the compiled tree has as ECMAScript the behavior that the source has by the rules of this document. `compD_ok`, `compEl_ok`, `compDP_ok` and `compDE_ok` say it for the patterns of a derived.
+- `call_private`, `tag_private` ([[ref:state.field.private-receiver]]): in a call `o.#x(...)` or `o.#x?.(...)` and in a tagged template with the tag `o.#x`, the object is evaluated once and is the `this` value of the call, for a field with or without a rune, in the source and in the compiled code.
+- `module_compiles`: a module is accepted if and only if no rule rejects it, and the output of an accepted module has the behavior of the module, for every type of values.
+- `ts_module_compiles`: a `.svelte.ts` module without a construct of [[ref:sec-typescript-early-errors]] has a module without types, and `module_compiles` holds for it. `strip_none`: a module with such a construct has none. `strip_source`, `strip_toEs`: what the static rules read of the module without types is the erasure of [[ref:sec-annex-d-static-pkg-front-14]].
+- `infoOf_kind`, `infoOf_free`, `esRune_toEs`, `esInit_toEs`: the answers are those of the static semantics, for the names, the free names, the rune calls and the initializers. `infoOf_unchecked`: in production mode and on the server, no operator, console call, assignment or `await` has a check of development mode ([[ref:state.dev.production]]).
+
+**Simplifications.**
+
+- The parser is an oracle. The operations of ECMA-262 (operators, [[Get]] and [[Set]], calls, iterators, promises, the built-in objects) and the functions of the runtime are parameters. The theorems hold for every engine and every runtime. They say which function of the runtime is called, when and with which arguments; what it does is the subject of Annex D.1, and no theorem connects the two.
+- Two choices are among implementation-defined behaviors, and no test observes them: an anonymous function or class in a rune call has the empty name, and all iterations of a `for` statement whose head declares a state variable share one source ([[ref:sec-annex-e-04-state-list]]).
+- A loop runs at most `n` times, for every `n`; a behavior that reaches the bound ends with `stuck`.
+- Which nodes a `svelte-ignore` comment covers is given with the tree. The generated tests have no such comment. They have no call of a private state field either, and no state variable in the head of a `for` statement or in a `case` of a `switch` statement, where the reference violates this document ([[ref:sec-annex-f-private-field-call-receiver]], [[ref:sec-annex-f-state-for-init]]).
+- The runtime is told of each `await` in development mode (`RtOp.tracked`, `RtOp.resumed`, `RtOp.trackedIter`); when it warns ([[ref:async.warn.reactivity-loss]]) is not in this model.
+- `Pkg00Front21Host.lean` is an interpreter of behaviors for the generated tests. No theorem speaks of it. It has the built-in functions that the tests use, no async generators, and a state proxy copies the object when it is made. The command answers `error` for a missing operation; a missing built-in function or global is undefined, so such a program throws in the model, and the comparison with the reference fails.
+- The compiled code is not that of the reference; the tests compare what the programs do. Formatting, comments and source maps are not in the model.

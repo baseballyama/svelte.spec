@@ -2,12 +2,11 @@
 <svelte:options runes />
 
 <script>
-	import { onMount, onDestroy } from 'svelte';
-	let v14 = $state(((3 === 0) ? 1 : 0));
-	let v15 = $state(false);
+	import { onDestroy } from 'svelte';
+	let { p11, p12 } = $props();
+	let v13 = $state((p11 + p12));
+	console.log(18, (p11 + ((p11 === 2) ? p11 : p11)));
 	onDestroy(() => console.log(19, 'stop'));
-	onMount(() => { console.log(22, document.querySelector('main').textContent); return () => console.log(22, 'stop'); });
-	onDestroy(() => console.log(23, 'stop'));
 </script>
 
-{(v14 + (v15 ? v14 : v14))}
+&lt;{p12} b

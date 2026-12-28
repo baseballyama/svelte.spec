@@ -454,7 +454,7 @@ theorem run_again {α : Type} {G : Graph V} (hg : G.Acyclic) (hrm : G.Std) {st s
         have hmem : d.sig ∈ SvelteReactivity.sigs (st'.effDeps x) := List.mem_map.mpr ⟨d, hd, rfl⟩
         rw [this] at hmem; simp [SvelteReactivity.Pkg07Reactivity06.firsts] at hmem
 
-/-- **A run without a reactive value is evaluated once, at instantiation** (markup.expression-tag.static):
+/-- **A run without a reactive value is evaluated at instantiation, and no write updates it** (markup.expression-tag.static):
     let no expression of the run read a signal (`runRd_static`). In every state that the machine meets,
     whatever was written before, the runs that a flush adds to the log contain no second run of the effect
     since it was created: each one is the first evaluation after an instantiation. And once it has run, a

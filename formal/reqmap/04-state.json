@@ -1750,9 +1750,11 @@
 			"SvelteReactivity.Pkg04State10.field_read_depends",
 			"SvelteReactivity.Pkg04State10.field_write_reruns",
 			"SvelteReactivity.Pkg04State10.field_write_quiet",
-			"SvelteReactivity.Pkg04State10.assigns_elsewhere"
+			"SvelteReactivity.Pkg04State10.assigns_elsewhere",
+			"SvelteRender.Pkg00Front21.call_private",
+			"SvelteRender.Pkg00Front21.tag_private"
 		],
-		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), o.#x++ in a method with any this reads and sets the source of the instance o, reactively, and leaves the fields of this alone; a public and a private declaration with one name are two fields whose sources differ in every instance. The reference breaks it for a read in a constructor (test defect-constructor-receiver, an expected failure). Generated tests: tests/suite/90-formal-pkg-04-state-10."
+		"note": "For every program of classes (any prototype chain, fields in the body or in the constructor, public or private, $state or $state.raw) and every state that its top-level code, event handlers and effects reach (freach_good), o.#x++ in a method with any this reads and sets the source of the instance o, reactively, and leaves the fields of this alone; a public and a private declaration with one name are two fields whose sources differ in every instance. The reference breaks it for a read in a constructor (test defect-constructor-receiver, an expected failure). Generated tests: tests/suite/90-formal-pkg-04-state-10. call_private, tag_private (package 00-front-21): in a call `o.#x(...)` and in a tagged template with the tag `o.#x`, for a field with or without a rune, o is evaluated once and is the `this` value of the call, in the source by the rules of this document and in the compiled code. The reference breaks it (sec-annex-f-private-field-call-receiver, an expected failure)."
 	},
 	"state.field.per-instance": {
 		"kind": "proved",

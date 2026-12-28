@@ -17,7 +17,7 @@ open SvelteReactivity.XM (DS XGraph oset recordX DReach CleanDeps)
 variable {V X R : Type}
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 /-! ### Step 6 of CreateEffect -/
 
@@ -31,7 +31,7 @@ theorem attach_inv {E E' A H T : Nat → Prop} {par : Option Nat} {c : Nat} {s :
     · subst h; rw [hc] at h1; cases h1
       obtain ⟨p, k⟩ := i.tree.top hc h3
       rw [hp h3] at k; cases k
-    · exact ⟨fun x r hr => ⟨r, hr, rfl, fun _ => rfl, id, id, id, rfl, rfl, rfl, fun _ h => h⟩, fun _ h => h, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · exact ⟨fun x r hr => ⟨r, hr, rfl, fun _ => rfl, id, id, id, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => h⟩, fun _ h => h, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | some p =>
     have sp : Sp st (attach (some p) c st) := upE_kids_sp p (fun l => l ++ [c]) st
     obtain ⟨sp0, hsp0⟩ := (i.tree.lt p).mpr (hpl p rfl)
@@ -165,7 +165,7 @@ theorem Open.low {σ : Nat → Option Shp} {c x : Nat} (h : Below σ c x) : Open
   | refl => exact id
   | sub h1 h2 h3 _ ih => exact fun o => ih (o.up h1 h2 h3)
 
-theorem schedM_up {T : Nat → Prop} (P : TS V X R → Nat → Bool) (S : TS V X R → Nat → St) (hP : ∀ st x, P st x = true → NC st x ∧ NonR st.shp x ∧ S st x ≠ .clean) :
+theorem schedM_up {T : Nat → Prop} (P : TS V X R → Nat → Bool) (S : TS V X R → Nat → St) (hP : ∀ st x, P st x = true → NS st x ∧ NonR st.shp x ∧ S st x ≠ .clean) :
     ∀ (l : List Nat) (st : TS V X R), Vl g.x st →
       UpV g.x T st (l.foldl (fun s x => if P s x then scheduleE x (S s x) s else s) st)
   | [], _, h => .refl h
@@ -182,7 +182,7 @@ theorem schedM_up {T : Nat → Prop} (P : TS V X R → Nat → Bool) (S : TS V X
     · exact schedM_up P S hP l st h
 
 /-- An effect of the list that satisfies the test at the start, and as long as marks are added, is scheduled. -/
-theorem schedM_in {T : Nat → Prop} (P : TS V X R → Nat → Bool) (S : TS V X R → Nat → St) (hP : ∀ st x, P st x = true → NC st x ∧ NonR st.shp x ∧ S st x ≠ .clean)
+theorem schedM_in {T : Nat → Prop} (P : TS V X R → Nat → Bool) (S : TS V X R → Nat → St) (hP : ∀ st x, P st x = true → NS st x ∧ NonR st.shp x ∧ S st x ≠ .clean)
     (hm : ∀ a b x, Up T a b → P a x = true → P b x = true) :
     ∀ (l : List Nat) (st : TS V X R), Vl g.x st → ∀ x ∈ l, P st x = true →
       InQ (l.foldl (fun s x => if P s x then scheduleE x (S s x) s else s) st) x
@@ -221,10 +221,10 @@ theorem due_or_que {A : Nat → Prop} {st : TS V X R} {x : Nat} (hq : InQ st x) 
 theorem resched_inv {A T : Nat → Prop} {c : Nat} {st : TS V X R} (i : Inv g.x Non A Non st) (hA : ∀ x, A x → Below st.shp c x) (hc : NonR st.shp c)
     (hq : ¬ Br st.shp c → NC st c → InQ st c) : Inv g.x Non Non Non (resched c st) ∧ Ctx T st (resched c st) := by
   -- the branch effects become clean
-  generalize hm : ({ st with effs := fun x => (st.effs x).map (fun r => if r.k = .branch && region st c x then { r with st := .clean } else r) } : TS V X R) = m
+  generalize hm : ({ st with effs := fun x => (st.effs x).map (fun r => if r.k = .branch && region st c x then { r with st := .clean, left := none } else r) } : TS V X R) = m
   have hb : resched c st = ((List.range st.next).filter (fun x => decide (x ≠ c) && climbs (fun _ => false) st c x x)).foldl
-      (fun s x => if (fun (s : TS V X R) x => (s.effs x).any (fun r => !r.k.br && !r.dead && decide (r.st ≠ .clean))) s x then
-        scheduleE x ((fun (s : TS V X R) x => ((s.effs x).map (·.st)).getD .clean) s x) s else s) m := by
+      (fun s x => if (fun (s : TS V X R) x => (s.effs x).any (fun r => !r.k.br && !r.dead && decide (r.status ≠ .clean))) s x then
+        scheduleE x ((fun (s : TS V X R) x => ((s.effs x).map (·.status)).getD .clean) s x) s else s) m := by
     rw [← hm]; unfold resched; dsimp only
     congr 1
     funext s x
@@ -232,7 +232,7 @@ theorem resched_inv {A T : Nat → Prop} {c : Nat} {st : TS V X R} (i : Inv g.x 
     · rename_i r h; simp only [h, Option.any_some, Option.map_some, Option.getD_some]
     · rename_i h; simp only [h, Option.any_none]; rfl
   rw [hb]
-  have he : ∀ x, m.effs x = (st.effs x).map (fun r => if r.k = .branch && region st c x then { r with st := .clean } else r) := fun x => by rw [← hm]
+  have he : ∀ x, m.effs x = (st.effs x).map (fun r => if r.k = .branch && region st c x then { r with st := .clean, left := none } else r) := fun x => by rw [← hm]
   have hrec : ∀ {x r}, st.effs x = some r → ∃ r', m.effs x = some r' ∧ r'.shp = r.shp ∧ r'.deps = r.deps ∧ (r.k ≠ .branch → r' = r) ∧ (r'.st = r.st ∨ r'.st = .clean) := by
     intro x r hr; rw [he, hr]
     refine ⟨_, rfl, ?_⟩
@@ -301,7 +301,7 @@ theorem resched_inv {A T : Nat → Prop} {c : Nat} {st : TS V X R} (i : Inv g.x 
       have := k4 (hnb hbr'); subst this
       rw [hIU]; exact hq r' k1 hbr⟩
   -- the others are scheduled
-  have hP : ∀ (s : TS V X R) x, ((s.effs x).any (fun r => !r.k.br && !r.dead && decide (r.st ≠ .clean))) = true → NC s x ∧ NonR s.shp x ∧ ((s.effs x).map (·.st)).getD .clean ≠ .clean := by
+  have hP : ∀ (s : TS V X R) x, ((s.effs x).any (fun r => !r.k.br && !r.dead && decide (r.status ≠ .clean))) = true → NS s x ∧ NonR s.shp x ∧ ((s.effs x).map (·.status)).getD .clean ≠ .clean := by
     intro s x h
     cases hr : s.effs x with
     | none => rw [hr] at h; cases h
@@ -319,7 +319,7 @@ theorem resched_inv {A T : Nat → Prop} {c : Nat} {st : TS V X R} (i : Inv g.x 
       obtain ⟨r', k1, _⟩ := u.rec' x r hr
       obtain ⟨q, k2, _, _, _, k6⟩ := u.back k1
       rw [hr] at k2; cases k2
-      obtain ⟨q, k3, k4⟩ := u.nc x ⟨r, hr, hp.2⟩
+      obtain ⟨q, k3, k4⟩ := u.ns ⟨r, hr, hp.2⟩
       rw [k1] at k3; cases k3
       rw [k1]
       simp only [Option.any_some, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq]
@@ -360,7 +360,7 @@ theorem resched_inv {A T : Nat → Prop} {c : Nat} {st : TS V X R} (i : Inv g.x 
               rw [← hs, shp_some k1] at k3; cases k3
               rw [k1]
               simp only [Option.any_some, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq]
-              refine ⟨⟨?_, k4⟩, k2⟩
+              refine ⟨⟨?_, k4⟩, by rw [status_nc k2]; exact k2⟩
               cases hb : r'.k.br with
               | false => rfl
               | true => exact absurd ⟨_, by rw [← hs]; exact shp_some k1, hb⟩ hnbr
@@ -443,12 +443,12 @@ theorem pause_inv {E A H T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.
       ∀ {b}, Inv g.x E A H b ∧ Ctx T st b → Inv g.x E A H (emit (.pause e) b) ∧ Ctx T st (emit (.pause e) b)) ?_
     generalize hb : ({ st with effs := fun x => (st.effs x).map (fun r => if region st e x then { r with inert := true, own := r.own || decide (x = e) } else r) } : TS V X R) = b
     have he : ∀ x, b.effs x = (st.effs x).map (fun r => if region st e x then { r with inert := true, own := r.own || decide (x = e) } else r) := fun x => by rw [← hb]
-    have hrec : ∀ {x r}, st.effs x = some r → ∃ r', b.effs x = some r' ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ r'.st = r.st ∧
+    have hrec : ∀ {x r}, st.effs x = some r → ∃ r', b.effs x = some r' ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ (r'.st = r.st ∧ r'.left = r.left) ∧
         r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.inert = true → r'.inert = true) ∧ ((r.own = true → r.inert = true) → r'.own = true → r'.inert = true) := by
       intro x r hr; rw [he, hr]; refine ⟨_, rfl, ?_⟩
       dsimp only; split
-      · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ _ => rfl⟩
-      · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, id, id⟩
+      · exact ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, fun _ => rfl, fun _ _ => rfl⟩
+      · exact ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, id, id⟩
     have hnone : ∀ {x}, st.effs x = none → b.effs x = none := fun {x} h => by rw [he, h]; rfl
     have sp : Sp st b := by
       refine ⟨fun x r hr => ?_, fun x => hnone, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -481,13 +481,13 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
     simp only [← hinR]
     generalize hm : ({ st with effs := fun x => (st.effs x).map (fun r => if inR x then { r with inert := false, own := r.own && decide (x ≠ e) } else r) } : TS V X R) = m
     have he : ∀ x, m.effs x = (st.effs x).map (fun r => if inR x then { r with inert := false, own := r.own && decide (x ≠ e) } else r) := fun x => by rw [← hm]
-    have hrec : ∀ {x r}, st.effs x = some r → ∃ r', m.effs x = some r' ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ r'.st = r.st ∧
+    have hrec : ∀ {x r}, st.effs x = some r → ∃ r', m.effs x = some r' ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ (r'.st = r.st ∧ r'.left = r.left) ∧
         r'.deps = r.deps ∧ r'.ran = r.ran ∧ (inR x = false → r' = r) ∧ (inR x = true → r'.own = (r.own && decide (x ≠ e))) := by
       intro x r hr; rw [he, hr]; refine ⟨_, rfl, ?_⟩
       dsimp only; split
-      · rename_i h; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun h' => (by rw [h] at h'; cases h'), fun _ => rfl⟩
-      · rename_i h; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun h' => absurd h' h⟩
-    have hback : ∀ {x r'}, m.effs x = some r' → ∃ r, st.effs x = some r ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ r'.st = r.st ∧
+      · rename_i h; exact ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, fun h' => (by rw [h] at h'; cases h'), fun _ => rfl⟩
+      · rename_i h; exact ⟨rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, fun _ => rfl, fun h' => absurd h' h⟩
+    have hback : ∀ {x r'}, m.effs x = some r' → ∃ r, st.effs x = some r ∧ r'.k = r.k ∧ r'.parent = r.parent ∧ r'.kids = r.kids ∧ r'.dead = r.dead ∧ (r'.st = r.st ∧ r'.left = r.left) ∧
         r'.deps = r.deps ∧ r'.ran = r.ran ∧ (inR x = false → r' = r) ∧ (inR x = true → r'.own = (r.own && decide (x ≠ e))) := by
       intro x r' hr
       cases hx : st.effs x with
@@ -518,8 +518,8 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
       | sub h1 h2 h3 _ ih => obtain ⟨s', k1, k2, k3, _⟩ := hsf h1; exact .sub k1 (by rw [k2]; exact h2) (k3.trans h3) ih
     have hnc : ∀ x, NC m x ↔ NC st x := by
       intro x; constructor
-      · rintro ⟨r', h1, h2⟩; obtain ⟨r, k1, _, _, _, _, k6, _⟩ := hback h1; exact ⟨r, k1, by rw [← k6]; exact h2⟩
-      · rintro ⟨r, h1, h2⟩; obtain ⟨r', k1, _, _, _, _, k6, _⟩ := hrec h1; exact ⟨r', k1, by rw [k6]; exact h2⟩
+      · rintro ⟨r', h1, h2⟩; obtain ⟨r, k1, _, _, _, _, k6, _⟩ := hback h1; exact ⟨r, k1, by rw [← k6.1]; exact h2⟩
+      · rintro ⟨r, h1, h2⟩; obtain ⟨r', k1, _, _, _, _, k6, _⟩ := hrec h1; exact ⟨r', k1, by rw [k6.1]; exact h2⟩
     have hopen : ∀ {x}, Open m.shp x → Open st.shp x ∨ inR x = true := by
       intro x o; induction o with
       | root h1 h2 h3 => obtain ⟨s, k1, k2, _, _, k5⟩ := hsb h1; exact .inl (.root k1 (k5 ▸ h2) (k2 ▸ h3))
@@ -561,7 +561,7 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
     have vm : Vl g.x m := by
       refine ⟨by rw [r6]; exact i.vl.dr, fun x r' hr hd hb hsx => ?_, ⟨fun x r' hr hb => ?_, ?_⟩, fun x r' hr => ?_⟩
       · obtain ⟨r, k1, k2, _, _, k5, k6, k7, k8, _⟩ := hback hr
-        rw [hIU, r6, k6, k7, k8]; exact i.vl.val x r k1 (k5 ▸ hd) (k2 ▸ hb) (by unfold stkE at *; rw [← r7]; exact hsx)
+        unfold Seen Ef.status; rw [hIU, r6, k2, k6.1, k6.2, k7, k8]; exact i.vl.val x r k1 (k5 ▸ hd) (k2 ▸ hb) (by unfold stkE at *; rw [← r7]; exact hsx)
       · obtain ⟨r, k1, k2, _, _, _, _, k7, _⟩ := hback hr
         rw [k7]; exact i.vl.dp.bd x r k1 (k2 ▸ hb)
       · rw [r7, show m.ar = st.ar by rw [← hm]]; exact arOk_br (fun x => hbr.mp) i.vl.dp.ar
@@ -603,7 +603,7 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
     have cm : Ctx T st m := ⟨.same r3, fun h => by rw [← hm]; exact h, r4, Nat.le_of_eq r5.symm, Nat.le_of_eq r8.symm, fun x s h => let ⟨s', h1, h2, h3, _⟩ := hsf h; ⟨s', h1, h2, fun _ => h3⟩,
       fun x _ _ hq r' hr hb => by
         obtain ⟨r, k1, k2, _, _, _, k6, k7, _⟩ := hback hr
-        rw [hIU, k6, k7]; exact hq r k1 (k2 ▸ hb)⟩
+        unfold Ef.status; rw [hIU, k2, k6.1, k6.2, k7]; exact hq r k1 (k2 ▸ hb)⟩
     have hnr : ∀ x, inR x = true → (∃ s, m.shp x = some s) → NonR m.shp x := by
       rintro x hx ⟨s, hs⟩
       refine ⟨s, hs, fun hk => ?_⟩
@@ -646,7 +646,7 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
             exact ih _ ha (fun y hy => hl y (by simp [hy]))
       exact key _ m rfl (fun x hx => (List.mem_filter.mp hx).2)
     rw [hfold]
-    have hP : ∀ (s : TS V X R) x, (s.nc x && decide ((s.shp x).map (·.k) ≠ some .root)) = true → NC s x ∧ NonR s.shp x ∧ St.maybe ≠ .clean := by
+    have hP : ∀ (s : TS V X R) x, (s.nc x && decide ((s.shp x).map (·.k) ≠ some .root)) = true → NS s x ∧ NonR s.shp x ∧ St.maybe ≠ .clean := by
       intro s x h
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
       cases hr : s.effs x with
@@ -654,12 +654,12 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
       | some r =>
         unfold TS.nc at h; rw [hr, shp_some hr] at h
         exact ⟨⟨r, hr, by simpa using h.1⟩, ⟨_, shp_some hr, fun hk => h.2 (congrArg some hk)⟩, by simp⟩
-    have ncB : ∀ (s : TS V X R) x, NC s x → s.nc x = true := by
+    have ncB : ∀ (s : TS V X R) x, NS s x → s.nc x = true := by
       rintro s x ⟨r, h1, h2⟩; unfold TS.nc; rw [h1]; simpa using h2
     have u := schedM_up (g := g) (T := T) _ _ hP ((List.range st.next).filter inR) m vm
     have hin' := schedM_in (g := g) (T := Non) _ _ hP (fun a b x u hp => by
       have h1 := (hP a x hp).1
-      rw [ncB b x (u.nc x h1), u.sh.shp]
+      rw [ncB b x (u.ns h1), u.sh.shp]
       rw [ncB a x h1] at hp; exact hp) ((List.range st.next).filter inR) m vm
     generalize List.foldl _ m _ = b at u hin' ⊢
     refine ⟨⟨u.up.sh.tree tm, u.up.bat bm, u.vl, fun x hx o hn => ?_⟩, cm.trans u.up.ctx⟩
@@ -672,7 +672,7 @@ theorem resume_inv {T : Nat → Prop} (e : Nat) {st : TS V X R} (i : Inv g.x Non
         refine due_or_que (hin' x (List.mem_filter.mpr ⟨List.mem_range.mpr ?_, hx'⟩) ?_) hn (by rw [u.up.sh.shp]; exact hnrx)
         · obtain ⟨s0, hs0, _⟩ := hsb hs; exact (i.tree.lt x).mp ⟨s0, hs0⟩
         · obtain ⟨s', k1, k2⟩ := hnrx
-          rw [ncB m x h1, k1]; simp [k2]
+          rw [ncB m x h1.ns, k1]; simp [k2]
       rcases hopen o' with ho | ho
       · rcases i.cov x hx ho ((hnc x).mp h1) with h2 | ⟨h2, h3⟩
         · refine .inl (h2.lift (b := b) (Q := Due Non b) (fun y oy hb' => ?_) (fun p y oy hky _ k1 k2 => ?_) o)

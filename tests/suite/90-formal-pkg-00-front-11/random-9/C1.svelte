@@ -2,11 +2,12 @@
 <svelte:options runes />
 
 <script>
-	import { onMount } from 'svelte';
-	let { p5, p6 } = $props();
-	let v7 = $state(1);
-	onMount(() => { console.log(8, document.querySelector('main').textContent); return () => console.log(8, 'stop'); });
-	$effect(() => { console.log(9, document.querySelector('main').textContent); v7 = 1; return () => console.log(9, 'stop'); });
+	import { onDestroy } from 'svelte';
+	import C2 from './C2.svelte';
+	let { p3, p4 } = $props();
+	let v5 = $state(((p3 === 2) ? p3 : p4));
+	let d6 = $derived(((v5 === 2) ? 2 : p3));
+	onDestroy(() => console.log(5, 'stop'));
 </script>
 
-{p5}
+{#if (p3 === 0)}<b title={((0 === 2) ? d6 : undefined)} onclick={() => { console.log(6, ((0 === 1) ? (v5 + v5) : 1)); v5 = (v5 + 1); }}>{d6}<div></div>{v5}</b>&lt;{0} b{(v5 === 0)}{:else}<span title={((p3 === 0) ? p3 : undefined)} onclick={() => { v5 = (v5 + 1); }}>a {3}.{(p4 === 2)}</span><b onclick={() => { console.log(7, v5); v5 = (v5 + 1); }}></b><b title={((p3 === 0) ? d6 : undefined)} onclick={() => { console.log(8, ((v5 === 3) ? v5 : v5)); v5 = (v5 + 1); }}><span onclick={() => { console.log(9, 0); v5 = v5; }}><section title={((p3 === 3) ? ((p3 === 1) ? v5 : v5) : 0)} onclick={() => { console.log(10, v5); v5 = (v5 + 1); }}><section title={((p3 === 1) ? ((p4 === 0) ? 0 : 3) : (v5 + d6))}></section>{(d6 + 2)}</section></span>n={(d6 + 0)}.{(d6 === 2)}</b>{/if}<C2 p7={p3} p8={d6} bind:b9={v5} />

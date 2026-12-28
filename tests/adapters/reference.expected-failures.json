@@ -5842,5 +5842,69 @@
 	{
 		"test": "90-formal-pkg-13-transitions-11/defect-unmount [client]",
 		"reason": "transition.stop: After two reversals within the delay, unmounting the component aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "04-state/field-private-call-receiver [client]",
+		"reason": "state.field.private-receiver: A call, an optional call or a tagged template whose callee is a private $state, $state.raw or $derived field does not pass the object as this: the client output is $.get(this.#fn)(). BUG: In ECMAScript the object of the member expression is the this value, and the server output of state fields and public fields keep it. Upstream: no issue found; the compiled output is the same with svelte 5.63.0. See sec-annex-f-private-field-call-receiver."
+	},
+	{
+		"test": "04-state/field-private-call-receiver [hydrate]",
+		"reason": "state.field.private-receiver: A call, an optional call or a tagged template whose callee is a private $state, $state.raw or $derived field does not pass the object as this: the client output is $.get(this.#fn)(). BUG: In ECMAScript the object of the member expression is the this value, and the server output of state fields and public fields keep it. Upstream: no issue found; the compiled output is the same with svelte 5.63.0. See sec-annex-f-private-field-call-receiver."
+	},
+	{
+		"test": "04-state/field-private-call-receiver-constructor [client]",
+		"reason": "state.field.private-receiver: A call, an optional call or a tagged template whose callee is a private $state, $state.raw or $derived field does not pass the object as this: in a constructor the client output is this.#fn.v(), so this is the internal source object. BUG: In ECMAScript the object of the member expression is the this value, and the server output of state fields and public fields keep it. Upstream: no issue found; the compiled output is the same with svelte 5.63.0. See sec-annex-f-private-field-call-receiver."
+	},
+	{
+		"test": "04-state/field-private-call-receiver-constructor [hydrate]",
+		"reason": "state.field.private-receiver: A call, an optional call or a tagged template whose callee is a private $state, $state.raw or $derived field does not pass the object as this: in a constructor the client output is this.#fn.v(), so this is the internal source object. BUG: In ECMAScript the object of the member expression is the this value, and the server output of state fields and public fields keep it. Upstream: no issue found; the compiled output is the same with svelte 5.63.0. See sec-annex-f-private-field-call-receiver."
+	},
+	{
+		"test": "05-derived-effects/derived-class-field-private-call-receiver",
+		"reason": "derived.class-field: A call, an optional call or a tagged template whose callee is a private $state, $state.raw or $derived field does not pass the object as this: the output is $.get(this.#fn)() on the client and this.#fn()() on the server. BUG: In ECMAScript the object of the member expression is the this value, and the server output of state fields and public fields keep it. Upstream: no issue found; the compiled output is the same with svelte 5.63.0. See sec-annex-f-private-field-call-receiver."
+	},
+	{
+		"test": "04-state/placement-switch-case-ok [client]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: a state variable declared directly in a case of a switch statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "04-state/placement-switch-case-ok [hydrate]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: a state variable declared directly in a case of a switch statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "05-derived-effects/derived-placement-switch-case [client]",
+		"reason": "derived.placement.valid: a derived declared directly in a case of a switch statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "05-derived-effects/derived-placement-switch-case [hydrate]",
+		"reason": "derived.placement.valid: a derived declared directly in a case of a switch statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "05-derived-effects/derived-placement-for-init [client]",
+		"reason": "derived.placement.valid: a derived declared in the head of a for statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "05-derived-effects/derived-placement-for-init [hydrate]",
+		"reason": "derived.placement.valid: a derived declared in the head of a for statement is accepted, but the client output keeps the variable as the internal signal object, so its reads and writes do not see the value; the server output is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for or switch statement. Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "07-reactivity/error-root-keeps-effect-whose-first-run-threw [client]",
+		"reason": "reactivity.error.effect-no-boundary-ends-flush, reactivity.inv.error-containment: When an exception in one effect root ends a flush, an effect of another root whose only run threw, and that the flush had invalidated, never runs again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-14/created-by-derived [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-14/creator-writes-and-throws [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-14/second-dependency [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-14/two-exceptions [client]",
+		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
 	}
 ]

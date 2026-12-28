@@ -150,14 +150,42 @@ structure Bat (st : TS V X R) : Prop where
   u7 : ∀ x s, (x, s) ∈ st.unproc → s ≠ .clean ∧ NonR st.shp x
   u8 : ∀ f ∈ st.frames, (∀ x ∈ f.ups, NonR st.shp x) ∧ ∀ x, x ∈ f.roots ∨ x ∈ f.nested → Rt st.shp x
 
+/-- A choice of dependencies for every effect (an instance is given with `letI`): those of its dependencies that are up to
+  date in the state from which the invariant is followed. The invariant holds for every choice for which it holds at the
+  start. With `off` nothing is said about the versions: this is for the states that an exception passes through. -/
+class Keep (V X : Type) where
+  K : Nat → List (Dep (Except X V))
+  off : Prop
+
+/-- No choice of dependencies: for the histories without exceptions. -/
+@[instance_reducible] def Keep.nil : Keep V X := ⟨fun _ => [], False⟩
+
+/-- What effect `x` with the record `r` has seen: all its dependencies are up to date; or an exception left it behind
+  (`left`), nothing scheduled it since, and the chosen ones are up to date. -/
+def Seen [Keep V X] (d : DS V X R) (x : Nat) (r : Ef V X) : Prop :=
+  CleanDeps d r.deps ∨ (r.left.isSome = true ∧ CleanDeps d (Keep.K (V := V) (X := X) x) ∧ ∀ dp ∈ Keep.K (V := V) (X := X) x, dp ∈ r.deps) ∨ Keep.off V X
+
 /-- No lost update (sec-reactivity-invariants): an effect that is not running, not destroyed, and neither a branch nor a root effect,
-  has a mark, or has run and its dependencies are up to date. -/
-def ValA (st : TS V X R) : Prop :=
+  has a mark, or has run and its dependencies are up to date (`Seen`). -/
+def ValA [Keep V X] (st : TS V X R) : Prop :=
   ∀ x r, st.effs x = some r → r.dead = false → r.k.br = false → x ∉ stkE st →
-    (r.ran = true ∨ r.st = .dirty) ∧ (r.st = .clean → InU st x ∨ CleanDeps st.d r.deps)
+    (r.ran = true ∨ r.status = .dirty) ∧ (r.st = .clean → InU st x ∨ Seen st.d x r)
+
+/-- How the statuses change while marks are only added. -/
+def Rz (r r' : Ef V X) : Prop := (r.status = .dirty → r'.status = .dirty) ∧ (r'.st = .clean → r'.left = r.left)
+
+theorem Rz.refl (r : Ef V X) : Rz r r := ⟨id, fun _ => rfl⟩
+
+/-- What has been seen stays seen if marks were only added. -/
+theorem Seen.of [Keep V X] {d d' : DS V X R} {x : Nat} {r r' : Ef V X} (hd : r'.deps = r.deps) (hl : r'.left = r.left)
+    (h : ∀ l : List (Dep (Except X V)), (∀ dp ∈ l, dp ∈ r.deps) → CleanDeps d l → CleanDeps d' l) (s : Seen d x r) : Seen d' x r' := by
+  rcases s with s | ⟨s1, s2, s3⟩ | s
+  · exact .inl (by rw [hd]; exact h _ (fun _ h => h) s)
+  · exact .inr (.inl ⟨by rw [hl]; exact s1, h _ s3 s2, by rw [hd]; exact s3⟩)
+  · exact .inr (.inr s)
 
 /-- An effect whose first run is in progress has no edges and no mark. -/
-def Fq (st : TS V X R) (c : Nat) : Prop := ∀ r, st.effs c = some r → r.k.br = false → r.st = .clean ∧ r.deps = [] ∧ ¬ InU st c
+def Fq (st : TS V X R) (c : Nat) : Prop := ∀ r, st.effs c = some r → r.k.br = false → r.status = .clean ∧ r.deps = [] ∧ ¬ InU st c
 
 /-! ### Operations that only add marks -/
 
@@ -261,7 +289,7 @@ structure Up (T : Nat → Prop) (a b : TS V X R) : Prop where
   sh : Sh a b
   fx : Fx a b
   coll : b.coll = a.coll
-  rec' : ∀ x r, a.effs x = some r → ∃ r', b.effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.st = .dirty → r'.st = .dirty)
+  rec' : ∀ x r, a.effs x = some r → ∃ r', b.effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ Rz r r'
   nc : ∀ x, NC a x → NC b x
   sq : ∀ x ∈ a.sched, x ∈ b.sched
   uq : ∀ x, InU a x → InU b x
@@ -277,14 +305,21 @@ theorem Up.que {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) {x : Nat} (k :
     exact .inr ⟨f', h1, k.imp (h5 x) (h6 x)⟩
 
 theorem Up.refl (T : Nat → Prop) (a : TS V X R) : Up T a a :=
-  ⟨.refl a, .refl a, rfl, fun _ r h => ⟨r, h, rfl, rfl, id⟩, fun _ h => h, fun _ h => h, fun _ h => h, fun _ h => .inl h, id, fun _ _ h => h⟩
+  ⟨.refl a, .refl a, rfl, fun _ r h => ⟨r, h, rfl, rfl, .refl r⟩, fun _ h => h, fun _ h => h, fun _ h => h, fun _ h => .inl h, id, fun _ _ h => h⟩
 
 theorem Up.trans {T : Nat → Prop} {a b c : TS V X R} (h : Up T a b) (k : Up T b c) : Up T a c := by
   refine ⟨h.sh.trans k.sh, h.fx.trans (fun hc => h.coll.trans hc) k.fx, k.coll.trans h.coll, fun x r hr => ?_, fun x hx => k.nc x (h.nc x hx),
     fun x hx => k.sq x (h.sq x hx), fun x hx => k.uq x (h.uq x hx), fun x hx => ?_, k.bat ∘ h.bat, fun c hc hq => k.fq c hc (h.fq c hc hq)⟩
   · obtain ⟨r1, a1, a2, a3, a4⟩ := h.rec' x r hr
     obtain ⟨r2, b1, b2, b3, b4⟩ := k.rec' x r1 a1
-    exact ⟨r2, b1, b2.trans a2, b3.trans a3, b4 ∘ a4⟩
+    refine ⟨r2, b1, b2.trans a2, b3.trans a3, b4.1 ∘ a4.1, fun hc => ?_⟩
+    have hc1 : r1.st = .clean := by
+      cases hst : r1.st with
+      | clean => rfl
+      | _ =>
+        obtain ⟨q, k1, k2⟩ := k.nc x ⟨r1, a1, by rw [hst]; simp⟩
+        rw [b1] at k1; cases k1; exact absurd hc k2
+    exact (b4.2 hc).trans (a4.2 hc1)
   · rcases k.new x hx with hx | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rcases h.new x hx with hx | ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact .inl hx
@@ -332,7 +367,7 @@ theorem Up.cov {T A H : Nat → Prop} {a b : TS V X R} (h : Up T a b) (c : Cov A
 
 /-- The records of `b` come from those of `a`. -/
 theorem Up.back {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) {x : Nat} {r' : Ef V X} (hr : b.effs x = some r') :
-    ∃ r, a.effs x = some r ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.st = .dirty → r'.st = .dirty) ∧ r'.shp = r.shp := by
+    ∃ r, a.effs x = some r ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ Rz r r' ∧ r'.shp = r.shp := by
   have h1 := shp_some hr
   rw [h.sh.shp] at h1
   obtain ⟨r, h2, h3⟩ := shp_inv h1
@@ -340,23 +375,38 @@ theorem Up.back {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) {x : Nat} {r'
   rw [hr] at k1; cases k1
   exact ⟨r, h2, k2.1, k2.2.1, k2.2.2, h3.symm⟩
 
-theorem Up.val [Inhabited V] [DecidableEq V] {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) (hd : XM.Frame a.d b.d) (v : ValA a) : ValA b := by
+/-- An effect without a mark had none before. -/
+theorem Up.cl {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) {x : Nat} {r r' : Ef V X} (h1 : a.effs x = some r) (h2 : b.effs x = some r')
+    (hc : r'.st = .clean) : r.st = .clean :=
+  Classical.byContradiction (fun hn => by obtain ⟨q, k1, k2⟩ := h.nc x ⟨r, h1, hn⟩; rw [h2] at k1; cases k1; exact k2 hc)
+
+/-- [[Status]] of `x` is not `clean`, by a batch or as an exception left it. -/
+def NS (st : TS V X R) (x : Nat) : Prop := ∃ r, st.effs x = some r ∧ r.status ≠ .clean
+
+theorem NC.ns {st : TS V X R} {x : Nat} (h : NC st x) : NS st x := by
+  obtain ⟨r, h1, h2⟩ := h; exact ⟨r, h1, by rw [status_nc h2]; exact h2⟩
+
+theorem Up.ns {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) {x : Nat} (k : NS a x) : NS b x := by
+  obtain ⟨r, h1, h2⟩ := k
+  obtain ⟨r', h3, _, _, h4⟩ := h.rec' x r h1
+  obtain ⟨q, k1, _, _, _, k5⟩ := h.back h3
+  rw [h1] at k1; cases k1
+  refine ⟨r', h3, fun hc => ?_⟩
+  have hc' := st_clean hc
+  have h5 := h.cl h1 h3 hc'
+  apply h2; unfold Ef.status at hc ⊢; rw [h5, ← h4.2 hc', ← show r'.k = r.k from congrArg Shp.k k5]
+  rw [hc'] at hc; exact hc
+
+theorem Up.val [Inhabited V] [DecidableEq V] [Keep V X] {T : Nat → Prop} {a b : TS V X R} (h : Up T a b) (hd : XM.Frame a.d b.d) (v : ValA a) : ValA b := by
   intro x r' hr' hdd hb hs
   obtain ⟨r, h1, h2, h3, h4, h5⟩ := h.back hr'
   have e1 : r'.dead = r.dead := congrArg Shp.dead h5
   have e2 : r'.k = r.k := congrArg Shp.k h5
   obtain ⟨v1, v2⟩ := v x r h1 (e1 ▸ hdd) (e2 ▸ hb) (by rw [← h.sh.stkE]; exact hs)
-  refine ⟨v1.imp (fun k => h3.trans k) h4, fun hc => ?_⟩
-  have : r.st = .clean := by
-    cases hst : r.st with
-    | clean => rfl
-    | dirty => rw [h4 hst] at hc; cases hc
-    | maybe =>
-      obtain ⟨q, k1, k2⟩ := h.nc x ⟨r, h1, by rw [hst]; simp⟩
-      rw [hr'] at k1; cases k1; exact absurd hc k2
-  rcases v2 this with k | k
+  refine ⟨v1.imp (fun k => h3.trans k) h4.1, fun hc => ?_⟩
+  rcases v2 (h.cl h1 hr' hc) with k | k
   · exact .inl (h.uq x k)
-  · exact .inr (by rw [h2]; exact k.frame hd)
+  · exact .inr (k.of h2 (h4.2 hc) (fun _ _ k => k.frame hd))
 
 /-! ### Which operations are `Up` -/
 
@@ -368,7 +418,7 @@ theorem shp_congr {a b : TS V X R} (h : b.effs = a.effs) : b.shp = a.shp := by u
 theorem up_q {a b : TS V X R} (h1 : b.effs = a.effs) (h2 : b.next = a.next) (h3 : b.fresh = a.fresh) (h4 : b.nfl = a.nfl) (h5 : b.act = a.act)
     (h6 : b.stk.map (fun f => (f.e, f.sact)) = a.stk.map (fun f => (f.e, f.sact))) (h7 : b.frames = a.frames) (h8 : b.coll = a.coll)
     (h9 : b.sched = a.sched) (h10 : b.unproc = a.unproc) (h11 : b.cur = a.cur) (h12 : b.view = a.view) (h13 : b.bn = a.bn) (T : Nat → Prop) : Up T a b := by
-  refine ⟨⟨shp_congr h1, h2, h3, h4, h5, h6⟩, .same h7, h8, fun x r h => ⟨r, by rw [h1]; exact h, rfl, rfl, id⟩, fun x => (nc_congr h1).mpr,
+  refine ⟨⟨shp_congr h1, h2, h3, h4, h5, h6⟩, .same h7, h8, fun x r h => ⟨r, by rw [h1]; exact h, rfl, rfl, .refl r⟩, fun x => (nc_congr h1).mpr,
     fun x => by rw [h9]; exact id, fun x => by unfold InU; rw [h10]; exact id, fun x hx => .inl ((nc_congr h1).mp hx), fun b => ?_, fun c _ => ?_⟩
   · obtain ⟨u1, u2, u3, u4, u6, u7, u8⟩ := b
     constructor
@@ -390,7 +440,7 @@ theorem ensure_up (st : TS V X R) (T : Nat → Prop) : Up T st (ensure st) := by
   unfold ensure; split
   · exact .refl _ _
   · rename_i hc
-    refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, .same rfl, rfl, fun x r h => ⟨r, h, rfl, rfl, id⟩, fun _ h => h, fun _ h => h, fun _ h => h, fun _ h => .inl h, fun b => ?_, fun _ _ h => h⟩
+    refine ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, .same rfl, rfl, fun x r h => ⟨r, h, rfl, rfl, .refl r⟩, fun _ h => h, fun _ h => h, fun _ h => h, fun _ h => .inl h, fun b => ?_, fun _ _ h => h⟩
     have hn : st.cur = none := by cases h : st.cur <;> simp_all
     obtain ⟨u1, u2, u3, u4, u6, u7, u8⟩ := b
     refine ⟨fun h => (by cases h), fun _ => (u1 hn).2, fun f hf h => ?_, fun f hf => Nat.lt_succ_of_lt (u4 f hf),
@@ -437,11 +487,11 @@ theorem nc_raise {e : Nat} {s : St} (hs : s ≠ .clean) (st : TS V X R) (x : Nat
     | some r => simp [raiseTo_nc hs r]
   · rename_i h; simp [h]
 
-theorem raise_rec {e : Nat} (s : St) (st : TS V X R) (x : Nat) (r : Ef V X) (h : st.effs x = some r) :
-    ∃ r', (upE e (Ef.raiseTo s) st).effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (r.st = .dirty → r'.st = .dirty) := by
+theorem raise_rec {e : Nat} {s : St} (hs : s ≠ .clean) (st : TS V X R) (x : Nat) (r : Ef V X) (h : st.effs x = some r) :
+    ∃ r', (upE e (Ef.raiseTo s) st).effs x = some r' ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ Rz r r' := by
   rw [upE_eff]; split
-  · rename_i hx; subst hx; rw [h]; exact ⟨r.raiseTo s, rfl, rfl, rfl, fun hd => by simp [Ef.raiseTo, hd]⟩
-  · exact ⟨r, h, rfl, rfl, id⟩
+  · rename_i hx; subst hx; rw [h]; exact ⟨r.raiseTo s, rfl, rfl, rfl, fun hd => (status_nc (raiseTo_nc hs r)).trans (by simp [Ef.raiseTo, hd]), fun hc => absurd hc (raiseTo_nc hs r)⟩
+  · exact ⟨r, h, rfl, rfl, .refl r⟩
 
 theorem addPair_mem {e : Nat} {p : St} : ∀ {l : List (Nat × St)} {x : Nat}, (∃ s, (x, s) ∈ addPair l e p) ↔ (∃ s, (x, s) ∈ l) ∨ x = e
   | [], x => by simp [addPair]
@@ -504,7 +554,7 @@ theorem scheduleE_up {T : Nat → Prop} (e : Nat) (s : St) (st : TS V X R) (hs :
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hv; exact hv.1.2
     generalize hp : (if a.running e then s else St.maybe) = p
     have hpn : p ≠ .clean := by rw [← hp]; split <;> simp [hs]
-    refine ⟨⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, .same rfl, rfl, fun x r h => ⟨r, h, rfl, rfl, id⟩, fun _ h => h, fun _ h => h, fun x h => addPair_mem.mpr (.inl h), fun _ h => .inl h, fun b => ?_, fun x hx h => ?_⟩, .inr (addPair_mem.mpr (.inr rfl))⟩
+    refine ⟨⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, .same rfl, rfl, fun x r h => ⟨r, h, rfl, rfl, .refl r⟩, fun _ h => h, fun _ h => h, fun x h => addPair_mem.mpr (.inl h), fun _ h => .inl h, fun b => ?_, fun x hx h => ?_⟩, .inr (addPair_mem.mpr (.inr rfl))⟩
     · obtain ⟨u1, u2, u3, u4, u6, u7, u8⟩ := b
       exact ⟨fun h => (by rw [show a.cur = none from h] at hc; cases hc), fun h => absurd h hv, u3, u4, u6, addPair_nc hpn hr' u7, u8⟩
     · by_cases hxe : x = e
@@ -517,7 +567,7 @@ theorem scheduleE_up {T : Nat → Prop} (e : Nat) (s : St) (st : TS V X R) (hs :
     have hpn : p ≠ .clean := by rw [← hp]; split <;> simp [hs]
     obtain ⟨r1, r2, r3, r4, r5, r6, r7, _⟩ := upE_rest e (Ef.raiseTo p) a
     have hsh := upE_sh (e := e) (f := Ef.raiseTo p) (fun _ => rfl) a
-    refine ⟨⟨⟨hsh.shp, hsh.next, hsh.fresh, hsh.nfl, hsh.act, hsh.stk⟩, .same r3, r4, raise_rec p a, fun x h => (nc_raise hpn a x).mpr (.inl h),
+    refine ⟨⟨⟨hsh.shp, hsh.next, hsh.fresh, hsh.nfl, hsh.act, hsh.stk⟩, .same r3, r4, raise_rec hpn a, fun x h => (nc_raise hpn a x).mpr (.inl h),
       fun x h => ?_, fun x h => ?_, fun x h => ?_, fun b => ?_, fun x hx h => ?_⟩, .inl ?_⟩
     · exact List.mem_append_left _ h
     · unfold InU; show ∃ s, (x, s) ∈ (upE _ _ a).unproc; rw [r2]; exact h
@@ -681,7 +731,7 @@ theorem markOne_up {T : Nat → Prop} {e : Nat} {s : St} {st : TS V X R} (hs : s
         obtain ⟨r1, r2, r3, r4, r5, r6, r7, _⟩ := upE_rest e (Ef.raiseTo s) st
         have hsh := upE_sh (e := e) (f := Ef.raiseTo s) (fun _ => rfl) st
         have hnc : NC (upE e (Ef.raiseTo s) st) e := (nc_raise hs st e).mpr (.inr ⟨rfl, r, h1⟩)
-        refine ⟨⟨⟨hsh.shp, hsh.next, hsh.fresh, hsh.nfl, hsh.act, hsh.stk⟩, ?_, r4, raise_rec s st, fun x h => (nc_raise hs st x).mpr (.inl h),
+        refine ⟨⟨⟨hsh.shp, hsh.next, hsh.fresh, hsh.nfl, hsh.act, hsh.stk⟩, ?_, r4, raise_rec hs st, fun x h => (nc_raise hs st x).mpr (.inl h),
           fun x h => (show x ∈ (upE _ _ st).sched by rw [r1]; exact h), fun x h => (show ∃ s, (x, s) ∈ (upE _ _ st).unproc by rw [r2]; exact h),
           fun x h => ?_, fun b => ?_, fun x _ h => ?_⟩, .inr (.inl hnc)⟩
         · unfold Fx; rw [hf]
@@ -776,19 +826,19 @@ theorem d_up (d : DS V X R) (st : TS V X R) (T : Nat → Prop) : Up T st { st wi
   by apply up_q <;> rfl
 
 /-- The parts of a state that a write needs and keeps. -/
-structure Vl (g : XGraph V X R) [Inhabited V] [DecidableEq V] (st : TS V X R) : Prop where
+structure Vl (g : XGraph V X R) [Inhabited V] [DecidableEq V] [Keep V X] (st : TS V X R) : Prop where
   dr : DReach g st.d
   val : ValA st
   dp : Dp st
   lt : ∀ x r, st.effs x = some r → x < st.next
 
 /-- An operation that adds marks, reads or writes: it is `Up`, and it keeps `Vl`. -/
-structure UpV (g : XGraph V X R) [Inhabited V] [DecidableEq V] (T : Nat → Prop) (a b : TS V X R) : Prop where
+structure UpV (g : XGraph V X R) [Inhabited V] [DecidableEq V] [Keep V X] (T : Nat → Prop) (a b : TS V X R) : Prop where
   up : Up T a b
   vl : Vl g b
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 theorem d_eq (st : TS V X R) : (ensure st).d = st.d ∧ (ensure st).effs = st.effs := by unfold ensure; split <;> exact ⟨rfl, rfl⟩
 
@@ -842,21 +892,18 @@ theorem change_up {T : Nat → Prop} (x : Sig) (d1 d2 : DS V X R) {st : TS V X R
   have e4 : r'.k = r.k := congrArg Shp.k h5
   have hs' : y ∉ stkE st := by rw [← hu.sh.stkE]; exact hs
   obtain ⟨v1, v2⟩ := h.val y r h1 (e3 ▸ hdd) (e4 ▸ hb) hs'
-  refine ⟨v1.imp (fun k => h3.trans k) h4, fun hc => ?_⟩
+  refine ⟨v1.imp (fun k => h3.trans k) h4.1, fun hc => ?_⟩
   by_cases hU : InU (addW x (markAll x S)) y
   · exact .inl hU
   · refine .inr ?_
     have hnc : ¬ NC (addW x (markAll x S)) y := by
       rintro ⟨q, k1, k2⟩; rw [hr'] at k1; cases k1; exact k2 hc
-    have hcl : r.st = .clean := by
-      cases hst : r.st with
-      | clean => rfl
-      | dirty => exact absurd (hu.nc y ⟨r, h1, by rw [hst]; simp⟩) hnc
-      | maybe => exact absurd (hu.nc y ⟨r, h1, by rw [hst]; simp⟩) hnc
+    have hcl : r.st = .clean := hu.cl h1 hr' hc
     rcases v2 hcl with v | v
     · exact absurd (hu.uq y v) hU
-    · rw [h2, hd]
-      refine v.keep x hdeps hsv hder (fun dp hdp => ?_)
+    · rw [hd]
+      refine v.of h2 (h4.2 hc) (fun l hl v => v.keep x hdeps hsv hder (fun dp hdp => ?_))
+      have hdp := hl dp hdp
       cases hq : XM.reachB d1 x dp.sig with
       | false => rfl
       | true =>
@@ -962,15 +1009,15 @@ theorem rd_up {T : Nat → Prop} (b : Bool) (s : Sig) {st : TS V X R} (h : Vl g.
 
 omit hg in
 /-- A change of records that keeps shape, [[Status]], edges and [[HasRun]]. -/
-theorem up_eff {T : Nat → Prop} {a : TS V X R} (E : Nat → Option (Ef V X)) (h : ∀ x, (E x).map (fun r => (r.shp, r.st, r.deps, r.ran)) = (a.effs x).map (fun r => (r.shp, r.st, r.deps, r.ran))) :
+theorem up_eff {T : Nat → Prop} {a : TS V X R} (E : Nat → Option (Ef V X)) (h : ∀ x, (E x).map (fun r => (r.shp, r.st, r.left, r.deps, r.ran)) = (a.effs x).map (fun r => (r.shp, r.st, r.left, r.deps, r.ran))) :
     Up T a { a with effs := E } := by
-  have hf : ∀ x r, a.effs x = some r → ∃ r', E x = some r' ∧ r'.shp = r.shp ∧ r'.st = r.st ∧ r'.deps = r.deps ∧ r'.ran = r.ran := by
+  have hf : ∀ x r, a.effs x = some r → ∃ r', E x = some r' ∧ r'.shp = r.shp ∧ r'.st = r.st ∧ r'.left = r.left ∧ r'.deps = r.deps ∧ r'.ran = r.ran := by
     intro x r hr
     have := h x; rw [hr] at this
     cases hE : E x with
     | none => rw [hE] at this; cases this
     | some r' => rw [hE] at this; simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at this; exact ⟨r', rfl, this⟩
-  have hb : ∀ x r', E x = some r' → ∃ r, a.effs x = some r ∧ r'.shp = r.shp ∧ r'.st = r.st ∧ r'.deps = r.deps ∧ r'.ran = r.ran := by
+  have hb : ∀ x r', E x = some r' → ∃ r, a.effs x = some r ∧ r'.shp = r.shp ∧ r'.st = r.st ∧ r'.left = r.left ∧ r'.deps = r.deps ∧ r'.ran = r.ran := by
     intro x r' hr
     have := h x; rw [hr] at this
     cases hE : a.effs x with
@@ -979,12 +1026,12 @@ theorem up_eff {T : Nat → Prop} {a : TS V X R} (E : Nat → Option (Ef V X)) (
   have hsh : ({ a with effs := E } : TS V X R).shp = a.shp := by
     funext x; have := congrArg (Option.map Prod.fst) (h x); simpa [TS.shp, Option.map_map, Function.comp_def] using this
   refine ⟨⟨hsh, rfl, rfl, rfl, rfl, rfl⟩, .same rfl, rfl, fun x r hr => ?_, fun x hx => ?_, fun _ h => h, fun _ h => h, fun x hx => ?_, fun b => ⟨b.1, b.2, b.3, b.4, b.5, by rw [hsh]; exact b.6, by rw [hsh]; exact b.7⟩, fun x _ hq r' hr hbr => ?_⟩
-  · obtain ⟨r', h1, _, h3, h4, h5⟩ := hf x r hr; exact ⟨r', h1, h4, h5, fun hd => h3.trans hd⟩
+  · obtain ⟨r', h1, h2, h3, h6, h4, h5⟩ := hf x r hr; exact ⟨r', h1, h4, h5, fun hd => by unfold Ef.status at *; rw [h3, h6, show r'.k = r.k from congrArg Shp.k h2]; exact hd, fun _ => h6⟩
   · obtain ⟨r, hr, h1⟩ := hx; obtain ⟨r', h2, _, h3, _⟩ := hf x r hr; exact ⟨r', h2, by rw [h3]; exact h1⟩
   · obtain ⟨r', hr, h1⟩ := hx; obtain ⟨r, h2, _, h3, _⟩ := hb x r' hr; exact .inl ⟨r, h2, by rw [← h3]; exact h1⟩
-  · obtain ⟨r, h1, h2, h3, h4, _⟩ := hb x r' hr
+  · obtain ⟨r, h1, h2, h3, h6, h4, _⟩ := hb x r' hr
     obtain ⟨k1, k2, k3⟩ := hq r h1 (by rw [← show r'.k = r.k from congrArg Shp.k h2]; exact hbr)
-    exact ⟨h3.trans k1, h4.trans k2, k3⟩
+    exact ⟨by unfold Ef.status at *; rw [h3, h6, show r'.k = r.k from congrArg Shp.k h2]; exact k1, h4.trans k2, k3⟩
 
 omit hg in
 theorem tear_up {T : Nat → Prop} (e : Nat) {st : TS V X R} (h : Vl g.x st) : UpV g.x T st (tear g e st) ∧ Ks st (tear g e st) := by

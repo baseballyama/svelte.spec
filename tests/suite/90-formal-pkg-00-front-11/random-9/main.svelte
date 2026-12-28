@@ -2,18 +2,13 @@
 <svelte:options runes />
 
 <script>
-	import { unmount } from 'svelte';
+	import { onMount, unmount } from 'svelte';
 	import C1 from './C1.svelte';
-	import C2 from './C2.svelte';
 	import C3 from './C3.svelte';
 	let { p1 } = $props();
-	let v2 = $state(false);
-	let d3 = $derived((v2 ? (v2 ? p1 : p1) : p1));
-	let v4 = $state(d3);
-	$effect.pre(() => { console.log(1, 'pre'); console.log(2, v4); console.log(3, (((v4 === 0) ? 3 : v4) + (v4 + v4))); return () => console.log(1, 'stop'); });
-	$effect.pre(() => { console.log(4, 'pre'); return () => console.log(4, 'stop'); });
-	$effect(() => { console.log(5, document.querySelector('main').textContent); console.log(6, (1 === 2)); console.log(7, v4); return () => console.log(5, 'stop'); });
+	let v2 = $state((p1 + p1));
+	onMount(() => { console.log(1, document.querySelector('main').textContent); console.log(2, (p1 === 1)); console.log(3, (p1 === 2)); return () => console.log(1, 'stop'); });
 	export function stop(app) { unmount(app); }
 </script>
 
-{#if v2}<C1 p5={1} p6={d3} />{:else}<C2 bind:b8={v4} />{/if}<span title={((d3 === 0) ? (v2 ? (v2 ? p1 : v4) : ((d3 === 2) ? d3 : p1)) : undefined)}><C3 /></span>
+<section title={((p1 + p1) + (v2 + p1))} onclick={() => { console.log(4, (v2 + v2)); v2 = (v2 + 1); }}></section><span title={((p1 === 3) ? (p1 + p1) : 2)}><C1 p3={v2} p4={p1} /></span><C3 p13={v2} p14={p1} />

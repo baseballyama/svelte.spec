@@ -1059,14 +1059,14 @@ The generator `tools/lean-packages/20-stdlib-reactivity-09.js` writes 18 tests, 
 - `target` and `entry` resolve a specifier for a list of conditions, as PACKAGE_TARGET_RESOLVE of Node.js does. `ClientConditions` and `ServerConditions` are the lists that select the client and the server runtime.
 - `resolve`, `exportedNames` and `moduleNs` are ResolveExport, GetExportedNames and GetModuleNamespace of ECMA-262. A binding is a function, a class, an object made with `new`, a property of the global object, or another value; `typeofExport` is `typeof` of it.
 - `table` is the table of the clause, which the generator compares with its text, and `otherModules` the exports that chapters 20 and 21 list.
-- For an export of `specified`, `Behaves` is a structure with one field for each requirement of the clauses of the export; the type of the field is the statement of the theorems that prove the requirement. For any other export it is false. `pending` lists the other exports of the table with the requirements that no theorem states for the side.
+- For an export of `specified`, `Behaves` is a structure with one field for each requirement of the clauses of the export; the type of the field is the statement of the theorems that prove the requirement. For any other export it is false. `pending` lists the other exports of the table with the requirements that no theorem stated for the side when that package was written.
 
 ### Theorems {#sec-annex-d-stdlib-pkg-runtime-exports-theorems}
 
 - `core_exports`, `ssr_exports`, `hydration_exports`, `legacy_exports`, `async_exports` and `renderer_exports`: under every list of conditions, each export of the profile exists and is a function ([[ref:conformance.runtime.exports.core]], [[ref:conformance.runtime.exports.ssr]], [[ref:conformance.runtime.exports.hydration]], [[ref:conformance.runtime.exports.legacy]], [[ref:conformance.runtime.exports.experimental-async]], [[ref:conformance.runtime.exports.custom-renderers]]).
 - `runtimes`: the module that each specifier selects in the client and in the server runtime. `depth_suffices`: the bound on chains of re-exports cuts none.
 - `table_exports` and `other_exports`: every export of the claimed profiles, and of the profiles they depend on, is provided. `other_agree`: the names are those of the module environments of [[ref:sec-annex-d-stdlib-pkg-objects]] and [[ref:sec-annex-d-stdlib-pkg-modules]].
-- `exports_behave`: 22 exports on the client and 5 on the server are functions whose models satisfy every requirement of their clauses. This is a part of [[ref:conformance.runtime.exports]], which stays open until the clauses of the other exports are proved. `accounted`: on each side, `specified` and `pending` together are the table, so no export is left out.
+- `exports_behave`: 22 exports on the client and 5 on the server are functions whose models satisfy every requirement of their clauses. [[ref:sec-annex-d-elements-pkg-00-front-18]] proves this for all exports. `accounted`: on each side, `specified` and `pending` together are the table, so no export is left out.
 
 ### Simplifications {#sec-annex-d-stdlib-pkg-runtime-exports-simplifications}
 

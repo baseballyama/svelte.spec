@@ -2,30 +2,32 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[5,"pre"],[6,0],[7,0],[8,"<1.truea 2.<3&1"],[2,"<1.truea 2.<3&1"],[3,true],[4,"<1.truea 2.<3&1"]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"};
+const start = {"log":[[10,"pre"],[6,"a 2.30n=1&false"],[7,"a 2.30n=1&false"],[8,2],[9,false],[1,"a 2.30n=1&false"],[2,"a 2.30n=1&false"],[3,2],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":3,"log":[[10,0]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":0,"log":[],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":"flush","log":[],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":2,"log":[[9,4]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":"flush","log":[[5,"stop"],[5,"pre"],[6,0],[7,3]],"html":"<span title=\"0\">&lt;1.true</span><b>a 0.<section>&lt;0&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":2,"log":[[9,4]],"html":"<span title=\"0\">&lt;1.true</span><b>a 0.<section>&lt;0&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":"flush","log":[[5,"stop"],[5,"pre"],[6,0],[7,0]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":2,"log":[[9,4]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":3,"log":[[10,0]],"html":"<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":"flush","log":[[5,"stop"],[5,"pre"],[6,0],[7,3]],"html":"<span title=\"0\">&lt;1.true</span><b>a 0.<section>&lt;0&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":4,"log":[[12,0]],"html":"<span title=\"0\">&lt;1.true</span><b>a 0.<section>&lt;0&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1"},
-	{"do":"flush","log":[[5,"stop"],[8,"stop"],[2,"stop"],[2,"<2 b1"],[3,false]],"html":"<b title=\"0\">&lt;2 b<span></span></b><section title=\"0\"></section>1"},
-	{"do":"unmount","log":[[2,"stop"],[4,"stop"],[1,"stop"]],"html":""}
+	{"do":0,"log":[[5,2]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":"flush","log":[[7,"stop"],[7,"a 2.30n=1&true"],[8,3],[9,false],[2,"stop"],[2,"a 2.30n=1&true"],[3,3],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;true</span>"},
+	{"do":0,"log":[[5,3]],"html":"a 2.<span>3<span></span>0n=1&amp;true</span>"},
+	{"do":1,"log":[[5,4]],"html":"a 2.<span>3<span></span>0n=1&amp;true</span>"},
+	{"do":"flush","log":[[7,"stop"],[7,"a 2.30n=1&false"],[8,5],[9,false],[2,"stop"],[2,"a 2.30n=1&false"],[3,5],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":1,"log":[[5,5]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":1,"log":[[5,6]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":"flush","log":[[7,"stop"],[7,"a 2.30n=1&false"],[8,7],[9,false],[2,"stop"],[2,"a 2.30n=1&false"],[3,7],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":0,"log":[[5,7]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":0,"log":[[5,8]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":"flush","log":[[7,"stop"],[7,"a 2.30n=1&false"],[8,9],[9,false],[2,"stop"],[2,"a 2.30n=1&false"],[3,9],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":0,"log":[[5,9]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":0,"log":[[5,10]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":"flush","log":[[7,"stop"],[7,"a 2.30n=1&false"],[8,11],[9,false],[2,"stop"],[2,"a 2.30n=1&false"],[3,11],[4,3]],"html":"a 2.<span>3<span></span>0n=1&amp;false</span>"},
+	{"do":"unmount","log":[[10,"stop"],[6,"stop"],[7,"stop"],[1,"stop"],[2,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 20 (generated from the Lean model)",
+	description: "random component 31 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":0},
-	ssrHtml: "<span title=\"0\">&lt;1.true</span><b>a 2.<section>&lt;3&amp;</section></b><span title=\"0\"></span><section title=\"0\"></section>1",
+	props: {"p1":1},
+	ssrHtml: "a 2.<span>3<span></span>0n=1&amp;false</span>",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

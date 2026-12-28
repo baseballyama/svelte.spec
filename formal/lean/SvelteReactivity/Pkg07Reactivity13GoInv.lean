@@ -33,7 +33,7 @@ theorem Fx.head {a b : TS V X R} (h : Fx a b) {f : Pf} {fs : List Pf} (hf : a.fr
   exact ⟨f', h1, h2, h3, h4, h5, h8⟩
 
 section
-variable [Inhabited V] [DecidableEq V] (g : G V X R)
+variable [Inhabited V] [DecidableEq V] [Keep V X] (g : G V X R)
 
 /-- What a task needs. -/
 def PreI : T V X → TS V X R → Prop
@@ -191,7 +191,7 @@ theorem spawn_inv {n : Nat} (ih : ∀ (p : P V X) (st : TS V X R), WF st → Pre
           obtain ⟨r, k1, k2⟩ := hn
           obtain ⟨r', k3, k4⟩ := shp_inv s1
           rw [k1] at k3; cases k3
-          exact absurd (hq r k1 (by rw [show r.k = s.k from congrArg Shp.k k4]; exact hbr)).1 k2)
+          exact absurd (st_clean (hq r k1 (by rw [show r.k = s.k from congrArg Shp.k k4]; exact hbr)).1) k2)
         have i2 := u.inv i1
         refine fin _ ⟨i2.tree, i2.bat, i2.vl, fun x hx o hnx => ?_⟩ u.up.ctx
         by_cases hxc : x = st.next
@@ -243,8 +243,8 @@ theorem spawn_inv {n : Nat} (ih : ∀ (p : P V X) (st : TS V X R), WF st → Pre
         exfalso
         have gd : ∀ a : TS V X R, WF a → a.exc = true → (go g n (.destroyE st.next) a).exc = true := fun a w h => (go_good g n (.destroyE st.next) a w trivial).exc h
         have w0 := (startRun_ok st.next st.act { create g par t st with fresh := (st.next, st.nfl) :: st.fresh }).2.2.1 (wf_q hcrw rfl rfl rfl)
-        have := gd _ (go_good g n (.exec (g.prog t 0)) _ w0 trivial).wf he
-        rw [hx] at this; cases this
+        have := gd _ (wf_q (go_good g n (.exec (g.prog t 0)) _ w0 trivial).wf rfl rfl rfl : WF { go g n (.exec (g.prog t 0)) (startRun st.next st.act { create g par t st with fresh := (st.next, st.nfl) :: st.fresh }) with fresh := st.fresh }) he
+        rw [show _ = false from hx] at this; cases this
       · rename_i he
         have he : (go g n (.exec (g.prog t 0)) (startRun st.next st.act { create g par t st with fresh := (st.next, st.nfl) :: st.fresh })).exc = false := by simpa using he
         · rw [ite_eq_right (by rw [he]; simp)]
@@ -284,7 +284,7 @@ theorem spawn_inv {n : Nat} (ih : ∀ (p : P V X) (st : TS V X R), WF st → Pre
             unfold startRun; rw [r1']; dsimp only
             intro q hq hbr
             simp only [oset, ↓reduceIte] at hq; cases hq
-            exact ⟨rfl, r3, by rw [← hA2]; exact hun⟩
+            exact ⟨by simp [Ef.status], r3, by rw [← hA2]; exact hun⟩
           have w2 := (startRun_ok st.next st.act a1).2.2.1 w1
           generalize startRun st.next st.act a1 = a2 at i2 c2 hs2 w2 he hFq ⊢
           obtain ⟨i3, h3⟩ := ih (g.prog t 0) a2 w2 ⟨i2, _, _, hs2⟩ he
@@ -355,7 +355,7 @@ theorem runE_inv {n : Nat} (ih : ∀ (p : P V X) (st : TS V X R), WF st → PreI
           | false => rfl
           | true => rw [h] at hx; simp at hx
         exact ⟨live_of ((tear_ok g e _).1 (e + 1) (by omega)).exc hex, hex⟩
-      obtain ⟨i3, c3⟩ := (kill_inv g n).2 ks a2 Non Non (· = e) Non w2 i2 hx3.1
+      obtain ⟨i3, c3⟩ := (kill_inv g n).2 ks a2 Non Non (· = e) Non w2 i2 (.inl hx3.1)
       generalize go g n (.kill ks) a2 = a3 at i3 c3 g3 hx hx3 ⊢
       obtain ⟨u4, _⟩ := tear_up (T := Non) g e i3.vl
       have i4 := u4.inv i3

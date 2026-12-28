@@ -2011,7 +2011,7 @@
 		"tests": [
 			"90-formal-pkg-02-markup-08/text-run-effects"
 		],
-		"note": "The effect of a run whose expressions read no signal has no dependency; whatever is written, every run of it that a flush adds is the first since its creation, and a visit after it ran does not run it."
+		"note": "No write updates such a run, and it is evaluated at instantiation: the effect of a run whose expressions read no signal has no dependency; whatever is written, every run of it that a flush adds is the first since its creation, and a visit after it ran does not run it. The model evaluates the run once, which the implementation-defined aspect allows (Annex E): the reference may evaluate it again with another run of the fragment."
 	},
 	"markup.void.command": {
 		"kind": "proved",

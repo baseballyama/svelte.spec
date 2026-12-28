@@ -48,87 +48,127 @@ theorem opGo_good (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) : Good (fun _
   | destroy e =>
     have s := emit_step (V := V) (.ask e) (fun _ => rfl) st
     have g0 := go_good g n (.destroyE e) (emit (.ask e) st) (s.wf w) trivial
-    exact ⟨s.later.trans g0.later, g0.exc, g0.lost, g0.next, g0.wf, g0.stk, fun x => (g0.fate x).ask⟩
+    exact ⟨s.later.trans g0.later, g0.exc, g0.lost, g0.dry, g0.fuel, g0.next, g0.wf, g0.stk, fun x => (g0.fate x).ask⟩
   | pause e => exact .step w (pauseE_step e st)
   | resume e => exact .step w (resumeE_step e st)
 
-/-- `unmark` changes only the [[Status]] of branch and root effects. -/
-theorem unmark_rec {f : Nat → Option (Ef V X)} {x : Nat} {r : Ef V X} (h : f x = some r) :
-    ∃ r', unmark f x = some r' ∧ Same r r' ∧ (r.k.br = false → r' = r) := by
-  refine ⟨_, by unfold unmark; rw [h]; rfl, ?_, fun hb => by simp [hb]⟩
-  dsimp only; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+/-- The parts of the record that the end of an operation keeps: all but the [[Status]]. -/
+def Same0 (r r' : Ef V X) : Prop :=
+  r'.k = r.k ∧ r'.t = r.t ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ r'.runs = r.runs ∧ r'.dead = r.dead ∧ r'.td = r.td
 
-/-- The end of an operation keeps the effects (`Same`: all but the [[Status]], which changes only for branch and root effects)
-  and the events. -/
-theorem settle_eq (st : TS V X R) : (∀ x r, st.effs x = some r → ∃ r', (settle st).effs x = some r' ∧ Same r r' ∧ (r.k.br = false → r' = r)) ∧ (settle st).ev = st.ev ∧ (settle st).d = st.d ∧ (settle st).exc = false ∧ (st.exc = true → (settle st).lost = true) ∧
+/-- The [[Status]] that an exception leaves (step 3.b of sec-flushbatch): `dirty` only for an effect that never ran. -/
+theorem leave_status {r : Ef V X} (hb : r.k.br = false) : r.leave.status = if r.ran && decide (r.status = .dirty) then .maybe else r.status := by
+  have h : r.leave.k = r.k := rfl
+  rw [show r.leave.status = r.leave.left.getD .clean by unfold Ef.status; rw [h, hb]; simp [Ef.leave]]
+  unfold Ef.leave; rw [hb]; rfl
+
+/-- `unmark` changes only [[Status]] (`Same0`), and makes no effect `dirty`. -/
+theorem unmark_rec {f : Nat → Option (Ef V X)} {x : Nat} {r : Ef V X} (h : f x = some r) :
+    ∃ r', unmark f x = some r' ∧ Same0 r r' ∧ (r.k.br = false → r.status ≠ .dirty → r'.status ≠ .dirty) := by
+  refine ⟨r.leave, by unfold unmark; rw [h]; rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, fun hb hn => ?_⟩
+  rw [leave_status hb]; simp [hn]
+
+/-- The end of an operation keeps the effects (`Same0`: all but the [[Status]], which no effect gets as `dirty`) and the
+  events; it counts the operations that an exception ended (`lost`). -/
+theorem settle_eq (st : TS V X R) : (∀ x r, st.effs x = some r → ∃ r', (settle st).effs x = some r' ∧ Same0 r r' ∧ (r.k.br = false → r.status ≠ .dirty → r'.status ≠ .dirty)) ∧ (settle st).ev = st.ev ∧ (settle st).d = st.d ∧ (settle st).exc = false ∧ (st.exc = true → (settle st).lost = st.lost + 1) ∧
     (st.exc = false → settle st = { st with count := 0 }) ∧ (st.exc = false → (settle st).lost = st.lost) := by
   unfold settle; split
   · rename_i h; exact ⟨fun _ _ => unmark_rec, rfl, rfl, rfl, fun _ => rfl, fun k => (by rw [h] at k; cases k), fun k => (by rw [h] at k; cases k)⟩
-  · rename_i h; exact ⟨fun _ r k => ⟨r, k, .refl r, fun _ => rfl⟩, rfl, rfl, by simpa using h, fun k => absurd k h, fun _ => rfl, fun _ => rfl⟩
+  · rename_i h; exact ⟨fun _ r k => ⟨r, k, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => h⟩, rfl, rfl, by simpa using h, fun k => absurd k h, fun _ => rfl, fun _ => rfl⟩
 
 /-- **An exception that ends an operation leaves no mark behind** (sec-flushbatch): every branch and root effect is clean and
   nothing is scheduled, so ResolveRoots does not take an effect that a later write schedules for covered. -/
 theorem no_marks_after_exception (n : Nat) (o : Op V) (st : TS V X R) (hx : (opGo g n o st).exc = true) {x : Nat} {r : Ef V X}
     (hr : (step g n o st).effs x = some r) (hb : r.k.br = true) :
-    r.st = .clean ∧ (step g n o st).sched = [] ∧ (step g n o st).unproc = [] ∧ (step g n o st).cur = none := by
+    r.status = .clean ∧ (step g n o st).sched = [] ∧ (step g n o st).unproc = [] ∧ (step g n o st).cur = none := by
   have h : step g n o st = settle (opGo g n o st) := rfl
   rw [h] at hr ⊢
   unfold settle at hr ⊢
   rw [ite_eq_left hx] at hr ⊢
   refine ⟨?_, rfl, rfl, rfl⟩
   obtain ⟨r0, _, h2⟩ := unmark_some hr
-  rw [h2] at hb ⊢
-  split at hb <;> rename_i k
-  · simp only [k, ↓reduceIte]
-  · exact absurd hb k
+  rw [status_br hb, h2]; rfl
 
 /-- What holds in every state between operations, also after exceptions. -/
 theorem reach_wf {st : TS V X R} (h : Reach g st) : WF st ∧ st.stk = [] ∧ st.exc = false := by
   induction h with
-  | init vals => exact ⟨⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ h => (by cases h)⟩, rfl, rfl⟩
+  | init vals => exact ⟨⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ h => (by cases h), fun _ _ _ h => (by cases h)⟩, rfl, rfl⟩
   | @step st n o _ ih =>
     obtain ⟨w, hs, he⟩ := ih
     have gd := opGo_good (g := g) n o w
     show WF (settle _) ∧ (settle _).stk = [] ∧ (settle _).exc = false
     generalize opGo g n o st = b at gd ⊢
     unfold settle; split
-    · refine ⟨⟨fun e r' h => ?_, fun e r' h hd => ?_, fun _ h => by cases h⟩, rfl, rfl⟩ <;> obtain ⟨r, h1, h2⟩ := unmark_some h
+    · refine ⟨⟨fun e r' h => ?_, fun e r' h hd => ?_, fun _ h => (by cases h), fun h => absurd h (Nat.succ_ne_zero _)⟩, rfl, rfl⟩ <;> obtain ⟨r, h1, h2⟩ := unmark_some h
       · exact gd.wf.lt e r h1
-      · rw [h2] at hd ⊢
-        split at hd <;> rename_i hb <;> simp only [hb] <;> exact gd.wf.td e r h1 hd
+      · rw [h2] at hd ⊢; exact gd.wf.td e r h1 hd
     · rename_i hx
       have hx : b.exc = false := by simpa using hx
       refine ⟨wf_q gd.wf rfl rfl rfl, ?_, hx⟩
-      have := gd.stk hx
+      have := gd.stk (.inl hx)
       unfold stkE at this; rw [hs] at this
       simpa using this
 
 theorem stkE_nil {st : TS V X R} (h : st.stk = []) (x : Nat) : x ∉ stkE st := by unfold stkE; rw [h]; simp
 
+/-- What happened to `x` between the states `a` and `b` between operations: as `Fate`, where an exception shows in the number of
+  operations that an exception ended (`lost`). -/
+def Fo (x : Nat) (a b : TS V X R) : Prop :=
+  a.lost ≤ b.lost ∧ (∃ l, b.ev = a.ev ++ l) ∧ ∀ l, b.ev = a.ev ++ l → ∀ r, a.effs x = some r →
+    (¬ Qt x a ∧ r.k.br = false ∧ (Ev.start x ∈ l ∨ a.lost < b.lost)) ∨
+    (∃ r', b.effs x = some r' ∧ (r'.k = r.k ∧ r'.t = r.t ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ r'.runs = r.runs) ∧
+      (Qt x a → Qt x b) ∧
+      ((r'.dead = r.dead ∧ r'.td = r.td ∧ l.filter (about x) = []) ∨
+       (r.dead = false ∧ r'.dead = true ∧
+         l.filter (about x) = (if r.td.isSome then [Ev.teardown x] else []) ++ [Ev.destroy x] ∧ (r.k = .root → Ev.ask x ∈ l))))
+
+theorem Fo.refl (x : Nat) (a : TS V X R) : Fo x a a := by
+  refine ⟨Nat.le_refl _, ⟨[], by simp⟩, fun l hl r hr => .inr ⟨r, hr, ⟨rfl, rfl, rfl, rfl, rfl⟩, id, .inl ⟨rfl, rfl, ?_⟩⟩⟩
+  have : l = [] := by simpa using hl
+  rw [this]; rfl
+
+theorem Fo.trans {x : Nat} {a b c : TS V X R} (h : Fo x a b) (k : Fo x b c) : Fo x a c := by
+  obtain ⟨hb, ⟨l, hl⟩, h⟩ := h
+  obtain ⟨kb, ⟨m, hm⟩, k⟩ := k
+  refine ⟨Nat.le_trans hb kb, ⟨l ++ m, by rw [hm, hl, List.append_assoc]⟩, fun n hn r hr => ?_⟩
+  have : n = l ++ m := List.append_cancel_left (hn.symm.trans (by rw [hm, hl, List.append_assoc]))
+  subst this
+  rcases h l hl r hr with ⟨h1, h2, h3⟩ | ⟨r', h1, h2, h3, h4⟩
+  · exact .inl ⟨h1, h2, h3.imp (List.mem_append_left _) (fun h => Nat.lt_of_lt_of_le h kb)⟩
+  · rcases k m hm r' h1 with ⟨k1, k2, k3⟩ | ⟨q, k1, k2, k3, k4⟩
+    · exact .inl ⟨fun hq => k1 (h3 hq), h2.1 ▸ k2, k3.imp (List.mem_append_right _) (Nat.lt_of_le_of_lt hb)⟩
+    · refine .inr ⟨q, k1, ⟨k2.1.trans h2.1, k2.2.1.trans h2.2.1, k2.2.2.1.trans h2.2.2.1, k2.2.2.2.1.trans h2.2.2.2.1, k2.2.2.2.2.trans h2.2.2.2.2⟩, k3 ∘ h3, ?_⟩
+      rw [List.filter_append]
+      rcases h4 with ⟨a1, a2, a3⟩ | ⟨a1, a2, a3, a4⟩ <;> rcases k4 with ⟨b1, b2, b3⟩ | ⟨b1, b2, b3, b4⟩
+      · exact .inl ⟨b1.trans a1, b2.trans a2, by rw [a3, b3]; rfl⟩
+      · exact .inr ⟨a1 ▸ b1, b2, by rw [a3, b3, a2]; rfl, fun hk => List.mem_append_right _ (b4 (h2.1.trans hk))⟩
+      · exact .inr ⟨a1, b1.trans a2, by rw [a3, b3]; simp, fun hk => List.mem_append_left _ (a4 hk)⟩
+      · rw [a2] at b1; cases b1
+
 /-- What happened to an effect during an operation. -/
-theorem step_fate {st : TS V X R} (h : Reach g st) (n : Nat) (o : Op V) (x : Nat) : Fate x False st (step g n o st) := by
+theorem step_fate {st : TS V X R} (h : Reach g st) (n : Nat) (o : Op V) (x : Nat) : Fo x st (step g n o st) := by
   obtain ⟨w, hs, _⟩ := reach_wf h
-  obtain ⟨h0, hf⟩ := (opGo_good (g := g) n o w).fate x
-  have hs2 := (reach_wf (.step n o h)).2.1
-  show Fate x False st (settle _)
-  have hs2 : (settle (opGo g n o st)).stk = [] := hs2
-  generalize opGo g n o st = b at h0 hf hs2 ⊢
+  have gd := opGo_good (g := g) n o w
+  have hl0 := gd.lost
+  obtain ⟨h0, hf⟩ := gd.fate x
+  show Fo x st (settle _)
+  generalize opGo g n o st = b at h0 hf hl0 ⊢
   obtain ⟨e1, e2, _, _, e5, _, e7⟩ := settle_eq b
-  have hb : Bad b → Bad (settle b) := by
-    rintro (k | k)
-    · exact .inr (e5 k)
-    · cases hx : b.exc with
-      | true => exact .inr (e5 hx)
-      | false => exact .inr ((e7 hx).trans k)
-  refine ⟨⟨by rw [e2]; exact h0.1, hb ∘ h0.2⟩, fun l hl hsx r hr => ?_⟩
+  have hle : st.lost ≤ (settle b).lost := by
+    cases hx : b.exc with
+    | true => rw [e5 hx, hl0]; exact Nat.le_succ _
+    | false => rw [e7 hx, hl0]; exact Nat.le_refl _
+  refine ⟨hle, by rw [e2]; exact h0.1, fun l hl r hr => ?_⟩
   rw [e2] at hl
-  rcases hf l hl hsx r hr with ⟨k1, k2, k3⟩ | ⟨_, r', k1, k2, k3, k4⟩
-  · exact .inl ⟨k1, k2, k3.imp id hb⟩
+  rcases hf l hl (stkE_nil hs x) r hr with ⟨k1, k2, k3⟩ | ⟨_, r', k1, k2, k3, k4⟩
+  · refine .inl ⟨k1, k2, k3.imp id (fun k => ?_)⟩
+    rw [e5 k, hl0]; exact Nat.lt_succ_self _
   · obtain ⟨r2, a1, ⟨b1, b2, b3, b4, b5, b6, b7⟩, a3⟩ := e1 x r' k1
-    refine .inr ⟨stkE_nil hs2 x, r2, a1, ⟨b1.trans k2.1, b2.trans k2.2.1, b3.trans k2.2.2.1, b4.trans k2.2.2.2.1, b5.trans k2.2.2.2.2⟩, fun hq => ?_, by rw [b6, b7]; exact k4⟩
+    refine .inr ⟨r2, a1, ⟨b1.trans k2.1, b2.trans k2.2.1, b3.trans k2.2.2.1, b4.trans k2.2.2.2.1, b5.trans k2.2.2.2.2⟩, fun hq => ?_, by
+      rw [b6, b7]; exact k4.imp id (fun ⟨c1, c2, c3, c4⟩ => ⟨c1, c2, c3, fun h => (c4 h).elim id False.elim⟩)⟩
     obtain ⟨⟨q, m1, m2⟩, m3⟩ := k3 hq
     rw [k1] at m1; cases m1
-    refine ⟨⟨r2, a1, by rw [a3 m2.2.2]; exact m2⟩, ?_⟩
+    refine ⟨⟨r2, a1, b3.trans m2.1, a3 m2.2.2 m2.2.1, b1 ▸ m2.2.2⟩, ?_⟩
     unfold NP at *; unfold settle; split
     · simp
     · exact m3
@@ -139,9 +179,9 @@ theorem runs_reach {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) :
   | cons o ops ih => exact ih (.step o.1 o.2 h)
 
 /-- What happened to an effect during a sequence of operations. -/
-theorem runs_fate (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (x : Nat) : Fate x False st (runs g ops st) := by
+theorem runs_fate (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (x : Nat) : Fo x st (runs g ops st) := by
   induction ops generalizing st with
-  | nil => exact (Step.refl st).fate x False
+  | nil => exact .refl x st
   | cons o ops ih => exact (step_fate h o.1 o.2 x).trans (ih (.step o.1 o.2 h))
 
 /-! ### Root effects are independent -/
@@ -155,14 +195,14 @@ theorem root_kept {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) {c
     {l : List (Ev V)} (hl : (runs g ops st).ev = st.ev ++ l) (ha : Ev.ask c ∉ l) :
     (∃ r', (runs g ops st).effs c = some r' ∧ r'.dead = false ∧ r'.td = r.td ∧ r'.runs = r.runs) ∧
       Ev.start c ∉ l ∧ Ev.teardown c ∉ l ∧ Ev.destroy c ∉ l := by
-  rcases (runs_fate ops h c).2 l hl (stkE_nil (reach_wf h).2.1 c) r hr with ⟨_, h2, _⟩ | ⟨_, r', h1, h2, _, h3⟩
+  rcases (runs_fate ops h c).2.2 l hl r hr with ⟨_, h2, _⟩ | ⟨r', h1, h2, _, h3⟩
   · rw [hk] at h2; cases h2
   · rcases h3 with ⟨a1, a2, a3⟩ | ⟨_, _, _, a4⟩
     · have no : ∀ y, about c y = true → y ∉ l := fun y hy hm => by
         have : y ∈ l.filter (about c) := List.mem_filter.mpr ⟨hm, hy⟩
         rw [a3] at this; cases this
       exact ⟨⟨r', h1, a1.trans hd, a2, h2.2.2.2.2⟩, no _ (by simp [about]), no _ (by simp [about]), no _ (by simp [about])⟩
-    · exact ((a4 hk).elim ha id).elim
+    · exact (ha (a4 hk)).elim
 
 /-- **The teardown of a root effect runs only when the root effect is destroyed**, and it does run then (req
   reactivity.effect.root-independent): the events of a root effect after its creation are none, or, after a request to
@@ -170,22 +210,22 @@ theorem root_kept {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) {c
 theorem root_destroyed_only_if_asked {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) {c : Nat} {r : Ef V X} (hr : st.effs c = some r) (hk : r.k = .root)
     {l : List (Ev V)} (hl : (runs g ops st).ev = st.ev ++ l) :
     l.filter (about c) = [] ∨ (Ev.ask c ∈ l ∧ l.filter (about c) = (if r.td.isSome then [Ev.teardown c] else []) ++ [Ev.destroy c]) := by
-  rcases (runs_fate ops h c).2 l hl (stkE_nil (reach_wf h).2.1 c) r hr with ⟨_, h2, _⟩ | ⟨_, _, _, _, _, h3⟩
+  rcases (runs_fate ops h c).2.2 l hl r hr with ⟨_, h2, _⟩ | ⟨_, _, _, _, h3⟩
   · rw [hk] at h2; cases h2
   · rcases h3 with ⟨_, _, a3⟩ | ⟨_, _, a3, a4⟩
     · exact .inl a3
-    · exact .inr ⟨(a4 hk).elim id False.elim, a3⟩
+    · exact .inr ⟨a4 hk, a3⟩
 
 /-! ### Histories without exceptions -/
 
-/-- The states between operations if no exception ended an operation. -/
-structure Qs (g : G V X R) (st : TS V X R) : Prop where
+/-- The states between operations. -/
+structure Qs [Keep V X] (g : G V X R) (st : TS V X R) : Prop where
   inv : Inv g.x Non Non Non st
   frames : st.frames = []
   fresh : st.fresh = []
   coll : st.coll = false
 
-theorem init_qs (vals : Nat → V) : Qs g (TS.init vals : TS V X R) := by
+theorem init_qs [Keep V X] (vals : Nat → V) : Qs g (TS.init vals : TS V X R) := by
   have hn : ∀ x, (TS.init vals : TS V X R).shp x = none := fun _ => rfl
   refine ⟨⟨⟨fun x => ⟨fun ⟨s, h⟩ => (by rw [hn] at h; cases h), fun h => absurd h (Nat.not_lt_zero _)⟩, fun h => (by rw [hn] at h; cases h), fun h => (by rw [hn] at h; cases h),
       fun h => (by rw [hn] at h; cases h), fun h => (by rw [hn] at h; cases h), fun h => (by rw [hn] at h; cases h), fun _ h => (by cases h), fun _ h => (by cases h), fun _ h => (by cases h)⟩,
@@ -196,7 +236,7 @@ theorem init_qs (vals : Nat → V) : Qs g (TS.init vals : TS V X R) := by
 variable (hg : g.x.Acyclic)
 include hg
 
-theorem opGo_qs (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : Qs g st) (hx : (opGo g n o st).exc = false) :
+theorem opGo_qs [Keep V X] (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : Qs g st) (hx : (opGo g n o st).exc = false) :
     Qs g (opGo g n o st) ∧ Lf Non st (opGo g n o st) ∧ (o = .flush → (opGo g n o st).cur = none) := by
   obtain ⟨i, q1, q2, q3⟩ := q
   have ctx : ∀ {b : TS V X R}, Inv g.x Non Non Non b → Ctx Non st b → Qs g b := fun i c =>
@@ -237,8 +277,8 @@ theorem opGo_qs (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : Qs g st) (
   | destroy e =>
     have s := emit_step (V := V) (.ask e) (fun _ => rfl) st
     have u : UpV g.x Non st (emit (.ask e) st) := .of' i.vl (emit_up (.ask e) st Non) rfl ⟨rfl, rfl⟩
-    obtain ⟨k1, k2, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) hx
-    have l1 := (kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) hx
+    obtain ⟨k1, k2, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) (.inl hx)
+    have l1 := (kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) (.inl hx)
     refine ⟨ctx k1 (u.up.ctx.trans k2), ?_, fun h => by cases h⟩
     have l2 := (Lf.shp (P := Non) (b := emit (.ask e) st) ⟨[.ask e], rfl⟩ rfl).trans i.tree.cl l1 (W := (· = e)) (fun _ h => h.elim) (fun _ => id)
     refine l2.absorb (fun x _ l _ _ he hx => .inl ?_)
@@ -250,41 +290,87 @@ theorem opGo_qs (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : Qs g st) (
   | resume e => obtain ⟨i1, c1⟩ := resume_inv (T := Non) e i; exact ⟨ctx i1 c1, resume_lf e st, fun h => by cases h⟩
 
 /-- An operation that no exception ended. -/
-theorem step_qs (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : st.lost = false → Qs g st) (hl : (step g n o st).lost = false) :
-    st.lost = false ∧ (opGo g n o st).exc = false ∧ Qs g (step g n o st) ∧ Lf Non st (step g n o st) ∧ (o = .flush → (step g n o st).cur = none) ∧
-      step g n o st = { opGo g n o st with count := 0 } := by
-  obtain ⟨e1, e2, _, _, e5, e6, e7⟩ := settle_eq (opGo g n o st)
-  have hl : (settle (opGo g n o st)).lost = false := hl
-  have hx : (opGo g n o st).exc = false := by
-    cases h : (opGo g n o st).exc with
-    | false => rfl
-    | true => rw [e5 h] at hl; cases hl
-  have hl0 : st.lost = false := ((opGo_good (g := g) n o w).lost).symm.trans ((e7 hx).symm.trans hl)
-  obtain ⟨k1, k2, k3⟩ := opGo_qs hg n o w (q hl0) hx
-  have heq : step g n o st = { opGo g n o st with count := 0 } := e6 hx
-  have hsh : ({ opGo g n o st with count := 0 } : TS V X R).shp = (opGo g n o st).shp := rfl
-  refine ⟨hl0, hx, ?_, ?_, ?_, heq⟩ <;> rw [heq]
+theorem step_calm [Keep V X] (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : Qs g st) (hx : (opGo g n o st).exc = false) :
+    Qs g (step g n o st) ∧ Lf Non st (step g n o st) ∧ (o = .flush → (step g n o st).cur = none) ∧ step g n o st = { opGo g n o st with count := 0 } := by
+  obtain ⟨k1, k2, k3⟩ := opGo_qs hg n o w q hx
+  have heq : step g n o st = { opGo g n o st with count := 0 } := (settle_eq (opGo g n o st)).2.2.2.2.2.1 hx
+  refine ⟨?_, ?_, ?_, heq⟩ <;> rw [heq]
   · have u : UpV g.x Non (opGo g n o st) { opGo g n o st with count := 0 } := .of' k1.inv.vl (by apply up_q <;> rfl) rfl ⟨rfl, rfl⟩
     exact ⟨u.inv k1.inv, k1.frames, k1.fresh, k1.coll⟩
   · exact ⟨k2.ev, k2.ki, k2.de, k2.dd, k2.pa, k2.ih⟩
   · exact k3
 
+omit hg in
+/-- An operation that no exception ended counts as calm: `lost` did not grow. -/
+theorem step_lost (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) :
+    ((opGo g n o st).exc = false ↔ (step g n o st).lost = st.lost) ∧ st.lost ≤ (step g n o st).lost := by
+  obtain ⟨_, _, _, _, e5, _, e7⟩ := settle_eq (opGo g n o st)
+  have hl := (opGo_good (g := g) n o w).lost
+  show (_ ↔ (settle _).lost = _) ∧ _ ≤ (settle _).lost
+  cases h : (opGo g n o st).exc with
+  | false => rw [e7 h, hl]; exact ⟨⟨fun _ => rfl, fun _ => rfl⟩, Nat.le_refl _⟩
+  | true => rw [e5 h, hl]; exact ⟨⟨fun h => (nomatch h), fun h => absurd h (Nat.succ_ne_self _)⟩, Nat.le_succ _⟩
+
+omit hg in
+/-- With no batch, no traversal in progress and no first run in progress, an effect that is neither a branch nor a root effect,
+  and neither destroyed nor paused up to its root effect, has no mark (sec-reactivity-invariants). -/
+theorem settled [Keep V X] {b : TS V X R} (q : Qs g b) (hstk : b.stk = []) (hcur : b.cur = none) {x : Nat} {r : Ef V X} (hr : b.effs x = some r)
+    (hb : r.k.br = false) (ho : Open b.shp x) : r.st = .clean ∧ (r.ran = true ∨ r.status = .dirty) ∧ Seen b.d x r := by
+  obtain ⟨i, q1, q2, _⟩ := q
+  obtain ⟨u1, u2⟩ := i.bat.u1 hcur
+  have noQ : ∀ y, ¬ InQ b y := by
+    rintro y (k | ⟨s, k⟩)
+    · rw [u1] at k; cases k
+    · rw [u2] at k; cases k
+  have noD : ∀ y, ¬ Due Non b y := by
+    intro y hy
+    induction hy with
+    | base k =>
+      rcases k with k | ⟨q, k, _⟩ | ⟨f, k, _⟩ | ⟨f, k, _⟩ | ⟨_, _, k⟩
+      · exact k
+      · rw [q2] at k; cases k
+      · rw [q1] at k; cases k
+      · rw [q1] at k; cases k
+      · exact noQ _ k
+    | down _ _ _ ih => exact ih
+  have hcl : r.st = .clean := by
+    refine Classical.byContradiction (fun hn => ?_)
+    rcases i.cov x id ho ⟨r, hr, hn⟩ with k | ⟨_, k | ⟨f, k, _⟩⟩
+    · exact noD x k
+    · exact noQ x k
+    · rw [q1] at k; cases k
+  obtain ⟨r1, k1, k2, _⟩ := eff_open ho
+  rw [hr] at k1; cases k1
+  obtain ⟨v1, v2⟩ := i.vl.val x r hr k2 hb (stkE_nil hstk x)
+  exact ⟨hcl, v1, (v2 hcl).resolve_left (fun ⟨s, k⟩ => by rw [u2] at k; cases k)⟩
+
+attribute [local instance] Keep.nil
+
+/-- An operation that no exception ended, in a history without exceptions. -/
+theorem step_qs (n : Nat) (o : Op V) {st : TS V X R} (w : WF st) (q : st.lost = 0 → Qs g st) (hl : (step g n o st).lost = 0) :
+    st.lost = 0 ∧ (opGo g n o st).exc = false ∧ Qs g (step g n o st) ∧ Lf Non st (step g n o st) ∧ (o = .flush → (step g n o st).cur = none) ∧
+      step g n o st = { opGo g n o st with count := 0 } := by
+  obtain ⟨h1, h2⟩ := step_lost (g := g) n o w
+  have hl0 : st.lost = 0 := Nat.le_zero.mp (hl ▸ h2)
+  have hx := h1.mpr (hl.trans hl0.symm)
+  exact ⟨hl0, hx, step_calm hg n o w (q hl0) hx⟩
+
 /-- The invariants hold between operations if no exception ended an operation. -/
-theorem reach_qs {st : TS V X R} (h : Reach g st) : st.lost = false → Qs g st := by
+theorem reach_qs {st : TS V X R} (h : Reach g st) : st.lost = 0 → Qs g st := by
   induction h with
   | init vals => exact fun _ => init_qs vals
   | step n o h ih => exact fun hl => (step_qs hg n o (reach_wf h).1 ih hl).2.2.1
 
-theorem lost_back {st : TS V X R} (h : Reach g st) (n : Nat) (o : Op V) (hl : (step g n o st).lost = false) : st.lost = false :=
+theorem lost_back {st : TS V X R} (h : Reach g st) (n : Nat) (o : Op V) (hl : (step g n o st).lost = 0) : st.lost = 0 :=
   (step_qs hg n o (reach_wf h).1 (reach_qs hg h) hl).1
 
-theorem runs_lost (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (hl : (runs g ops st).lost = false) : st.lost = false := by
+theorem runs_lost (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (hl : (runs g ops st).lost = 0) : st.lost = 0 := by
   induction ops generalizing st with
   | nil => exact hl
   | cons o ops ih => exact lost_back hg h o.1 o.2 (ih (.step o.1 o.2 h) hl)
 
 /-- What happened to the life and the pauses of the effects during a sequence of operations. -/
-theorem runs_lf (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (hl : (runs g ops st).lost = false) : Lf Non st (runs g ops st) := by
+theorem runs_lf (ops : List (Nat × Op V)) {st : TS V X R} (h : Reach g st) (hl : (runs g ops st).lost = 0) : Lf Non st (runs g ops st) := by
   induction ops generalizing st with
   | nil => exact .refl st
   | cons o ops ih =>
@@ -327,7 +413,7 @@ theorem below_le {E : Nat → Prop} {st : TS V X R} (t : Tree E st) {c x : Nat} 
   them. Whatever operations follow, with their events `l`: if user code does not ask for the destruction of `x`, `c` or an
   effect between them, does not pause one of them, and no effect above `x` up to `c` runs again, then `x` is neither destroyed
   nor paused, nor is any effect up to `c`. The condition does not mention the creator of `c`, nor anything above it. -/
-theorem stays_open {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) (hlost : (runs g ops st).lost = false) {c x : Nat} (hc : Rt st.shp c) (hb : Below st.shp c x)
+theorem stays_open {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) (hlost : (runs g ops st).lost = 0) {c x : Nat} (hc : Rt st.shp c) (hb : Below st.shp c x)
     (ho : Open st.shp x) {l : List (Ev V)} (hl : (runs g ops st).ev = st.ev ++ l)
     (hq : ∀ y, Below st.shp c y → Below st.shp y x → Ev.ask y ∉ l ∧ Ev.pause y ∉ l ∧ (y ≠ x → Ev.start y ∉ l)) : Open (runs g ops st).shp x := by
   have lf := runs_lf hg ops h hlost
@@ -335,11 +421,9 @@ theorem stays_open {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) (
     rintro y s hs ⟨s', h1, h2⟩ hns
     obtain ⟨r, hr, _⟩ := shp_inv hs
     obtain ⟨r', hr', rfl⟩ := shp_inv h1
-    rcases (runs_fate ops h y).2 l hl (stkE_nil (reach_wf h).2.1 y) r hr with ⟨_, _, k | k⟩ | ⟨_, q, k1, _, _, ⟨_, _, k3⟩ | ⟨_, k2, _⟩⟩
+    rcases (runs_fate ops h y).2.2 l hl r hr with ⟨_, _, k | k⟩ | ⟨q, k1, _, _, ⟨_, _, k3⟩ | ⟨_, k2, _⟩⟩
     · exact absurd k hns
-    · exfalso; rcases k with k | k
-      · rw [(reach_wf (runs_reach h ops)).2.2] at k; cases k
-      · rw [hlost] at k; cases k
+    · rw [hlost] at k; exact absurd k (Nat.not_lt_zero _)
     · intro hm
       have : Ev.destroy y ∈ l.filter (about y) := List.mem_filter.mpr ⟨hm, by simp [about]⟩
       rw [k3] at this; cases this
@@ -398,38 +482,16 @@ theorem stays_open {st : TS V X R} (h : Reach g st) (ops : List (Nat × Op V)) (
 
 /-- After a flush that no exception ended, nothing is scheduled and no traversal is in progress, so an effect that is neither
   destroyed nor paused up to its root effect is clean: it ran, and its dependencies are up to date (sec-reactivity-invariants). -/
-theorem flush_settles {st : TS V X R} (h : Reach g st) (n : Nat) (hlost : (step g n .flush st).lost = false) {x : Nat} {r : Ef V X} (hr : (step g n .flush st).effs x = some r)
+theorem flush_settles {st : TS V X R} (h : Reach g st) (n : Nat) (hlost : (step g n .flush st).lost = 0) {x : Nat} {r : Ef V X} (hr : (step g n .flush st).effs x = some r)
     (hb : r.k.br = false) (ho : Open (step g n .flush st).shp x) : r.st = .clean ∧ r.ran = true ∧ CleanDeps (step g n .flush st).d r.deps := by
-  obtain ⟨_, _, ⟨i, q1, q2, _⟩, _, hcur, _⟩ := step_qs hg n .flush (reach_wf h).1 (reach_qs hg h) hlost
-  have hstk := (reach_wf (.step n .flush h)).2.1
-  have hcur := hcur rfl
-  generalize step g n .flush st = b at *
-  obtain ⟨u1, u2⟩ := i.bat.u1 hcur
-  have noQ : ∀ y, ¬ InQ b y := by
-    rintro y (k | ⟨s, k⟩)
-    · rw [u1] at k; cases k
-    · rw [u2] at k; cases k
-  have noD : ∀ y, ¬ Due Non b y := by
-    intro y hy
-    induction hy with
-    | base k =>
-      rcases k with k | ⟨q, k, _⟩ | ⟨f, k, _⟩ | ⟨f, k, _⟩ | ⟨_, _, k⟩
-      · exact k
-      · rw [q2] at k; cases k
-      · rw [q1] at k; cases k
-      · rw [q1] at k; cases k
-      · exact noQ _ k
-    | down _ _ _ ih => exact ih
-  have hcl : r.st = .clean := by
-    refine Classical.byContradiction (fun hn => ?_)
-    rcases i.cov x id ho ⟨r, hr, hn⟩ with k | ⟨_, k | ⟨f, k, _⟩⟩
-    · exact noD x k
-    · exact noQ x k
-    · rw [q1] at k; cases k
-  obtain ⟨r1, k1, k2, _⟩ := eff_open ho
-  rw [hr] at k1; cases k1
-  obtain ⟨v1, v2⟩ := i.vl.val x r hr k2 hb (stkE_nil hstk x)
-  exact ⟨hcl, v1.resolve_right (by rw [hcl]; simp), (v2 hcl).resolve_left (fun ⟨s, k⟩ => by rw [u2] at k; cases k)⟩
+  obtain ⟨_, _, q, _, hcur, _⟩ := step_qs hg n .flush (reach_wf h).1 (reach_qs hg h) hlost
+  have hlf := (reach_wf (.step n .flush h)).1.lf hlost x r hr
+  obtain ⟨hcl, v1, v2⟩ := settled q (reach_wf (.step n .flush h)).2.1 (hcur rfl) hr hb ho
+  refine ⟨hcl, v1.resolve_right (by unfold Ef.status; rw [hcl, hlf]; simp), ?_⟩
+  rcases v2 with k | ⟨k, _⟩ | k
+  · exact k
+  · rw [hlf] at k; cases k
+  · exact k.elim
 
 /-- In every state between operations a recorded version stands for the recorded value. -/
 theorem reach_vi {st : TS V X R} (h : Reach g st) : Vi g st := by
@@ -448,18 +510,16 @@ theorem runs_vs (ops : List (Nat × Op V)) (st : TS V X R) : Vs g st (runs g ops
   started since, or every signal that the last run of `x` read has the version and the value that this run saw, before
   and after the flush. -/
 theorem keeps_running {st : TS V X R} (h : Reach g st) {x : Nat} {rx : Ef V X} (hr : st.effs x = some rx) (hb : rx.k.br = false) (ops : List (Nat × Op V)) (n : Nat)
-    (hlost : (step g n .flush (runs g ops st)).lost = false) (ho : Open (step g n .flush (runs g ops st)).shp x) :
+    (hlost : (step g n .flush (runs g ops st)).lost = 0) (ho : Open (step g n .flush (runs g ops st)).shp x) :
     ∃ l, (step g n .flush (runs g ops st)).ev = st.ev ++ l ∧ (Ev.start x ∈ l ∨
       ∀ d ∈ rx.deps, (runs g ops st).d.curVer d.sig = d.ver ∧ (step g n .flush (runs g ops st)).d.curVer d.sig = d.ver ∧ (step g n .flush (runs g ops st)).d.cur d.sig = d.val) := by
   have hs := runs_reach h ops
   have hf := (runs_fate ops h x).trans (step_fate hs n .flush x)
-  obtain ⟨⟨⟨l, hl⟩, _⟩, hf⟩ := hf
+  obtain ⟨_, ⟨l, hl⟩, hf⟩ := hf
   refine ⟨l, hl, ?_⟩
-  rcases hf l hl (stkE_nil (reach_wf h).2.1 x) rx hr with ⟨_, _, k⟩ | ⟨_, r', k1, k2, _, _⟩
+  rcases hf l hl rx hr with ⟨_, _, k⟩ | ⟨r', k1, k2, _, _⟩
   · refine .inl (k.resolve_right (fun k => ?_))
-    rcases k with k | k
-    · rw [(reach_wf (.step n .flush hs)).2.2] at k; cases k
-    · rw [hlost] at k; cases k
+    rw [hlost] at k; exact absurd k (Nat.not_lt_zero _)
   · refine .inr (fun d hd => ?_)
     have hc := (flush_settles hg hs n hlost k1 (by rw [k2.1]; exact hb) ho).2.2
     rw [k2.2.2.1] at hc
@@ -481,7 +541,7 @@ theorem keeps_running {st : TS V X R} (h : Reach g st) {x : Nat} {rx : Ef V X} (
   from `c` to `x` and no new run of an effect between them. Then `x` is still open, and it ran again or has seen the
   present values of everything that it read. -/
 theorem root_effects_keep_running {st : TS V X R} (h : Reach g st) {c x : Nat} (hc : Rt st.shp c) (hbl : Below st.shp c x) (ho : Open st.shp x) {rx : Ef V X} (hr : st.effs x = some rx)
-    (hb : rx.k.br = false) (ops : List (Nat × Op V)) (n : Nat) (hlost : (step g n .flush (runs g ops st)).lost = false) {l : List (Ev V)}
+    (hb : rx.k.br = false) (ops : List (Nat × Op V)) (n : Nat) (hlost : (step g n .flush (runs g ops st)).lost = 0) {l : List (Ev V)}
     (hl : (step g n .flush (runs g ops st)).ev = st.ev ++ l)
     (hq : ∀ y, Below st.shp c y → Below st.shp y x → Ev.ask y ∉ l ∧ Ev.pause y ∉ l ∧ (y ≠ x → Ev.start y ∉ l)) :
     Open (step g n .flush (runs g ops st)).shp x ∧ (Ev.start x ∈ l ∨
@@ -495,7 +555,7 @@ theorem root_effects_keep_running {st : TS V X R} (h : Reach g st) {c x : Nat} (
   exact ⟨o, h2.imp id (fun k d hd => ⟨(k d hd).1, (k d hd).2.2⟩)⟩
 
 /-- In a state between operations, an effect is inert only if an effect between it and its nearest root effect has been paused. -/
-theorem reach_ih {st : TS V X R} (h : Reach g st) : st.lost = false → Ih st := by
+theorem reach_ih {st : TS V X R} (h : Reach g st) : st.lost = 0 → Ih st := by
   induction h with
   | init vals => exact fun _ x s hs => by cases hs
   | step n o h ih =>
@@ -507,7 +567,7 @@ theorem reach_ih {st : TS V X R} (h : Reach g st) : st.lost = false → Ih st :=
   reactivity.effect.root-independent). In a history without exceptions, let `x` be an effect of the root effect `c`. If no
   effect from `c` to `x` is destroyed, and none has ever been paused, `x` is open. In particular the effects of a root effect
   that was created in a paused branch are not paused. -/
-theorem open_of_unpaused {st : TS V X R} (h : Reach g st) (hlost : st.lost = false) {c x : Nat} (hc : Rt st.shp c) (hb : Below st.shp c x)
+theorem open_of_unpaused {st : TS V X R} (h : Reach g st) (hlost : st.lost = 0) {c x : Nat} (hc : Rt st.shp c) (hb : Below st.shp c x)
     (hq : ∀ y, Below st.shp c y → Below st.shp y x → Ev.pause y ∉ st.ev ∧ ∀ s, st.shp y = some s → s.dead = false) : Open st.shp x := by
   have key : ∀ y, Below st.shp c y → Below st.shp y x → Open st.shp y := by
     intro y hy
@@ -531,7 +591,7 @@ theorem open_of_unpaused {st : TS V X R} (h : Reach g st) (hlost : st.lost = fal
   waiting for it, and that run read the present values. Nothing is assumed of the creator of `c`, nor of the time at which
   `c` was created: it can be destroyed or paused, also when it created `c`, and `c` can come from the evaluation of a derived
   by a run (`spawnAt`), by IsDirty during the flush (`evals`), or from outside (`mountAt`). -/
-theorem root_effects_settle {st : TS V X R} (h : Reach g st) (n : Nat) (hlost : (step g n .flush st).lost = false) {c x : Nat} {r : Ef V X}
+theorem root_effects_settle {st : TS V X R} (h : Reach g st) (n : Nat) (hlost : (step g n .flush st).lost = 0) {c x : Nat} {r : Ef V X}
     (hc : Rt (step g n .flush st).shp c) (hb : Below (step g n .flush st).shp c x) (hr : (step g n .flush st).effs x = some r) (hk : r.k.br = false)
     (hq : ∀ y, Below (step g n .flush st).shp c y → Below (step g n .flush st).shp y x →
       Ev.pause y ∉ (step g n .flush st).ev ∧ ∀ s, (step g n .flush st).shp y = some s → s.dead = false) :
@@ -545,7 +605,7 @@ theorem root_effects_settle {st : TS V X R} (h : Reach g st) (n : Nat) (hlost : 
 /-- A write that changes a source which the last run of `x` read runs `x` in the next flush, if `x` is open after it (req
   reactivity.effect.root-independent). -/
 theorem write_runs {st : TS V X R} (h : Reach g st) {x i : Nat} {rx : Ef V X} (hr : st.effs x = some rx) (hb : rx.k.br = false) {d : Dep (Except X V)} (hm : d ∈ rx.deps) (hi : d.sig = .src i)
-    {v : V} (hne : g.x.srcEquals i v (st.d.sval i) = false) (n m : Nat) (hlost : (step g n .flush (step g m (.set i v) st)).lost = false)
+    {v : V} (hne : g.x.srcEquals i v (st.d.sval i) = false) (n m : Nat) (hlost : (step g n .flush (step g m (.set i v) st)).lost = 0)
     (ho : Open (step g n .flush (step g m (.set i v) st)).shp x) : ∃ l, (step g n .flush (step g m (.set i v) st)).ev = st.ev ++ l ∧ Ev.start x ∈ l := by
   obtain ⟨l, h1, h2⟩ := keeps_running hg h hr hb [(m, .set i v)] n hlost ho
   refine ⟨l, h1, h2.resolve_right (fun k => ?_)⟩
@@ -568,7 +628,7 @@ omit hg in
 /-- `Jq` holds in every state between operations, also after exceptions. -/
 theorem reach_jq {st : TS V X R} (h : Reach g st) : Jq st := by
   induction h with
-  | init vals => exact fun _ => ⟨fun _ h => (nomatch h), fun _ => ⟨rfl, by simp [stkE, TS.init]⟩⟩
+  | init vals => exact fun _ => ⟨fun _ h => (nomatch h), fun _ => ⟨rfl, by simp [stkE, TS.init], by simp [TS.init]⟩⟩
   | @step st n o h j =>
     obtain ⟨w, hs, _⟩ := reach_wf h
     have this : Jq (opGo g n o st) := by
@@ -593,18 +653,18 @@ theorem reach_jq {st : TS V X R} (h : Reach g st) : Jq st := by
     show Jq (settle _)
     generalize opGo g n o st = b at this ⊢
     unfold settle; split
-    · refine fun x => ⟨fun r' hr' hd' => ?_, fun hn => ⟨((this x).2 ?_).1, by simp [stkE]⟩⟩
+    · refine fun x => ⟨fun r' hr' hd' => ?_, fun hn => ⟨((this x).2 ?_).1, by simp [stkE], ((this x).2 ?_).2.2⟩⟩
       · obtain ⟨r, hr, _⟩ := unmark_some hr'
         obtain ⟨r2, a1, ⟨b1, _, b3, b4, _, b6, _⟩, a3⟩ := unmark_rec hr
         have : r2 = r' := Option.some.inj (a1.symm.trans hr')
         subst this
-        obtain ⟨j1, j2⟩ := (this x).1 r hr (b6.symm.trans hd')
-        refine ⟨fun h1 h2 h3 => ⟨?_, by simp [NP]⟩, by rw [b3, b4]; exact j2⟩
+        obtain ⟨j1, j2, _, j4⟩ := (this x).1 r hr (b6.symm.trans hd')
+        refine ⟨fun h1 h2 h3 => ⟨?_, by simp [NP]⟩, by rw [b3, b4]; exact j2, fun h => by simp [stkE] at h, j4⟩
         have hb : r.k.br = false := by rw [← b1]; exact h1
         obtain ⟨⟨q, m1, m2⟩, _⟩ := j1 hb (b4.symm.trans h2) (b3.symm.trans h3)
         rw [hr] at m1; cases m1
-        exact ⟨r2, a1, by rw [a3 hb]; exact m2⟩
-      · cases hb : b.effs x with
+        exact ⟨r2, a1, h3, a3 hb m2.2.1, h1⟩
+      all_goals cases hb : b.effs x with
         | none => rfl
         | some r => obtain ⟨r2, a1, _⟩ := unmark_rec hb; rw [show unmark b.effs x = none from hn] at a1; cases a1
     · exact (step_q rfl rfl rfl id rfl rfl rfl (fr_same rfl) : Step b { b with count := 0 }).jq this
@@ -620,9 +680,8 @@ theorem no_dependencies {st : TS V X R} (h : Reach g st) {x : Nat} {r : Ef V X} 
     Ev.start x ∉ l ∧ ∃ r', (runs g ops st).effs x = some r' ∧ r'.runs = r.runs ∧
       ((r'.dead = false ∧ r'.td = r.td ∧ l.filter (about x) = []) ∨
         (r'.dead = true ∧ l.filter (about x) = (if r.td.isSome then [Ev.teardown x] else []) ++ [Ev.destroy x])) := by
-  have hs := stkE_nil (reach_wf h).2.1 x
   have hq := ((reach_jq h x).1 r hr hd).1 hb hn hdeps
-  rcases (runs_fate ops h x).2 l hl hs r hr with ⟨k, _⟩ | ⟨_, r', h1, h2, _, h3⟩
+  rcases (runs_fate ops h x).2.2 l hl r hr with ⟨k, _⟩ | ⟨r', h1, h2, _, h3⟩
   · exact absurd hq k
   · have no : ∀ L : List (Ev V), l.filter (about x) = L → Ev.start x ∉ L → Ev.start x ∉ l := fun L h1 h2 hm => h2 (h1 ▸ List.mem_filter.mpr ⟨hm, by simp [about]⟩)
     rcases h3 with ⟨a1, a2, a3⟩ | ⟨_, a2, a3, _⟩
@@ -636,7 +695,7 @@ omit hg in
 theorem reads_nothing {st : TS V X R} (h : Reach g st) {x : Nat} (hrd : lastReads x st.ev = some []) {r : Ef V X} (hr : st.effs x = some r) (hb : r.k.br = false)
     (hd : r.dead = false) (ops : List (Nat × Op V)) {l : List (Ev V)} (hl : (runs g ops st).ev = st.ev ++ l) :
     Ev.start x ∉ l ∧ (l.filter (about x) = [] ∨ l.filter (about x) = (if r.td.isSome then [Ev.teardown x] else []) ++ [Ev.destroy x]) := by
-  have k := ((reach_jq h x).1 r hr hd).2
+  have k := ((reach_jq h x).1 r hr hd).2.1
   rw [hrd] at k
   have hn : r.ran = true := by
     cases hn : r.ran with

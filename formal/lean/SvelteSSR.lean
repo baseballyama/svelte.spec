@@ -131,6 +131,11 @@ import SvelteSSR.Pkg08Async10Axioms
 import SvelteSSR.Pkg00Front11Command
 import SvelteSSR.Pkg00Front11Examples
 import SvelteSSR.Pkg00Front11Axioms
+import SvelteSSR.Pkg00Front19Command
+import SvelteSSR.Pkg00Front19Run
+import SvelteSSR.Pkg00Front19Writes
+import SvelteSSR.Pkg00Front19Examples
+import SvelteSSR.Pkg00Front19Axioms
 import SvelteSSR.Pkg02Markup10
 import SvelteSSR.Pkg02Markup10Command
 import SvelteSSR.Pkg02Markup10Examples
@@ -206,6 +211,8 @@ import SvelteSSR.Pkg00Front15Examples
 import SvelteSSR.Pkg00Front15Axioms
 import SvelteSSR.Pkg00Front16Same
 import SvelteSSR.Pkg00Front16Axioms
+import SvelteSSR.Pkg00Front18Examples
+import SvelteSSR.Pkg00Front18Axioms
 
 namespace SvelteSSR
 

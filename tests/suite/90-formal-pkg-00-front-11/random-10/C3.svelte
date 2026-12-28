@@ -2,11 +2,13 @@
 <svelte:options runes />
 
 <script>
-	import { onDestroy } from 'svelte';
-	let { p15, p16, b17 = $bindable() } = $props();
-	let v18 = $state.raw([]);
-	onDestroy(() => console.log(22, 'stop'));
-	console.log(25, (((p15 === 3) ? b17 : p15) + (2 + b17)));
+	let { p12 } = $props();
+	let v13 = $state((p12 + p12));
+	let d14 = $derived((p12 === 1));
+	let v15 = $state.raw([3,1]);
+	$effect(() => { console.log(16, document.querySelector('main').textContent); return () => console.log(16, 'stop'); });
+	$effect(() => { console.log(17, document.querySelector('main').textContent); console.log(18, 2); return () => console.log(17, 'stop'); });
+	console.log(19, (d14 ? p12 : p12));
 </script>
 
-<div onclick={() => { v18 = [2,1]; }}><span title={((b17 === 3) ? b17 : undefined)}>&lt;{((3 + p15) + (p15 + b17))}&amp;</span></div>{#each v18 as x19 (x19)}{((x19 === 1) ? ((x19 === 2) ? p15 : b17) : b17)}{/each}
+{((v13 + p12) + ((p12 === 1) ? p12 : p12))}

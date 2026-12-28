@@ -15,7 +15,7 @@ open SvelteReactivity.XM (DS XGraph oset recordX DReach CleanDeps)
 variable {V X R : Type}
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 theorem eff_open {st : TS V X R} {x : Nat} (o : Open st.shp x) : ∃ r, st.effs x = some r ∧ r.dead = false ∧ (r.k ≠ .root → r.inert = false) := by
   cases o with
@@ -59,7 +59,7 @@ theorem enter_inv {T H' : Nat → Prop} {c p : Nat} {seen : List Nat} {rest : Li
     (ht : f.todo = (p, seen) :: rest) (hcl : ∀ r, cl = some r → r = c ∧ ∃ q, st.effs r = some q ∧ q.k.br = true)
     (h1 : f'.b = f.b) (h2 : f'.ups = f.ups) (h3 : f'.roots = f.roots) (h4 : f'.nested = f.nested) (h5 : f'.todo = (c, []) :: (p, c :: seen) :: rest) (h6 : ∀ x ∈ f.effs, x ∈ f'.effs)
     (hc : cl = some c ∨ H' c ∨ (¬ Br st.shp c ∧ c ∈ f'.effs)) (i : Inv g.x Non Non Non st) :
-    let b := (match cl with | some r => upE r (fun q => { q with st := .clean }) { st with frames := f' :: fs } | none => { st with frames := f' :: fs } : TS V X R)
+    let b := (match cl with | some r => upE r (fun q => { q with st := .clean, left := none }) { st with frames := f' :: fs } | none => { st with frames := f' :: fs } : TS V X R)
     Inv g.x Non Non H' b ∧ Cn T st b ∧ b.frames = f' :: fs := by
   have a1 : ∀ q ∈ f.todo, ∀ x, Kid st.shp q.1 x → x ∉ q.2 → x = c ∨ ∃ q' ∈ f'.todo, q'.1 = q.1 ∧ x ∉ q'.2 := by
     intro q hq x hk hx
@@ -86,7 +86,7 @@ theorem enter_inv {T H' : Nat → Prop} {c p : Nat} {seen : List Nat} {rest : Li
 end
 
 section
-variable [Inhabited V] [DecidableEq V] (g : G V X R) (hg : g.x.Acyclic)
+variable [Inhabited V] [DecidableEq V] [Keep V X] (g : G V X R) (hg : g.x.Acyclic)
 include hg
 
 omit hg in
@@ -152,26 +152,26 @@ theorem go_inv : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
       | assign j v nx => exact next _ _ ((asg_step g j v st).wf w) (up _ (asg_up g hg j v i.vl).1) (asg_step g j v st).stk hx
       | spawn t k =>
         have gg := go_good g n (.spawn st.act t) st w trivial
-        exact sub _ _ gg.wf (fun h => ⟨ih (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h, gg.stk h⟩) hx
+        exact sub _ _ gg.wf (fun h => ⟨ih (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h, gg.stk (.inl h)⟩) hx
       | spawnAt p t k =>
         dsimp only at hx ⊢
         split at hx
         · rename_i hl
           rw [ite_eq_left hl]
           have gg := go_good g n (.spawn (some p) t) st w trivial
-          refine sub _ _ gg.wf (fun h => ⟨ih (.spawn (some p) t) st w trivial ⟨i, fun q hq => ?_⟩ h, gg.stk h⟩) hx
+          refine sub _ _ gg.wf (fun h => ⟨ih (.spawn (some p) t) st w trivial ⟨i, fun q hq => ?_⟩ h, gg.stk (.inl h)⟩) hx
           cases hq; obtain ⟨r, hr, _⟩ := liveB_iff.mp hl; exact i.vl.lt _ r hr
         · rw [abrupt_exc] at hx; cases hx
       | flush nx =>
         have gg := go_good g n .fsync st w trivial
-        exact sub _ _ gg.wf (fun h => ⟨⟨(ih .fsync st w trivial i h).1, (ih .fsync st w trivial i h).2.1⟩, gg.stk h⟩) hx
+        exact sub _ _ gg.wf (fun h => ⟨⟨(ih .fsync st w trivial i h).1, (ih .fsync st w trivial i h).2.1⟩, gg.stk (.inl h)⟩) hx
       | destroy e nx =>
         have s := emit_step (V := V) (.ask e) (fun _ => rfl) st
         have gg := go_good g n (.destroyE e) (emit (.ask e) st) (s.wf w) trivial
         refine sub _ _ gg.wf (fun h => ?_) hx
         have u : UpV g.x Non st (emit (.ask e) st) := .of' i.vl (emit_up (.ask e) st Non) rfl ⟨rfl, rfl⟩
-        obtain ⟨k1, k2, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) h
-        exact ⟨⟨k1, u.up.ctx.trans k2⟩, (gg.stk h).trans s.stk⟩
+        obtain ⟨k1, k2, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) (.inl h)
+        exact ⟨⟨k1, u.up.ctx.trans k2⟩, (gg.stk (.inl h)).trans s.stk⟩
       | pause e nx => exact next _ _ ((pauseE_step e st).wf w) (pause_inv e i) (pauseE_step e st).stk hx
       | resume e nx => exact next _ _ ((resumeE_step e st).wf w) (resume_inv e i) (resumeE_step e st).stk hx
       | kids k => exact next _ _ w ⟨i, .refl _ _⟩ rfl hx
@@ -374,7 +374,7 @@ theorem go_inv : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
             exact ⟨q, h3, h2⟩
           -- a root effect is traversed
           have go1 : ∀ (r : Nat) (rs ns : List Nat), (r ∈ f.roots ∨ r ∈ f.nested) → (∀ x, x ∈ rs ∨ x ∈ ns → x ∈ f.roots ∨ x ∈ f.nested) → (∀ x, x ∈ f.roots ∨ x ∈ f.nested → (x ∈ rs ∨ x ∈ ns) ∨ x = r) →
-              let b : TS V X R := upE r (fun q => { q with st := .clean }) { st with frames := { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs }
+              let b : TS V X R := upE r (fun q => { q with st := .clean, left := none }) { st with frames := { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs }
               Inv g.x Non Non Non b ∧ Cn Non st b ∧ b.frames = { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs := by
             intro r rs ns hr h1 h2
             exact walk_inv (g := g) (T := Non) (H' := Non) (Z := fun x => x = r) (cl := some r) (f' := { f with roots := rs, nested := ns, todo := [(r, [])] }) hf i
@@ -409,7 +409,7 @@ theorem go_inv : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
               obtain ⟨q, hq1, hq2⟩ := root r (.inr (by rw [hne]; simp))
               have hno : Open st.shp r → ¬ NC st r := fun o hn => by
                 obtain ⟨q', k1, k2, _⟩ := eff_open o
-                exact hc (by rw [liveB_iff.mpr ⟨q', k1, k2⟩, ncB_iff.mpr hn]; rfl)
+                exact hc (by rw [liveB_iff.mpr ⟨q', k1, k2⟩, nsB_iff.mpr hn.ns]; rfl)
               have k := walk_inv (g := g) (T := Non) (H' := Non) (Z := fun x => x = r) (cl := none) (f' := { f with nested := rs }) hf i (fun _ h => by cases h) rfl rfl
                 mem2 (fun _ h => h) mem (fun q hq => by rw [ht] at hq; cases hq) (fun x h o => .inr (.inr (.inl (by subst h; exact hno o))))
                 (fun x h o hn => by subst h; exact absurd (hn ((ne_br_root hq1).mpr (by rw [hq2]; rfl))) (hno o)) (fun x h => by cases h)

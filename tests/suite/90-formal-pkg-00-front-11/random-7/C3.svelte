@@ -2,11 +2,10 @@
 <svelte:options runes />
 
 <script>
-	import { onDestroy } from 'svelte';
-	let { p11, p12 } = $props();
-	let v13 = $state((p11 + p12));
-	console.log(18, (p11 + ((p11 === 2) ? p11 : p11)));
-	onDestroy(() => console.log(19, 'stop'));
+	let v10 = $state(false);
+	let v11 = $state(3);
+	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, v11); console.log(15, v10); v11 = 1; return () => console.log(13, 'stop'); });
+	$effect.pre(() => { console.log(16, 'pre'); console.log(17, ((v11 + v11) + 1)); return () => console.log(16, 'stop'); });
 </script>
 
-&lt;{p12} b
+<span onclick={() => { v10 = (v10 === false); }}>n={v11} b</span>

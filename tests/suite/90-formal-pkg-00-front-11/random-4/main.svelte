@@ -2,13 +2,13 @@
 <svelte:options runes />
 
 <script>
-	import { onDestroy, unmount } from 'svelte';
+	import { unmount } from 'svelte';
 	import C1 from './C1.svelte';
 	let { p1 } = $props();
-	let v2 = $state(((p1 === 2) ? p1 : p1));
-	let v3 = $state(false);
-	onDestroy(() => console.log(1, 'stop'));
+	let v2 = $state((p1 + p1));
+	$effect(() => { console.log(1, document.querySelector('main').textContent); return () => console.log(1, 'stop'); });
+	$effect(() => { console.log(2, document.querySelector('main').textContent); console.log(3, v2); console.log(4, (1 + (p1 + p1))); return () => console.log(2, 'stop'); });
 	export function stop(app) { unmount(app); }
 </script>
 
-<C1 p4={v2} p5={v2} />{1}
+a {2}.<span onclick={() => { console.log(5, v2); v2 = (v2 + 1); }}><C1 bind:b3={v2} />n={p1}&amp;{(v2 === 3)}</span>

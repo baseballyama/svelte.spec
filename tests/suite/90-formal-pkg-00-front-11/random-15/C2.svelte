@@ -2,14 +2,9 @@
 <svelte:options runes />
 
 <script>
-	import { onMount, onDestroy } from 'svelte';
-	let { p11, p12 } = $props();
-	let v13 = $state(p12);
-	let v14 = $state(p11);
-	let v15 = $state(v14);
-	let d16 = $derived(2);
-	onMount(() => { console.log(10, document.querySelector('main').textContent); console.log(11, (v14 === 0)); return () => console.log(10, 'stop'); });
-	onDestroy(() => console.log(12, 'stop'));
+	let { p11, p12, b13 = $bindable() } = $props();
+	let v14 = $state(false);
+	$effect(() => { console.log(4, document.querySelector('main').textContent); return () => console.log(4, 'stop'); });
 </script>
 
-<span></span>
+a {(p12 + 3)} b{(p12 === 1)}

@@ -241,7 +241,7 @@
 			"90-formal-pkg-07-reactivity-07/order-created-again",
 			"90-formal-pkg-07-reactivity-07/update-order"
 		],
-		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. batch_log: the log of a batch is that of the visits of its traversals, in order, then the teardowns of the commit, then the turns of the collected user effects; no user effect runs in a traversal. traversal_order: the visits of a traversal are in tree order, each effect once; vlog_run: a visit calls the function exactly if IsDirty is true. due_visit, due_user_any: every effect that waits in the batch is visited while it is not clean or has its turn, or is destroyed or deselected. user_order: tree order, except as Ord says: a user effect that the run of an effect b creates comes before those below b that existed before if b is a block and before those that later visits below b create (the exceptions of the requirement). Ord only allows these exceptions; created_first and block_new_first prove the order in them: a user effect that a run creates is collected before those created later and before those below the block that existed at the start of the traversal."
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. batch_log: the log of a batch is that of the visits of its traversals, in order, then the teardowns of the commit, then the turns of the collected user effects; no user effect runs in a traversal. traversal_order: the visits of a traversal are in tree order, each effect once; vlog_run: a visit calls the function exactly if IsDirty is true. due_visit, due_user_any: every effect that waits in the batch is visited while it is not clean or has its turn, or is destroyed or deselected. user_order: the user effects are those of the last traversal of the batch, in tree order, except as Ord says for the effects that this traversal creates (those of an earlier traversal are in tree order): a user effect that the run of an effect b creates comes before those below b that existed before if b is a block and before those that later visits below b create (the exceptions of the requirement). Ord only allows these exceptions; created_first and block_new_first prove the order in them: a user effect that a run creates is collected before those created later and before those below the block that existed at the start of the traversal."
 	},
 	"reactivity.effect.pre-during-init": {
 		"kind": "proved",
@@ -436,7 +436,9 @@
 			"SvelteReactivity.Pkg07Reactivity04.reruns_derived",
 			"SvelteReactivity.Pkg07Reactivity04.failed_reads",
 			"SvelteReactivity.Pkg07Reactivity04.write_in_flush",
-			"SvelteReactivity.Pkg07Reactivity04.failed_current"
+			"SvelteReactivity.Pkg07Reactivity04.failed_current",
+			"SvelteReactivity.Pkg07Reactivity14.change_runs",
+			"SvelteReactivity.Pkg07Reactivity14.write_runs"
 		],
 		"tests": [
 			"90-formal-pkg-07-reactivity-04/no-boundary-sync",
@@ -444,7 +446,7 @@
 			"90-formal-pkg-07-reactivity-04/no-boundary-microtask",
 			"90-formal-pkg-07-reactivity-04/containment"
 		],
-		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush whose batch writes a source of the ended batch runs the other remaining effects is implementation-defined; the theorems state one of the two choices, that they run only when they are scheduled again. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself."
+		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush with something new to flush also runs remaining effects that its writes do not affect is implementation-defined; the theorems state one of the choices, that they run only when they are scheduled again. change_runs and write_runs (package 07-reactivity-14) say, on a machine with statuses and marks that an exception leaves (step 3.b of sec-flushbatch), that an effect left behind runs again when a signal that it read changes. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself."
 	},
 	"reactivity.get.dynamic": {
 		"kind": "proved",
@@ -930,10 +932,23 @@
 		"note": "For every reachable state and every effect: all reads of the teardowns that DestroyEffect outside a flush calls (also SuspendOwnedEffects, ResumeOwnedEffects, and a creation that runs effects at once and destroys them because a function throws) give the values for the present source values, changed only by the writes made since the operation started. teardown_sees_pending: a write that has not been flushed is seen. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
 	},
 	"reactivity.effect.root-independent": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Pkg07Reactivity13.go",
-			"SvelteReactivity.Pkg07Reactivity13.step"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity13.root_kept",
+			"SvelteReactivity.Pkg07Reactivity13.root_destroyed_only_if_asked",
+			"SvelteReactivity.Pkg07Reactivity14.stays_open",
+			"SvelteReactivity.Pkg07Reactivity14.keeps_running",
+			"SvelteReactivity.Pkg07Reactivity14.change_runs",
+			"SvelteReactivity.Pkg07Reactivity14.write_runs",
+			"SvelteReactivity.Pkg07Reactivity14.root_effects_keep_running",
+			"SvelteReactivity.Pkg07Reactivity14.root_effects_see_changes",
+			"SvelteReactivity.Pkg07Reactivity14.open_of_unpaused",
+			"SvelteReactivity.Pkg07Reactivity14.root_effects_settle",
+			"SvelteReactivity.Pkg07Reactivity14.root_effects_keep_teardown",
+			"SvelteReactivity.Pkg07Reactivity14.left_alone",
+			"SvelteReactivity.Pkg05DerivedEffects04.root_independent",
+			"SvelteReactivity.Pkg05DerivedEffects04.destroyed_why",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs_ops"
 		],
 		"tests": [
 			"90-formal-pkg-07-reactivity-13/root-after-block",
@@ -944,9 +959,18 @@
 			"90-formal-pkg-07-reactivity-13/flush-at-creation",
 			"90-formal-pkg-07-reactivity-13/root-in-derived",
 			"90-formal-pkg-07-reactivity-13/root-after-throw",
-			"90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere"
+			"90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere",
+			"90-formal-pkg-07-reactivity-14/created-by-derived",
+			"90-formal-pkg-07-reactivity-14/created-then-throws",
+			"90-formal-pkg-07-reactivity-14/creator-writes-and-throws",
+			"90-formal-pkg-07-reactivity-14/second-dependency",
+			"90-formal-pkg-07-reactivity-14/sibling-writes-and-throws",
+			"90-formal-pkg-07-reactivity-14/through-derived",
+			"90-formal-pkg-07-reactivity-14/two-exceptions",
+			"90-formal-pkg-05-derived-effects-04/root-owned-derived",
+			"90-formal-pkg-05-derived-effects-04/root-unowned-derived"
 		],
-		"note": "Two parts are proved for every program and history of the machine of batches, statuses and traversals, also when functions throw: a root effect is destroyed only on request, and otherwise does not run again and keeps its teardown, which is not called (SvelteReactivity.Pkg07Reactivity13.root_kept, root_destroyed_only_if_asked). \"Its effects keep running\" is proved for acyclic deriveds and histories in which no exception ended an operation: after any flush, every effect of a root effect with nothing destroyed and nothing ever paused between them has run and has read the present values, whoever created the root effect and whenever, also a derived that IsDirty evaluates (root_effects_settle, open_of_unpaused, stays_open, keeps_running, root_effects_keep_running, write_runs, flush_settles). After an exception that ended a flush, only no_marks_after_exception is proved here; Pkg07Reactivity03 (root_not_destroyed, keeps_running, write_runs) has exceptions, for a machine without statuses and pauses. The machine follows the corrected algorithms (sec-createeffect, sec-runeffect, sec-updatereaction, sec-flushbatch); svelte 5.59.2 violates the requirement (sec-annex-f-root-in-outro, sec-annex-f-nested-root-same-flush, sec-annex-f-root-created-in-outro, sec-annex-f-root-in-skipped-branch, sec-annex-f-root-error-siblings)."
+		"note": "For every program and history of the machine of batches, statuses and traversals, also after exceptions ended operations. A root effect is destroyed only on request, and otherwise does not run again and keeps its teardown, which is not called (root_kept, root_destroyed_only_if_asked). stays_open: an effect of the root effect stays open whatever happens to the creator. root_effects_keep_teardown, left_alone: the teardown of such an effect is called only because the effect itself runs again or is destroyed. Its effects keep running: from any state, also one that an exception left, an effect runs again when a signal that it read changes and a later flush ends without an exception (write_runs, change_runs, root_effects_see_changes); no change of a dependency that was up to date is lost (keeps_running, root_effects_keep_running); after any flush that ends without an exception, each effect has read the present values, or an exception ended an earlier operation and the effect has not been checked or run since (root_effects_settle; reactivity.error.effect-no-boundary-ends-flush). Hypotheses: acyclic deriveds; the fuel suffices (dry = false); no exception ends an operation between the change and the end of the flush. The machine has no error boundary, no catch around flushSync(), no suspended owned effects, no async mode and no legacy mode; a root effect created by a derived is a separate creation before the evaluation. A derived that owns effects and destroys them when it is evaluated again is in the machine of Pkg05DerivedEffects04, also for every history: no derived owns a root effect (root_independent), an effect is destroyed only because it is stopped, its creation threw, its derived is evaluated again or its parent runs again, is suspended or is destroyed (destroyed_why), and a change runs it (change_runs_ops). It follows the corrected sec-flushbatch (step 3.b.ii), sec-createeffect and sec-runeffect; svelte 5.59.2 violates the requirement (sec-annex-f-root-in-outro, sec-annex-f-nested-root-same-flush, sec-annex-f-root-created-in-outro, sec-annex-f-root-in-skipped-branch, sec-annex-f-root-error-siblings)."
 	},
 	"reactivity.effect.non-function-return": {
 		"kind": "proved",

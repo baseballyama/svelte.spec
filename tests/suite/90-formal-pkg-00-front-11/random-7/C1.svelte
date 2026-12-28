@@ -2,13 +2,11 @@
 <svelte:options runes />
 
 <script>
-	import { onMount, onDestroy } from 'svelte';
-	import C2 from './C2.svelte';
-	import C3 from './C3.svelte';
-	let v4 = $state((3 + 1));
-	let v5 = $state(v4);
-	onDestroy(() => console.log(5, 'stop'));
-	onMount(() => { console.log(7, document.querySelector('main').textContent); console.log(8, (1 === 0)); return () => console.log(7, 'stop'); });
+	import { onMount } from 'svelte';
+	let { p5, p6 } = $props();
+	let v7 = $state(1);
+	onMount(() => { console.log(8, document.querySelector('main').textContent); return () => console.log(8, 'stop'); });
+	$effect(() => { console.log(9, document.querySelector('main').textContent); v7 = 1; return () => console.log(9, 'stop'); });
 </script>
 
-{#if (v4 === 3)}<C2 p6={v4} p7={1} bind:b8={v4} /><C3 p11={v4} p12={1} />{/if}
+{p5}

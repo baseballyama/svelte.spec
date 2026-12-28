@@ -148,7 +148,7 @@ theorem newItem_ok (keyed : Bool) (e : CE) (body : List Tm) (L : Path) (env : En
     · have hk : (List.lookup k old).isSome = false := Bool.eq_false_iff.mpr hk
       obtain ⟨h1, h2, h3, h4, h5⟩ := inst_okL body (L ++ [k]) 0 _ S' (hi k)
       simp only [newItem, hk, Bool.false_eq_true, ite_false]
-      exact ⟨h1.within, .inr ⟨trivial, _, rfl, ⟨[], _, rfl, h2⟩, h4⟩, h3, h5.mono fun s hs => hs trivial⟩
+      exact ⟨h1.within, .inr ⟨trivial, _, rfl, ⟨(true, []), _, rfl, h2⟩, h4⟩, h3, h5.mono fun s hs => hs trivial⟩
 
 /-! ## The traversal -/
 
@@ -266,7 +266,7 @@ theorem trav_ok : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store), En
       rintro k _ ⟨m, kids, rfl, h⟩ S' hx
       have := trav_okL body (L ++ [k]) 0 _ kids S' (hi k) (rep_movesL body _ 0 _ _ (hi k) (before_ext hx g) h)
       simp only [trav]
-      exact ⟨this.1.within, m, _, rfl, this.2⟩
+      exact ⟨this.1.within, (false, m.2), _, rfl, this.2⟩
     simp only [trav]
     by_cases hd : stale S deps = true
     · simp only [hd, ite_true]
@@ -479,14 +479,28 @@ theorem user_ext (S1 : Store) (d : List (DNode Unit)) : ∀ (n : Node) (S : Stor
   | .text .., S => .refl S
   | .el _ _ _ kids, S => user_extL S1 d kids S
   | .ifb _ _ _ _ _ _ _ _ _ kids, S => user_extL S1 d kids S
-  | .each _ _ _ _ _ _ _ _ items, S => user_extL S1 d items S
-  | .item _ _ kids, S => user_extL S1 d kids S
+  | .each _ _ _ _ _ _ _ _ items, S => (user_extI S1 d true items S).trans (user_extI S1 d false items _)
+  | .item _ _ _ kids, S => user_extL S1 d kids S
   | .inst _ _ _ tpl lates, S => (user_extL S1 d tpl S).trans (userEs_ext S1 d lates _)
 
 theorem user_extL (S1 : Store) (d : List (DNode Unit)) : ∀ (ns : List Node) (S : Store), Ext S (userL S1 d ns S).1
   | [], S => .refl S
   | n :: ns, S => (user_ext S1 d n S).trans (user_extL S1 d ns _)
+
+theorem user_extI (S1 : Store) (d : List (DNode Unit)) (b : Bool) : ∀ (ns : List Node) (S : Store),
+    Ext S (userI S1 d b ns S).1
+  | [], S => .refl S
+  | n :: ns, S => by
+    simp only [userI]
+    split
+    · exact (user_ext S1 d n S).trans (user_extI S1 d b ns _)
+    · exact user_extI S1 d b ns S
 end
+
+theorem all2_merge {R : Nat → Node → Prop} : ∀ {ks : List Nat} {as bs : List Node}, All2 R ks as → All2 R ks bs →
+    All2 R ks (mergeI as bs)
+  | _, _, _, .nil, .nil => .nil
+  | _, _, _, .cons h hs, .cons g gs => .cons (by dsimp only; split <;> assumption) (all2_merge hs gs)
 
 mutual
 theorem user_rep {K : Seen} (hK : ∀ x, K.g x) (S1 : Store) (d : List (DNode Unit)) : ∀ (t : Tm) (L : Path) (env : Env)
@@ -504,12 +518,22 @@ theorem user_rep {K : Seen} (hK : ∀ x, K.g x) (S1 : Store) (d : List (DNode Un
     obtain ⟨h1, w, h2, h3⟩ := h
     refine ⟨h1, w, h2, ?_⟩
     clear h1 h2
+    rename_i items
     generalize keysOf keyed w = ks at h3
-    induction h3 generalizing S with
-    | nil => exact .nil
-    | cons h _ ih =>
-      obtain ⟨m, kids, rfl, h⟩ := h
-      exact .cons ⟨m, _, rfl, user_repL hK S1 d body _ 0 _ _ S h⟩ (ih _)
+    have hi : ∀ (b : Bool) (S : Store), All2 (fun k n => ∃ (m : Bool × List Str) (kids : List Node),
+        n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) kids) ks
+        (userI S1 d b items S).2.2 := by
+      intro b
+      induction h3 with
+      | nil => exact fun _ => .nil
+      | cons h _ ih =>
+        intro S
+        obtain ⟨m, kids, rfl, h⟩ := h
+        simp only [userI]
+        split
+        · exact .cons ⟨m, _, rfl, user_repL hK S1 d body _ 0 _ _ S h⟩ (ih _)
+        · exact .cons ⟨m, _, rfl, h⟩ (ih _)
+    exact all2_merge (hi _ _) (hi _ _)
   | .comp props script body, L, env, n, S, h => by
     cases n <;> simp only [Rep, user] at h ⊢
     exact ⟨h.1, user_repL hK S1 d body L 0 _ _ S h.2.1, userEs_rep hK S1 d h.2.2 _⟩
@@ -522,6 +546,61 @@ theorem user_repL {K : Seen} (hK : ∀ x, K.g x) (S1 : Store) (d : List (DNode U
     obtain ⟨x, xs, rfl, h1, h2⟩ := h
     exact ⟨_, _, rfl, user_rep hK S1 d t _ env x S h1, user_repL hK S1 d ts L (i + 1) env xs _ h2⟩
 end
+
+/-! ## A tree without new items -/
+
+mutual
+theorem calm_dom : ∀ n : Node, domN (calm n) = domN n
+  | .text .. => rfl
+  | .el _ _ _ kids => by simp only [calm, domN, calm_domL kids]
+  | .ifb _ _ _ _ _ _ _ _ _ kids => by simp only [calm, domN, calm_domL kids]
+  | .each _ _ _ _ _ _ _ _ items => by simp only [calm, domN, calm_domL items]
+  | .item _ _ _ kids => by simp only [calm, domN, calm_domL kids]
+  | .inst _ _ _ tpl _ => by simp only [calm, domN, calm_domL tpl]
+
+theorem calm_domL : ∀ ns : List Node, domL (calmL ns) = domL ns
+  | [] => rfl
+  | n :: ns => by simp only [calmL, domL, calm_dom n, calm_domL ns]
+end
+
+mutual
+theorem calm_rep {K : Seen} : ∀ (t : Tm) (L : Path) (env : Env) (n : Node), Rep K t L env n → Rep K t L env (calm n)
+  | .text e, L, env, n, h => by cases n <;> simp only [Rep, calm] at h ⊢; exact h
+  | .el tag as click kids, L, env, n, h => by
+    cases n <;> simp only [Rep, calm] at h ⊢
+    exact ⟨h.1, h.2.1, h.2.2.1, calm_repL kids L 0 env _ h.2.2.2⟩
+  | .ifb c a b, L, env, n, h => by
+    cases n <;> simp only [Rep, calm] at h ⊢
+    exact ⟨h.1, h.2.1, fun ho => calm_repL a _ 0 env _ (h.2.2.1 ho), fun ho => calm_repL b _ 0 env _ (h.2.2.2 ho)⟩
+  | .each keyed c body, L, env, n, h => by
+    cases n <;> simp only [Rep, calm] at h ⊢
+    obtain ⟨h0, w, h1, h2⟩ := h
+    refine ⟨h0, w, h1, ?_⟩
+    clear h1
+    generalize keysOf keyed w = ks at h2 ⊢
+    induction h2 with
+    | nil => exact .nil
+    | cons h _ ih =>
+      obtain ⟨m, kids, rfl, h⟩ := h
+      exact .cons ⟨(false, m.2), _, rfl, calm_repL body _ 0 _ _ h⟩ ih
+  | .comp props script body, L, env, n, h => by
+    cases n <;> simp only [Rep, calm] at h ⊢
+    exact ⟨h.1, calm_repL body L 0 _ _ h.2.1, h.2.2⟩
+
+theorem calm_repL {K : Seen} : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (ns : List Node),
+    RepL K ts L i env ns → RepL K ts L i env (calmL ns)
+  | [], _, _, _, _, h => by simp only [RepL] at h ⊢; subst h; rfl
+  | t :: ts, L, i, env, ns, h => by
+    simp only [RepL] at h ⊢
+    obtain ⟨x, xs, rfl, h1, h2⟩ := h
+    exact ⟨_, _, rfl, calm_rep t _ env x h1, calm_repL ts L (i + 1) env xs h2⟩
+end
+
+theorem calm_if_rep {K : Seen} (re : Bool) {t : Tm} {L : Path} {env : Env} {n : Node} (h : Rep K t L env n) :
+    Rep K t L env (if re then calm n else n) := by
+  split
+  · exact calm_rep _ _ _ _ h
+  · exact h
 
 /-! ## Flushes and reachable states -/
 
@@ -536,9 +615,10 @@ theorem batch_ok {p : App} {S : Store} {n : Node} (h : Mounted p S n) :
     Mounted p (batch S n).1 (batch S n).2.2 ∧ Ext S (trav n S).1 ∧ Ext (trav n S).1 (batch S n).1 ∧
       stripList (domN (trav n S).2.2) = view (trav n S).1 p.tm [] [] := by
   obtain ⟨h1, h2⟩ := trav_ok (g := any) (fun _ _ => trivial) p.tm [] [] n S root_env h
-  have he := user_ext (trav n S).1 (stripList (domN (trav n S).2.2)) (trav n S).2.2 (trav n S).1
+  have he := user_ext (trav n S).1 (stripList (domN (trav n S).2.2)) (if again S n then calm (trav n S).2.2 else (trav n S).2.2)
+    (trav n S).1
   refine ⟨?_, h1.1, he, rep_view (K := sett _ any) (fun _ _ _ h => h.2) _ _ _ _ h2⟩
-  exact rep_moves _ _ _ _ root_env (sett_before he fun _ => id) (user_rep (fun _ => trivial) _ _ _ _ _ _ _ h2)
+  exact rep_moves _ _ _ _ root_env (sett_before he fun _ => id) (user_rep (fun _ => trivial) _ _ _ _ _ _ _ (calm_if_rep _ h2))
 
 theorem flush_ok {p : App} : ∀ (k : Nat) {S : Store} {n : Node}, Mounted p S n →
     Mounted p (flushN k S n).1.1 (flushN k S n).1.2.2 ∧ Ext S (flushN k S n).1.1 ∧
@@ -644,8 +724,12 @@ theorem user_dom {S1 : Store} {d d' : List (DNode Unit)} {t : Tag} {l : Nat} : �
   | .text .., _, h => by cases h
   | .el _ _ _ kids, S, h => user_domL (ns := kids) h
   | .ifb _ _ _ _ _ _ _ _ _ kids, S, h => user_domL (ns := kids) h
-  | .each _ _ _ _ _ _ _ _ items, S, h => user_domL (ns := items) h
-  | .item _ _ kids, S, h => user_domL (ns := kids) h
+  | .each _ _ _ _ _ _ _ _ items, S, h => by
+    simp only [user, List.mem_append] at h
+    rcases h with h | h
+    · exact user_domI (ns := items) h
+    · exact user_domI (ns := items) h
+  | .item _ _ _ kids, S, h => user_domL (ns := kids) h
   | .inst _ _ _ tpl lates, S, h => by
     simp only [user, List.mem_append] at h
     rcases h with h | h
@@ -660,6 +744,17 @@ theorem user_domL {S1 : Store} {d d' : List (DNode Unit)} {t : Tag} {l : Nat} : 
     rcases h with h | h
     · exact user_dom (n := n) h
     · exact user_domL (ns := ns) h
+
+theorem user_domI {S1 : Store} {d d' : List (DNode Unit)} {t : Tag} {l : Nat} {b : Bool} : ∀ {ns : List Node}
+    {S : Store}, .run t l d' ∈ (userI S1 d b ns S).2.1 → d' = d
+  | [], _, h => by cases h
+  | n :: ns, S, h => by
+    simp only [userI, List.mem_append] at h
+    rcases h with h | h
+    · split at h
+      · exact user_dom (n := n) h
+      · cases h
+    · exact user_domI (ns := ns) h
 end
 
 end SvelteSSR.Pkg00Front11

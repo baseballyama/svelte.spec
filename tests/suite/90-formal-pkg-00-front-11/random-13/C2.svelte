@@ -2,15 +2,14 @@
 <svelte:options runes />
 
 <script>
-	import { onMount } from 'svelte';
-	import C3 from './C3.svelte';
-	let v17 = $state((1 + 3));
-	let d18 = $derived(((v17 === 1) ? ((v17 === 0) ? 3 : v17) : v17));
-	let v19 = $state(v17);
-	let d20 = $derived((1 === 3));
-	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, v19); console.log(15, ((v17 + v17) + v17)); return () => console.log(13, 'stop'); });
-	$effect(() => { console.log(16, document.querySelector('main').textContent); return () => console.log(16, 'stop'); });
-	onMount(() => { console.log(17, document.querySelector('main').textContent); console.log(18, v19); return () => console.log(17, 'stop'); });
+	import { onMount, onDestroy } from 'svelte';
+	let { p11, p12 } = $props();
+	let v13 = $state(p12);
+	let v14 = $state(p11);
+	let v15 = $state(v14);
+	let d16 = $derived(2);
+	onMount(() => { console.log(10, document.querySelector('main').textContent); console.log(11, (v14 === 0)); return () => console.log(10, 'stop'); });
+	onDestroy(() => console.log(12, 'stop'));
 </script>
 
-<C3 p21={d18} />{#if d20}{(v19 + 0)}{/if}
+<span></span>

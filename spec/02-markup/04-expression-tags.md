@@ -54,10 +54,10 @@ EvaluateTextRun(run)
 - [[req:markup.expression-tag.nullish]] The values `undefined` and `null` MUST be rendered as the empty String.
 - [[req:markup.expression-tag.no-html]] The result MUST be inserted as text: markup in the String is not parsed (for example `{'<b>x</b>'}` renders the text `<b>x</b>`). Use `{@html}` ([[ref:sec-html-tag]]) to insert markup.
 - [[req:markup.expression-tag.update]] The expressions of a text run MUST be evaluated in a `render` effect ([[ref:sec-effects]]). When a dependency of the effect changes, the run MUST be re-evaluated and the data of the DOM `Text` node MUST be set to the new result if it differs. The DOM `Text` node itself is not replaced.
-- [[req:markup.expression-tag.static]] When no expression of a text run depends on a reactive value, the run is evaluated once, at instantiation.
+- [[req:markup.expression-tag.static]] When no expression of a text run depends on a reactive value, the run MUST be evaluated at instantiation, and a change of a value that it reads (for example an assignment to a plain variable, [[ref:sec-state-warnings]]) MUST NOT update it. Whether the run is evaluated again when another part of the template is updated, and then shows the current values, is implementation-defined (Annex E).
 - [[req:markup.expression-tag.throws]] If evaluating an expression throws, the exception propagates from the instantiation or update ([[ref:sec-svelte-boundary]] can catch it).
 
-> NOTE: Whether a non-reactive expression is evaluated once or on every update of an enclosing effect is unobservable unless the expression has side effects; implementations evaluate expressions that cannot change once.
+> NOTE: The number of evaluations is observable when a non-reactive expression has side effects, or reads a plain variable that has been reassigned. The reference implementation evaluates several text runs of a fragment in one effect: with a plain variable `m` and a state variable `n`, `<p>{m}</p><p>{n}</p>` shows a new value of `m` when `n` changes. The compiler warns about such a variable ([[ref:state.warn.non-reactive-update]]).
 
 ## Runtime semantics: server {#sec-expression-tag-server}
 

@@ -27,10 +27,18 @@ namespace SvelteSSR.Pkg00Front11.Cmd
 open Lean SvelteSSR
 
 deriving instance FromJson for Val
+deriving instance FromJson for Un
 deriving instance FromJson for Exp
 deriving instance FromJson for Act
 deriving instance FromJson for Kind
 deriving instance FromJson for Stmt
+
+/-- A string is a name of the source. -/
+instance : FromJson TagName where
+  fromJson? j := match j with
+    | .str s => .ok (.lit s)
+    | _ => .ok .item
+
 deriving instance FromJson for Tm
 deriving instance FromJson for App
 deriving instance FromJson for Op

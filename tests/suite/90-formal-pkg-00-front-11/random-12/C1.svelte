@@ -2,15 +2,11 @@
 <svelte:options runes />
 
 <script>
-	import { onDestroy } from 'svelte';
 	import C2 from './C2.svelte';
-	import C3 from './C3.svelte';
-	let v3 = $state(3);
-	let d4 = $derived(((v3 === 1) ? v3 : (v3 + v3)));
-	let v5 = $state.raw([1,3,2]);
-	let v6 = $state.raw([2,1,4,3]);
-	let d7 = $derived((v3 === 0));
-	onDestroy(() => console.log(6, 'stop'));
+	let { p4, b5 = $bindable() } = $props();
+	let v6 = $state(((p4 === 1) ? p4 : p4));
+	$effect(() => { console.log(8, document.querySelector('main').textContent); console.log(9, (v6 === 2)); return () => console.log(8, 'stop'); });
+	$effect.pre(() => { console.log(10, 'pre'); console.log(11, 0); return () => console.log(10, 'stop'); });
 </script>
 
-{#each v5 as x8 (x8)}<C2 /><C3 p12={x8} />{/each}{#each v6 as x16 (x16)}{#each v6 as x17}{(((v3 === 1) ? 0 : x16) + ((v3 === 2) ? v3 : x17))}{/each}{#if (v3 === 2)}<span onclick={() => { v6 = [2]; }}>{d4}</span><div>{d4}</div>{:else}<span onclick={() => { v5 = [3,1,2,4]; }}>n={(d7 ? v3 : v3)}&amp;<b onclick={() => { console.log(20, ((v3 === 2) ? v3 : v3)); v6 = [3,4,2,1]; }}>{((v3 + d4) + (d7 ? v3 : d4))}</b><span onclick={() => { v6 = [3,2,4,1]; }}>{((x16 === 3) ? (v3 + 1) : ((v3 === 0) ? v3 : 2))}</span></span>&lt;{((x16 === 0) ? d4 : d4)}&amp;{(x16 === 3)}<div onclick={() => { v5 = [3,2,1]; }}></div>{/if}a {d4}&amp;{/each}
+<div title={((0 === 3) ? ((v6 + v6) + p4) : undefined)} onclick={() => { console.log(12, ((v6 === 1) ? 0 : ((b5 === 0) ? v6 : b5))); b5 = (((b5 === 0) ? b5 : v6) + (b5 + b5)); }}><section onclick={() => { b5 = (b5 + 1); }}><b>a {b5}&amp;<span title={b5}><span>&lt;{((b5 === 3) ? (v6 + p4) : v6)}&amp;{(v6 === 2)}</span><section title={((b5 === 2) ? (b5 + v6) : b5)} onclick={() => { console.log(13, 3); v6 = (v6 + 1); }}><section title={b5}><div title={((1 === 2) ? (p4 + ((b5 === 3) ? v6 : p4)) : undefined)} onclick={() => { console.log(14, 2); b5 = (((1 === 2) ? b5 : 3) + v6); }}></div>&lt;{p4}.{(b5 === 0)}</section></section>&lt;{b5} b{(p4 === 2)}</span></b>n={v6}.<span title={p4}><b onclick={() => { v6 = (v6 + 1); }}><div></div><div title={v6}></div></b></span></section>{(b5 + (v6 + p4))}<C2 /></div>

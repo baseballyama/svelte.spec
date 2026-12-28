@@ -2,30 +2,30 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[12,"pre"],[6,"a 3&n=3&true<3 b6<2.false"],[7,false],[5,"a 3&n=3&true<3 b6<2.false"],[1,"a 3&n=3&true<3 b6<2.false"],[2,2],[3,"a 3&n=3&true<3 b6<2.false"],[4,false]],"html":"a 3&amp;<div title=\"6\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"};
+const start = {"log":[[25,2],[13,"0n=0 b<3 bn=0.303000<0&n=0&false<3&"],[14,false],[15,1],[16,"0n=0 b<3 bn=0.303000<0&n=0&false<3&"],[17,9],[10,"0n=0 b<3 bn=0.303000<0&n=0&false<3&"],[11,0],[12,2],[1,"0n=0 b<3 bn=0.303000<0&n=0&false<3&"],[2,3]],"html":"<span title=\"0\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=0.</span><span></span></div><b title=\"5\">3</b><div title=\"0\"><span title=\"2\">0<b>3<div><section title=\"0\">0</section>0</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;3&amp;</span></div></span>"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":0,"log":[[8,4]],"html":"a 3&amp;<div title=\"6\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"flush","log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":1,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"flush","log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":1,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"flush","log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":3,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":2,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"flush","log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":2,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":1,"log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"flush","log":[],"html":"a 3&amp;<div title=\"7\"></div><div>n=4&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false"},
-	{"do":"unmount","log":[[12,"stop"],[9,"stop"],[6,"stop"],[5,"stop"],[1,"stop"],[3,"stop"]],"html":""}
+	{"do":2,"log":[[18,4],[6,0]],"html":"<span title=\"0\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=0.</span><span></span></div><b title=\"5\">3</b><div title=\"0\"><span title=\"2\">0<b>3<div><section title=\"0\">0</section>0</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;3&amp;</span></div></span>"},
+	{"do":1,"log":[[18,4],[6,3]],"html":"<span title=\"0\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=0.</span><span></span></div><b title=\"5\">3</b><div title=\"0\"><span title=\"2\">0<b>3<div><section title=\"0\">0</section>0</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;3&amp;</span></div></span>"},
+	{"do":"flush","log":[[16,"stop"],[16,"0n=0 b<3 bn=2.503220<0&n=0&false<9&"],[17,9]],"html":"<span title=\"2\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"4\"><span title=\"4\">0<b>3<div><section title=\"2\">2</section>2</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;9&amp;</span></div></span>"},
+	{"do":5,"log":[[6,6]],"html":"<span title=\"2\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"4\"><span title=\"4\">0<b>3<div><section title=\"2\">2</section>2</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;9&amp;</span></div></span>"},
+	{"do":3,"log":[[6,9]],"html":"<span title=\"2\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"4\"><span title=\"4\">0<b>3<div><section title=\"2\">2</section>2</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;9&amp;</span></div></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"4\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"8\"><span title=\"6\">0<b>3<div><section title=\"4\">4</section>4</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;15&amp;</span></div></span>"},
+	{"do":1,"log":[[18,4],[6,12]],"html":"<span title=\"4\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"8\"><span title=\"6\">0<b>3<div><section title=\"4\">4</section>4</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;15&amp;</span></div></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"5\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"10\"><span title=\"7\">0<b>3<div><section title=\"5\">5</section>5</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;18&amp;</span></div></span>"},
+	{"do":2,"log":[[18,8],[6,15]],"html":"<span title=\"5\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=2.</span><span></span></div><b title=\"7\">5</b><div title=\"10\"><span title=\"7\">0<b>3<div><section title=\"5\">5</section>5</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;18&amp;</span></div></span>"},
+	{"do":"flush","log":[[16,"stop"],[16,"0n=0 b<3 bn=4.703660<0&n=0&false<21&"],[17,9]],"html":"<span title=\"6\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=4.</span><span></span></div><b title=\"9\">7</b><div title=\"12\"><span title=\"8\">0<b>3<div><section title=\"6\">6</section>6</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;21&amp;</span></div></span>"},
+	{"do":4,"log":[[6,18]],"html":"<span title=\"6\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=4.</span><span></span></div><b title=\"9\">7</b><div title=\"12\"><span title=\"8\">0<b>3<div><section title=\"6\">6</section>6</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;21&amp;</span></div></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"7\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=4.</span><span></span></div><b title=\"9\">7</b><div title=\"14\"><span title=\"9\">0<b>3<div><section title=\"7\">7</section>7</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;24&amp;</span></div></span>"},
+	{"do":"unmount","log":[[13,"stop"],[16,"stop"],[7,"stop"],[10,"stop"],[22,"stop"],[1,"stop"],[3,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 37 (generated from the Lean model)",
+	description: "random component 40 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":2},
-	ssrHtml: "a 3&amp;<div title=\"6\"></div><div>n=3&amp;true</div><div>&lt;3 b</div><section>6</section>&lt;2.false",
+	props: {"p1":0},
+	ssrHtml: "<span title=\"0\">0<span><span></span>n=0 b</span><div>&lt;3 b<span title=\"3\"><span></span>n=0.</span><span></span></div><b title=\"5\">3</b><div title=\"0\"><span title=\"2\">0<b>3<div><section title=\"0\">0</section>0</div></b>0</span><section>&lt;0&amp;</section>n=0&amp;false</div><div><span>&lt;3&amp;</span></div></span>",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

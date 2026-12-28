@@ -25,7 +25,7 @@ def er : Node → Node
   | .el tag as click kids => .el tag as click (erL kids)
   | .ifb _ _ L env e a b deps on kids => .ifb [] [] L env e a b deps on (erL kids)
   | .each _ _ L env keyed e body deps items => .each [] [] L env keyed e body deps (erL items)
-  | .item _ k kids => .item [] k (erL kids)
+  | .item b _ k kids => .item b [] k (erL kids)
   | .inst _ _ pres tpl lates => .inst [] [] pres (erL tpl) lates
 
 /-- `er` of each node. -/
@@ -56,7 +56,7 @@ theorem dom_er : ∀ n : Node, stripList (domN (er n)) = stripList (domN n)
     simp only [er, domN, List.map_nil, List.nil_append, List.append_nil, stripList_append, strip_comments, dom_erL kids]
   | .each o c L env keyed e body deps items => by
     simp only [er, domN, List.map_nil, List.nil_append, List.append_nil, stripList_append, strip_comments, dom_erL items]
-  | .item c k kids => by
+  | .item _ c k kids => by
     simp only [er, domN, List.map_nil, List.append_nil, stripList_append, strip_comments, dom_erL kids]
   | .inst o c pres tpl lates => by
     simp only [er, domN, List.map_nil, List.nil_append, List.append_nil, stripList_append, strip_comments, dom_erL tpl]
@@ -72,7 +72,7 @@ theorem stop_er : ∀ n : Node, stopN (er n) = stopN n
   | .el _ _ _ kids => stop_erL kids
   | .ifb _ _ _ _ _ _ _ _ _ kids => stop_erL kids
   | .each _ _ _ _ _ _ _ _ items => stop_erL items
-  | .item _ _ kids => stop_erL kids
+  | .item _ _ _ kids => stop_erL kids
   | .inst _ _ pres tpl lates => by simp only [er, stopN, stop_erL tpl]
 
 theorem stop_erL : ∀ ns : List Node, stopL (erL ns) = stopL ns
@@ -86,7 +86,7 @@ theorem waits_er (S : Store) : ∀ n : Node, waits S (er n) = waits S n
   | .el _ _ _ kids => by simp only [er, waits, waits_erL S kids]
   | .ifb _ _ _ _ _ _ _ _ _ kids => by simp only [er, waits, waits_erL S kids]
   | .each _ _ _ _ _ _ _ _ items => by simp only [er, waits, waits_erL S items]
-  | .item _ _ kids => waits_erL S kids
+  | .item _ _ _ kids => waits_erL S kids
   | .inst _ _ pres tpl lates => by simp only [er, waits, waits_erL S tpl]
 
 theorem waits_erL (S : Store) : ∀ ns : List Node, waitsL S (erL ns) = waitsL S ns
@@ -100,7 +100,7 @@ theorem handlers_er : ∀ (n : Node) (up : List (List CAct)), handlers up (er n)
   | .el _ _ click kids, up => by simp only [er, handlers, handlers_erL kids]
   | .ifb _ _ _ _ _ _ _ _ _ kids, up => handlers_erL kids up
   | .each _ _ _ _ _ _ _ _ items, up => handlers_erL items up
-  | .item _ _ kids, up => handlers_erL kids up
+  | .item _ _ _ kids, up => handlers_erL kids up
   | .inst _ _ _ tpl _, up => handlers_erL tpl up
 
 theorem handlers_erL : ∀ (ns : List Node) (up : List (List CAct)), handlersL up (erL ns) = handlersL up ns
@@ -198,7 +198,7 @@ theorem trav_er : ∀ (n : Node) (S : Store), trav (er n) S = erM (trav n S)
         · rfl
         · simp only [instItem, Option.map_some, er, inst_erL]
     · simp only [trav_erL items, erM, erMs, er]
-  | .item c k kids, S => by simp only [er, trav, trav_erL kids, erM, erMs]
+  | .item _ c k kids, S => by simp only [er, trav, trav_erL kids, erM, erMs]
   | .inst o c pres tpl lates, S => by simp only [er, trav, trav_erL tpl, erM, erMs]
 
 theorem trav_erL : ∀ (ns : List Node) (S : Store), travL (erL ns) S = erMs (travL ns S)
@@ -216,23 +216,87 @@ theorem trav_erI : ∀ (ns : List Node) (k : Nat),
     · exact trav_erI ns k
 end
 
+theorem new_er (n : Node) : (er n).isNew = n.isNew := by cases n <;> rfl
+
+theorem merge_er : ∀ as bs : List Node, mergeI (erL as) (erL bs) = erL (mergeI as bs)
+  | [], _ => by simp [mergeI, erL]
+  | _ :: _, [] => by simp [mergeI, erL]
+  | a :: as, b :: bs => by
+    have := merge_er as bs
+    simp only [mergeI] at this
+    simp only [mergeI, erL, List.zipWith_cons_cons, new_er, this]
+    split <;> rfl
+
 mutual
 theorem user_er (S1 : Store) (d : List (DNode Unit)) : ∀ (n : Node) (S : Store), user S1 d (er n) S = erM (user S1 d n S)
   | .text .., _ => rfl
   | .el _ _ _ kids, S => by simp only [er, user, user_erL S1 d kids, erM, erMs]
   | .ifb _ _ _ _ _ _ _ _ _ kids, S => by simp only [er, user, user_erL S1 d kids, erM, erMs]
-  | .each _ _ _ _ _ _ _ _ items, S => by simp only [er, user, user_erL S1 d items, erM, erMs]
-  | .item _ _ kids, S => by simp only [er, user, user_erL S1 d kids, erM, erMs]
+  | .each _ _ _ _ _ _ _ _ items, S => by simp only [er, user, user_erI S1 d _ items, erM, erMs, merge_er]
+  | .item _ _ _ kids, S => by simp only [er, user, user_erL S1 d kids, erM, erMs]
   | .inst _ _ _ tpl _, S => by simp only [er, user, user_erL S1 d tpl, erM, erMs]
 
 theorem user_erL (S1 : Store) (d : List (DNode Unit)) : ∀ (ns : List Node) (S : Store),
     userL S1 d (erL ns) S = erMs (userL S1 d ns S)
   | [], _ => rfl
   | n :: ns, S => by simp only [erL, userL, user_er S1 d n, user_erL S1 d ns, erM, erMs]
+
+theorem user_erI (S1 : Store) (d : List (DNode Unit)) (b : Bool) : ∀ (ns : List Node) (S : Store),
+    userI S1 d b (erL ns) S = erMs (userI S1 d b ns S)
+  | [], _ => rfl
+  | n :: ns, S => by
+    simp only [erL, userI, new_er]
+    split <;> simp only [user_er S1 d n, user_erI S1 d b ns, erM, erMs, erL]
+end
+
+mutual
+theorem calm_er : ∀ n : Node, calm (er n) = er (calm n)
+  | .text .. => rfl
+  | .el _ _ _ kids => by simp only [er, calm, calm_erL kids]
+  | .ifb _ _ _ _ _ _ _ _ _ kids => by simp only [er, calm, calm_erL kids]
+  | .each _ _ _ _ _ _ _ _ items => by simp only [er, calm, calm_erL items]
+  | .item _ _ _ kids => by simp only [er, calm, calm_erL kids]
+  | .inst _ _ _ tpl _ => by simp only [er, calm, calm_erL tpl]
+
+theorem calm_erL : ∀ ns : List Node, calmL (erL ns) = erL (calmL ns)
+  | [] => rfl
+  | n :: ns => by simp only [erL, calmL, calm_er n, calm_erL ns]
+end
+
+mutual
+theorem uses_er (S : Store) (e : CE) (k : Nat) : ∀ n : Node, uses S e k (er n) = uses S e k n
+  | .text .. => rfl
+  | .el _ _ _ kids => by simp only [er, uses, uses_erL S e k kids]
+  | .ifb _ _ _ _ _ _ _ _ _ kids => uses_erL S e k kids
+  | .each _ _ _ _ _ _ _ _ items => uses_erL S e k items
+  | .item _ _ _ kids => uses_erL S e k kids
+  | .inst _ _ _ tpl _ => by simp only [er, uses, uses_erL S e k tpl]
+
+theorem uses_erL (S : Store) (e : CE) (k : Nat) : ∀ ns : List Node, usesL S e k (erL ns) = usesL S e k ns
+  | [] => rfl
+  | n :: ns => by simp only [erL, usesL, uses_er S e k n, uses_erL S e k ns]
+end
+
+mutual
+theorem again_er (S : Store) : ∀ n : Node, again S (er n) = again S n
+  | .text .. => rfl
+  | .el _ _ _ kids => again_erL S kids
+  | .ifb _ _ _ _ _ _ _ _ _ kids => by simp only [er, again, again_erL S kids]
+  | .each _ _ _ _ _ _ _ _ items => again_erI S _ _ items
+  | .item _ _ _ kids => again_erL S kids
+  | .inst _ _ _ tpl _ => again_erL S tpl
+
+theorem again_erL (S : Store) : ∀ ns : List Node, againL S (erL ns) = againL S ns
+  | [] => rfl
+  | n :: ns => by simp only [erL, againL, again_er S n, again_erL S ns]
+
+theorem again_erI (S : Store) (keyed : Bool) (e : CE) : ∀ ns : List Node, againI S keyed e (erL ns) = againI S keyed e ns
+  | [] => rfl
+  | n :: ns => by simp only [erL, againI, key_er, uses_er, again_er S n, again_erI S keyed e ns]
 end
 
 theorem batch_er (S : Store) (n : Node) : batch S (er n) = erM (batch S n) := by
-  simp only [batch, trav_er, erM, dom_er, user_er]
+  simp only [batch, trav_er, erM, dom_er, again_er, calm_er, ← apply_ite er, user_er]
 
 theorem flush_er : ∀ (k : Nat) (S : Store) (n : Node), flushN k S (er n) = (erM (flushN k S n).1, (flushN k S n).2)
   | 0, S, n => by simp only [flushN, waits_er, erM]
@@ -277,7 +341,7 @@ theorem hyd_ok (M : Markers) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store) (
   | .el tag as click kids, L, env, S, rest => by
     obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M kids L 0 env S []
     rw [List.append_nil] at h1
-    refine ⟨.el tag (newAttrs S env as) (click.map (·.map (Act.close env))) ns, ?_, by simp only [er, h2, inst],
+    refine ⟨.el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) ns, ?_, by simp only [er, h2, inst],
       by simp only [srv, h3, inst]⟩
     simp only [srv, hyd, inst, List.singleton_append, and_self, ite_true, h1, Option.bind_eq_bind, Option.bind_some,
       List.isEmpty_nil, Option.pure_def]
@@ -300,13 +364,13 @@ theorem hyd_ok (M : Markers) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store) (
     have := srvKeys_ok M (f := fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S)
       (g := fun k S =>
         let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
-        (r.1, r.2.1, Node.item [] k r.2.2))
+        (r.1, r.2.1, Node.item true [] k r.2.2))
       (h := fun k S ns => do
         let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S ns
-        pure ((r.1.1, r.1.2.1, Node.item [M.sep] k r.1.2.2), r.2))
+        pure ((r.1.1, r.1.2.1, Node.item true [M.sep] k r.1.2.2), r.2))
       (fun k S rest => by
         obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S rest
-        refine ⟨.item [M.sep] k ns, ?_, by simp only [er, h2], h3⟩
+        refine ⟨.item true [M.sep] k ns, ?_, by simp only [er, h2], h3⟩
         simp only [h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def])
       (keysOf keyed ((c.close env).eval S)) S (.comment M.close :: rest)
     obtain ⟨ns, h1, h2, h3⟩ := this

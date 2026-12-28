@@ -2,18 +2,14 @@
 <svelte:options runes />
 
 <script>
-	import { onMount, onDestroy, unmount } from 'svelte';
+	import { onDestroy, unmount } from 'svelte';
 	import C1 from './C1.svelte';
-	import C2 from './C2.svelte';
 	let { p1 } = $props();
-	let v2 = $state.raw([4,1]);
-	let v3 = $state.raw([3,1,4,2]);
-	let d4 = $derived(2);
-	let v5 = $state(d4);
-	console.log(1, d4);
-	onMount(() => { console.log(2, document.querySelector('main').textContent); console.log(3, p1); return () => console.log(2, 'stop'); });
+	let v2 = $state(((0 === 3) ? 0 : p1));
+	$effect.pre(() => { console.log(1, 'pre'); return () => console.log(1, 'stop'); });
+	$effect(() => { console.log(2, document.querySelector('main').textContent); console.log(3, (v2 === 0)); return () => console.log(2, 'stop'); });
 	onDestroy(() => console.log(4, 'stop'));
 	export function stop(app) { unmount(app); }
 </script>
 
-<div><C1 p6={0} p7={p1} /></div>{#each v2 as x14}{#if (d4 === 1)}{#if (p1 === 3)}a {(v5 + ((p1 === 0) ? p1 : 3))} b{(v5 === 1)}<b onclick={() => { console.log(12, ((v5 + v5) + v5)); v3 = [1,3]; }}>&lt;{p1}.</b>{/if}{/if}{x14}{/each}{#each v2 as x15 (x15)}{#each v2 as x16 (x16)}{((d4 === 2) ? (v5 + v5) : ((v5 === 2) ? v5 : p1))}{/each}n={d4}&amp;{(p1 === 1)}<C2 />{/each}
+<span title={(p1 + p1)}></span>{v2}<C1 p3={1} p4={p1} bind:b5={v2} />

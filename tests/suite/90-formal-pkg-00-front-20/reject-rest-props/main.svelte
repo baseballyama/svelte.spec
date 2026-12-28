@@ -1,0 +1,1 @@
+<p>{$$restProps.a}</p>

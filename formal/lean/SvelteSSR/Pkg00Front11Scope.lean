@@ -57,7 +57,7 @@ theorem Same.mono {P Q : Src → Prop} {a b : Store} (h : Same P a b) (hq : ∀ 
 def CE.In (P : Src → Prop) : CE → Prop
   | .lit _ => True
   | .get s => P s
-  | .memo e | .prop e | .nth e _ => e.In P
+  | .memo e | .prop e | .nth e _ | .un _ e => e.In P
   | .add a b | .cat a b | .eq a b => a.In P ∧ b.In P
   | .cond c a b => c.In P ∧ a.In P ∧ b.In P
 
@@ -65,7 +65,7 @@ theorem CE.In.mono {P Q : Src → Prop} (hq : ∀ s, P s → Q s) {e : CE} (h : 
   induction e with
   | lit _ => trivial
   | get s => exact hq s h
-  | memo _ ih | prop _ ih | nth _ _ ih => exact ih h
+  | memo _ ih | prop _ ih | nth _ _ ih | un _ _ ih => exact ih h
   | add _ _ i1 i2 | cat _ _ i1 i2 | eq _ _ i1 i2 => exact ⟨i1 h.1, i2 h.2⟩
   | cond _ _ _ i0 i1 i2 => exact ⟨i0 h.1, i1 h.2.1, i2 h.2.2⟩
 
@@ -76,7 +76,7 @@ theorem eval_same {P : Src → Prop} {S S' : Store} (hs : Same P S S') : ∀ {e 
   | .get s, h => by simp [CE.eval, CE.cells, CE.reads, hs s h]
   | .memo e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
   | .prop e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
-  | .nth e _, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
+  | .nth e _, h | .un _ e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
   | .add a b, h | .cat a b, h | .eq a b, h => by
     have h1 := eval_same hs (e := a) h.1; have h2 := eval_same hs (e := b) h.2
     simp [CE.eval, CE.cells, CE.reads, h1, h2]
@@ -96,7 +96,7 @@ theorem eval_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, stale S' (e.re
     simp [stale, CE.reads, Dep.stale] at h
     exact h.symm
   | .prop e, h => eval_clean he (e := e) h
-  | .nth e _, h => by simp only [CE.eval, eval_clean he (e := e) h]
+  | .nth e _, h | .un _ e, h => by simp only [CE.eval, eval_clean he (e := e) h]
   | .add a b, h | .cat a b, h | .eq a b, h => by
     simp only [stale, CE.reads, List.any_append, Bool.or_eq_false_iff] at h
     simp only [CE.eval, eval_clean he (e := a) h.1, eval_clean he (e := b) h.2]
@@ -149,7 +149,7 @@ theorem reads_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, stale S' (e.r
     simp [stale, CE.reads, Dep.stale] at h
     simp [CE.reads, core, Dep.core, h]
   | .prop e, h => reads_clean he (e := e) h
-  | .nth e _, h => reads_clean he (e := e) h
+  | .nth e _, h | .un _ e, h => reads_clean he (e := e) h
   | .add a b, h | .cat a b, h | .eq a b, h => by
     simp only [CE.reads, stale_append, Bool.or_eq_false_iff] at h
     simp only [CE.reads, core_append, reads_clean he (e := a) h.1, reads_clean he (e := b) h.2]
@@ -167,7 +167,7 @@ theorem stale_same {P : Src → Prop} {S0 S S' : Store} (hs : Same P S S') : ∀
   | .get s, h => by simp [stale, CE.reads, Dep.stale, (hs s h).2]
   | .memo e, h => by simp [stale, CE.reads, Dep.stale, (eval_same hs (e := e) h).1]
   | .prop e, h => stale_same hs (e := e) h
-  | .nth e _, h => stale_same hs (e := e) h
+  | .nth e _, h | .un _ e, h => stale_same hs (e := e) h
   | .add a b, h | .cat a b, h | .eq a b, h => by
     simp only [CE.reads, stale_append, stale_same hs (e := a) h.1, stale_same hs (e := b) h.2]
   | .cond c a b, h => by
@@ -185,7 +185,7 @@ theorem cells_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, ((e.cells S).
     exact (he s).2 h.symm
   | .memo e, h => cells_clean he (e := e) h
   | .prop e, h => cells_clean he (e := e) h
-  | .nth e _, h => by simp only [CE.eval, cells_clean he (e := e) h]
+  | .nth e _, h | .un _ e, h => by simp only [CE.eval, cells_clean he (e := e) h]
   | .add a b, h | .cat a b, h | .eq a b, h => by
     simp only [CE.cells, List.any_append, Bool.or_eq_false_iff] at h
     simp only [CE.eval, cells_clean he (e := a) h.1, cells_clean he (e := b) h.2]
@@ -213,6 +213,7 @@ theorem close_in {P : Src → Prop} {env : Env} (h : EnvIn P env) : ∀ e : Exp,
     | some x => exact h x (List.mem_of_getElem? hi)
   | .add a b | .cat a b | .eq a b => ⟨close_in h a, close_in h b⟩
   | .cond c a b => ⟨close_in h c, close_in h a, close_in h b⟩
+  | .un _ e => close_in (e := e) h
 
 theorem EnvIn.append {P : Src → Prop} {env : Env} (h : EnvIn P env) {e : CE} (he : e.In P) :
     EnvIn P (env ++ [e]) := fun x hx => by

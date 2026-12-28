@@ -71,7 +71,9 @@ inductive P (V X : Type) where
   | out (v : V) (next : P V X)
 
 /-- An effect record (sec-reactivity-effect-records): `own` marks the root of a paused subtree (step 1 of
-  sec-pauseeffect), `ran` says that a run has ended, `runs` counts the runs that started. -/
+  sec-pauseeffect), `ran` says that a run has ended, `runs` counts the runs that started. `st` is the status that the
+  batches have given the effect; `left` is the status with which an exception that ended an operation left it, and counts
+  while `st` is `clean` (`Ef.status`). -/
 structure Ef (V X : Type) where
   k : EK
   t : Nat
@@ -85,6 +87,10 @@ structure Ef (V X : Type) where
   ran : Bool
   td : Option (List (Nat × V))
   runs : Nat
+  left : Option St
+
+/-- [[Status]] (sec-reactivity-effect-records). -/
+def Ef.status {V X : Type} (r : Ef V X) : St := if r.k.br || decide (r.st ≠ .clean) then r.st else r.left.getD .clean
 
 /-- A run record in progress (sec-updatereaction): [[Reads]] with their versions, [[Writes]], [[Start]], and the saved
   ActiveEffect and ActiveReaction. -/
@@ -127,7 +133,8 @@ inductive Ev (V : Type) where
   * `fresh`: the effects whose first run is in progress and that are not in [[Children]] yet, with FlushCount at their
     creation (step 5.a of sec-createeffect); `nfl`: FlushCount; `count`: the flush round counter;
   * `act`, `ar`: ActiveEffect and ActiveReaction;
-  * `exc`: an exception propagates; `lost`: an exception has ended an operation; `ev`: the events. -/
+  * `exc`: an exception propagates; `lost`: the number of operations that an exception ended; `dry`: the machine ran out of
+    fuel, so that the state stands for no state of an implementation; `ev`: the events. -/
 structure TS (V X R : Type) where
   d : DS V X R
   effs : Nat → Option (Ef V X)
@@ -147,7 +154,8 @@ structure TS (V X R : Type) where
   act : Option Nat
   ar : Option Nat
   exc : Bool
-  lost : Bool
+  lost : Nat
+  dry : Bool
   ev : List (Ev V)
 
 /-- The static part: the graph of sources and deriveds; the kind of each template of effect; the function `prog t n` of
@@ -168,7 +176,7 @@ variable {V X R : Type}
 def TS.init (vals : Nat → V) : TS V X R :=
   { d := DS.init vals, effs := fun _ => none, next := 0, cur := none, bn := 0, sched := [], unproc := [], view := none,
     proc := none, coll := false, frames := [], stk := [], fresh := [], nfl := 0, count := 0, act := none, ar := none,
-    exc := false, lost := false, ev := [] }
+    exc := false, lost := 0, dry := false, ev := [] }
 
 /-- Whether effect `e` exists and is not destroyed. -/
 def TS.live (st : TS V X R) (e : Nat) : Bool := (st.effs e).any (fun r => !r.dead)
@@ -177,7 +185,7 @@ def TS.live (st : TS V X R) (e : Nat) : Bool := (st.effs e).any (fun r => !r.dea
 def TS.brB (st : TS V X R) (e : Nat) : Bool := (st.effs e).any (·.k.br)
 
 /-- [[Status]] is not `clean`. -/
-def TS.nc (st : TS V X R) (e : Nat) : Bool := (st.effs e).any (fun r => r.st ≠ .clean)
+def TS.nc (st : TS V X R) (e : Nat) : Bool := (st.effs e).any (fun r => r.status ≠ .clean)
 
 /-- Whether a run of `e` is in progress. -/
 def TS.running (st : TS V X R) (e : Nat) : Bool := st.stk.any (fun f => decide (f.e = e))
@@ -207,7 +215,7 @@ def ensure (st : TS V X R) : TS V X R :=
   if st.cur.isSome then st else { st with cur := some st.bn, bn := st.bn + 1 }
 
 /-- "If [[Status]] is not dirty, set it to `s`" (step 5 of sec-scheduleeffect). -/
-def Ef.raiseTo (s : St) (r : Ef V X) : Ef V X := { r with st := if r.st = .dirty then .dirty else s }
+def Ef.raiseTo (s : St) (r : Ef V X) : Ef V X := { r with st := if r.status = .dirty then .dirty else s, left := none }
 
 /-- Step 3.b of ScheduleEffect (sec-scheduleeffect). -/
 def addPair : List (Nat × St) → Nat → St → List (Nat × St)
@@ -224,7 +232,8 @@ def scheduleE (e : Nat) (s : St) (st0 : TS V X R) : TS V X R :=
     { upE e (Ef.raiseTo s') st with sched := st.sched ++ [e] }
 
 /-- Step 1 of MarkReactions (sec-markreactions) for an effect `e`: step 1.a passes over ActiveEffect while a run of it is in
-  progress; step 1.d.ii collects `e` in TraversalUpdates, step 1.d.iii schedules it. -/
+  progress; step 1.d.ii collects `e` in TraversalUpdates, step 1.d.iii schedules it. An effect that an exception left `dirty`
+  has never run (step 3.b of sec-flushbatch), so it has no dependency and is not marked: the test of `st` is enough. -/
 def markOne (e : Nat) (s : St) (st : TS V X R) : TS V X R :=
   if st.running e && decide (st.act = some e) then st
   else if (st.effs e).any (fun r => r.st = .dirty) then st
@@ -252,7 +261,7 @@ def markAll (x : Sig) (st : TS V X R) : TS V X R :=
 def addW (x : Sig) (st : TS V X R) : TS V X R :=
   match st.stk, st.act with
   | f :: fs, some a =>
-    if (st.effs a).any (fun r => !r.k.br && decide (r.st = .clean)) then { st with stk := { f with ws := f.ws ++ [x] } :: fs } else st
+    if (st.effs a).any (fun r => !r.k.br && decide (r.status = .clean)) then { st with stk := { f with ws := f.ws ++ [x] } :: fs } else st
   | _, _ => st
 
 section ops
@@ -293,12 +302,12 @@ def isDirty (e : Nat) (st : TS V X R) : Bool × TS V X R :=
   match st.effs e with
   | none => (false, st)
   | some r =>
-    match r.st with
+    match r.status with
     | .clean => (false, st)
     | .dirty => (true, st)
     | .maybe =>
       let c := XM.checkDepsE g.mg r.deps st.d
-      if c.1 then (true, { st with d := c.2 }) else (false, upE e (fun r => { r with st := .clean }) { st with d := c.2 })
+      if c.1 then (true, { st with d := c.2 }) else (false, upE e (fun r => { r with st := .clean, left := none }) { st with d := c.2 })
 
 /-! ### Runs -/
 
@@ -316,7 +325,7 @@ def tear (e : Nat) (st : TS V X R) : TS V X R :=
 def startRun (e : Nat) (a0 : Option Nat) (st : TS V X R) : TS V X R :=
   match st.effs e with
   | some r =>
-    { st with effs := oset st.effs e { r with st := .clean, runs := r.runs + 1 },
+    { st with effs := oset st.effs e { r with st := .clean, left := none, runs := r.runs + 1 },
               stk := ⟨e, [], [], st.d.wv, a0, st.ar⟩ :: st.stk, act := some e,
               ar := if r.k.br then none else some e, ev := st.ev ++ [.start e] }
   | none => st
@@ -379,7 +388,7 @@ def create (par : Option Nat) (t : Nat) (st : TS V X R) : TS V X R :=
     effs := oset st.effs st.next
       { k := g.kind t, t := t, parent := par, kids := [], deps := [], st := .dirty,
         inert := decide (g.kind t ≠ .root) && par.any (fun p => (st.effs p).any (·.inert)), own := false, dead := false, ran := false,
-        td := none, runs := 0 },
+        td := none, runs := 0, left := none },
     next := st.next + 1, ev := st.ev ++ [.create st.next t] }
 
 /-- Step 6.a of CreateEffect (sec-createeffect). -/
@@ -406,9 +415,9 @@ def region (st : TS V X R) (c x : Nat) : Bool := climbs (fun r => decide (r.k = 
 def resched (c : Nat) (st : TS V X R) : TS V X R :=
   let l := (List.range st.next).filter (fun x => decide (x ≠ c) && climbs (fun _ => false) st c x x)
   let st1 := { st with effs := fun x => (st.effs x).map (fun r =>
-    if r.k = .branch && region st c x then { r with st := .clean } else r) }
+    if r.k = .branch && region st c x then { r with st := .clean, left := none } else r) }
   l.foldl (fun s x => match s.effs x with
-    | some r => if !r.k.br && !r.dead && decide (r.st ≠ .clean) then scheduleE x r.st s else s
+    | some r => if !r.k.br && !r.dead && decide (r.status ≠ .clean) then scheduleE x r.status s else s
     | none => s) st1
 
 /-- Step 6 of CreateEffect (sec-createeffect) for an effect `c` that ran when it was created; `n0` is `flushes` (step 5.a). -/
@@ -525,9 +534,9 @@ def pass (c : Nat) (st : TS V X R) : TS V X R := upF (fun f => { f with todo := 
   change this position). -/
 def enter (c : Nat) (st : TS V X R) : TS V X R := upF (fun f => { f with todo := (c, []) :: see c f.todo }) st
 
-/-- The machine. Every step uses one unit of fuel; without fuel an exception propagates. -/
+/-- The machine. Every step uses one unit of fuel; without fuel the machine gives up (`dry`). -/
 def go : Nat → T V X → TS V X R → TS V X R
-  | 0, _, st => raise st
+  | 0, _, st => { raise st with dry := true }
   | n + 1, .runE e, st =>
     match st.effs e with
     | none => st
@@ -579,7 +588,7 @@ def go : Nat → T V X → TS V X R → TS V X R
     | _ =>
       let st1 := create g par t st
       let st2 := go n (.exec (g.prog t 0)) (startRun c st.act { st1 with fresh := (c, st.nfl) :: st.fresh })
-      if st2.exc then go n (.destroyE c) st2 else attachS par c st.nfl st2
+      if st2.exc then go n (.destroyE c) { st2 with fresh := st.fresh } else attachS par c st.nfl st2
   | n + 1, .destroyE e, st =>
     match st.effs e with
     | none => st
@@ -636,10 +645,10 @@ def go : Nat → T V X → TS V X R → TS V X R
       | [] =>
         match f.roots, f.nested with
         | r :: rs, _ =>
-          go n .trav (upE r (fun q => { q with st := .clean }) { st with frames := { f with roots := rs, todo := [(r, [])] } :: fs })
+          go n .trav (upE r (fun q => { q with st := .clean, left := none }) { st with frames := { f with roots := rs, todo := [(r, [])] } :: fs })
         | [], r :: rs =>
           if st.live r && st.nc r then
-            go n .trav (upE r (fun q => { q with st := .clean }) { st with frames := { f with nested := rs, todo := [(r, [])] } :: fs })
+            go n .trav (upE r (fun q => { q with st := .clean, left := none }) { st with frames := { f with nested := rs, todo := [(r, [])] } :: fs })
           else go n .trav { st with frames := { f with nested := rs } :: fs }
         | [], [] => st
   | n + 1, .visit c, st =>
@@ -648,7 +657,7 @@ def go : Nat → T V X → TS V X R → TS V X R
     | some r =>
       if r.k.br && decide (r.st = .clean) then pass c st
       else if r.inert then pass c st
-      else if r.k.br then upE c (fun q => { q with st := .clean }) (enter c st)
+      else if r.k.br then upE c (fun q => { q with st := .clean, left := none }) (enter c st)
       else if r.k = .user then upF (fun f => if f.effs.contains c then f else { f with effs := f.effs ++ [c] }) (enter c st)
       else
         let d := isDirty g c (enter c st)
@@ -686,17 +695,21 @@ inductive Op (V : Type) where
   | pause (e : Nat)
   | resume (e : Nat)
 
-/-- Every branch and root effect is clean: no mark of ResolveRoots is left. -/
-def unmark (effs : Nat → Option (Ef V X)) : Nat → Option (Ef V X) :=
-  fun e => (effs e).map (fun r => if r.k.br then { r with st := .clean } else r)
+/-- Step 3.b of FlushBatch (sec-flushbatch) for the effect records: every branch and root effect is clean, so that no mark of
+  ResolveRoots is left; an effect that is `dirty` becomes `maybe-dirty`, so that MarkReactions does not pass over it, unless it
+  has never run; the others keep their status. The batches have given no status since (`left`). -/
+def Ef.leave (r : Ef V X) : Ef V X :=
+  let s := if r.ran && decide (r.status = .dirty) then .maybe else r.status
+  { r with st := .clean, left := if r.k.br then none else some s }
+
+def unmark (effs : Nat → Option (Ef V X)) : Nat → Option (Ef V X) := fun e => (effs e).map Ef.leave
 
 /-- The end of an operation: an exception that reached the top level drops the batches and the runs in progress
-  (step 3.b of sec-flushbatch), and the marks of ResolveRoots that the traversal did not reach; otherwise the round
-  counter is reset. -/
+  (step 3.b of sec-flushbatch) and changes the statuses (`unmark`); otherwise the round counter is reset. -/
 def settle (st : TS V X R) : TS V X R :=
   if st.exc then
     { st with effs := unmark st.effs, cur := none, sched := [], unproc := [], view := none, proc := none, coll := false, frames := [], stk := [],
-              fresh := [], count := 0, act := none, ar := none, exc := false, lost := true }
+              fresh := [], count := 0, act := none, ar := none, exc := false, lost := st.lost + 1 }
   else { st with count := 0 }
 
 /-- What an operation does before `settle`; `n` is the fuel. -/

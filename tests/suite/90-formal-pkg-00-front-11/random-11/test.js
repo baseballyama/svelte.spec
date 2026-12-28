@@ -2,30 +2,31 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[11,5],[13,4],[12,"a 3.true4n=2.truea 4.<4.4"],[1,"a 3.true4n=2.truea 4.<4.4"],[2,false],[3,true]],"html":"<section title=\"10\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;4.<span>4</span>"};
+const start = {"log":[[1,2],[9,1],[19,8],[19,8],[13,"4144n=2&true44n=2&true"],[14,4],[15,12],[16,"4144n=2&true44n=2&true"],[17,"4144n=2&true44n=2&true"],[18,4],[13,"4144n=2&true44n=2&true"],[14,4],[15,12],[16,"4144n=2&true44n=2&true"],[17,"4144n=2&true44n=2&true"],[18,4],[2,"4144n=2&true44n=2&true"],[3,1]],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":0,"log":[[4,8]],"html":"<section title=\"10\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;4.<span>4</span>"},
-	{"do":"flush","log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;5.<span>5</span>"},
-	{"do":8,"log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;5.<span>5</span>"},
-	{"do":"flush","log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;5.<span>5</span>"},
-	{"do":2,"log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;5.<span>5</span>"},
-	{"do":"flush","log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"8\"></section>7</section></span>n=5.false</b>a 8.</span>&lt;5.<span>5</span>"},
-	{"do":3,"log":[[7,3]],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"8\"></section>7</section></span>n=5.false</b>a 8.</span>&lt;5.<span>5</span>"},
-	{"do":7,"log":[[10,4],[9,0],[8,5]],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"8\"></section>7</section></span>n=5.false</b>a 8.</span>&lt;5.<span>5</span>"},
-	{"do":"flush","log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"11\"></section>7</section></span>n=5.false</b>a 11.</span>&lt;5.<span>5</span>"},
-	{"do":6,"log":[[10,6],[9,0],[8,7]],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"11\"></section>7</section></span>n=5.false</b>a 11.</span>&lt;5.<span>5</span>"},
-	{"do":3,"log":[[7,8]],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"11\"></section>7</section></span>n=5.false</b>a 11.</span>&lt;5.<span>5</span>"},
-	{"do":"flush","log":[],"html":"<section title=\"11\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"14\"></section>7</section></span>n=5.false</b>a 14.</span>&lt;5.<span>5</span>"},
-	{"do":"unmount","log":[[12,"stop"],[5,"stop"],[1,"stop"]],"html":""}
+	{"do":2,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":2,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
+	{"do":"unmount","log":[[7,"stop"],[13,"stop"],[16,"stop"],[17,"stop"],[13,"stop"],[16,"stop"],[17,"stop"],[2,"stop"],[4,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 53 (generated from the Lean model)",
+	description: "random component 64 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":2},
-	ssrHtml: "<section title=\"10\"></section><span title=\"2\"><span>a 3.true</span><b></b><b><span><section title=\"0\"><section title=\"4\"></section>4</section></span>n=2.true</b>a 4.</span>&lt;4.<span>4</span>",
+	props: {"p1":1},
+	ssrHtml: "<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

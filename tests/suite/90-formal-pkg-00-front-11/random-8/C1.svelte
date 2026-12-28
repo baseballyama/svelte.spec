@@ -2,12 +2,14 @@
 <svelte:options runes />
 
 <script>
-	import { onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import C2 from './C2.svelte';
-	let { p6 } = $props();
-	let v7 = $state((p6 + p6));
-	let v8 = $state((3 + p6));
-	onMount(() => { console.log(5, document.querySelector('main').textContent); return () => console.log(5, 'stop'); });
+	let { b7 = $bindable() } = $props();
+	let v8 = $state(b7);
+	let v9 = $state(false);
+	let v10 = $state((v9 ? b7 : b7));
+	onDestroy(() => console.log(7, 'stop'));
+	$effect(() => { console.log(10, document.querySelector('main').textContent); console.log(11, v8); console.log(12, 2); return () => console.log(10, 'stop'); });
 </script>
 
-<C2 p9={v7} p10={p6} />
+{v8}<C2 p11={3} p12={v10} /><div title={((v9 ? v8 : b7) + (b7 + 0))}><span title={((2 + b7) + v8)} onclick={() => { console.log(19, ((v8 + v8) + ((v10 === 2) ? b7 : b7))); v10 = (v9 ? v10 : ((b7 === 0) ? v8 : v10)); }}>{v10}<b onclick={() => { console.log(20, (v8 + v10)); v9 = (b7 === 2); }}>{3}<div><section title={b7} onclick={() => { console.log(21, v8); v10 = (v10 + 1); }}>{b7}</section>{(b7 + v8)}</div></b>{(((2 === 0) ? v10 : v8) + v8)}</span><section>&lt;{v10}&amp;</section>n={(v9 ? b7 : ((2 === 2) ? v10 : v10))}&amp;{v9}</div>

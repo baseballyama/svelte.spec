@@ -123,6 +123,8 @@ export const agent = {
 	FlushDepth: 0,
 	/** (model) the branch and root effects that the FlushBatch in progress has marked (FlushBatch step 3.b.i) */
 	Marked: [],
+	/** (model) all effects, for FlushBatch step 3.b.ii @type {any[]} */
+	Effects: [],
 	/** "the effect most recently scheduled" of ProcessBatch step 5.a.ii: the last argument of ScheduleEffect */
 	LastScheduledEffect: null,
 	/** the runes flag (sec-reactivity-agent-state); the model only covers runes mode */
@@ -153,6 +155,7 @@ export function ResetAgent() {
 	agent.FlushCount = 0;
 	agent.FlushDepth = 0;
 	agent.Marked = [];
+	agent.Effects = [];
 	agent.LastScheduledEffect = null;
 	id_counter = 0;
 }
@@ -727,6 +730,8 @@ export function CreateEffect(kind, fn) {
 		AbortController: null,
 		Suspended: false
 	};
+	// (model) the effects that step 3.b.ii of FlushBatch goes through
+	agent.Effects.push(effect);
 	// 3. If ActiveReaction is a derived and kind is not root, append effect to ActiveReaction.[[OwnedEffects]].
 	if (isDerived(agent.ActiveReaction) && kind !== 'root') agent.ActiveReaction.OwnedEffects.push(effect);
 	// 4. If kind is user, then
@@ -1349,7 +1354,13 @@ export function FlushBatch(batch) {
 		//    i. Set the [[Status]] of every branch or root effect that a ResolveRoots operation of a batch processed by this
 		//       FlushBatch marked, and that has not been destroyed, to clean.
 		for (const a of marked) if (!a.Destroyed) a.Status = 'clean';
-		//    ii. Perform step 4 (the finally clause) and return ? result.
+		//    ii. Set the [[Status]] of every other effect that is dirty, has not been destroyed and whose function has run
+		//        (normally or not) to maybe-dirty. (model: an effect whose run read nothing is never dirty again)
+		for (const e of agent.Effects) {
+			if (e.Kind === 'branch' || e.Kind === 'root') continue;
+			if (e.Status === 'dirty' && !e.Destroyed && e.Deps.length > 0) e.Status = 'maybe-dirty';
+		}
+		//    iii. Perform step 4 (the finally clause) and return ? result.
 		throw error;
 	} finally {
 		agent.Marked = savedMarked;

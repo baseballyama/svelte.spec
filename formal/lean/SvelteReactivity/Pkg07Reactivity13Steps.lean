@@ -23,14 +23,17 @@ variable {V X R : Type}
 
 /-! ### Records and events of one effect -/
 
-/-- The two records differ at most in [[Parent]], [[Children]], [[Status]] and [[Inert]]. -/
+/-- The two records differ at most in [[Parent]], [[Children]], [[Status]] and [[Inert]]; the second gets no status `left`. -/
 def Same (r r' : Ef V X) : Prop :=
-  r'.k = r.k ∧ r'.t = r.t ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ r'.runs = r.runs ∧ r'.dead = r.dead ∧ r'.td = r.td
+  r'.k = r.k ∧ (r'.t = r.t ∧ (r.left = none → r'.left = none)) ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ r'.runs = r.runs ∧ r'.dead = r.dead ∧ r'.td = r.td
 
-theorem Same.refl (r : Ef V X) : Same r r := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+theorem Same.refl (r : Ef V X) : Same r r := ⟨rfl, ⟨rfl, id⟩, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A record that differs from `r` in [[Status]] only. -/
+theorem Same.cl (r : Ef V X) (s : St) : Same r { r with st := s, left := none } := ⟨rfl, ⟨rfl, fun _ => rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem Same.trans {a b c : Ef V X} (h : Same a b) (k : Same b c) : Same a c :=
-  ⟨k.1.trans h.1, k.2.1.trans h.2.1, k.2.2.1.trans h.2.2.1, k.2.2.2.1.trans h.2.2.2.1, k.2.2.2.2.1.trans h.2.2.2.2.1,
+  ⟨k.1.trans h.1, ⟨k.2.1.1.trans h.2.1.1, k.2.1.2 ∘ h.2.1.2⟩, k.2.2.1.trans h.2.2.1, k.2.2.2.1.trans h.2.2.2.1, k.2.2.2.2.1.trans h.2.2.2.2.1,
     k.2.2.2.2.2.1.trans h.2.2.2.2.2.1, k.2.2.2.2.2.2.trans h.2.2.2.2.2.2⟩
 
 /-- Whether an event is one of the life of `x`. -/
@@ -43,7 +46,7 @@ def NP (x : Nat) (st : TS V X R) : Prop := (x, St.dirty) ∉ st.unproc
 
 /-- Effect `x`, not a branch or root effect, has no dependency and nothing marks it `dirty`: IsDirty (sec-isdirty) finds it
   clean. -/
-def Qt (x : Nat) (st : TS V X R) : Prop := (∃ r, st.effs x = some r ∧ r.deps = [] ∧ r.st ≠ .dirty ∧ r.k.br = false) ∧ NP x st
+def Qt (x : Nat) (st : TS V X R) : Prop := (∃ r, st.effs x = some r ∧ r.deps = [] ∧ r.status ≠ .dirty ∧ r.k.br = false) ∧ NP x st
 
 /-- The effects with a run in progress. -/
 def stkE (st : TS V X R) : List Nat := st.stk.map (·.e)
@@ -51,12 +54,21 @@ def stkE (st : TS V X R) : List Nat := st.stk.map (·.e)
 theorem running_iff {st : TS V X R} {e : Nat} : st.running e = true ↔ e ∈ stkE st := by
   unfold TS.running stkE; simp [List.any_eq_true]
 
+/-- A status given by a batch counts, whatever an exception left. -/
+theorem status_nc {r : Ef V X} (h : r.st ≠ .clean) : r.status = r.st := by unfold Ef.status; simp [h]
+
+theorem st_clean {r : Ef V X} (h : r.status = .clean) : r.st = .clean :=
+  Classical.byContradiction (fun k => k ((status_nc k).symm.trans h))
+
+theorem status_br {r : Ef V X} (h : r.k.br = true) : r.status = r.st := by unfold Ef.status; simp [h]
+
 /-- Well-formed: the effects have numbers below `next`; a destroyed effect has no teardown; the collected effects are user
-  effects. -/
+  effects; an effect has a status `left` only if an exception has ended an operation. -/
 structure WF (st : TS V X R) : Prop where
   lt : ∀ e r, st.effs e = some r → e < st.next
   td : ∀ e r, st.effs e = some r → r.dead = true → r.td = none
   us : ∀ f ∈ st.frames, ∀ e ∈ f.effs, ∃ r, st.effs e = some r ∧ r.k = .user
+  lf : st.lost = 0 → ∀ e r, st.effs e = some r → r.left = none
 
 structure K (x : Nat) (a b : TS V X R) : Prop where
   ev : ∃ l, b.ev = a.ev ++ l ∧ l.filter (about x) = []
@@ -65,15 +77,16 @@ structure K (x : Nat) (a b : TS V X R) : Prop where
   stk : x ∉ stkE a → x ∉ stkE b
   exc : a.exc = true → b.exc = true
   lost : b.lost = a.lost
+  dry : b.dry = a.dry
 
 theorem K.refl (x : Nat) (a : TS V X R) : K x a a :=
-  ⟨⟨[], by simp, rfl⟩, fun r h => ⟨r, h, .refl r⟩, id, id, id, rfl⟩
+  ⟨⟨[], by simp, rfl⟩, fun r h => ⟨r, h, .refl r⟩, id, id, id, rfl, rfl⟩
 
 theorem K.trans {x : Nat} {a b c : TS V X R} (h : K x a b) (k : K x b c) : K x a c := by
   obtain ⟨l, h1, h2⟩ := h.ev
   obtain ⟨m, k1, k2⟩ := k.ev
   refine ⟨⟨l ++ m, by rw [k1, h1, List.append_assoc], by rw [List.filter_append, h2, k2]; rfl⟩, fun r hr => ?_, k.qt ∘ h.qt,
-    k.stk ∘ h.stk, k.exc ∘ h.exc, k.lost.trans h.lost⟩
+    k.stk ∘ h.stk, k.exc ∘ h.exc, k.lost.trans h.lost, k.dry.trans h.dry⟩
   obtain ⟨r1, a1, a2⟩ := h.rec' r hr
   obtain ⟨r2, b1, b2⟩ := k.rec' r1 a1
   exact ⟨r2, b1, a2.trans b2⟩
@@ -95,7 +108,7 @@ theorem Step.trans {a b c : TS V X R} (h : Step a b) (k : Step b c) : Step a c :
 /-- A step that changes at most [[Parent]], [[Children]], [[Status]] and [[Inert]] of the records, `Unprocessed` and what
   `K` does not mention. -/
 theorem step_of {a b : TS V X R} (hn : b.next = a.next) (hs : stkE b = stkE a) (he : a.exc = true → b.exc = true)
-    (hl : b.lost = a.lost) (hev : ∃ l, b.ev = a.ev ++ l ∧ ∀ x, l.filter (about x) = [])
+    (hl : (b.lost, b.dry) = (a.lost, a.dry)) (hev : ∃ l, b.ev = a.ev ++ l ∧ ∀ x, l.filter (about x) = [])
     (hr : ∀ x, a.effs x = none ∧ b.effs x = none ∨ ∃ r r', a.effs x = some r ∧ b.effs x = some r' ∧ Same r r')
     (hq : ∀ x, Qt x a → Qt x b)
     (hf : ∀ f ∈ b.frames, ∀ e ∈ f.effs, (∃ f' ∈ a.frames, e ∈ f'.effs) ∨ ∃ r, a.effs e = some r ∧ r.k = .user) : Step a b := by
@@ -110,7 +123,7 @@ theorem step_of {a b : TS V X R} (hn : b.next = a.next) (hs : stkE b = stkE a) (
     · rw [h] at h1; cases h1
     · rw [h] at h2; cases h2; exact ⟨q, h1, h3⟩
   obtain ⟨l, h1, h2⟩ := hev
-  refine ⟨fun x => ⟨⟨l, h1, h2 x⟩, hk x, hq x, by rw [hs]; exact id, he, hl⟩, fun w => ⟨?_, ?_, ?_⟩, hn, ?_, hs⟩
+  refine ⟨fun x => ⟨⟨l, h1, h2 x⟩, hk x, hq x, by rw [hs]; exact id, he, congrArg Prod.fst hl, congrArg Prod.snd hl⟩, fun w => ⟨?_, ?_, ?_, ?_⟩, hn, ?_, hs⟩
   · intro e r h; obtain ⟨q, h, _⟩ := hb e r h; rw [hn]; exact w.lt e q h
   · intro e r h hd; obtain ⟨q, h, s⟩ := hb e r h
     rw [s.2.2.2.2.2.2]; exact w.td e q h (by rw [← s.2.2.2.2.2.1]; exact hd)
@@ -122,6 +135,8 @@ theorem step_of {a b : TS V X R} (hn : b.next = a.next) (hs : stkE b = stkE a) (
     obtain ⟨r, h3, h4⟩ := this
     obtain ⟨r', h5, s⟩ := hk e r h3
     exact ⟨r', h5, s.1.trans h4⟩
+  · intro h0 e r h; obtain ⟨q, h, s⟩ := hb e r h
+    exact s.2.1.2 (w.lf ((congrArg Prod.fst hl).symm.trans h0) e q h)
   · intro e h
     rcases hr e with ⟨_, h1⟩ | ⟨q, _, h1, _⟩
     · exact h1
@@ -129,7 +144,7 @@ theorem step_of {a b : TS V X R} (hn : b.next = a.next) (hs : stkE b = stkE a) (
 
 /-- A step that keeps the records, the events, [[Unprocessed]] and the collected effects. -/
 theorem step_q {a b : TS V X R} (hr : b.effs = a.effs) (hn : b.next = a.next) (hs : stkE b = stkE a)
-    (he : a.exc = true → b.exc = true) (hl : b.lost = a.lost) (hv : b.ev = a.ev) (hu : b.unproc = a.unproc)
+    (he : a.exc = true → b.exc = true) (hl : (b.lost, b.dry) = (a.lost, a.dry)) (hv : b.ev = a.ev) (hu : b.unproc = a.unproc)
     (hf : ∀ f ∈ b.frames, ∀ e ∈ f.effs, (∃ f' ∈ a.frames, e ∈ f'.effs) ∨ ∃ r, a.effs e = some r ∧ r.k = .user) : Step a b := by
   refine step_of hn hs he hl ⟨[], by simp [hv], fun _ => rfl⟩ (fun x => ?_) (fun x h => ?_) hf
   · rw [hr]; cases h : a.effs x with
@@ -143,7 +158,7 @@ theorem fr_same {a b : TS V X R} (h : b.frames = a.frames) :
 
 /-- `upE` with a function that keeps `Same`, and makes no effect without dependencies `dirty`. -/
 theorem upE_step (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) (hs : ∀ r, Same r (f r))
-    (hd : ∀ r, st.effs e = some r → r.deps = [] → r.st ≠ .dirty → r.k.br = false → NP e st → (f r).st ≠ .dirty) : Step st (upE e f st) := by
+    (hd : ∀ r, st.effs e = some r → r.deps = [] → r.status ≠ .dirty → r.k.br = false → NP e st → (f r).status ≠ .dirty) : Step st (upE e f st) := by
   unfold upE
   split
   · rename_i r hr
@@ -161,15 +176,15 @@ theorem upE_step (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) (hs : ∀ r, 
   · exact .refl st
 
 /-- `upE` with a function that keeps [[Status]] too. -/
-theorem upE_step' (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) (hs : ∀ r, Same r (f r)) (hd : ∀ r, (f r).st = r.st) :
+theorem upE_step' (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) (hs : ∀ r, Same r (f r)) (hd : ∀ r, (f r).status = r.status) :
     Step st (upE e f st) := upE_step e f st hs (fun r _ _ h _ _ => by rw [hd]; exact h)
 
-theorem clean_step (e : Nat) (st : TS V X R) : Step st (upE e (fun r => { r with st := .clean }) st) :=
-  upE_step e _ st (fun r => .refl r) (fun _ _ _ _ _ _ => by simp)
+theorem clean_step (e : Nat) (st : TS V X R) : Step st (upE e (fun r => { r with st := .clean, left := none }) st) :=
+  upE_step e _ st (fun r => .cl r _) (fun _ _ _ _ _ _ => by simp [Ef.status])
 
 /-- A change of all records that keeps `Same`, and makes no record `dirty`. -/
 theorem map_step (h : Nat → Ef V X → Ef V X) (st : TS V X R) (hs : ∀ x r, Same r (h x r))
-    (hd : ∀ x r, r.st ≠ .dirty → (h x r).st ≠ .dirty) : Step st { st with effs := fun x => (st.effs x).map (h x) } := by
+    (hd : ∀ x r, r.status ≠ .dirty → (h x r).status ≠ .dirty) : Step st { st with effs := fun x => (st.effs x).map (h x) } := by
   refine step_of rfl rfl id rfl ⟨[], by simp, fun _ => rfl⟩ (fun x => ?_) (fun x k => ?_) (fr_same rfl)
   · show _ ∧ (st.effs x).map (h x) = none ∨ ∃ r r', _ ∧ (st.effs x).map (h x) = some r' ∧ _
     cases e : st.effs x with
@@ -192,10 +207,11 @@ theorem ensure_step (st : TS V X R) : Step st (ensure st) := by
   · exact .refl st
   · exact step_q rfl rfl rfl id rfl rfl rfl (fr_same rfl)
 
-theorem raiseTo_same (s : St) (r : Ef V X) : Same r (r.raiseTo s) := .refl r
+theorem raiseTo_same (s : St) (r : Ef V X) : Same r (r.raiseTo s) := .cl r _
 
-theorem raiseTo_nd {s : St} {r : Ef V X} (hr : r.st ≠ .dirty) (hs : s ≠ .dirty) : (r.raiseTo s).st ≠ .dirty := by
-  unfold Ef.raiseTo; simp [hr, hs]
+theorem raiseTo_nd {s : St} {r : Ef V X} (hr : r.status ≠ .dirty) (hs : s ≠ .dirty) : (r.raiseTo s).status ≠ .dirty := by
+  unfold Ef.raiseTo; rw [ite_eq_right hr]; unfold Ef.status at *; dsimp only
+  cases s <;> cases r.k.br <;> simp_all
 
 theorem addPair_nd {x e : Nat} {p : St} : ∀ {l : List (Nat × St)}, (x, St.dirty) ∉ l → (x = e → p ≠ .dirty) → (x, St.dirty) ∉ addPair l e p
   | [], _, h => by
@@ -379,8 +395,8 @@ theorem detach_step (c : Nat) (st : TS V X R) : Step st (detach c st) := upE_ste
 
 theorem resched_step (c : Nat) (st : TS V X R) : Step st (resched c st) := by
   unfold resched; dsimp only
-  refine (map_step (fun x r => if r.k = .branch && region st c x then { r with st := .clean } else r) st
-    (fun x r => by split <;> exact .refl r) (fun x r h => by split <;> simp [h])).trans ?_
+  refine (map_step (fun x r => if r.k = .branch && region st c x then { r with st := .clean, left := none } else r) st
+    (fun x r => by split; exact .cl r _; exact .refl r) (fun x r h => by split <;> first | exact h | simp [Ef.status])).trans ?_
   refine foldl_step _ (fun _ _ => True) (fun st x _ => ?_) (fun _ _ _ _ _ => trivial) _ _ (fun _ _ => trivial)
   split
   · rename_i r hr

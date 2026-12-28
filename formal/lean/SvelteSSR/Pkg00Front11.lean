@@ -79,6 +79,46 @@ def Val.nth (v : Val) (i : Nat) : Val := match v.items[i]? with
   | some n => .num n
   | none => .undef
 
+/-- A list of numbers as one number (`decodeL` is the inverse). -/
+def codeL : List Nat → Nat
+  | [] => 0
+  | x :: xs => 2 ^ x * (2 * codeL xs + 1)
+
+/-- The list of a number, with `c` more than the first item. The first argument bounds the steps. -/
+def decodeL : Nat → Nat → Nat → List Nat
+  | 0, _, _ => []
+  | f + 1, c, n =>
+    if n = 0 then [] else if n % 2 = 0 then decodeL f (c + 1) (n / 2) else c :: decodeL f 0 (n / 2)
+
+/-- The key of the content of a block that is created again for each new value of an expression: another number
+    for another value (`Val.ofCode` is the inverse). -/
+def Val.code : Val → Nat
+  | .undef => 0
+  | .bool b => 5 * b.toNat + 1
+  | .num n => 5 * n + 2
+  | .str s => 5 * codeL (s.toList.map Char.toNat) + 3
+  | .list xs => 5 * codeL xs + 4
+
+/-- The value of a key. -/
+def Val.ofCode (n : Nat) : Val := match n % 5 with
+  | 0 => .undef
+  | 1 => .bool (n / 5 == 1)
+  | 2 => .num (n / 5)
+  | 3 => .str (String.ofList ((decodeL (n / 5) 0 (n / 5)).map Char.ofNat))
+  | _ => .list (decodeL (n / 5) 0 (n / 5))
+
+/-- What a block with one content at a time computes from its expression, as a collection of at most one key:
+    * `key`: the value of the expression of `{#key}`;
+    * `elem`: the element name of `<svelte:element this={...}>`, or nothing if the value is falsy. -/
+inductive Un where
+  | key | elem
+deriving DecidableEq, Repr, Inhabited
+
+/-- The collection. -/
+def Un.app : Un → Val → Val
+  | .key, v => .list [v.code]
+  | .elem, v => .list (if v.truthy then [(Val.str v.text).code] else [])
+
 /-- The place of a node in the tree of the templates: positions in fragments, the branch of a block, the
     key of an item. The place of a component names its instance. -/
 abbrev Path := List Nat
@@ -110,6 +150,7 @@ inductive Exp where
   | cat (a b : Exp)
   | eq (a b : Exp)
   | cond (c a b : Exp)
+  | un (f : Un) (e : Exp)
 deriving Repr, Inhabited
 
 /-- What a variable of a scope denotes, or an expression whose variables are replaced by it:
@@ -117,18 +158,20 @@ deriving Repr, Inhabited
     * `memo e`: a derived, or the item of an each block: a signal of its own, whose readers run again only
       if its value is another one (sec-derived, each.item.reactive);
     * `prop e`: a prop that is not bound: it reads the expression of the parent and cannot be assigned;
-    * `nth e i`: the item `i` of a collection. -/
+    * `nth e i`: the item `i` of a collection;
+    * `un f e`: the key of the content of a `{#key}` block or a `<svelte:element>`. -/
 inductive CE where
   | lit (v : Val)
   | get (s : Src)
   | memo (e : CE)
   | prop (e : CE)
   | nth (e : CE) (i : Nat)
+  | un (f : Un) (e : CE)
   | add (a b : CE)
   | cat (a b : CE)
   | eq (a b : CE)
   | cond (c a b : CE)
-deriving Repr, Inhabited
+deriving DecidableEq, Repr, Inhabited
 
 /-- A scope (sec-scopes-runtime). -/
 abbrev Env := List CE
@@ -141,6 +184,7 @@ def Exp.close (env : Env) : Exp → CE
   | .cat a b => .cat (a.close env) (b.close env)
   | .eq a b => .eq (a.close env) (b.close env)
   | .cond c a b => .cond (c.close env) (a.close env) (b.close env)
+  | .un f e => .un f (e.close env)
 
 /-- The value of an expression for the current values of the sources. -/
 def CE.eval (S : Store) : CE → Val
@@ -149,6 +193,7 @@ def CE.eval (S : Store) : CE → Val
   | .memo e => e.eval S
   | .prop e => e.eval S
   | .nth e i => (e.eval S).nth i
+  | .un f e => f.app (e.eval S)
   | .add a b => (a.eval S).add (b.eval S)
   | .cat a b => .str ((a.eval S).text ++ (b.eval S).text)
   | .eq a b => .bool (a.eval S = b.eval S)
@@ -161,6 +206,7 @@ def CE.cells (S : Store) : CE → List (Src × Nat)
   | .memo e => e.cells S
   | .prop e => e.cells S
   | .nth e _ => e.cells S
+  | .un _ e => e.cells S
   | .add a b => a.cells S ++ b.cells S
   | .cat a b => a.cells S ++ b.cells S
   | .eq a b => a.cells S ++ b.cells S
@@ -180,6 +226,7 @@ def CE.reads (S : Store) : CE → List Dep
   | .memo e => [.memo e (e.eval S) (e.cells S)]
   | .prop e => e.reads S
   | .nth e _ => e.reads S
+  | .un _ e => e.reads S
   | .add a b => a.reads S ++ b.reads S
   | .cat a b => a.reads S ++ b.reads S
   | .eq a b => a.reads S ++ b.reads S
@@ -237,16 +284,32 @@ inductive Stmt where
   | eff (k : Kind) (l : Nat) (fn : List Act) (td : Bool)
 deriving Repr, Inhabited
 
+/-- The name of an element in a template: written in the source, or the one that the key of the item around it
+    stands for (the element of `<svelte:element>`, sec-svelte-element). -/
+inductive TagName where
+  | lit (s : String)
+  | item
+deriving Repr, Inhabited
+
+instance : Coe String TagName := ⟨.lit⟩
+
 /-- A node of a template: a text run as one expression, an element with its attributes and the function of
     its `onclick`, `{#if c}a{:else}b{/if}`, `{#each e as x (x)}` or `{#each e as x}`, a component with its
     props (with `true`: `bind:`), its script and its template. -/
 inductive Tm where
   | text (e : Exp)
-  | el (tag : String) (attrs : List (String × Exp)) (click : Option (List Act)) (kids : List Tm)
+  | el (tag : TagName) (attrs : List (String × Exp)) (click : Option (List Act)) (kids : List Tm)
   | ifb (c : Exp) (a b : List Tm)
   | each (keyed : Bool) (e : Exp) (body : List Tm)
   | comp (props : List (Exp × Bool)) (script : List Stmt) (body : List Tm)
 deriving Repr, Inhabited
+
+/-- The element name in a scope. -/
+def TagName.name (env : Env) : TagName → String
+  | .lit s => s
+  | .item => match env.getLast? with
+    | some (.lit (.num k)) => (Val.ofCode k).text
+    | _ => ""
 
 /-- A statement of a function in its scope. A write to something that is not a source does nothing. -/
 inductive CAct where
@@ -327,7 +390,9 @@ deriving Repr
 
 /-- A node of the mounted component with the DOM nodes and the effects that it owns. `o` and `c` are the
     comments of the document at the ends of the content: none if the client created it, and the hydration
-    markers if hydration adopted it. -/
+    markers if hydration adopted it. An item is `new` if the effect of its block created it since the last
+    traversal: its user effects take their turns when it is created, before those of the items that the
+    traversal visits (reactivity.effect.order-update). -/
 inductive Node where
   | text (e : CE) (deps : List Dep) (v : String)
   | el (tag : String) (attrs : List ANode) (click : Option (List CAct)) (kids : List Node)
@@ -335,7 +400,7 @@ inductive Node where
       (kids : List Node)
   | each (o c : List Str) (L : Path) (env : Env) (keyed : Bool) (e : CE) (body : List Tm) (deps : List Dep)
       (items : List Node)
-  | item (c : List Str) (k : Nat) (kids : List Node)
+  | item (new : Bool) (c : List Str) (k : Nat) (kids : List Node)
   | inst (o c : List Str) (pres : List ENode) (tpl : List Node) (lates : List ENode)
 
 /-! ## Functions and scripts -/
@@ -413,7 +478,7 @@ def inst : Tm → Path → Env → Store → Made Node
   | .text e, _, env, S => (S, [], .text (e.close env) ((e.close env).reads S) ((e.close env).eval S).text)
   | .el tag as click kids, L, env, S =>
     let r := instL kids L 0 env S
-    (r.1, r.2.1, .el tag (newAttrs S env as) (click.map (·.map (Act.close env))) r.2.2)
+    (r.1, r.2.1, .el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) r.2.2)
   | .ifb c a b, L, env, S =>
     let e := c.close env
     if (e.eval S).truthy then
@@ -426,7 +491,7 @@ def inst : Tm → Path → Env → Store → Made Node
     let e := c.close env
     let r := forKeys (fun k S =>
       let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S
-      (r.1, r.2.1, Node.item [] k r.2.2)) (keysOf keyed (e.eval S)) S
+      (r.1, r.2.1, Node.item true [] k r.2.2)) (keysOf keyed (e.eval S)) S
     (r.1, r.2.1, .each [] [] L env keyed e body (e.reads S) r.2.2)
   | .comp props script body, L, env, S =>
     let penv := propEnv env props
@@ -447,7 +512,7 @@ end
 def instItem (keyed : Bool) (e : CE) (body : List Tm) (L : Path) (env : Env) (k : Nat) (S : Store) :
     Made Node :=
   let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S
-  (r.1, r.2.1, .item [] k r.2.2)
+  (r.1, r.2.1, .item true [] k r.2.2)
 
 /-- The content of a branch of an if block. -/
 def instBranch (a b : List Tm) (L : Path) (env : Env) (on : Bool) (S : Store) : Made (List Node) :=
@@ -466,7 +531,7 @@ def domN : Node → List (DNode Unit)
   | .el tag as _ kids => [.element .html tag.toList (attrsDom (as.map fun a => (a.name, a.v))) [] (domL kids)]
   | .ifb o c _ _ _ _ _ _ _ kids => o.map .comment ++ domL kids ++ c.map .comment
   | .each o c _ _ _ _ _ _ items => o.map .comment ++ domL items ++ c.map .comment
-  | .item c _ kids => domL kids ++ c.map .comment
+  | .item _ c _ kids => domL kids ++ c.map .comment
   | .inst o c _ tpl _ => o.map .comment ++ domL tpl ++ c.map .comment
 
 /-- `domN` of a list, in order. -/
@@ -488,7 +553,7 @@ def stopN : Node → List Ev
   | .el _ _ _ kids => stopL kids
   | .ifb _ _ _ _ _ _ _ _ _ kids => stopL kids
   | .each _ _ _ _ _ _ _ _ items => stopL items
-  | .item _ _ kids => stopL kids
+  | .item _ _ _ kids => stopL kids
   | .inst _ _ pres tpl lates => pres.flatMap ENode.stop ++ stopL tpl ++ lates.flatMap ENode.stop
 
 /-- `stopN` of a list. -/
@@ -513,8 +578,13 @@ def travPs (S : Store) (xs : List ENode) : List Ev × List ENode :=
 
 /-- The key of an item. -/
 def Node.key : Node → Nat
-  | .item _ k _ => k
+  | .item _ _ k _ => k
   | _ => 0
+
+/-- The node is a new item. -/
+def Node.isNew : Node → Bool
+  | .item b _ _ _ => b
+  | _ => false
 
 /-- What a traversal does with a node. -/
 abbrev Trav := Store → Made Node
@@ -562,7 +632,7 @@ def trav : Node → Trav
     else
       let r := travL items S
       (r.1, r.2.1, .each o c L env keyed e body deps r.2.2)
-  | .item c k kids, S => let r := travL kids S; (r.1, r.2.1, .item c k r.2.2)
+  | .item _ c k kids, S => let r := travL kids S; (r.1, r.2.1, .item false c k r.2.2)
   | .inst o c pres tpl lates, S =>
     let p := travPs S pres
     let r := travL tpl S
@@ -609,17 +679,23 @@ def userEs (S1 : Store) (d : List (DNode Unit)) : List ENode → Store → Store
     let y := userEs S1 d xs r.1
     (y.1, r.2.1 ++ y.2.1, r.2.2 :: y.2.2)
 
+/-- The items after the new ones (`a`) and the others (`b`) had their turns. -/
+def mergeI (a b : List Node) : List Node := List.zipWith (fun x y => if x.isNew then x else y) a b
+
 mutual
-/-- RunUserEffects (sec-runusereffects), in tree order: the effects of the components in the template of an
-    instance come before its own. `d` is the document. -/
+/-- RunUserEffects (sec-runusereffects), in the order in which the traversal collected the effects
+    (reactivity.effect.order-update): the effects of the components in the template of an instance come before its
+    own, and those of the new items of an each block before those of the others. `d` is the document. -/
 def user (S1 : Store) (d : List (DNode Unit)) : Node → Store → Made Node
   | .text e deps v, S => (S, [], .text e deps v)
   | .el tag as click kids, S => let r := userL S1 d kids S; (r.1, r.2.1, .el tag as click r.2.2)
   | .ifb o c L env e a b deps on kids, S =>
     let r := userL S1 d kids S; (r.1, r.2.1, .ifb o c L env e a b deps on r.2.2)
   | .each o c L env keyed e body deps items, S =>
-    let r := userL S1 d items S; (r.1, r.2.1, .each o c L env keyed e body deps r.2.2)
-  | .item c k kids, S => let r := userL S1 d kids S; (r.1, r.2.1, .item c k r.2.2)
+    let r := userI S1 d true items S
+    let y := userI S1 d false items r.1
+    (y.1, r.2.1 ++ y.2.1, .each o c L env keyed e body deps (mergeI r.2.2 y.2.2))
+  | .item b c k kids, S => let r := userL S1 d kids S; (r.1, r.2.1, .item b c k r.2.2)
   | .inst o c pres tpl lates, S =>
     let r := userL S1 d tpl S
     let y := userEs S1 d lates r.1
@@ -631,6 +707,14 @@ def userL (S1 : Store) (d : List (DNode Unit)) : List Node → Store → Made (L
   | n :: ns, S =>
     let x := user S1 d n S
     let y := userL S1 d ns x.1
+    (y.1, x.2.1 ++ y.2.1, x.2.2 :: y.2.2)
+
+/-- `user` of the new items of an each block (`b`), or of the others, in order. -/
+def userI (S1 : Store) (d : List (DNode Unit)) (b : Bool) : List Node → Store → Made (List Node)
+  | [], S => (S, [], [])
+  | n :: ns, S =>
+    let x : Made Node := if n.isNew = b then user S1 d n S else (S, [], n)
+    let y := userI S1 d b ns x.1
     (y.1, x.2.1 ++ y.2.1, x.2.2 :: y.2.2)
 end
 
@@ -646,7 +730,7 @@ def waits (S : Store) : Node → Bool
   | .el _ as _ kids => as.any (fun a => stale S a.deps) || waitsL S kids
   | .ifb _ _ _ _ _ _ _ deps _ kids => stale S deps || waitsL S kids
   | .each _ _ _ _ _ _ _ deps items => stale S deps || waitsL S items
-  | .item _ _ kids => waitsL S kids
+  | .item _ _ _ kids => waitsL S kids
   | .inst _ _ pres tpl lates => pres.any (·.waits S) || waitsL S tpl || lates.any (·.waits S)
 
 /-- `waits` of some node. -/
@@ -655,11 +739,76 @@ def waitsL (S : Store) : List Node → Bool
   | n :: ns => waits S n || waitsL S ns
 end
 
+/-- The dependency is the variable of the item `k` of an each block without keys over `e`, which had another value: when
+    the block runs, it gives the variable its new value (sec-reconcileeachitems). -/
+def Dep.renewed (S : Store) (e : CE) (k : Nat) : Dep → Bool
+  | .memo (.nth e' i) v _ => e' = e && i = k && (e.eval S).nth k ≠ v
+  | _ => false
+
+mutual
+/-- Whether an effect of the tree depends on the variable of the item `k` and will be scheduled by its new value
+    (sec-markreactions). -/
+def uses (S : Store) (e : CE) (k : Nat) : Node → Bool
+  | .text _ deps _ => deps.any (·.renewed S e k)
+  | .el _ as _ kids => as.any (fun a => a.deps.any (·.renewed S e k)) || usesL S e k kids
+  | .ifb _ _ _ _ _ _ _ _ _ kids => usesL S e k kids
+  | .each _ _ _ _ _ _ _ _ items => usesL S e k items
+  | .item _ _ _ kids => usesL S e k kids
+  | .inst _ _ _ tpl lates => usesL S e k tpl || lates.any fun x => x.deps.any (·.renewed S e k)
+
+/-- `uses` for some node. -/
+def usesL (S : Store) (e : CE) (k : Nat) : List Node → Bool
+  | [] => false
+  | n :: ns => uses S e k n || usesL S e k ns
+end
+
+mutual
+/-- Whether an each block that the traversal visits gives a new value to the variable of an item that stays, on which an
+    effect in the item depends. That effect is scheduled during the traversal, also if a block destroys it later in the
+    same traversal, so the batch traverses the tree again (sec-processbatch step 5.d). -/
+def again (S : Store) : Node → Bool
+  | .text .. => false
+  | .el _ _ _ kids => againL S kids
+  | .ifb _ _ _ _ e _ _ _ on kids => (e.eval S).truthy == on && againL S kids
+  | .each _ _ _ _ keyed e _ _ items => againI S keyed e items
+  | .item _ _ _ kids => againL S kids
+  | .inst _ _ _ tpl _ => againL S tpl
+
+/-- `again` for some node. -/
+def againL (S : Store) : List Node → Bool
+  | [] => false
+  | n :: ns => again S n || againL S ns
+
+/-- `again` for the items of an each block. -/
+def againI (S : Store) (keyed : Bool) (e : CE) : List Node → Bool
+  | [] => false
+  | n :: ns => ((keysOf keyed (e.eval S)).contains n.key && ((!keyed && uses S e n.key n) || again S n)) || againI S keyed e ns
+end
+
+mutual
+/-- No item is new any more: when the batch traverses the tree again it collects the user effects again, in tree
+    order. -/
+def calm : Node → Node
+  | .text e deps v => .text e deps v
+  | .el tag as click kids => .el tag as click (calmL kids)
+  | .ifb o c L env e a b deps on kids => .ifb o c L env e a b deps on (calmL kids)
+  | .each o c L env keyed e body deps items => .each o c L env keyed e body deps (calmL items)
+  | .item _ c k kids => .item false c k (calmL kids)
+  | .inst o c pres tpl lates => .inst o c pres (calmL tpl) lates
+
+/-- `calm` of each node. -/
+def calmL : List Node → List Node
+  | [] => []
+  | n :: ns => calm n :: calmL ns
+end
+
 /-- ProcessBatch (sec-processbatch): the traversal, then the user effects, which see the document that the
-    traversal made. -/
+    traversal made. If the traversal scheduled an effect, the batch traverses the tree again before the user effects.
+    For the components with `App.ok` this second round only updates texts and attributes, so the machine does these
+    updates in the first one, and only the order of the user effects shows the second round. -/
 def batch (S : Store) (n : Node) : Made Node :=
   let a := trav n S
-  let u := user a.1 (stripList (domN a.2.2)) a.2.2 a.1
+  let u := user a.1 (stripList (domN a.2.2)) (if again S n then calm a.2.2 else a.2.2) a.1
   (u.1, a.2.1 ++ u.2.1, u.2.2)
 
 /-- `flushSync()` (sec-flushbatch): batches until no effect waits, at most `k` (effect.update-depth); the
@@ -683,7 +832,7 @@ def handlers (up : List (List CAct)) : Node → List (List (List CAct))
   | .el _ _ click kids => (click.toList ++ up) :: handlersL (click.toList ++ up) kids
   | .ifb _ _ _ _ _ _ _ _ _ kids => handlersL up kids
   | .each _ _ _ _ _ _ _ _ items => handlersL up items
-  | .item _ _ kids => handlersL up kids
+  | .item _ _ _ kids => handlersL up kids
   | .inst _ _ _ tpl _ => handlersL up tpl
 
 /-- `handlers` of a list. -/
@@ -775,7 +924,7 @@ def srv (M : Markers) : Tm → Path → Env → Store → Store × List (DNode U
     (S, if v = "" then [] else [.text v.toList])
   | .el tag as _ kids, L, env, S =>
     let r := srvL M kids L 0 env S
-    (r.1, [.element .html tag.toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] r.2])
+    (r.1, [.element .html (tag.name env).toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] r.2])
   | .ifb c a b, L, env, S =>
     if ((c.close env).eval S).truthy then
       let r := srvL M a (L ++ [0]) 0 env S
@@ -863,10 +1012,10 @@ def hyd (M : Markers) : Tm → Path → Env → Store → List (DNode Unit) → 
   | .el tag as click kids, L, env, S, ns =>
     match ns with
     | .element _ name at' _ cs :: rest =>
-      if name = tag.toList ∧ at' = attrsDom (as.map fun a => (a.1, (a.2.close env).eval S)) then do
+      if name = (tag.name env).toList ∧ at' = attrsDom (as.map fun a => (a.1, (a.2.close env).eval S)) then do
         let r ← hydL M kids L 0 env S cs
         if r.2.isEmpty then
-          pure ((r.1.1, r.1.2.1, .el tag (newAttrs S env as) (click.map (·.map (Act.close env))) r.1.2.2), rest)
+          pure ((r.1.1, r.1.2.1, .el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) r.1.2.2), rest)
         else none
       else none
     | _ => none
@@ -883,7 +1032,7 @@ def hyd (M : Markers) : Tm → Path → Env → Store → List (DNode Unit) → 
     let ns ← claimC (M.opening .each) ns
     let r ← hydKeys M (fun k S ns => do
       let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S ns
-      pure ((r.1.1, r.1.2.1, Node.item [M.sep] k r.1.2.2), r.2)) (keysOf keyed (e.eval S)) S ns
+      pure ((r.1.1, r.1.2.1, Node.item true [M.sep] k r.1.2.2), r.2)) (keysOf keyed (e.eval S)) S ns
     let ns ← claimC M.close r.2
     pure ((r.1.1, r.1.2.1, .each [M.opening .each] [M.close] L env keyed e body (e.reads S) r.1.2.2), ns)
   | .comp props script body, L, env, S, ns => do
@@ -931,7 +1080,7 @@ mutual
 def view (S : Store) : Tm → Path → Env → List (DNode Unit)
   | .text e, _, env => [.text ((e.close env).eval S).text.toList]
   | .el tag as _ kids, L, env =>
-    [.element .html tag.toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] (viewL S kids L 0 env)]
+    [.element .html (tag.name env).toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] (viewL S kids L 0 env)]
   | .ifb c a b, L, env =>
     if ((c.close env).eval S).truthy then viewL S a (L ++ [0]) 0 env else viewL S b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
@@ -983,7 +1132,7 @@ end
 def CE.srcs : CE → List Src
   | .lit _ => []
   | .get s => [s]
-  | .memo e | .prop e | .nth e _ => e.srcs
+  | .memo e | .prop e | .nth e _ | .un _ e => e.srcs
   | .add a b | .cat a b | .eq a b => a.srcs ++ b.srcs
   | .cond c a b => c.srcs ++ a.srcs ++ b.srcs
 
@@ -991,9 +1140,25 @@ def CE.srcs : CE → List Src
 def CE.hidden : CE → List Src
   | .lit _ | .get _ => []
   | .memo e => e.srcs
-  | .prop e | .nth e _ => e.hidden
+  | .prop e | .nth e _ | .un _ e => e.hidden
   | .add a b | .cat a b | .eq a b => a.hidden ++ b.hidden
   | .cond c a b => c.hidden ++ a.hidden ++ b.hidden
+
+/-- The item variable of an item without a key occurs in the expression. -/
+def CE.item : CE → Bool
+  | .lit _ | .get _ => false
+  | .nth _ _ => true
+  | .memo e | .prop e | .un _ e => e.item
+  | .add a b | .cat a b | .eq a b => a.item || b.item
+  | .cond c a b => c.item || a.item || b.item
+
+/-- A derived that reads the item variable of an item without a key occurs in the expression. -/
+def CE.itemDerived : CE → Bool
+  | .lit _ | .get _ | .memo (.nth _ _) | .nth _ _ => false
+  | .memo e => e.item
+  | .prop e | .un _ e => e.itemDerived
+  | .add a b | .cat a b | .eq a b => a.itemDerived || b.itemDerived
+  | .cond c a b => c.itemDerived || a.itemDerived || b.itemDerived
 
 mutual
 /-- The value is no array and no array is compared, if the sources `ls` may hold arrays. -/
@@ -1003,6 +1168,7 @@ def CE.plain (ls : List Src) : CE → Bool
   | .get s => !ls.contains s
   | .memo e | .prop e => e.plain ls
   | .nth e _ => e.flow ls
+  | .un _ _ => false
   | .add a b | .cat a b | .eq a b => a.plain ls && b.plain ls
   | .cond c a b => c.plain ls && a.plain ls && b.plain ls
 
@@ -1011,6 +1177,7 @@ def CE.flow (ls : List Src) : CE → Bool
   | .lit _ | .get _ => true
   | .memo e | .prop e => e.flow ls
   | .nth e _ => e.flow ls
+  | .un _ e => e.plain ls
   | .add a b | .cat a b | .eq a b => a.plain ls && b.plain ls
   | .cond c a b => c.plain ls && a.flow ls && b.flow ls
 end
@@ -1021,12 +1188,13 @@ def CE.isList : CE → Bool
   | .prop e => e.isList
   | _ => false
 
-/-- A place of a program where an expression is evaluated: the condition or the collection of a block, a text, an
+/-- A place of a program where an expression is evaluated: the condition or the collection of a block (`within`: inside
+    an each block without keys over the same collection), a text, an
     attribute, a derived or a `console.log` of a script, the first value of a source, the function of an effect,
     the handler of an element. -/
 inductive Site where
   | cond (e : CE)
-  | coll (e : CE)
+  | coll (e : CE) (within : Bool)
   | shown (e : CE)
   | init (s : Src) (e : CE)
   | eff (k : Kind) (fn : List CAct)
@@ -1042,21 +1210,23 @@ def scriptSites (L : Path) : Env → List Stmt → List Site
       | .eff k _ fn _ => .eff k (fn.map (Act.close env))) :: scriptSites L (s.bind L env) ss
 
 mutual
-/-- The places of a template node (one item stands for all items of an each block). -/
-def sites : Tm → Path → Env → List Site
+/-- The places of a template node (one item stands for all items of an each block). `cs` are the collections
+    of the each blocks without keys around it. -/
+def sites (cs : List CE) : Tm → Path → Env → List Site
   | .text e, _, env => [.shown (e.close env)]
   | .el _ as click kids, L, env =>
     as.map (fun a => .shown (a.2.close env)) ++ click.toList.map (fun fn => .click (fn.map (Act.close env))) ++
-      sitesL kids L 0 env
-  | .ifb c a b, L, env => .cond (c.close env) :: (sitesL a (L ++ [0]) 0 env ++ sitesL b (L ++ [1]) 0 env)
-  | .each keyed c body, L, env => .coll (c.close env) :: sitesL body (L ++ [0]) 0 (env ++ [itemOf keyed (c.close env) 0])
+      sitesL cs kids L 0 env
+  | .ifb c a b, L, env => .cond (c.close env) :: (sitesL cs a (L ++ [0]) 0 env ++ sitesL cs b (L ++ [1]) 0 env)
+  | .each keyed c body, L, env => .coll (c.close env) (cs.contains (c.close env)) ::
+    sitesL (if keyed then cs else c.close env :: cs) body (L ++ [0]) 0 (env ++ [itemOf keyed (c.close env) 0])
   | .comp props script body, L, env =>
-    scriptSites L (propEnv env props) script ++ sitesL body L 0 (scriptEnv L (propEnv env props) script)
+    scriptSites L (propEnv env props) script ++ sitesL cs body L 0 (scriptEnv L (propEnv env props) script)
 
 /-- `sites` of a fragment. -/
-def sitesL : List Tm → Path → Nat → Env → List Site
+def sitesL (cs : List CE) : List Tm → Path → Nat → Env → List Site
   | [], _, _, _ => []
-  | t :: ts, L, i, env => sites t (L ++ [i]) env ++ sitesL ts L (i + 1) env
+  | t :: ts, L, i, env => sites cs t (L ++ [i]) env ++ sitesL cs ts L (i + 1) env
 end
 
 /-- The assignments of a function. -/
@@ -1084,13 +1254,23 @@ def Site.sets : Site → List (Src × CE)
       compares the last two that a reader saw: with `d` read between `x = 2` and `x = 1`, a reader of
       `d = x === 1` runs again although the value is the old one, and not in the machine;
     * arrays are only collections of each blocks: two arrays with the same items are different values in
-      JavaScript, and one value in the model. -/
+      JavaScript, and one value in the model;
+    * no block and no `pre` effect reads the item variable of an each block without keys, nor does an effect read a
+      derived that reads one: if the block gives such a variable another value, they run in a second
+      round of the traversal (sec-processbatch step 5.d), after what comes later in the tree. If an effect writes
+      something, no effect at all reads such a variable: whether there is a second round then depends on how the
+      effect was marked (sec-markreactions step 1.d);
+    * no each block is inside another one without keys over the same collection: the variables of their items would
+      be one variable for `Dep.renewed`. -/
 def Site.ok (written ls : List Src) : Site → Bool
-  | .cond e => e.srcs.all (!written.contains ·) && e.plain ls
-  | .coll e => e.srcs.all (!written.contains ·) && e.flow ls
-  | .shown e => e.plain ls
+  | .cond e => e.srcs.all (!written.contains ·) && e.plain ls && !e.item
+  | .coll e within => e.srcs.all (!written.contains ·) && e.flow ls && !e.item && !within
+  | .shown e => e.plain ls && calmRead e
   | .init _ e => e.isList || e.plain ls
-  | .eff k fn => (k != .pre || (fnSets fn).isEmpty) && (fnHidden fn).all (!written.contains ·) && fnOK fn
+  | .eff k fn => (k != .pre || (fnSets fn).isEmpty) && (fnHidden fn).all (!written.contains ·) && fnOK fn &&
+    fn.all fun a => match a with
+      | .log _ e => calmRead e && (k != .pre || !e.item)
+      | _ => true
   | .click fn => (fnHidden fn).isEmpty && fnOK fn
 where
   /-- The function logs no array, and the values that it assigns are array literals or no arrays. -/
@@ -1098,11 +1278,13 @@ where
     | .log _ e => e.plain ls
     | .set _ e => e.isList || e.plain ls
     | .skip => true
+  /-- What an effect may read of the item variables of each blocks without keys. -/
+  calmRead (e : CE) : Bool := !e.itemDerived && (written.isEmpty || !e.item)
 
 /-- The components that the machine covers (`Site.ok`). The command refuses the others. The theorems are about the
     machine for all components, but for the others the machine is not what the document specifies. -/
 def App.ok (p : App) : Bool :=
-  let xs := sites p.tm [] []
+  let xs := sites [] p.tm [] []
   let written := xs.flatMap fun x => match x with
     | .eff _ fn => (fnSets fn).map (·.1)
     | _ => []

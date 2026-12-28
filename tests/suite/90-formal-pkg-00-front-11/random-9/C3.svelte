@@ -2,10 +2,10 @@
 <svelte:options runes />
 
 <script>
-	let v10 = $state(false);
-	let v11 = $state(3);
-	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, v11); console.log(15, v10); v11 = 1; return () => console.log(13, 'stop'); });
-	$effect.pre(() => { console.log(16, 'pre'); console.log(17, ((v11 + v11) + 1)); return () => console.log(16, 'stop'); });
+	let { p13, p14 } = $props();
+	let v15 = $state(false);
+	let d16 = $derived(((p13 + p13) + (v15 ? p14 : 0)));
+	console.log(13, p13);
 </script>
 
-<span onclick={() => { v10 = (v10 === false); }}>n={v11} b</span>
+&lt;{p13}.<span onclick={() => { v15 = (v15 === false); }}>{p13}</span>

@@ -158,14 +158,14 @@ mutual
 def Rep (K : Seen) : Tm → Path → Env → Node → Prop
   | .text e, _, env, .text e' deps v => e.close env = e' ∧ ∃ w, K.e deps e' w ∧ v = w.text
   | .el tag as click kids, L, env, .el tag' as' click' kids' =>
-    tag = tag' ∧ click.map (·.map (Act.close env)) = click' ∧ All2 (RepA K env) as as' ∧ RepL K kids L 0 env kids'
+    tag.name env = tag' ∧ click.map (·.map (Act.close env)) = click' ∧ All2 (RepA K env) as as' ∧ RepL K kids L 0 env kids'
   | .ifb c a b, L, env, .ifb _ _ L' env' e a' b' deps on kids =>
     (L = L' ∧ env = env' ∧ c.close env = e ∧ a = a' ∧ b = b') ∧ (∃ w, K.e deps e w ∧ on = w.truthy) ∧
       (on = true → RepL K a (L ++ [0]) 0 env kids) ∧ (on = false → RepL K b (L ++ [1]) 0 env kids)
   | .each keyed c body, L, env, .each _ _ L' env' keyed' e body' deps items =>
     (L = L' ∧ env = env' ∧ keyed = keyed' ∧ c.close env = e ∧ body = body') ∧
       ∃ w, K.e deps e w ∧
-        All2 (fun k n => ∃ m kids, n = .item m k kids ∧
+        All2 (fun k n => ∃ (m : Bool × List Str) (kids : List Node), n = .item m.1 m.2 k kids ∧
           RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) kids) (keysOf keyed w) items
   | .comp props script body, L, env, .inst _ _ pres tpl lates =>
     All2 (RepP K) (scriptEffs true L 0 (propEnv env props) script) pres ∧
@@ -181,7 +181,7 @@ end
 
 /-- The node is the item with key `k` of the each block at `L`. -/
 def RepItem (K : Seen) (body : List Tm) (L : Path) (env : Env) (keyed : Bool) (e : CE) (k : Nat) (n : Node) : Prop :=
-  ∃ m kids, n = .item m k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) kids
+  ∃ (m : Bool × List Str) (kids : List Node), n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) kids
 
 /-! ## Moving to other sources -/
 
@@ -471,7 +471,7 @@ theorem inst_ok : ∀ (t : Tm) (L : Path) (env : Env) (S : Store), EnvIn (Out L)
       (keysOf keyed ((c.close env).eval S)) (keysOf_nodup _ _) S
       (fun k _ S' _ => by
         obtain ⟨h1, h2, h3, h4, h5⟩ := inst_okL body (L ++ [k]) 0 _ S' (hn k)
-        exact ⟨h1.within, ⟨⟨[], _, rfl, h2⟩, h4⟩, h3, h5⟩)
+        exact ⟨h1.within, ⟨⟨(true, []), _, rfl, h2⟩, h4⟩, h3, h5⟩)
     obtain ⟨h1, h2, h3, h5⟩ := this
     have hv := eval_same h1.up (close_in he' c)
     have hv' : (c.close env).eval (inst (.each keyed c body) L env S).1 = (c.close env).eval S := hv.1.symm

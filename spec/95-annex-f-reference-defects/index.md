@@ -1750,9 +1750,9 @@ On the client the output is `11`; on the server it is `0`.
 - Evidence: The `set` trap of `proxy.js` converts the key with `Number(prop)` (since sveltejs/svelte#12916, commit 0812b1010); its comment says that it signals the change of `length` when "we have mutated an array directly", that is, when an index was assigned. ECMAScript extends the length of an array only for array indices. Found by the Lean model of Annex D.1 ([[ref:sec-annex-d-lean-values-ext]]). Unchanged on main (b3d8f3e68, from reading the `set` trap).
 - Upstream: no issue found.
 
-#### State in a `for` initializer is not transformed on the client {#sec-annex-f-state-for-init}
+#### State in a `for` initializer or a `switch` case is not transformed on the client {#sec-annex-f-state-for-init}
 
-Violates [[ref:state.placement.valid]], [[ref:state.decl.read]], [[ref:state.decl.write]]. `for (let i = $state(0); ...)` is accepted, but the client output keeps `i` as the source object, so its reads and writes do not see the value; the server output is correct.
+Violates [[ref:state.placement.valid]], [[ref:state.decl.read]], [[ref:state.decl.write]], [[ref:derived.placement.valid]]. `for (let i = $state(0); ...)` is accepted, but the client output keeps `i` as the source object, so its reads and writes do not see the value; the server output is correct. The same happens to a state variable that is declared directly in a `case` of a `switch` statement, outside a block in it, and to a derived in either place.
 
 Minimal reproduction (test `04-state/placement-for-init-ok`):
 
@@ -1765,9 +1765,22 @@ Minimal reproduction (test `04-state/placement-for-init-ok`):
 <p>{out}</p>
 ```
 
-- Expected failures: `04-state/placement-for-init-ok [client]`, `04-state/placement-for-init-ok [hydrate]`, `04-state/placement-for-init-dev [client]`, `04-state/placement-for-init-dev [hydrate]`.
-- Evidence: The analysis accepts the declaration as a variable declaration; the client transform installs the state read and write transformers only for programs, blocks, static blocks and declaration tags, not for the scope of a `for` statement.
-- Upstream: no issue found.
+The second case (test `04-state/placement-switch-case-ok`), in which `f(1)` returns `NaN` on the client instead of 1:
+
+```js
+function f(x) {
+	switch (x) {
+		case 1:
+			let s = $state(0);
+			s++;
+			return s;
+	}
+}
+```
+
+- Expected failures, in the modes client and hydrate: `04-state/placement-for-init-ok`, `04-state/placement-for-init-dev`, `04-state/placement-switch-case-ok`, `05-derived-effects/derived-placement-for-init`, `05-derived-effects/derived-placement-switch-case`.
+- Evidence: The analysis accepts the declaration as a variable declaration; the client transform installs the state read and write transformers only for programs, blocks, static blocks and declaration tags, not for the scope of a `for` or `switch` statement.
+- Upstream: no issue found. The compiled output of the `for` statement is the same with svelte 5.63.0.
 
 #### Defining `length` does not remove elements {#sec-annex-f-define-length}
 
@@ -1891,6 +1904,37 @@ After a click, the effect does not run again.
 - Expected failures: `04-state/field-private-other-instance-constructor`, `90-formal-pkg-04-state-10/defect-constructor-receiver`.
 - Evidence: The same read in a method is tracked. `MemberExpression` (`3-transform/client/visitors/MemberExpression.js`) compiles every private state field in a constructor to `object.#name.v`; its comment says "rewrite `this.#foo` as `this.#foo.v` inside a constructor", but it does not look at the object. For `this` the result is that of [[ref:sec-get]], because the reaction owns the sources of the instance that it creates; for another object it is not.
 - Upstream: no issue found. The condition is the same on main at commit b7d22d3f1 (after svelte 5.61.1); sveltejs/svelte#19537 (open) changes other receivers of private fields.
+
+#### A function in a private state or derived field is called without `this` {#sec-annex-f-private-field-call-receiver}
+
+Violates [[ref:state.field.private-receiver]], [[ref:derived.class-field]]. A call `this.#fn()`, an optional call `this.#fn?.()` or a tagged template with the tag `this.#fn` does not pass the object as `this` when `#fn` is a private `$state` or `$state.raw` field (on the client) or a private `$derived` field (on the client and on the server).
+
+Minimal reproduction (test `04-state/field-private-call-receiver`):
+
+```svelte
+<script>
+	class A {
+		n = 5;
+		#fn = $state(function () {
+			return this?.n;
+		});
+
+		run() {
+			return this.#fn();
+		}
+	}
+
+	const a = new A();
+</script>
+
+<p>{a.run()}</p>
+```
+
+The client renders `<p></p>`; the server renders `<p>5</p>`.
+
+- Expected failures: `04-state/field-private-call-receiver [client]`, `04-state/field-private-call-receiver [hydrate]`, `04-state/field-private-call-receiver-constructor [client]`, `04-state/field-private-call-receiver-constructor [hydrate]`, `05-derived-effects/derived-class-field-private-call-receiver`.
+- Evidence: In ECMAScript the object of the member expression is the `this` value of the call, and the server output of state fields keeps it. A public field also keeps it, because it is an accessor. `MemberExpression` (`3-transform/client/visitors/MemberExpression.js`) replaces the callee `this.#fn` by `$.get(this.#fn)`, so the call has no object; in a constructor it replaces it by `this.#fn.v`, so `this` is the internal source object. The server transform compiles the call of a private derived field to `this.#fn()()`. Found by the Lean model of package 00-front-21.
+- Upstream: no issue found. The compiled output is the same with svelte 5.63.0. sveltejs/svelte#19537 (open) changes the receivers of private fields, not their calls.
 
 #### Rune in `return` of a constructor is accepted {#sec-annex-f-constructor-return}
 
@@ -11274,8 +11318,8 @@ export function set(value) {
 }
 ```
 
-- Expected failures: `07-reactivity/error-root-keeps-other-roots`, `90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere [client]`.
-- Evidence: The unit tests of the fix cover errors in sibling roots. The test also fails on 5.55.0.
+- Expected failures: `07-reactivity/error-root-keeps-other-roots`, `90-formal-pkg-07-reactivity-13/root-after-throw-elsewhere [client]`, `07-reactivity/error-root-keeps-effect-whose-first-run-threw [client]`, `90-formal-pkg-07-reactivity-14/created-by-derived [client]`, `90-formal-pkg-07-reactivity-14/creator-writes-and-throws [client]`, `90-formal-pkg-07-reactivity-14/second-dependency [client]`, `90-formal-pkg-07-reactivity-14/two-exceptions [client]`.
+- Evidence: The unit tests of the fix cover errors in sibling roots. The test also fails on 5.55.0. After an exception in the traversal, `#process_step` (`reactivity/batch.js`) calls `reset_branch` only for the root that was being traversed. An effect of another root that a write of the traversal had marked stays dirty, and `mark` does not schedule an effect that is dirty already. Step 3.b of [[ref:sec-flushbatch]] had left these effects `dirty` too and was corrected (step 3.b.ii). Found by the Lean model of package 07-reactivity-14.
 - Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0.
 
 ### Deriveds read outside a reaction are evaluated again while a batch is pending {#sec-annex-f-derived-pending-reruns}
@@ -11417,7 +11461,7 @@ Minimal reproduction (test `08-async/declaration-tag-context-after-awaited-deriv
 
 ### `getContext` after an `await` reads the context of another render {#sec-annex-f-ssr-context-leak}
 
-Violates [[ref:context.outside]], [[ref:context.get]], [[ref:reactivity.server.abort-signal]], [[ref:async.ssr.abort-signal-outside-render]]. During asynchronous server rendering, `getContext` called after an `await` in an async function of a component returns the context of whichever render restored its context last, if that render is suspended, instead of throwing `lifecycle_outside_component`. Two concurrent renders can so exchange the values of their contexts, which can hold request data. For the same reason `getAbortSignal()` called outside every render returns the signal of the suspended render, which is aborted when that render ends. The context also stays set after a boundary has handled an asynchronous rejection, while the render waits for later content.
+Violates [[ref:context.outside]], [[ref:context.get]], [[ref:reactivity.server.abort-signal]], [[ref:async.ssr.abort-signal-outside-render]]. During asynchronous server rendering, `getContext` called after an `await` in an async function of a component returns the context of whichever render restored its context last, if that render is suspended, instead of throwing `lifecycle_outside_component`. Two concurrent renders can so exchange the values of their contexts, which can hold request data. For the same reason `getAbortSignal()` called outside every render returns the signal of the suspended render, which is aborted when that render ends. The context also stays set after a boundary has handled an asynchronous rejection, while the render waits for later content. It stays set for good when a synchronous render has failed with `await_invalid` and an asynchronous render starts before the `await` of the failed one has settled: the second render takes the context of the first one for the context outside of it, and restores it when it ends.
 
 Minimal reproduction (test `08-async/ssr-context-not-leaked-between-renders`; `Reader.svelte` is rendered with the context `secret: 'reader'` and `Other.svelte` with `secret: 'other'`; `gate` is resolved after `entered` was called and before `second` is resolved, and `Reader` renders `other`):
 
@@ -13032,7 +13076,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **Missing `await_reactivity_loss` warnings** ([[ref:async.warn.reactivity-loss]]): the reference gives no warning for a read that is not tracked when the function that reads is called after an `await` of the expression itself, or after an `await` in a function of a plain JavaScript module, or after an awaited promise that was rejected (reproduced on 5.59.2). For a defect: the read is lost in the same way as in the cases that warn. For intent: a comment in the source accepts that some cases are not found, and sveltejs/svelte#17801 removed a check for that reason. Found by the Lean model of package 08-async-04. Is the warning to be emitted?
 - **Parentheses around the collection of an each block without `as`** ([[ref:notation.external.each-expression.no-as-parentheses]]): `{#each (items)}` and `{#each (items), i}` are rejected with `expected_token`, although `{#each (items) as item}` is accepted (reproduced on 5.59.2 and on main at commit b7d22d3f1). For a defect: the parentheses are part of a valid expression, and other blocks accept them; the reader of the block (`1-parse/state/tag.js`) returns to the end of the expression without its parentheses, and a comment there says that for an assertion "we need to jump through this hoop" because of them. For intent: nothing found. Unlike the other items, this behavior is specified, as that of the reference, and tested. Are the parentheses to be accepted?
 - **Effects created in the teardown function of a suspended effect** ([[ref:effect.in-teardown]]): when a teardown function is called because the derived that owns its effect is disconnected, `$effect(...)` in it creates an effect instead of throwing `effect_in_teardown` (reproduced on 5.59.2; `freeze_derived_effects` calls the function directly and not through `execute_effect_teardown`). For a defect: the documentation of the error says that the rune cannot be used inside an effect cleanup function. For intent: the direct call also makes the function see the current values, which [[ref:reactivity.derived.disconnect-owned-effects]] specifies. Unlike the other items, this behavior is specified, as that of the reference, and tested (`90-formal-pkg-05-derived-effects-04/in-teardown-suspended`). Is the call to throw?
-- **Effects left over from a flush that an exception ended** ([[ref:reactivity.error.effect-no-boundary-ends-flush]]): two new `$effect`s, of which the first reads `s` and throws unless it is 0; `flushSync()` throws and the second does not run. A later `s = 0` runs both, although the second reads nothing (reproduced on 5.59.2 and main). For a defect: the second effect was dropped with the batch, and stays pending when the later write is to another source. For intent: the run is one that the effect should have had. Are the remaining effects to run in the next flush, only when they are scheduled again, or in the flush of a batch that writes the same source?
+- **Effects left over from a flush that an exception ended** ([[ref:reactivity.error.effect-no-boundary-ends-flush]]): two new `$effect`s, of which the first reads `s` and throws unless it is 0; `flushSync()` throws and the second does not run. A later `s = 0` runs both, although the second reads nothing (reproduced on 5.59.2 and main). A write to another source that a `pre` effect of the same root reads runs the second effect too, and a write to a source that nothing reads does not (reproduced on 5.59.2 and 5.63.0). For a defect: the second effect was dropped with the batch, and whether it runs later depends on unrelated writes. For intent: the run is one that the effect should have had. Are the remaining effects to run in the next flush, only when they are scheduled again, or in the flush of a batch that writes the same source?
 - **When a fork with pending work aborts the signals that it replaces** ([[ref:async.abort.fork-commit]]): `commit()` of such a fork aborts nothing until its batch is committed, so an earlier pending run of the same expression can still finish and be shown (reproduced on 5.59.2). An ordinary write aborts it at once and merges the two batches ([[ref:async.abort.rerun]]). For a defect: the difference to an ordinary write. For intent: the comment of `supersedes` (`runtime.js`) says that forks "stay independent until they're committed or discarded", and nothing wrong is shown.
 - **An unsubscriber that throws while a component is destroyed** ([[ref:store.sub.unsubscribe-destroy]]): with `{$a}{$b}` in a component and an unsubscriber of `a` that throws, the destruction of the component does not unsubscribe `b`, also when an error boundary handles the exception (reproduced on 5.59.2; the loop in `setup_stores`, `client/reactivity/store.js`, has no `try`). For a defect: the subscription of `b` stays for ever, and when an error boundary handles the exception of a teardown function, the other teardown functions still run ([[ref:reactivity.error.teardown]]). For intent: without a boundary the remaining teardown functions do not run either ([[ref:reactivity.error.teardown-no-boundary]]), and no source speaks of an unsubscriber that throws. Are the other subscriptions to be ended?
 - **Default values of await patterns that refer to a later identifier** ([[ref:await.value-pattern]]): the server throws a `ReferenceError`, the client reads an internal object, in development mode too. For a defect: development mode checks the temporal dead zone of each patterns on purpose (sveltejs/svelte#10714, sveltejs/svelte#15369). For implementation-defined behavior: no documentation or test of the reference mentions await patterns.
@@ -13064,6 +13108,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **Missing `assignment_value_stale` warnings** ([[ref:state.dev.assignment-value-stale]]): with a state proxy, `(o.x ??= []).push(1)` warns when `o` is a state variable, a parameter or an ordinary variable, but not when `o` is a prop of the `$props()` pattern, a derived, a store subscription or the item of an each block, nor when the target is `f().x` or `this.x`. The value is discarded in all these cases. For a defect: the documentation of the warning gives no such limit, and the compiler only returns before it reaches the check (`build_assignment` in `client/visitors/AssignmentExpression.js`: `transform.mutate`, or no binding). Against it: later changes made the warning more conservative on purpose (sveltejs/svelte#17574). No issue found. Implementation-defined here (Annex E).
 - **A spread `value` of a `select` that stays undefined** ([[ref:html.select.spread]]): with `<select {...{ value: undefined, title }}>`, a change of `title` deselects every option, also one that the user has selected, although the creation of the element leaves the selection to the options. For a defect: an `input` keeps what the user entered in this case ([[ref:attr.spread.input-clear]]). Against it: a defined `value` of a spread is also applied again on every update. No issue found. Implementation-defined here (Annex E).
 - **An `await` in the callee of a render tag, in an `on:` directive and in `this` of `svelte:component`** ([[ref:async.suspending.positions]]): with `experimental.async`, `{@render (await load())(x)}`, `<button on:click={h(await p)}>` and `<svelte:component this={await p} />` are accepted, and the client output has the `await` in a function that is not async, so it does not parse; for `svelte:component` the server output does not parse either (reproduced on 5.59.2 and on main at commit b7d22d3f1). For a defect: the documentation allows `await` inside the markup. For intent: the last two are deprecated syntax, and no document names these positions. Are they to be rejected at compile time or supported?
+- **A state variable in the head of a `for` statement and the iterations** ([[ref:sec-initializestatevariable]]): ECMA-262 copies the variables of `for (let i = $state(0); i < 3; i++)` for each iteration, so functions created in different iterations see different variables. Is the source copied with its value, or do all iterations share one source? The reference gives no answer: its client output does not transform the variable ([[ref:sec-annex-f-state-for-init]]), and its server output has an ordinary variable, so there functions created in the iterations return 0, 1 and 2. For one source: a state variable is bound to a source, and the copied binding is still that source. For a source per iteration: the server output, and the behavior of the variable without the rune. Found by the Lean model of package 00-front-21, which shares the source.
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 

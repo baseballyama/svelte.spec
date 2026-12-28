@@ -20,8 +20,8 @@ open SvelteReactivity.XM (DS XGraph oset recordX)
 
 variable {V X R : Type}
 
-/-- An exception propagates, or one has ended an operation. -/
-def Bad (st : TS V X R) : Prop := st.exc = true ∨ st.lost = true
+/-- An exception propagates. -/
+def Bad (st : TS V X R) : Prop := st.exc = true
 
 /-- The events of `a` are the first events of `b`, and an exception is not forgotten. -/
 def Later (a b : TS V X R) : Prop := (∃ l, b.ev = a.ev ++ l) ∧ (Bad a → Bad b)
@@ -35,10 +35,7 @@ theorem Later.trans {a b c : TS V X R} (h : Later a b) (k : Later b c) : Later a
 
 theorem K.later {x : Nat} {a b : TS V X R} (h : K x a b) : Later a b := by
   obtain ⟨l, h1, _⟩ := h.ev
-  refine ⟨⟨l, h1⟩, fun hb => ?_⟩
-  rcases hb with hb | hb
-  · exact .inl (h.exc hb)
-  · exact .inr (h.lost.trans hb)
+  exact ⟨⟨l, h1⟩, h.exc⟩
 
 theorem Step.later {a b : TS V X R} (h : Step a b) : Later a b := (h.k 0).later
 
@@ -62,7 +59,7 @@ theorem K.fate {x : Nat} {a b : TS V X R} (hl : Later a b) (h : x ∉ stkE a →
   obtain ⟨m, h3, h4⟩ := k.ev
   have : m = l := List.append_cancel_left (h3.symm.trans hl)
   subst this
-  exact .inr ⟨k.stk hs, r', h1, ⟨h2.1, h2.2.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1⟩, k.qt, .inl ⟨h2.2.2.2.2.2.1, h2.2.2.2.2.2.2, h4⟩⟩
+  exact .inr ⟨k.stk hs, r', h1, ⟨h2.1, h2.2.1.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1⟩, k.qt, .inl ⟨h2.2.2.2.2.2.1, h2.2.2.2.2.2.2, h4⟩⟩
 
 theorem Step.fate {a b : TS V X R} (h : Step a b) (x : Nat) (P : Prop) : Fate x P a b := K.fate h.later (fun _ => h.k x) P
 
@@ -236,14 +233,14 @@ theorem tail_step (st : TS V X R) : Step st { st with frames := st.frames.tail }
 
 theorem upE_other {x e : Nat} (h : x ≠ e) (f : Ef V X → Ef V X) (st : TS V X R) : K x st (upE e f st) := by
   unfold upE; split
-  · refine ⟨⟨[], by simp, rfl⟩, fun r hr => ⟨r, by simp [oset, h, hr], .refl r⟩, fun hq => ?_, id, id, rfl⟩
+  · refine ⟨⟨[], by simp, rfl⟩, fun r hr => ⟨r, by simp [oset, h, hr], .refl r⟩, fun hq => ?_, id, id, rfl, rfl⟩
     obtain ⟨⟨r, h1, h2⟩, h3⟩ := hq
     exact ⟨⟨r, by simp [oset, h, h1], h2⟩, h3⟩
   · exact .refl x st
 
 theorem upE_fields (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) :
     (upE e f st).next = st.next ∧ (upE e f st).frames = st.frames ∧ (upE e f st).stk = st.stk ∧ (upE e f st).ev = st.ev ∧
-      (upE e f st).unproc = st.unproc ∧ (upE e f st).exc = st.exc ∧ (upE e f st).lost = st.lost ∧ (upE e f st).d = st.d := by
+      (upE e f st).unproc = st.unproc ∧ (upE e f st).exc = st.exc ∧ (upE e f st).lost = st.lost ∧ (upE e f st).d = st.d ∧ (upE e f st).dry = st.dry := by
   unfold upE; split <;> simp
 
 theorem upE_at {e : Nat} {st : TS V X R} {r : Ef V X} (h : st.effs e = some r) (f : Ef V X → Ef V X) :
@@ -252,10 +249,11 @@ theorem upE_at {e : Nat} {st : TS V X R} {r : Ef V X} (h : st.effs e = some r) (
 
 /-- The well-formed states are closed under a change of one record that keeps [[Kind]] and gives a destroyed effect no teardown. -/
 theorem upE_wf {e : Nat} {f : Ef V X → Ef V X} {st : TS V X R} (w : WF st) (hk : ∀ r, (f r).k = r.k)
-    (hd : ∀ r, st.effs e = some r → (f r).dead = true → (f r).td = none) : WF (upE e f st) := by
+    (hd : ∀ r, st.effs e = some r → (f r).dead = true → (f r).td = none)
+    (hl : ∀ r, r.left = none → (f r).left = none := by intros; assumption) : WF (upE e f st) := by
   unfold upE; split
   · rename_i r hr
-    refine ⟨fun x q hq => ?_, fun x q hq hqd => ?_, fun p hp x hx => ?_⟩
+    refine ⟨fun x q hq => ?_, fun x q hq hqd => ?_, fun p hp x hx => ?_, fun h0 x q hq => ?_⟩
     · simp only [oset] at hq; split at hq
       · rename_i h; subst h; exact w.lt _ r hr
       · exact w.lt x q hq
@@ -266,21 +264,26 @@ theorem upE_wf {e : Nat} {f : Ef V X → Ef V X} {st : TS V X R} (w : WF st) (hk
       by_cases h : x = e
       · subst h; rw [hr] at h1; cases h1; exact ⟨f r, by simp [oset], (hk r).trans h2⟩
       · exact ⟨q, by simp [oset, h, h1], h2⟩
+    · simp only [oset] at hq; split at hq
+      · cases hq; exact hl r (w.lf h0 _ r hr)
+      · exact w.lf h0 x q hq
   · exact w
 
 /-- A change that `WF` does not see. -/
-theorem wf_q {a b : TS V X R} (w : WF a) (h1 : b.effs = a.effs) (h2 : b.next = a.next) (h3 : b.frames = a.frames) : WF b :=
-  ⟨by rw [h1, h2]; exact w.lt, by rw [h1]; exact w.td, by rw [h1, h3]; exact w.us⟩
+theorem wf_q {a b : TS V X R} (w : WF a) (h1 : b.effs = a.effs) (h2 : (b.next, b.lost) = (a.next, a.lost)) (h3 : b.frames = a.frames) : WF b :=
+  have h4 : b.next = a.next := congrArg Prod.fst h2
+  have h5 : b.lost = a.lost := congrArg Prod.snd h2
+  ⟨by rw [h1, h4]; exact w.lt, by rw [h1]; exact w.td, by rw [h1, h3]; exact w.us, by rw [h1, h5]; exact w.lf⟩
 
 theorem K.q {x : Nat} {a b : TS V X R} (h1 : b.effs = a.effs) (h2 : b.unproc = a.unproc) (h3 : x ∉ stkE a → x ∉ stkE b)
-    (h4 : ∃ l, b.ev = a.ev ++ l ∧ l.filter (about x) = []) (h5 : a.exc = true → b.exc = true) (h6 : b.lost = a.lost) : K x a b :=
-  ⟨h4, fun r hr => ⟨r, by rw [h1]; exact hr, .refl r⟩, by unfold Qt NP; rw [h1, h2]; exact id, h3, h5, h6⟩
+    (h4 : ∃ l, b.ev = a.ev ++ l ∧ l.filter (about x) = []) (h5 : a.exc = true → b.exc = true) (h6 : (b.lost, b.dry) = (a.lost, a.dry)) : K x a b :=
+  ⟨h4, fun r hr => ⟨r, by rw [h1]; exact hr, .refl r⟩, by unfold Qt NP; rw [h1, h2]; exact id, h3, h5, congrArg Prod.fst h6, congrArg Prod.snd h6⟩
 
 theorem weaken_step (f : Fr V X) (st : TS V X R) : Step st (weaken f st) := by
   unfold weaken; split
   · exact .refl st
   · have h1 := upE_step f.e (fun r => { r with st := if r.st = .dirty then .maybe else r.st }) st (fun r => .refl r)
-      (fun r _ _ h _ _ => by simp [h])
+      (fun r _ _ h _ _ => by unfold Ef.status at *; dsimp only; split <;> simp_all)
     refine h1.trans (step_of rfl rfl id rfl ⟨[], by simp, fun _ => rfl⟩ (fun x => ?_) (fun x hq => ⟨hq.1, ?_⟩) (fr_same rfl))
     · generalize upE _ _ st = s
       show _ ∧ s.effs x = none ∨ ∃ r r', _ ∧ s.effs x = some r' ∧ _
@@ -375,7 +378,7 @@ theorem commit_ends (td : Option (List (Nat × V))) (st : TS V X R) : Ends st (c
         refine ⟨?_, fun x hx => ((kx x (hne x hx)).trans (s2.k x)).trans (popRun_k true hS2 (hne x hx)),
           fun w => wf_q (s2.wf (w1 w)) rfl rfl rfl, s2.next.trans hf.1, by rw [popRun_stk, hS]; rfl⟩
         refine Later.trans (b := s) ⟨⟨[], by simp [hf.2.2.2.1]⟩, ?_⟩ (s2.later.trans (popRun_later ..))
-        unfold Bad; rw [hf.2.2.2.2.2.1, hf.2.2.2.2.2.2.1]; exact id
+        unfold Bad; rw [hf.2.2.2.2.2.1]; exact id
 
 theorem raise_step (st : TS V X R) : Step st (raise st) := step_q rfl rfl rfl (fun _ => rfl) rfl rfl rfl (fr_same rfl)
 
@@ -402,11 +405,11 @@ theorem abrupt_ends (st : TS V X R) : Ends st (abrupt st) := by
       refine ⟨?_, fun x hx => ((kx x (hne x hx)).trans (s1.k x)).trans (popRun_k false hS2 (hne x hx)),
         fun w => wf_q (s1.wf (w1 w)) rfl rfl rfl, s1.next.trans hf.1, by rw [popRun_stk, hS]; rfl⟩
       refine Later.trans (b := s) ⟨⟨[], by simp [hf.2.2.2.1]⟩, ?_⟩ (s1.later.trans (popRun_later ..))
-      unfold Bad; rw [hf.2.2.2.2.2.1, hf.2.2.2.2.2.2.1]; exact id
+      unfold Bad; rw [hf.2.2.2.2.2.1]; exact id
     · exact ⟨popRun_later .., fun x hx => popRun_k false hS (hne x hx), fun w => wf_q w rfl rfl rfl, rfl, by rw [popRun_stk, hS]; rfl⟩
 
 theorem abrupt_bad (st : TS V X R) : Bad (abrupt st) := by
-  unfold abrupt; split <;> exact .inl rfl
+  unfold abrupt; split <;> exact rfl
 
 /-! ### Teardown, destruction, creation, start -/
 
@@ -443,11 +446,11 @@ theorem tear_ok (e : Nat) (st : TS V X R) :
       have s := wrL_step g ws (emit (.teardown e) { st with effs := oset st.effs e { r with td := none } })
       have k1 : ∀ x, x ≠ e → K x st (emit (.teardown e) { st with effs := oset st.effs e { r with td := none } }) := by
         intro x hx
-        refine ⟨⟨[_], rfl, by simp [about, Ne.symm hx]⟩, fun q hq => ⟨q, by simp [emit, oset, hx, hq], .refl q⟩, fun hq => ?_, id, id, rfl⟩
+        refine ⟨⟨[_], rfl, by simp [about, Ne.symm hx]⟩, fun q hq => ⟨q, by simp [emit, oset, hx, hq], .refl q⟩, fun hq => ?_, id, id, rfl, rfl⟩
         obtain ⟨⟨q, h1, h2⟩, h3⟩ := hq
         exact ⟨⟨q, by simp [emit, oset, hx, h1], h2⟩, h3⟩
       have l1 : Later st (emit (.teardown e) { st with effs := oset st.effs e { r with td := none } }) := ⟨⟨[_], rfl⟩, id⟩
-      refine ⟨fun x hx => (k1 x hx).trans (s.k x), l1.trans s.later, fun w => s.wf ⟨?_, ?_, ?_⟩, s.next, s.stk, ?_⟩
+      refine ⟨fun x hx => (k1 x hx).trans (s.k x), l1.trans s.later, fun w => s.wf ⟨?_, ?_, ?_, ?_⟩, s.next, s.stk, ?_⟩
       · intro x q hq; simp only [emit, oset] at hq; split at hq
         · rename_i h; subst h; exact w.lt _ r hr
         · exact w.lt x q hq
@@ -459,9 +462,12 @@ theorem tear_ok (e : Nat) (st : TS V X R) :
         by_cases hxe : x = e
         · subst hxe; rw [hr] at h1; cases h1; exact ⟨{ r with td := none }, by simp [emit, oset], h2⟩
         · exact ⟨q, by simp [emit, oset, hxe, h1], h2⟩
+      · intro h0 x q hq; simp only [emit, oset] at hq; split at hq
+        · cases hq; exact w.lf h0 _ r hr
+        · exact w.lf h0 x q hq
       · intro q hq; cases hq
         obtain ⟨r', h1, h2⟩ := (s.k e).rec' { r with td := none } (by simp [emit, oset])
-        refine ⟨r', h1, ⟨h2.1, h2.2.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1, h2.2.2.2.2.2.1, h2.2.2.2.2.2.2⟩, fun hq => (s.k e).qt ?_, fun l hl => ?_⟩
+        refine ⟨r', h1, ⟨h2.1, h2.2.1.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1, h2.2.2.2.2.2.1, h2.2.2.2.2.2.2⟩, fun hq => (s.k e).qt ?_, fun l hl => ?_⟩
         · obtain ⟨⟨q, h1, h2⟩, h3⟩ := hq
           rw [hr] at h1; cases h1
           exact ⟨⟨{ r with td := none }, by simp [emit, oset], h2⟩, h3⟩
@@ -485,7 +491,7 @@ theorem deadOk_aux {e : Nat} {st s : TS V X R} {r : Ef V X} (hr : st.effs e = so
   have hE : ∀ y : TS V X R, Later y (emit (.destroy e) y) := fun y => ⟨⟨[_], rfl⟩, id⟩
   have hf := upE_fields e (fun r => { r with dead := true }) s
   have l1 : Later s (upE e (fun r => { r with dead := true }) s) :=
-    ⟨⟨[], by simp [hf.2.2.2.1]⟩, by unfold Bad; rw [hf.2.2.2.2.2.1, hf.2.2.2.2.2.2.1]; exact id⟩
+    ⟨⟨[], by simp [hf.2.2.2.1]⟩, by unfold Bad; rw [hf.2.2.2.2.2.1]; exact id⟩
   have k1 : ∀ (y : TS V X R) x, x ≠ e → K x y (emit (.destroy e) y) := fun y x hx =>
     .q rfl rfl id ⟨[.destroy e], rfl, by simp [about, Ne.symm hx]⟩ id rfl
   refine ⟨fun x hx => ((s1.k x).trans (upE_other hx _ s)).trans (k1 _ x hx), (s1.later.trans l1).trans (hE _),
@@ -496,7 +502,7 @@ theorem deadOk_aux {e : Nat} {st s : TS V X R} {r : Ef V X} (hr : st.effs e = so
   · rw [hr] at hq; cases hq; exact absurd h hd
   · rw [hr] at hq; cases hq
     refine ⟨{ r1 with dead := true }, by show (upE e _ s).effs e = _; rw [upE_at hr1]; simp [oset],
-      ⟨sm.1, sm.2.1, sm.2.2.1, sm.2.2.2.1, sm.2.2.2.2.1, rfl, sm.2.2.2.2.2.2⟩, fun hq => ?_, ?_⟩
+      ⟨sm.1, sm.2.1.1, sm.2.2.1, sm.2.2.2.1, sm.2.2.2.2.1, rfl, sm.2.2.2.2.2.2⟩, fun hq => ?_, ?_⟩
     · obtain ⟨⟨q, h1, h2⟩, h3⟩ := (s1.k e).qt hq
       rw [hr1] at h1; cases h1
       exact ⟨⟨{ r1 with dead := true }, by show (upE e _ s).effs e = _; rw [upE_at hr1]; simp [oset], h2⟩, by
@@ -529,7 +535,7 @@ theorem startRun_ok (e : Nat) (a0 : Option Nat) (st : TS V X R) :
   unfold startRun; split
   · rename_i r hr
     refine ⟨fun x hx => ⟨⟨[_], rfl, by simp [about, Ne.symm hx]⟩, fun q hq => ⟨q, by simp [oset, hx, hq], .refl q⟩, fun hq => ?_,
-        fun h hm => ?_, id, rfl⟩, ⟨⟨[_], rfl⟩, id⟩, fun w => ⟨?_, ?_, ?_⟩, rfl, fun q hq => ⟨rfl, rfl⟩⟩
+        fun h hm => ?_, id, rfl, rfl⟩, ⟨⟨[_], rfl⟩, id⟩, fun w => ⟨?_, ?_, ?_, ?_⟩, rfl, fun q hq => ⟨rfl, rfl⟩⟩
     · obtain ⟨⟨q, h1, h2⟩, h3⟩ := hq
       exact ⟨⟨q, by simp [oset, hx, h1], h2⟩, h3⟩
     · rcases List.mem_cons.mp hm with hm | hm
@@ -544,16 +550,19 @@ theorem startRun_ok (e : Nat) (a0 : Option Nat) (st : TS V X R) :
     · intro p hp x hx
       obtain ⟨q, h1, h2⟩ := w.us p hp x hx
       by_cases hxe : x = e
-      · subst hxe; rw [hr] at h1; cases h1; exact ⟨{ r with st := .clean, runs := r.runs + 1 }, by simp [oset], h2⟩
+      · subst hxe; rw [hr] at h1; cases h1; exact ⟨{ r with st := .clean, left := none, runs := r.runs + 1 }, by simp [oset], h2⟩
       · exact ⟨q, by simp [oset, hxe, h1], h2⟩
+    · intro h0 x q hq; simp only [oset] at hq; split at hq
+      · cases hq; rfl
+      · exact w.lf h0 x q hq
   · exact ⟨fun x _ => .refl x st, .refl st, id, rfl, fun q hq => by simp_all⟩
 
 theorem create_ok (par : Option Nat) (t : Nat) {st : TS V X R} (w : WF st) :
     (∀ x, x ≠ st.next → K x st (create g par t st)) ∧ Later st (create g par t st) ∧ WF (create g par t st) ∧
       (create g par t st).next = st.next + 1 ∧ stkE (create g par t st) = stkE st ∧
       ∃ r, (create g par t st).effs st.next = some r ∧ r.k = g.kind t ∧ r.dead = false ∧ r.st = .dirty ∧ r.t = t := by
-  refine ⟨fun x hx => ⟨⟨[_], rfl, by simp [about, Ne.symm hx]⟩, fun q hq => ⟨q, by simp [create, oset, hx, hq], .refl q⟩, fun hq => ?_, id, id, rfl⟩,
-    ⟨⟨[_], rfl⟩, id⟩, ⟨?_, ?_, ?_⟩, rfl, rfl, ⟨_, by simp only [create, oset, ↓reduceIte]; rfl, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨fun x hx => ⟨⟨[_], rfl, by simp [about, Ne.symm hx]⟩, fun q hq => ⟨q, by simp [create, oset, hx, hq], .refl q⟩, fun hq => ?_, id, id, rfl, rfl⟩,
+    ⟨⟨[_], rfl⟩, id⟩, ⟨?_, ?_, ?_, ?_⟩, rfl, rfl, ⟨_, by simp only [create, oset, ↓reduceIte]; rfl, rfl, rfl, rfl, rfl⟩⟩
   · obtain ⟨⟨q, h1, h2⟩, h3⟩ := hq
     exact ⟨⟨q, by simp [create, oset, hx, h1], h2⟩, h3⟩
   · intro x q hq; simp only [create, oset] at hq ⊢; split at hq
@@ -566,8 +575,19 @@ theorem create_ok (par : Option Nat) (t : Nat) {st : TS V X R} (w : WF st) :
     obtain ⟨q, h1, h2⟩ := w.us p hp x hx
     have := w.lt x q h1
     exact ⟨q, by simp only [create, oset]; rw [ite_eq_right (by omega)]; exact h1, h2⟩
+  · intro h0 x q hq; simp only [create, oset] at hq; split at hq
+    · cases hq; rfl
+    · exact w.lf h0 x q hq
 
 /-! ### Every task -/
+
+theorem live_of {a b : Bool} (h : a = true → b = true) (hb : b = false) : a = false := by
+  cases a with
+  | false => rfl
+  | true => rw [h rfl] at hb; cases hb
+
+/-- No exception propagates, or the machine did not run out of fuel. -/
+def Ok (st : TS V X R) : Prop := st.exc = false ∨ st.dry = false
 
 /-- What a task does to the state: `Fate` for every effect, with the root effects that the task itself destroys; `pop` says
   that it ends the innermost run. -/
@@ -575,26 +595,25 @@ structure Good (P : Nat → Prop) (pop : Bool) (a b : TS V X R) : Prop where
   later : Later a b
   exc : a.exc = true → b.exc = true
   lost : b.lost = a.lost
+  dry : a.dry = true → b.dry = true
+  fuel : b.dry = true → a.dry = true ∨ b.exc = true
   next : a.next ≤ b.next
   wf : WF b
-  stk : b.exc = false → stkE b = if pop then (stkE a).tail else stkE a
+  stk : Ok b → stkE b = if pop then (stkE a).tail else stkE a
   fate : ∀ x, Fate x (P x) a b
 
 theorem Good.trans {P : Nat → Prop} {p : Bool} {a b c : TS V X R} (h : Good P false a b) (k : WF b → Good P p b c) : Good P p a c := by
   have k := k h.wf
-  refine ⟨h.later.trans k.later, k.exc ∘ h.exc, k.lost.trans h.lost, Nat.le_trans h.next k.next, k.wf, fun he => ?_, fun x => (h.fate x).trans (k.fate x)⟩
-  have hb : b.exc = false := by
-    cases hb : b.exc with
-    | false => rfl
-    | true => rw [k.exc hb] at he; cases he
+  refine ⟨h.later.trans k.later, k.exc ∘ h.exc, k.lost.trans h.lost, k.dry ∘ h.dry, fun hd => (k.fuel hd).elim (fun h1 => (h.fuel h1).imp id k.exc) .inr, Nat.le_trans h.next k.next, k.wf, fun he => ?_, fun x => (h.fate x).trans (k.fate x)⟩
+  have hb : Ok b := he.imp (live_of k.exc) (live_of k.dry)
   rw [k.stk he, h.stk hb]; rfl
 
 theorem Good.step {P : Nat → Prop} {a b : TS V X R} (w : WF a) (h : Step a b) : Good P false a b :=
-  ⟨h.later, (h.k 0).exc, (h.k 0).lost, Nat.le_of_eq h.next.symm, h.wf w, fun _ => h.stk, fun x => h.fate x _⟩
+  ⟨h.later, (h.k 0).exc, (h.k 0).lost, (h.k 0).dry.trans, fun hd => .inl ((h.k 0).dry.symm.trans hd), Nat.le_of_eq h.next.symm, h.wf w, fun _ => h.stk, fun x => h.fate x _⟩
 
 theorem Good.weak {P Q : Nat → Prop} {p : Bool} {a b : TS V X R} (h : Good P p a b)
     (hp : ∀ x r, a.effs x = some r → r.k = .root → P x → Q x) : Good Q p a b :=
-  ⟨h.later, h.exc, h.lost, h.next, h.wf, h.stk, fun x => (h.fate x).weak (hp x)⟩
+  ⟨h.later, h.exc, h.lost, h.dry, h.fuel, h.next, h.wf, h.stk, fun x => (h.fate x).weak (hp x)⟩
 
 /-- Exceptions are not forgotten and an operation is not marked as failed by the operations on one effect. -/
 theorem K.exc' {x : Nat} {a b : TS V X R} (h : K x a b) : (a.exc = true → b.exc = true) ∧ b.lost = a.lost := ⟨h.exc, h.lost⟩
@@ -612,7 +631,7 @@ theorem Good.ends {P : Nat → Prop} {a b : TS V X R} (w : WF a) (h : Ends a b) 
         · have := ih y hy; omega
     have := this _ _ hm; omega
   obtain ⟨x, hx⟩ := hb
-  exact ⟨h.later, (h.k x hx).exc, (h.k x hx).lost, Nat.le_of_eq h.next.symm, h.wf w, fun _ => h.stk, fun x => K.fate h.later (h.k x) _⟩
+  exact ⟨h.later, (h.k x hx).exc, (h.k x hx).lost, (h.k x hx).dry.trans, fun hd => .inl ((h.k x hx).dry.symm.trans hd), Nat.le_of_eq h.next.symm, h.wf w, fun _ => h.stk, fun x => K.fate h.later (h.k x) _⟩
 
 /-- What a task needs: RunEffect is performed only for an effect that is neither a branch nor a root effect, and that has a
   dependency or a mark `dirty`. -/
@@ -645,7 +664,7 @@ theorem finish_good (e : Nat) {st : TS V X R} (w : WF st) : Good (fun x => x = e
   have ne : ∃ x, x ≠ e := ⟨e + 1, by omega⟩
   obtain ⟨y, hy⟩ := ne
   have k := (t1 y hy).trans (m1 y hy)
-  refine ⟨t2.trans m2, k.exc, k.lost, Nat.le_of_eq (m4.trans t4).symm, m3 (t3 w) (fun r hr => ?_), fun _ => m5.trans t5, fun x => ?_⟩
+  refine ⟨t2.trans m2, k.exc, k.lost, k.dry.trans, fun hd => .inl (k.dry.symm.trans hd), Nat.le_of_eq (m4.trans t4).symm, m3 (t3 w) (fun r hr => ?_), fun _ => m5.trans t5, fun x => ?_⟩
   · cases hs : st.effs e with
     | none =>
       have h : tear g e st = st := tear_none g (fun r h => by rw [hs] at h; cases h)
@@ -698,8 +717,11 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
   | zero =>
     intro t st w _
     have s := raise_step st
+    have s2 : ∀ x, K x (raise st) { raise st with dry := true } → Fate x (tp t x) st { raise st with dry := true } := fun x k => (s.fate x _).trans (K.fate k.later (fun _ => k) _)
     unfold go
-    exact ⟨s.later, (s.k 0).exc, rfl, Nat.le_refl _, s.wf w, fun h => (nomatch h), fun x => s.fate x _⟩
+    refine ⟨s.later, (s.k 0).exc, rfl, fun _ => rfl, fun _ => .inr rfl, Nat.le_refl _, wf_q (s.wf w) rfl rfl rfl, fun h => (h.elim (fun h => nomatch h) (fun h => nomatch h)), fun x => ?_⟩
+    have f := s.fate x (tp t x)
+    exact ⟨f.1, f.2⟩
   | succ n ih =>
     intro t st w hp
     -- a prefix of elementary steps
@@ -742,11 +764,11 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
             · rw [hdead hl] at sa ⊢
               exact g1.trans (fun w => .step w sa)
             · have hex : (tear g e a2).exc = true := by simpa [hl] using hc
-              refine ⟨Hl.trans sa.later, (sa.k 0).exc ∘ ky.exc ∘ g1.exc, ky.lost.trans g1.lost, Nat.le_trans g1.next (Nat.le_of_eq t4.symm),
-                sa.wf (t3 g1.wf), fun h => (by rw [show (tear g e a2).exc = false from h] at hex; cases hex), fun x => ?_⟩
+              refine ⟨Hl.trans sa.later, (sa.k 0).exc ∘ ky.exc ∘ g1.exc, ky.lost.trans g1.lost, ky.dry.trans ∘ g1.dry, fun hd => (g1.fuel (ky.dry.symm.trans hd)).imp id ky.exc, Nat.le_trans g1.next (Nat.le_of_eq t4.symm),
+                sa.wf (t3 g1.wf), fun h => t5.trans (g1.stk (.inr (live_of ky.dry.trans (h.resolve_left (fun h => by rw [show (tear g e a2).exc = false from h] at hex; cases hex))))), fun x => ?_⟩
               by_cases hx : x = e
               · subst hx
-                exact .started (Hl.trans sa.later) hq (fun q h => by rw [hr] at h; cases h; exact hb) (fun _ _ => .inr (.inl hex))
+                exact .started (Hl.trans sa.later) hq (fun q h => by rw [hr] at h; cases h; exact hb) (fun _ _ => .inr hex)
               · exact (F2 x hx).trans (sa.fate x _)
           · rename_i hc
             simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_true, Bool.not_eq_false] at hc
@@ -759,12 +781,10 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
             generalize startRun e st.act (tear g e a2) = a3 at u1 u2 u3 u4 u5 u6 kz ge ⊢
             generalize go g n (.exec (g.prog r.t r.runs)) a3 = b at ge ⊢
             have HL := (Hl.trans u2).trans ge.later
-            refine ⟨HL, ge.exc ∘ kz.exc ∘ ky.exc ∘ g1.exc, ge.lost.trans (kz.lost.trans (ky.lost.trans g1.lost)),
+            refine ⟨HL, ge.exc ∘ kz.exc ∘ ky.exc ∘ g1.exc, ge.lost.trans (kz.lost.trans (ky.lost.trans g1.lost)), ge.dry ∘ kz.dry.trans ∘ ky.dry.trans ∘ g1.dry,
+              fun hd => (ge.fuel hd).elim (fun h1 => (g1.fuel (ky.dry.symm.trans (kz.dry.symm.trans h1))).imp id (ge.exc ∘ kz.exc ∘ ky.exc)) .inr,
               Nat.le_trans g1.next (Nat.le_trans (Nat.le_of_eq (u4.trans t4).symm) ge.next), ge.wf, fun h => ?_, fun x => ?_⟩
-            · have h2 : a2.exc = false := by
-                cases h2 : a2.exc with
-                | false => rfl
-                | true => rw [ky.exc h2] at hex; cases hex
+            · have h2 : Ok a2 := h.imp (live_of (ge.exc ∘ kz.exc ∘ ky.exc)) (live_of (ge.dry ∘ kz.dry.trans ∘ ky.dry.trans))
               rw [ge.stk h, u5, t5, g1.stk h2]; rfl
             · by_cases hx : x = e
               · subst hx
@@ -810,7 +830,7 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
         have s := emit_step (V := V) (.ask e) (fun _ => rfl) st
         have g0 := ih (.destroyE e) (emit (.ask e) st) (s.wf w) trivial
         have g1 : Good (fun _ => False) false st (go g n (.destroyE e) (emit (.ask e) st)) :=
-          ⟨s.later.trans g0.later, g0.exc, g0.lost, g0.next, g0.wf, g0.stk, fun x => (g0.fate x).ask⟩
+          ⟨s.later.trans g0.later, g0.exc, g0.lost, g0.dry, g0.fuel, g0.next, g0.wf, g0.stk, fun x => (g0.fate x).ask⟩
         split
         · exact g1.trans (ab _)
         · exact g1.trans (again _ _)
@@ -827,11 +847,11 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
         have cr : ∀ (a : TS V X R), WF a → Good (fun _ => False) false a (create g par t a) := fun a w => by
           obtain ⟨c1, c2, c3, c4, c5, _⟩ := create_ok g par t w
           have k := c1 (a.next + 1) (by omega)
-          refine ⟨c2, k.exc, k.lost, by omega, c3, fun _ => c5, fun x => ⟨c2, fun l hl hs r hr => ?_⟩⟩
+          refine ⟨c2, k.exc, k.lost, k.dry.trans, fun hd => .inl (k.dry.symm.trans hd), by omega, c3, fun _ => c5, fun x => ⟨c2, fun l hl hs r hr => ?_⟩⟩
           exact (K.fate c2 (fun _ => c1 x (Nat.ne_of_lt (w.lt x r hr))) _).2 l hl hs r hr
         have run : ∀ (a b : TS V X R), Step a b → a.next = st.next → WF a → ∀ s : TS V X R, Step (create g par t a) s → 
             let st2 := go g n (.exec (g.prog t 0)) (startRun st.next st.act s)
-            Good (fun _ => False) false a st2 ∧ Good (fun _ => False) false a (go g n (.destroyE st.next) st2) := by
+            Good (fun _ => False) false a st2 ∧ ∀ fr, Good (fun _ => False) false a (go g n (.destroyE st.next) { st2 with fresh := fr }) := by
           intro a _ _ hn wa s hs
           obtain ⟨c1, c2, c3, c4, c5, r, c6, _⟩ := create_ok g par t wa
           have g1 := (cr a wa).trans (fun w => .step (P := fun _ => False) w hs)
@@ -842,7 +862,8 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
           have kz := u1 (st.next + 1) (by omega)
           dsimp only
           have g2 : Good (fun _ => False) false a (go g n (.exec (g.prog t 0)) (startRun st.next st.act s)) := by
-            refine ⟨(g1.later.trans u2).trans ge.later, ge.exc ∘ kz.exc ∘ g1.exc, ge.lost.trans (kz.lost.trans g1.lost),
+            refine ⟨(g1.later.trans u2).trans ge.later, ge.exc ∘ kz.exc ∘ g1.exc, ge.lost.trans (kz.lost.trans g1.lost), ge.dry ∘ kz.dry.trans ∘ g1.dry,
+              fun hd => (ge.fuel hd).elim (fun h1 => (g1.fuel (kz.dry.symm.trans h1)).imp id (ge.exc ∘ kz.exc)) .inr,
               Nat.le_trans g1.next (Nat.le_trans (Nat.le_of_eq u4.symm) ge.next), ge.wf, fun h => ?_, fun x => ?_⟩
             · rw [ge.stk h, u5]
               show stkE s = stkE a
@@ -850,14 +871,13 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
             · refine ⟨(g1.later.trans u2).trans ge.later, fun l hl hs r hr => ?_⟩
               have hx : x ≠ st.next := hn ▸ Nat.ne_of_lt (wa.lt x r hr)
               exact (((g1.fate x).trans (K.fate u2 (fun _ => u1 x hx) _)).trans (ge.fate x)).2 l hl hs r hr
-          refine ⟨g2, ?_⟩
+          refine ⟨g2, fun fr => ?_⟩
+          have g2 : Good (fun _ => False) false a { go g n (.exec (g.prog t 0)) (startRun st.next st.act s) with fresh := fr } :=
+            g2.trans (fun w => .step (P := fun _ => False) w (step_q rfl rfl rfl id rfl rfl rfl (fr_same rfl)))
           have gd := ih (.destroyE st.next) _ g2.wf trivial
           have g3 : Later a _ := g2.later.trans gd.later
-          refine ⟨g3, gd.exc ∘ g2.exc, gd.lost.trans g2.lost, Nat.le_trans g2.next gd.next, gd.wf, fun h => ?_, fun x => ⟨g3, fun l hl hs r hr => ?_⟩⟩
-          · have h2 : (go g n (.exec (g.prog t 0)) (startRun st.next st.act s)).exc = false := by
-              cases h2 : (go g n (.exec (g.prog t 0)) (startRun st.next st.act s)).exc with
-              | false => rfl
-              | true => rw [gd.exc h2] at h; cases h
+          refine ⟨g3, gd.exc ∘ g2.exc, gd.lost.trans g2.lost, gd.dry ∘ g2.dry, fun hd => (gd.fuel hd).elim (fun h1 => (g2.fuel h1).imp id gd.exc) .inr, Nat.le_trans g2.next gd.next, gd.wf, fun h => ?_, fun x => ⟨g3, fun l hl hs r hr => ?_⟩⟩
+          · have h2 : Ok (go g n (.exec (g.prog t 0)) (startRun st.next st.act s)) := h.imp (live_of gd.exc) (live_of gd.dry)
             exact (gd.stk h).trans (g2.stk h2)
           · have hx : x ≠ st.next := hn ▸ Nat.ne_of_lt (wa.lt x r hr)
             exact ((g2.fate x).trans ((gd.fate x).weak (fun _ _ _ h => hx h))).2 l hl hs r hr
@@ -877,15 +897,15 @@ theorem go_good : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st 
             · exact .inl ⟨q, by simp [hf, hq], he⟩
           · refine scheduleE_step _ _ _ (fun _ hq => ?_)
             obtain ⟨⟨q, h1, _, h2, _⟩, _⟩ := hq
-            rw [c6] at h1; cases h1; exact h2 c9
+            rw [c6] at h1; cases h1; exact h2 ((status_nc (by rw [c9]; simp)).trans c9)
         · have se := ensure_step st
           have R := run (ensure st) _ (.refl _) se.next (se.wf w) _ (.refl _)
           split
-          · exact st' w se (fun _ => R.2)
+          · exact st' w se (fun _ => R.2 (go g n _ _).fresh)
           · exact (st' w se (fun _ => R.1)).trans (fun w => .step w (attach_step _ _ _))
         · have R := run st _ (.refl _) rfl w { create g par t st with fresh := (st.next, st.nfl) :: st.fresh } (step_q rfl rfl rfl id rfl rfl rfl (fr_same rfl))
           split
-          · exact R.2
+          · exact R.2 st.fresh
           · exact R.1.trans (fun w => .step w (attachS_step _ _ _ _))
     | destroyE e =>
       show Good (fun x => x = e) false st _

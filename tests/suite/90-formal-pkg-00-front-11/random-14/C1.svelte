@@ -2,11 +2,9 @@
 <svelte:options runes />
 
 <script>
-	import C2 from './C2.svelte';
-	let { p4, b5 = $bindable() } = $props();
-	let v6 = $state(((p4 === 1) ? p4 : p4));
-	$effect(() => { console.log(8, document.querySelector('main').textContent); console.log(9, (v6 === 2)); return () => console.log(8, 'stop'); });
-	$effect.pre(() => { console.log(10, 'pre'); console.log(11, 0); return () => console.log(10, 'stop'); });
+	let { p5 } = $props();
+	let v6 = $state(p5);
+	$effect(() => { console.log(9, document.querySelector('main').textContent); return () => console.log(9, 'stop'); });
 </script>
 
-<div title={((0 === 3) ? ((v6 + v6) + p4) : undefined)} onclick={() => { console.log(12, ((v6 === 1) ? 0 : ((b5 === 0) ? v6 : b5))); b5 = (((b5 === 0) ? b5 : v6) + (b5 + b5)); }}><section onclick={() => { b5 = (b5 + 1); }}><b>a {b5}&amp;<span title={b5}><span>&lt;{((b5 === 3) ? (v6 + p4) : v6)}&amp;{(v6 === 2)}</span><section title={((b5 === 2) ? (b5 + v6) : b5)} onclick={() => { console.log(13, 3); v6 = (v6 + 1); }}><section title={b5}><div title={((1 === 2) ? (p4 + ((b5 === 3) ? v6 : p4)) : undefined)} onclick={() => { console.log(14, 2); b5 = (((1 === 2) ? b5 : 3) + v6); }}></div>&lt;{p4}.{(b5 === 0)}</section></section>&lt;{b5} b{(p4 === 2)}</span></b>n={v6}.<span title={p4}><b onclick={() => { v6 = (v6 + 1); }}><div></div><div title={v6}></div></b></span></section>{(b5 + (v6 + p4))}<C2 /></div>
+{#if (v6 === 2)}{#if (p5 === 3)}{(p5 + ((v6 === 2) ? p5 : p5))}<div title={((p5 === 1) ? (((v6 === 2) ? p5 : p5) + v6) : undefined)} onclick={() => { v6 = (v6 + 1); }}>n={v6}.{(p5 === 3)}</div>{/if}{#if (p5 === 0)}<span title={((3 === 0) ? v6 : undefined)} onclick={() => { v6 = (v6 + 1); }}>{((3 === 0) ? v6 : 3)}</span>{1}{/if}<div title={((v6 === 3) ? v6 : undefined)}></div>{/if}<div title={((v6 + 1) + ((v6 === 1) ? v6 : v6))} onclick={() => { v6 = v6; }}>n={0}&amp;{(3 === 1)}{#if (3 === 1)}<b title={(v6 + ((3 === 2) ? p5 : v6))}></b><div title={((v6 === 1) ? (p5 + 3) : v6)} onclick={() => { console.log(10, v6); v6 = ((v6 === 3) ? ((3 === 3) ? v6 : v6) : v6); }}></div>&lt;{v6}&amp;{(v6 === 0)}{:else}&lt;{(((p5 === 0) ? v6 : p5) + 3)}&amp;{(p5 === 0)}<section onclick={() => { v6 = ((v6 === 2) ? v6 : (v6 + v6)); }}></section>{/if}</div>

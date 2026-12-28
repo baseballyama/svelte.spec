@@ -2,13 +2,11 @@
 <svelte:options runes />
 
 <script>
-	let { p12 } = $props();
-	let v13 = $state((p12 + p12));
-	let d14 = $derived((p12 === 1));
-	let v15 = $state.raw([3,1]);
-	$effect(() => { console.log(16, document.querySelector('main').textContent); return () => console.log(16, 'stop'); });
-	$effect(() => { console.log(17, document.querySelector('main').textContent); console.log(18, 2); return () => console.log(17, 'stop'); });
-	console.log(19, (d14 ? p12 : p12));
+	let { b10 = $bindable() } = $props();
+	let v11 = $state(b10);
+	let v12 = $state(false);
+	let d13 = $derived(b10);
+	$effect(() => { console.log(18, document.querySelector('main').textContent); return () => console.log(18, 'stop'); });
 </script>
 
-{((v13 + p12) + ((p12 === 1) ? p12 : p12))}
+&lt;{b10}&amp;{v12}

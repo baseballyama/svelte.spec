@@ -2,31 +2,31 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[1,2],[9,1],[19,8],[19,8],[13,"4144n=2&true44n=2&true"],[14,4],[15,12],[16,"4144n=2&true44n=2&true"],[17,"4144n=2&true44n=2&true"],[18,4],[13,"4144n=2&true44n=2&true"],[14,4],[15,12],[16,"4144n=2&true44n=2&true"],[17,"4144n=2&true44n=2&true"],[18,4],[2,"4144n=2&true44n=2&true"],[3,1]],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"};
+const start = {"log":[[1,"pre"],[7,3],[10,"3"],[11,false],[8,"3"],[2,"3"],[3,false]],"html":"<span title=\"6\"></span>3<span></span>"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":2,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":2,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":3,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":0,"log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"flush","log":[],"html":"<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>"},
-	{"do":"unmount","log":[[7,"stop"],[13,"stop"],[16,"stop"],[17,"stop"],[13,"stop"],[16,"stop"],[17,"stop"],[2,"stop"],[4,"stop"]],"html":""}
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":1,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":1,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
+	{"do":"unmount","log":[[1,"stop"],[10,"stop"],[12,"stop"],[8,"stop"],[9,"stop"],[2,"stop"],[4,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 64 (generated from the Lean model)",
+	description: "random component 74 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":1},
-	ssrHtml: "<div><b></b></div>4144n=2&amp;true<section></section>44n=2&amp;true<section></section>",
+	props: {"p1":3},
+	ssrHtml: "<span title=\"6\"></span>3<span></span>",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

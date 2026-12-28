@@ -2,30 +2,31 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[1,16],[2,"pre"],[3,0],[4,12],[20,"pre"],[7,"13a 0&a 0&false016"],[8,false]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>16"};
+const start = {"log":[[1,"pre"],[2,2],[3,6],[4,"pre"],[10,0],[16,"pre"],[17,7],[13,"a 6&false2n=3 b"],[14,3],[15,false],[5,"a 6&false2n=3 b"],[6,false],[7,2],[16,"stop"],[16,"pre"],[17,3],[13,"stop"],[13,"a 6&false2n=1 b"],[14,1],[15,false]],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":6,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>16"},
-	{"do":"flush","log":[[2,"stop"],[2,"pre"],[3,0],[4,13]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>18"},
-	{"do":3,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>18"},
-	{"do":3,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>18"},
-	{"do":"flush","log":[[2,"stop"],[2,"pre"],[3,0],[4,15]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>22"},
-	{"do":6,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>22"},
-	{"do":"flush","log":[[2,"stop"],[2,"pre"],[3,0],[4,16]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>24"},
-	{"do":0,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>24"},
-	{"do":6,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>24"},
-	{"do":"flush","log":[[2,"stop"],[2,"pre"],[3,0],[4,18]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>28"},
-	{"do":6,"log":[],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>28"},
-	{"do":"flush","log":[[2,"stop"],[2,"pre"],[3,0],[4,19]],"html":"<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>30"},
-	{"do":"unmount","log":[[2,"stop"],[5,"stop"],[7,"stop"],[20,"stop"],[21,"stop"],[25,"stop"]],"html":""}
+	{"do":2,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"flush","log":[[13,"stop"],[13,"a 6&false2n=1 b"],[14,1],[15,true]],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":1,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":0,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"flush","log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":0,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":0,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"flush","log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":0,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":2,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"flush","log":[[13,"stop"],[13,"a 6&false2n=1 b"],[14,1],[15,false]],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":2,"log":[],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"flush","log":[[13,"stop"],[13,"a 6&false2n=1 b"],[14,1],[15,true]],"html":"a 6&amp;false<span>2</span><span><span>n=1 b</span></span>"},
+	{"do":"unmount","log":[[1,"stop"],[4,"stop"],[16,"stop"],[13,"stop"],[5,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 35 (generated from the Lean model)",
+	description: "random component 39 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":4},
-	ssrHtml: "<span><b title=\"2\">1</b><b title=\"0\"></b><section><b title=\"0\"><b title=\"0\"></b><span>3<span></span>a 0&amp;</span>a 0&amp;false</b><div title=\"0\"><section></section>0</div></section></span>16",
+	props: {"p1":2},
+	ssrHtml: "a 6&amp;false<span>2</span><span><span>n=3 b</span></span>",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

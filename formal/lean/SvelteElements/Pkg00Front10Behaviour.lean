@@ -8,7 +8,7 @@
   proof that the model satisfies the whole clause. `Behaves` maps an export to its structure, and
   is false for an export without one; `exports_behave` joins it with the linking of
   SvelteStdlib/Pkg00Front10.lean. The exports whose clauses have a requirement without a theorem
-  are in `pending` (conformance.runtime.exports is therefore not claimed); `accounted` proves that
+  are in `pending` (conformance.runtime.exports is proved for all exports in Pkg00Front18.lean); `accounted` proves that
   the two lists together are the table.
   See spec/93-annex-d-formal/10-stdlib.md (sec-annex-d-stdlib-pkg-runtime-exports).
 -/

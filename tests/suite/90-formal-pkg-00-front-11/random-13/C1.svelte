@@ -3,15 +3,16 @@
 
 <script>
 	import { onDestroy } from 'svelte';
-	let { p6, p7 } = $props();
-	let v8 = $state.raw([1,3,2,4]);
-	let d9 = $derived((p7 === 2));
-	let v10 = $state(p6);
-	let d11 = $derived((0 + (p6 + p6)));
-	let v12 = $state(d11);
-	let d13 = $derived((d11 + (p6 + p7)));
-	onDestroy(() => console.log(7, 'stop'));
-	console.log(9, d13);
+	import C2 from './C2.svelte';
+	let { p3, p4, b5 = $bindable() } = $props();
+	let v6 = $state(false);
+	let d7 = $derived(p3);
+	let v8 = $state((v6 ? b5 : d7));
+	let d9 = $derived(v6);
+	let v10 = $state(false);
+	console.log(7, p4);
+	$effect(() => { console.log(8, document.querySelector('main').textContent); return () => console.log(8, 'stop'); });
+	onDestroy(() => console.log(9, 'stop'));
 </script>
 
-<b onclick={() => { v8 = [2,4,1,3]; }}></b>
+<C2 p11={d7} p12={v8} />

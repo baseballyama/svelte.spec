@@ -271,26 +271,30 @@
 		"note": "For every component, module, options and answers of the oracles, each warning of the functions that check-unified and check-module-unified run has a code of the table of compile warnings of Annex C (which the generator compares with the annex). css_unused_selector, the one code of the selector analysis of SvelteStyle, enters through the parameter `unused`, an arbitrary list, so the theorem holds for the selectors that SvelteStyle reports (Pkg17Styling05.reported); the test warnings-styles takes them from there. The model is connected to the reference by tests at the reference level that compare whole multisets of codes, with 79 of the 81 codes; the others are options_renamed_ssr_dom (the harness sets `generate`; a #guard has it for the model) and the reserved a11y_incorrect_aria_attribute_type_id. Generated tests: 90-formal-pkg-00-front-08."
 	},
 	"conformance.compiler.module": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Pkg00Front14.compile",
-			"SvelteStatic.Pkg00Front14.TSource.erase",
-			"SvelteStatic.Pkg00Front14.TSource.compile",
-			"SvelteRender.Pkg00Front14.compileProgram",
-			"SvelteRender.Pkg00Front14.lowerItem",
-			"SvelteStatic.Unified.checkModuleFull",
-			"SvelteStatic.Unified.checkModuleU",
-			"SvelteRender.Pkg00Front14.linked"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg00Front21.module_compiles",
+			"SvelteRender.Pkg00Front21.ts_module_compiles",
+			"SvelteRender.Pkg00Front21.strip_source",
+			"SvelteRender.Pkg00Front21.strip_none",
+			"SvelteRender.Pkg00Front21.strip_toEs",
+			"SvelteRender.Pkg00Front21.evMod_compRec",
+			"SvelteRender.Pkg00Front21.ev_comp",
+			"SvelteRender.Pkg00Front21.compD_ok",
+			"SvelteRender.Pkg00Front21.compEl_ok",
+			"SvelteRender.Pkg00Front21.compDP_ok",
+			"SvelteRender.Pkg00Front21.compDE_ok",
+			"SvelteRender.Pkg00Front21.infoOf_kind",
+			"SvelteRender.Pkg00Front21.infoOf_free",
+			"SvelteRender.Pkg00Front21.infoOf_unchecked",
+			"SvelteRender.Pkg00Front21.esRune_toEs",
+			"SvelteRender.Pkg00Front21.esInit_toEs",
+			"SvelteStatic.Pkg00Front14.accepted_iff",
+			"SvelteStatic.Pkg00Front14.earlyError_iff",
+			"SvelteStatic.Pkg00Front14.erase_none",
+			"SvelteStatic.Pkg00Front14.ts_accepted"
 		],
-		"tests": [
-			"90-formal-pkg-00-front-14",
-			"90-formal-static-es",
-			"90-formal-static-int",
-			"90-formal-static-unified",
-			"90-formal-reactivity-machine",
-			"90-formal-reactivity-values"
-		],
-		"note": "Acceptance, for the whole language: `accepted_iff`: for every answer of the ECMAScript parser and all options, `compile` accepts if and only if no rule rejects (the options, the text, or one of the 18 rules of `EarlyError`), with `earlyError_iff` for the errors of moduleFullLate, the function of `check-module-unified`. `.svelte.ts`, for the whole of TypeScript in `Ts`: `erase_none` (a module has no erasure exactly when it has a construct of sec-typescript-early-errors) and `ts_accepted`. Semantics, for a fragment of ECMAScript: `compileProgram` erases, checks and translates the trees to the machine of package 01-source-text-05; `lowerE_evals`, `evals_lowerE`, `lowerI_builds`, `initOf_iff`, `declared_value`, `derived_value`, `assigned_value`, `added_value`, `logged_value`, `effect_value`, `exported_names`, `import_local`, `runs_once`, `compileFiles_ok` and `compileFiles_rejected` say that the translation keeps the meaning of the trees. A module outside the fragment is accepted and not run. The operands are a condition on the run: `Evals` has the premises `adds` and `owns`, and `declared_value` and `assigned_value` have the hypothesis `fine`; the command does not check it, so for a program that violates it the output of `svelte-module` is not that of the program. `compiled_derived` (with `linked_derived`): for a program that passes the check `linked` of the command, `derived_value` needs no hypothesis about the order of the deriveds. The other static hypotheses follow from the same check (`linked_unique`, `linked_decl`, `linked_set`). The parser is an oracle. Not covered by the semantics: arrow functions and closures as values (only the arrow functions given to $derived.by, $effect.root and $effect), functions declared inside functions, assignments to parameters, a return that is not the last statement; classes with their state fields; control flow (if, switch, loops, try, labels, blocks); destructuring, spread and rest; operators other than +, ===, = and +=, and update expressions; a `+` other than a sum of two integers of absolute value up to 2^53 or a concatenation with a string or an object without own `toString` and `valueOf` (so not `undefined + 1`, `true + 1`, or the text of a function), a property read of anything but an object, a state proxy or a namespace (so not `'abc'.length`), and the inherited properties of an object; template literals, arrays, new, regular expressions, computed keys that are no literals, object literals with methods or accessors; references to globals; writes to properties of ordinary objects and to missing properties of a state proxy; await, async functions and generators (Es does not record that a function is one, only the side table does for generators); the temporal dead zone; $state.snapshot, $state.eager, $effect.pre, $effect.tracking, $effect.pending, $inspect, $inspect.trace, an $effect that does more than output one value, and teardown functions; numbers other than integers up to 2^53; the evaluation in server output."
+		"note": "Acceptance and semantics for the whole syntax of ECMAScript 2025 modules. `module_compiles`: `Mod.compile` accepts exactly the modules that no rule rejects (`Acceptable`, package 00-front-14), and the output of an accepted module, evaluated as ECMAScript with calls of the runtime, performs the same operations, in the same order and with the same arguments, as the module evaluated by the rules of this document, for every type of values, every completion of every operation, and every bound of the loops. It follows from `ev_comp` (all trees, by induction) and `evMod_compRec` (linking, import attributes, exports). `ts_module_compiles`: the same for .svelte.ts: the compilation removes the types from the whole syntax trees (`TMod.strip`, which keeps operators, keys, labels and function kinds), exactly when the module has no construct of sec-typescript-early-errors (`strip_none`), and what the static rules read of the result is the erasure of package 03-scoping-09 (`strip_source`, `strip_toEs`). The answers of the static semantics are computed from the static models (`infoOf_kind`, `infoOf_free`, `esRune_toEs`, `esInit_toEs`); in production mode and on the server they ask for no check of development mode (`infoOf_unchecked`). Limits: the ECMAScript parser is an oracle; the operations of ECMA-262 and the functions of the runtime (get, set, derived, effect, ...) are parameters, so the theorem says which runtime function is called with what, and no theorem connects these functions with the machine of Annex D.1; which nodes a svelte-ignore comment covers is given with the tree; the interpreter that runs the tests (Host) has no theorem. Generated tests: 90-formal-pkg-00-front-21."
 	},
 	"conformance.runtime.client": {
 		"kind": "executable",
@@ -300,7 +304,12 @@
 			"SvelteRender.update",
 			"SvelteSSR.Pkg00Front11.runClient",
 			"SvelteSSR.Pkg00Front11.mountApp",
-			"SvelteSSR.Pkg00Front11.flushN"
+			"SvelteSSR.Pkg00Front11.flushN",
+			"SvelteSSR.Pkg00Front19.AppX.lower",
+			"SvelteSSR.Pkg00Front19.AppX.sem",
+			"SvelteSSR.Pkg00Front19.semA",
+			"SvelteSSR.Pkg00Front19.RunsW",
+			"SvelteSSR.Pkg00Front11.batch"
 		],
 		"tests": [
 			"90-formal-render",
@@ -308,9 +317,10 @@
 			"90-formal-render-bindings-events",
 			"90-formal-render-link",
 			"90-formal-reactivity-machine",
-			"90-formal-pkg-00-front-11"
+			"90-formal-pkg-00-front-11",
+			"90-formal-pkg-00-front-19"
 		],
-		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component and every sequence of clicks, writes, flushes and `unmount`: `client_mount` and `client_flush` give the DOM after mount and after each flush that ends, `client_runs` the whole trace (side effects in order, and the DOM) against the relation `Runs`, which does not mention the machine; it needs that effects do not write. With writing effects `client_batch` gives the order of the user effects of a batch and the document that they see. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.client_mount`, `SvelteSSR.Pkg00Front11.client_flush`, `SvelteSSR.Pkg00Front11.client_unmount`, `SvelteSSR.Pkg00Front11.client_waits`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_batch`, `SvelteSSR.Pkg00Front11.flush_ev`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, and arrays are only collections of each blocks. For the core language of SvelteRender: `mount_view`, `update_view` and `dom_after_flush` (DOM), with separate models for the order of side effects."
+		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component and every sequence of clicks, writes, flushes and `unmount`: `client_mount` and `client_flush` give the DOM after mount and after each flush that ends, `client_runs` the whole trace (side effects in order, and the DOM) against the relation `Runs`, which does not mention the machine; it needs that effects do not write. With writing effects `client_batch` gives what a batch does before its user effects, the order of the user effects and the document that they see. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.client_mount`, `SvelteSSR.Pkg00Front11.client_flush`, `SvelteSSR.Pkg00Front11.client_unmount`, `SvelteSSR.Pkg00Front11.client_waits`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_batch`, `SvelteSSR.Pkg00Front11.flush_ev`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, arrays are only collections of each blocks, and no block, `pre` effect or derived reads the item variable of an `{#each}` without keys (nor any effect if an effect writes). For the core language of SvelteRender: `mount_view`, `update_view` and `dom_after_flush` (DOM), with separate models for the order of side effects. Package 00-front-19 adds a template language `Sx` (`AppX`) with `{#key}`, `<svelte:element>`, snippets with parameters and `{@render}`, component content, `{@const}`, `<svelte:boundary>` whose content throws no error, attachments and actions without `update`, besides the constructs above. Its meaning `Sx.sem` is defined without the machine, and `lower_ok` proves that the translation to the machine keeps it. `SvelteSSR.Pkg00Front19.client_runs` (trace, effects that do not write), `SvelteSSR.Pkg00Front19.client_dom` (DOM after each flush that ends) and `SvelteSSR.Pkg00Front19.client_batch` (one batch, effects may write) state the runs by this meaning; `SvelteSSR.Pkg00Front19.client_all` gives whole runs of every `AppX` component, also when effects write, by the relation `RunsW`: which user effects run in each batch, with what they read at their last run, what they write, and that a flush goes on until nothing is stale (`SvelteSSR.Pkg00Front19.flush_still`, `SvelteSSR.Pkg00Front19.new_runs`). `RunsW` leaves one choice open: whether an effect that only a write of the running batch makes dirty runs in that batch or in the next one. `SvelteSSR.Pkg00Front19.sem_key`, `SvelteSSR.Pkg00Front19.dyn_dom`, `SvelteSSR.Pkg00Front19.dyn_change`, `SvelteSSR.Pkg00Front19.dyn_toggle`, `SvelteSSR.Pkg00Front19.sem_const`, `SvelteSSR.Pkg00Front19.render_dom` and `SvelteSSR.Pkg00Front19.hook_order` say what the new constructs mean. The order of user effects follows reactivity.effect.order-update, with the second round of sec-processbatch step 5.d. Generated tests: 90-formal-pkg-00-front-19."
 	},
 	"conformance.extensions.no-extra-syntax": {
 		"kind": "proved",
@@ -371,26 +381,37 @@
 			"SvelteSSR.ssr",
 			"SvelteSSR.Pkg00Front11.runHydrate",
 			"SvelteSSR.Pkg00Front11.hydrateApp",
-			"SvelteSSR.Pkg00Front11.render"
+			"SvelteSSR.Pkg00Front11.render",
+			"SvelteSSR.Pkg00Front19.AppX.lower",
+			"SvelteSSR.Pkg00Front19.AppX.sem"
 		],
 		"tests": [
 			"90-formal-ssr",
 			"90-formal-ssr-full",
-			"90-formal-pkg-00-front-11"
+			"90-formal-pkg-00-front-11",
+			"90-formal-pkg-00-front-19"
 		],
-		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component with names and texts that HTML can represent (`App.good`) and every sequence of operations, `hydrate` on the parsed output of `render` with the same props succeeds and gives the side effects and, but for comments, the DOM of the mounted component (`hydrate_html`); `hydrate_runs` allows other nodes around the output. Effects may write. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.hydrate_html`, `SvelteSSR.Pkg00Front11.hydrate_runs`, `SvelteSSR.Pkg00Front11.hyd_ok`, `SvelteSSR.Pkg00Front11.server_html`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_flush`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, and arrays are only collections of each blocks. For the core template language without effects and events: `ssr_hydrate`, `hydrate_mount` and `hydrate_update`."
+		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component with names and texts that HTML can represent (`App.good`) and every sequence of operations, `hydrate` on the parsed output of `render` with the same props succeeds and gives the side effects and, but for comments, the DOM of the mounted component (`hydrate_html`); `hydrate_runs` allows other nodes around the output. Effects may write. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.hydrate_html`, `SvelteSSR.Pkg00Front11.hydrate_runs`, `SvelteSSR.Pkg00Front11.hyd_ok`, `SvelteSSR.Pkg00Front11.server_html`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_flush`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, arrays are only collections of each blocks, and no block, `pre` effect or derived reads the item variable of an `{#each}` without keys (nor any effect if an effect writes). For the core template language without effects and events: `ssr_hydrate`, `hydrate_mount` and `hydrate_update`. Package 00-front-19 adds a template language `Sx` (`AppX`) with `{#key}`, `<svelte:element>`, snippets with parameters and `{@render}`, component content, `{@const}`, `<svelte:boundary>` whose content throws no error, attachments and actions without `update`, besides the constructs above. Its meaning `Sx.sem` is defined without the machine, and `lower_ok` proves that the translation to the machine keeps it. `SvelteSSR.Pkg00Front19.hydrate_runs`, `SvelteSSR.Pkg00Front19.hydrate_html`, `SvelteSSR.Pkg00Front19.hydrate_spec` and `SvelteSSR.Pkg00Front19.hydrate_all` (effects may write) are the hydration theorems for `AppX`; `hydrate_html` needs that the parser reads the output back (`wfList`), which the command checks. Generated tests: 90-formal-pkg-00-front-19."
 	},
 	"conformance.profile.legacy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Pkg00Front07.compile",
-			"SvelteElements.Pkg00Front07.program",
-			"SvelteElements.Pkg00Front07.lower"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.legacy_mode",
+			"SvelteElements.Pkg00Front07.legacy_mode_iff",
+			"SvelteElements.Pkg00Front20.legacy_selected",
+			"SvelteElements.Pkg00Front20.legacy_not_rejected",
+			"SvelteElements.Pkg00Front20.legacy_space",
+			"SvelteElements.Pkg00Front20.legacy_sequence",
+			"SvelteElements.Pkg00Front20.legacy_program",
+			"SvelteElements.Pkg00Front20.order_exists",
+			"SvelteElements.Pkg00Front20.statements_mount",
+			"SvelteElements.Pkg00Front20.statements_step",
+			"SvelteElements.Pkg00Front20.statement_runs_iff",
+			"SvelteElements.Pkg00Front20.template_mount",
+			"SvelteElements.Pkg00Front20.template_step",
+			"SvelteElements.Pkg00Front20.template_invalidated"
 		],
-		"tests": [
-			"90-formal-pkg-00-front-07"
-		],
-		"note": "The selection of the mode is proved for every component (`legacy_mode`, `legacy_mode_iff`). The semantics of Annex B are proved only for the flat fragment of `lower` (literal declarations, `export let`, `$: x = e`, click handlers with `=` and `+=`, expression tags): `program_legacy`, `legacy_profile` (the DOM shows the current values, a click has the effect of the handler in ECMAScript), `legacy_statements` (a reactive statement runs at mount and exactly when a dependency was invalidated) and, for contrast, `runes_profile`. That a component in legacy mode is accepted is a hypothesis there, checked by the generated tests."
+		"note": "Proved for every source text: the selection of the mode (`legacy_selected`), and that legacy mode does not reject what only runes mode forbids (`legacy_not_rejected`; `legacy_space` and `legacy_sequence` for the two codes that both modes have). The semantics of Annex B are proved only for the components that `lower` reads (variables, props, objects and arrays, functions, stores, four forms of reactive statements, expression tags, `svelte:element`, handlers with assignments, mutations and calls, `select` with `bind:value`, nested each blocks): `legacy_program`, `order_exists`, `statements_mount`, `statements_step`, `statement_runs_iff` (a statement runs after an event exactly when a dependency was invalidated), `template_mount`, `template_step`, `template_invalidated`. The three theorems on statements assume that a binding that a statement both reads and assigns has no other writer. Slots, `let:`, component props, events and bindings, `$$props`, `$$restProps`, `svelte:component`, `svelte:fragment`, the lifecycle functions, the other blocks and directives, and `componentApi: 4` have only separate models, which are not connected to the compiler. The requirement states only when the mode is selected; the requirements of Annex B, which have their own entries, state its semantics, so the theorems on programs, statements and templates go beyond the requirement. Generated tests: 90-formal-pkg-00-front-20, 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.custom-elements": {
 		"kind": "proved",
@@ -1111,5 +1132,65 @@
 			"SvelteStatic.Pkg00Front16.example_precedes"
 		],
 		"note": "whitespace_insignificant: for all two source texts with the same skeleton (SameUpToWs: the grammar matches both, with the same parse tree and the same code points outside of the runs of `_` and `__`) and the same IsTypeScriptSource (isTs), both are components, and they are one component with two moves of its positions. Then the functions that the commands run give the same results: `check-unified` (unifiedLate) the same diagnostics in the same order at corresponding places, the rules of `check-events` and `check-attrs` the same codes, HandleEndTag the same error, `render` the same DOM, node identities, handlers, head and title in every step, `ssr` the same server output, client DOM and hydration, and `css-full` the same early errors, used and unused selectors, scoped elements, effective selectors and keyframes. The exception: when the early error block_unexpected_character applies to one of the two, that one is reported with this code, and if it does not apply to the other, the two differ after the `{` of a corresponding construct, where only the first has white space. Hypotheses: `Answers`, about the ECMAScript parser that answers for the external nonterminals (matches inside of the text, with a token; snippet parameters whole; the statements of a script depend on its text and lie in it), and the same answers of the scope analysis at the moved positions (S.UInput; ClassApart: names of class expressions are not at the place of a template node). example_pair, noFacts_move and noFacts_apart satisfy them, example_brace is an instance of the exception. Not in the theorem: white space inside of JavaScript, which no `_` or `__` matches. JavaScript is an oracle in Annex D: the scripts of both have the same text, and a step gives the values of their names. In whitespace_insignificant the warnings that comments inside of JavaScript suppress are those of the oracle tables; ignores_insignificant states the same for `check-ignores`, which decides them, the warnings for the words of svelte-ignore comments and for bidirectional control characters itself. Its hypothesis on the JavaScript is that a comment precedes the same nodes in both texts (example_precedes has a comment). An An+B expression is compared without its white space. Generated tests: 90-formal-pkg-00-front-16 (whole components on the client, the server and by hydration, with warnings, styles and errors) and 90-formal-pkg-00-front-03 (each construct and each white space code point)."
+	},
+	"conformance.runtime.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front17.error",
+			"SvelteStatic.Pkg00Front17.run_codes",
+			"SvelteStatic.Pkg00Front17.covered_clauses",
+			"SvelteStatic.Pkg00Front17.found_clauses",
+			"SvelteStatic.Pkg00Front17.catalogue_clauses",
+			"SvelteStatic.Pkg00Front17.clauses_nodup",
+			"SvelteStatic.Pkg00Front17.covered_steps",
+			"SvelteStatic.Pkg00Front17.steps_clauses"
+		],
+		"note": "`Raises q c w r` has a constructor for each of the 83 requirements of the document that ask for a runtime error (`clauses`): the operation of the model of the clause that owns it, in any state in which the condition of the clause holds, with the result `r` that the model computes; `w` says whether the error is thrown or reported (an effect, an event handler, a boundary). `error`: `r` is an error, for all inputs. `run_codes`: the same for any sequence of such operations. `covered_clauses`: each requirement has an operation in `found` that fulfills its condition. The generator compares `clauses`, and `mentions` (the 11 requirements that name a code only to say that an operation does not throw it), with the text of the document, so a requirement cannot be missing; `Raises` also has the steps of algorithms that throw an error that no requirement states (`stepClauses`, five of them; `covered_steps`): `algorithmSteps` lists every step that names a runtime error code, `steps_clauses` gives each of them its case, and the generator compares the list with the algorithms of the document. `catalogue_clauses` compares `clauses` with Annex C. Generated tests: 90-formal-pkg-00-front-17."
+	},
+	"conformance.runtime.error-code": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front17.error_code",
+			"SvelteStatic.Pkg00Front17.thrown_code",
+			"SvelteStatic.Pkg00Front17.run_codes",
+			"SvelteStatic.Pkg00Front17.found_got",
+			"SvelteStatic.Pkg00Front17.seen_code",
+			"SvelteStatic.Pkg00Front17.clauses_defined",
+			"SvelteStatic.Pkg00Front17.stepClauses_defined"
+		],
+		"note": "`error_code`: the error that the model computes for an operation of `Raises` has the code that the requirement names. `thrown_code`: the code can be read from the thrown object alone, for each of the client, shared and server runtimes, in both modes and with any message, for every code of Annex C (also the one that api.hydrate.svelte-error keeps). `seen_code` is the same for what the command `runtime-throws` prints. Generated tests: 90-formal-pkg-00-front-17."
+	},
+	"conformance.runtime.no-other-warnings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front17Warn.no_other_warnings",
+			"SvelteStatic.Pkg00Front17Warn.ops_exact",
+			"SvelteStatic.Pkg00Front17Warn.op_exact",
+			"SvelteStatic.Pkg00Front17Warn.hydration_ops",
+			"SvelteStatic.Pkg00Front17WarnState.search_every",
+			"SvelteStatic.Pkg00Front17WarnState.assign_every",
+			"SvelteStatic.Pkg00Front17WarnState.mutate_threw",
+			"SvelteStatic.Pkg00Front17WarnState.mutate_quiet",
+			"SvelteStatic.Pkg00Front17WarnState.binding_commented",
+			"SvelteStatic.Pkg00Front17WarnState.snapshot_commented",
+			"SvelteStatic.Pkg00Front17WarnState.site_commented",
+			"SvelteStatic.Pkg00Front17WarnState.inert_only",
+			"SvelteStatic.Pkg00Front17WarnState.inert_each",
+			"SvelteStatic.Pkg00Front17WarnState.tag_exact",
+			"SvelteStatic.Pkg00Front17WarnState.inspect_keeps",
+			"SvelteStatic.Pkg00Front17Quiet.quiet_ops"
+		],
+		"note": "`Op dev o t` is a run of an operation that can emit a runtime warning, in the mode `dev`: `o` lists the occurrences of the conditions of the owner clauses, `t` is what the model computes. It has the operations of `Pkg00Front09.Case` (every runtime warning of Annex C) and the runs that `Case` leaves out: those that throw, those with `svelte-ignore` comments (the condition is the one of markup.ignore.runtime), hydration with URLs that resolve to one URL, handlers whose value is a function, deriveds that are read for the first time, whose owner is live or whose dependency throws, renders that fail, every run of a debug tag (`tag_exact`), the copies of `$inspect` (`inspect_keeps`), the reads of a teardown function, and hydration without the head content. `no_other_warnings`: in every sequence of operations a warning is emitted only for an occurrence of the condition of its code, in a mode in which it is reported, and not more often. `hydration_ops`: every whole hydration is such a sequence. `inert_each`: for every read of a derived in any state, also one that reads other deriveds or destroys the owner itself, each `derived_inert` has a state of its own, with exactly the events before the warning, in which the condition of derived.inert holds: the derived has a value, its owner is destroyed or paused, and a dependency has changed (or its signal was aborted). `Op` counts the warnings of one derived per read; `inert_each` bounds them for all the others. Not in `Op`, because the document does not say whether there is a warning (Annex E): a mutation through a prop that the component has assigned, and an `{@html}` tag that is empty on the client only. Functions of the user that an operation calls emit no warning themselves (their warnings are those of their own operations). Generated tests: 90-formal-pkg-00-front-17."
+	},
+	"conformance.runtime.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front18.exports_behave",
+			"SvelteElements.Pkg00Front18.claimed_exports",
+			"SvelteElements.Pkg00Front18.required_exports",
+			"SvelteElements.Pkg00Front18.unspecified",
+			"SvelteElements.Pkg00Front18.same_modules"
+		],
+		"note": "In the client and in the server runtime, for every list of export conditions that selects the runtime: every export of the table and of the other public modules is bound (computed with the linking of 00-front-10), has its type, and the function that it is bound to satisfies every requirement of the clauses that specify the export in this runtime (`exports_behave`; 107 exports, 614 requirements, each as the conjunction of the theorems that prove it). `claimed_exports`: the same for any set of claimed profiles. `required_exports`: no export is left out. `unspecified`: the only export for which only its presence is required is `createClassComponent` on the server, where a call is undefined behavior. The context functions and `createContext` on the server are proved in SvelteSSR/Pkg00Front18Reqs.lean for all programs of component instances and nested `render` calls. Which requirements belong to an export is a reading of the clauses; the generator checks the list against the specification (also that no requirement that names an export is left out without a reason), the theorems of each `Req` against this map, and the bindings against the reference. `conformance.runtime.client` and `conformance.profile.hydration`, which cover everything that a mounted or hydrated component does, are requirements of their own and are not among the behaviors listed for `mount` and `hydrate`. Generated tests: 90-formal-pkg-00-front-18, 90-formal-pkg-00-front-10, and those of the packages that prove the single requirements."
 	}
 }

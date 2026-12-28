@@ -4,12 +4,13 @@
 <script>
 	import { onDestroy } from 'svelte';
 	import C2 from './C2.svelte';
-	let { b7 = $bindable() } = $props();
-	let v8 = $state(b7);
-	let v9 = $state(false);
-	let v10 = $state((v9 ? b7 : b7));
-	onDestroy(() => console.log(7, 'stop'));
-	$effect(() => { console.log(10, document.querySelector('main').textContent); console.log(11, v8); console.log(12, 2); return () => console.log(10, 'stop'); });
+	import C3 from './C3.svelte';
+	let v3 = $state(3);
+	let d4 = $derived(((v3 === 1) ? v3 : (v3 + v3)));
+	let v5 = $state.raw([1,3,2]);
+	let v6 = $state.raw([2,1,4,3]);
+	let d7 = $derived((v3 === 0));
+	onDestroy(() => console.log(6, 'stop'));
 </script>
 
-{v8}<C2 p11={3} p12={v10} /><div title={((v9 ? v8 : b7) + (b7 + 0))}><span title={((2 + b7) + v8)} onclick={() => { console.log(19, ((v8 + v8) + ((v10 === 2) ? b7 : b7))); v10 = (v9 ? v10 : ((b7 === 0) ? v8 : v10)); }}>{v10}<b onclick={() => { console.log(20, (v8 + v10)); v9 = (b7 === 2); }}>{3}<div><section title={b7} onclick={() => { console.log(21, v8); v10 = (v10 + 1); }}>{b7}</section>{(b7 + v8)}</div></b>{(((2 === 0) ? v10 : v8) + v8)}</span><section>&lt;{v10}&amp;</section>n={(v9 ? b7 : ((2 === 2) ? v10 : v10))}&amp;{v9}</div>
+{#each v5 as x8 (x8)}<C2 /><C3 p12={x8} />{/each}{#each v6 as x16 (x16)}{#each v6 as x17}{(((v3 === 1) ? 0 : x16) + ((v3 === 2) ? v3 : x17))}{/each}{#if (v3 === 2)}<span onclick={() => { v6 = [2]; }}>{d4}</span><div>{d4}</div>{:else}<span onclick={() => { v5 = [3,1,2,4]; }}>n={(d7 ? v3 : v3)}&amp;<b onclick={() => { console.log(20, ((v3 === 2) ? v3 : v3)); v6 = [3,4,2,1]; }}>{((v3 + d4) + (d7 ? v3 : d4))}</b><span onclick={() => { v6 = [3,2,4,1]; }}>{((x16 === 3) ? (v3 + 1) : ((v3 === 0) ? v3 : 2))}</span></span>&lt;{((x16 === 0) ? d4 : d4)}&amp;{(x16 === 3)}<div onclick={() => { v5 = [3,2,1]; }}></div>{/if}a {d4}&amp;{/each}

@@ -270,7 +270,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - text node data updated, node kept: expression-update
 
 ### markup.expression-tag.static
-- evaluated once at instantiation: expression-static
+- evaluated at instantiation: expression-static
+- not updated by an assignment to a plain variable: expression-static-reassigned
 - evaluation count of non-reactive expressions on other updates: n/a, implementation-defined (Annex E)
 
 ### markup.expression-tag.throws

@@ -2,12 +2,13 @@
 <svelte:options runes />
 
 <script>
-	let { p4, b5 = $bindable() } = $props();
-	let v6 = $state(((b5 === 0) ? p4 : b5));
-	let v7 = $state.raw([2,3,4]);
-	$effect(() => { console.log(8, document.querySelector('main').textContent); console.log(9, 1); return () => console.log(8, 'stop'); });
-	$effect(() => { console.log(10, document.querySelector('main').textContent); console.log(11, 0); console.log(12, 0); return () => console.log(10, 'stop'); });
-	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, p4); console.log(15, p4); return () => console.log(13, 'stop'); });
+	import { onMount, onDestroy } from 'svelte';
+	import C2 from './C2.svelte';
+	import C3 from './C3.svelte';
+	let v4 = $state((3 + 1));
+	let v5 = $state(v4);
+	onDestroy(() => console.log(5, 'stop'));
+	onMount(() => { console.log(7, document.querySelector('main').textContent); console.log(8, (1 === 0)); return () => console.log(7, 'stop'); });
 </script>
 
-<section onclick={() => { v6 = (v6 + 1); }}>n={((p4 === 0) ? ((v6 === 1) ? v6 : p4) : p4)}.{(p4 === 1)}</section>n={(v6 + ((p4 === 0) ? p4 : b5))}&amp;
+{#if (v4 === 3)}<C2 p6={v4} p7={1} bind:b8={v4} /><C3 p11={v4} p12={1} />{/if}

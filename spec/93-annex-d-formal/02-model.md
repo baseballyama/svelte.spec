@@ -199,7 +199,7 @@ On seeds 1 to 5000, the same with `--multi-root`, and 100001 to 105000 (15000 pr
 | a teardown never called (`INV-L:teardown-never-ran`) | 35 | the teardown of a run destroyed during the run | 5 | [[ref:sec-annex-f-inv-destroyed-run-teardown]] |
 | a flush that did not end (`INV-E:cut-off`) | 5 | nested flushes reset the round counter | 0 | [[ref:sec-annex-f-inv-nested-rounds]] |
 
-Each correction is a step of [[ref:sec-reactivity]] (step 4 of [[ref:sec-get]] with step 3 of [[ref:sec-commitdependencies]] and step 7.d of [[ref:sec-updatereaction]]; step 2 of [[ref:sec-removereaction]]; step 6 of [[ref:sec-processbatch]]; step 6.b of [[ref:sec-createeffect]]; steps 5 and 8 of [[ref:sec-runeffect]]; step 4 of [[ref:sec-flushbatch]]), and the model implements it. The program of the task that started the check (the effect that reads `d` and then `e`) is the test of [[ref:sec-annex-f-inv-disconnected]]; in the random programs the reference's retained edges hide that defect, so it shows up as a disagreement in none of seeds 1 to 2000.
+Each correction is a step of [[ref:sec-reactivity]] (step 4 of [[ref:sec-get]] with step 3 of [[ref:sec-commitdependencies]] and step 7.d of [[ref:sec-updatereaction]]; step 2 of [[ref:sec-removereaction]]; step 6 of [[ref:sec-processbatch]]; step 6.b of [[ref:sec-createeffect]]; steps 5 and 8 of [[ref:sec-runeffect]]; steps 3.b.ii and 4 of [[ref:sec-flushbatch]]), and the model implements it. The program of the task that started the check (the effect that reads `d` and then `e`) is the test of [[ref:sec-annex-f-inv-disconnected]]; in the random programs the reference's retained edges hide that defect, so it shows up as a disagreement in none of seeds 1 to 2000.
 
 What the corrected algorithms still fail:
 

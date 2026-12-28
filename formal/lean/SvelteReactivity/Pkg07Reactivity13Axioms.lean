@@ -22,11 +22,23 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Same.refl' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Same.refl
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Same.cl' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Same.cl
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Same.trans' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Same.trans
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.running_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.running_iff
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.status_nc' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.status_nc
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.st_clean' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.st_clean
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.status_br' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.status_br
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.K.refl' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.K.refl
@@ -67,7 +79,7 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.ensure_step' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.ensure_step
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.raiseTo_same' does not depend on any axioms -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.raiseTo_same' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.raiseTo_same
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.raiseTo_nd' depends on axioms: [propext] -/
@@ -280,6 +292,9 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.create_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.create_ok
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.live_of' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.live_of
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Good.trans' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Good.trans
 
@@ -330,6 +345,12 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Due.mono' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Due.mono
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Rz.refl' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Rz.refl
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Seen.of' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Seen.of
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Sh.refl' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Sh.refl
@@ -388,7 +409,16 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.back' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Up.back
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.val' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.cl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Up.cl
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.NC.ns' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.NC.ns
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.ns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Up.ns
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.val' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Up.val
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.nc_congr' does not depend on any axioms -/
@@ -457,7 +487,7 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Up.dp' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Up.dp
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_ks' does not depend on any axioms -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_ks' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.scheduleE_ks
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.markOne_ks' depends on axioms: [propext] -/
@@ -520,7 +550,7 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.change_up' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.change_up
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.of' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.UpV.of
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.refl' depends on axioms: [propext] -/
@@ -529,7 +559,7 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.trans' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.UpV.trans
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.of'' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.UpV.of'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.UpV.of'
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.wr_up' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -550,7 +580,7 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.asg_up' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.asg_up
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.rd_up' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.rd_up' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.rd_up
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.up_eff' depends on axioms: [propext, Quot.sound] -/
@@ -582,9 +612,6 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Sp.back' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Sp.back
-
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.live_of' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.live_of
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Sp.open'' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Sp.open'
@@ -649,6 +676,12 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.markDead_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.markDead_inv
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Good.ok' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Good.ok
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.fuel_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.fuel_ok
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.fuel_exc' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.fuel_exc
 
@@ -688,16 +721,16 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.pop_inv' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.pop_inv
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_stk' does not depend on any axioms -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_stk' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.scheduleE_stk
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.selfInv_stk' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.selfInv_stk
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_upv' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.scheduleE_upv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.scheduleE_upv
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.selfInv_inv' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.selfInv_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.selfInv_inv
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.commit_post' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -727,10 +760,10 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.Open.low' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Open.low
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.schedM_up' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.schedM_up' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.schedM_up
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.schedM_in' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.schedM_in' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.schedM_in
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.due_or_que' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -808,8 +841,11 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.climb_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.climb_inv
 
-/-- info: 'SvelteReactivity.Pkg07Reactivity13.ncB_iff' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.ncB_iff
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.nsB_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.nsB_iff
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.NS.nc' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.NS.nc
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.resolveL_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.resolveL_inv
@@ -1189,6 +1225,9 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.no_stop' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.no_stop
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.K.nod' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.K.nod
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.K.je' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.K.je
 
@@ -1210,6 +1249,9 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.abrupt_jq' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.abrupt_jq
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.tear_left' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.tear_left
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.tear_jq' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.tear_jq
 
@@ -1228,6 +1270,9 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.opGo_good' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.opGo_good
 
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.leave_status' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.leave_status
+
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.unmark_rec' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.unmark_rec
 
@@ -1242,6 +1287,12 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.stkE_nil' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.stkE_nil
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Fo.refl' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Fo.refl
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.Fo.trans' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.Fo.trans
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.step_fate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.step_fate
@@ -1263,6 +1314,15 @@ import SvelteReactivity.Pkg07Reactivity13Examples
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.opGo_qs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.opGo_qs
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.step_calm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.step_calm
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.step_lost' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.step_lost
+
+/-- info: 'SvelteReactivity.Pkg07Reactivity13.settled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.settled
 
 /-- info: 'SvelteReactivity.Pkg07Reactivity13.step_qs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg07Reactivity13.step_qs

@@ -17,6 +17,8 @@ open SvelteReactivity.XSim (VR setS_vs get_vs get_val)
 
 variable {V X R : Type}
 
+attribute [local instance] Keep.nil
+
 /-- A step that keeps the sources and deriveds, and whose dependency lists come from lists of the state before. -/
 structure Src (a b : TS V X R) : Prop where
   d : b.d = a.d
@@ -332,7 +334,7 @@ theorem foldl_vs {α : Type} (f : TS V X R → α → TS V X R) (h : ∀ st x, V
 
 theorem resched_vs (c : Nat) (st : TS V X R) : Vs g st (resched c st) := by
   unfold resched; dsimp only
-  refine (map_vs hg (fun x r => if r.k = .branch && region st c x then { r with st := .clean } else r) (fun x r => by split <;> rfl) st).trans (foldl_vs hg _ (fun s x => ?_) _ _)
+  refine (map_vs hg (fun x r => if r.k = .branch && region st c x then { r with st := .clean, left := none } else r) (fun x r => by split <;> rfl) st).trans (foldl_vs hg _ (fun s x => ?_) _ _)
   split
   · split
     · exact (scheduleE_src ..).vs hg
@@ -431,7 +433,7 @@ theorem commitB_vs (st : TS V X R) : Vs g st (commitB st) := by
 theorem q_vs {a b : TS V X R} (h1 : b.d = a.d) (h2 : b.effs = a.effs) (h3 : b.stk = a.stk) : Vs g a b :=
   Src.vs hg ⟨h1, by rw [h2]; exact (Src.refl a).effs, by rw [h3]; exact (Src.refl a).stk⟩
 
-theorem clean_vs (e : Nat) (st : TS V X R) : Vs g st (upE e (fun r => { r with st := .clean }) st) := upE_vs hg _ _ _ (by intro _; rfl)
+theorem clean_vs (e : Nat) (st : TS V X R) : Vs g st (upE e (fun r => { r with st := .clean, left := none }) st) := upE_vs hg _ _ _ (by intro _; rfl)
 
 theorem upF_vs (f : Pf → Pf) (st : TS V X R) : Vs g st (upF f st) := by unfold upF; split; exact vs_refl hg st; exact q_vs hg rfl rfl rfl
 
@@ -495,7 +497,7 @@ theorem go_vs : ∀ (n : Nat) (t : T V X) (st : TS V X R), Vs g st (go g n t st)
           · exact h1.trans (attach_vs hg _ _ _)
         · have h1 := (((create_src (g := g) par t st).vs hg).trans (fresh_vs hg ((st.next, st.nfl) :: st.fresh) _)).trans (((startRun_src st.next st.act _).vs hg).trans (ih (.exec (g.prog t 0)) _))
           split
-          · exact h1.trans (ih _ _)
+          · exact (h1.trans (fresh_vs hg st.fresh _)).trans (ih _ _)
           · exact h1.trans (attachS_vs hg _ _ _ _)
     | destroyE e =>
       unfold go; split
@@ -612,7 +614,7 @@ theorem go_vs : ∀ (n : Nat) (t : T V X) (st : TS V X R), Vs g st (go g n t st)
 
 omit [Inhabited V] [DecidableEq V] hg in
 theorem unmark_some {f : Nat → Option (Ef V X)} {x : Nat} {r' : Ef V X} (h : unmark f x = some r') :
-    ∃ r, f x = some r ∧ r' = if r.k.br then { r with st := .clean } else r := by
+    ∃ r, f x = some r ∧ r' = r.leave := by
   unfold unmark at h
   cases hr : f x with
   | none => rw [hr] at h; cases h
@@ -635,7 +637,7 @@ theorem step_vs' (n : Nat) (o : Op V) (st : TS V X R) : Vs g st (step g n o st) 
   show Vs g _ (settle _); unfold settle; split
   · refine Src.vs hg ⟨rfl, fun x r' h => ?_, fun f hf => (by cases hf)⟩
     obtain ⟨r, h1, h2⟩ := unmark_some h
-    exact .inr (.inl ⟨x, r, h1, by rw [h2]; split <;> rfl⟩)
+    exact .inr (.inl ⟨x, r, h1, by rw [h2]; rfl⟩)
   · exact q_vs hg rfl rfl rfl
 
 end

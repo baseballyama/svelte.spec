@@ -2,13 +2,11 @@
 <svelte:options runes />
 
 <script>
-	import { onMount } from 'svelte';
-	import C3 from './C3.svelte';
-	let { p9, p10 } = $props();
-	let v11 = $state(3);
-	let v12 = $state(((p10 === 1) ? 2 : v11));
-	let v13 = $state(v11);
-	onMount(() => { console.log(6, document.querySelector('main').textContent); console.log(7, (p9 === 2)); return () => console.log(6, 'stop'); });
+	let { p11, p12 } = $props();
+	let v13 = $state(p12);
+	let v14 = $state.raw([3,2,1,4]);
+	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, (p12 === 1)); console.log(15, 1); return () => console.log(13, 'stop'); });
+	$effect(() => { console.log(16, document.querySelector('main').textContent); console.log(17, (((v13 === 3) ? v13 : p11) + (p11 + p11))); return () => console.log(16, 'stop'); });
 </script>
 
-a {(v12 + 0)}&amp;<div title={(((p9 === 0) ? p10 : v13) + v12)} onclick={() => { console.log(8, (1 + v12)); v13 = (v13 + 1); }}></div><C3 p14={v11} />
+<span onclick={() => { console.log(18, (((v13 === 3) ? v13 : v13) + v13)); v14 = [1,4]; }}><span onclick={() => { v13 = (0 + (2 + v13)); }}></span>n={((p11 === 1) ? ((p12 === 3) ? p12 : p12) : p12)} b</span><div>&lt;{p11} b<span title={p11} onclick={() => { v13 = v13; }}><span onclick={() => { v14 = [2,1,3,4]; }}></span>n={v13}.</span><span></span></div><b title={(2 + (v13 + p11))}>{(p12 + (p11 + v13))}</b>

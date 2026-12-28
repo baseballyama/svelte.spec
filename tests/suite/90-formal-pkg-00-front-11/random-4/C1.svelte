@@ -2,15 +2,15 @@
 <svelte:options runes />
 
 <script>
-	import { onMount } from 'svelte';
-	import C2 from './C2.svelte';
-	let { p4, p5 } = $props();
-	let v6 = $state(p5);
-	let d7 = $derived((0 === 1));
-	let v8 = $state(((p5 === 1) ? v6 : p4));
-	let v9 = $state(true);
-	$effect(() => { console.log(2, document.querySelector('main').textContent); console.log(3, v9); return () => console.log(2, 'stop'); });
-	onMount(() => { console.log(4, document.querySelector('main').textContent); return () => console.log(4, 'stop'); });
+	let { b3 = $bindable() } = $props();
+	let v4 = $state(((b3 === 3) ? b3 : 3));
+	let d5 = $derived(v4);
+	let v6 = $state(d5);
+	let d7 = $derived(((d5 === 2) ? ((b3 === 0) ? d5 : d5) : ((v4 === 2) ? b3 : 0)));
+	let v8 = $state(d5);
+	$effect(() => { console.log(6, document.querySelector('main').textContent); return () => console.log(6, 'stop'); });
+	$effect(() => { console.log(7, document.querySelector('main').textContent); console.log(8, b3); console.log(9, (v6 === 0)); return () => console.log(7, 'stop'); });
+	$effect.pre(() => { console.log(10, 'pre'); return () => console.log(10, 'stop'); });
 </script>
 
-{#if v9}<span title={v6}>&lt;{(1 + (d7 ? p5 : v8))}.{v9}</span><C2 p10={p5} p11={0} /><span title={(p5 + p4)} onclick={() => { console.log(10, ((v8 + v6) + v6)); v6 = v6; }}></span>{:else}<b title={v8} onclick={() => { v8 = 1; }}>&lt;{2} b<span onclick={() => { console.log(11, ((v6 + v8) + (v8 + v8))); v8 = (v8 + 1); }}></span></b>{/if}<section title={p4} onclick={() => { console.log(12, v8); v9 = (v9 === false); }}></section>
+{#if (v6 === 3)}{((d7 === 2) ? (v4 + v8) : v8)}<span onclick={() => { v8 = 3; }}></span>{0}{:else}{v6}<div onclick={() => { console.log(11, 0); v6 = (v6 + 1); }}></div><b onclick={() => { v4 = (v4 + 1); }}><b onclick={() => { console.log(12, v8); v6 = v6; }}><span></span><span title={((v6 === 2) ? 1 : ((b3 === 2) ? b3 : v8))} onclick={() => { v4 = ((b3 + b3) + v6); }}>&lt;{((b3 === 1) ? d5 : d5)}&amp;</span>{((1 === 0) ? 2 : ((3 === 2) ? v4 : d5))}</b><span title={v4} onclick={() => { console.log(13, ((b3 === 1) ? (v6 + b3) : (b3 + v4))); v6 = b3; }}><section title={((d7 === 1) ? b3 : (d5 + 1))} onclick={() => { console.log(14, v4); v4 = (v4 + 1); }}></section></span><section title={2}><span title={2} onclick={() => { v8 = 2; }}>a {v6}&amp;</span></section></b>{/if}

@@ -2,9 +2,13 @@
 <svelte:options runes />
 
 <script>
-	let { b8 = $bindable() } = $props();
-	let v9 = $state.raw([2,3]);
-	console.log(10, ((b8 === 1) ? 2 : 0));
+	import { onMount } from 'svelte';
+	let { p7, p8, b9 = $bindable() } = $props();
+	let v10 = $state((p8 + b9));
+	let d11 = $derived(((p8 === 2) ? 1 : p7));
+	let v12 = $state(true);
+	console.log(11, (p8 + 3));
+	onMount(() => { console.log(12, document.querySelector('main').textContent); return () => console.log(12, 'stop'); });
 </script>
 
-a {(((b8 === 3) ? 3 : b8) + (2 + b8))}&amp;{(2 === 3)}<span title={((b8 === 3) ? ((b8 === 3) ? ((b8 === 2) ? b8 : b8) : ((b8 === 3) ? b8 : b8)) : undefined)}>{b8}</span>
+a {((v12 ? b9 : p8) + ((3 === 2) ? v10 : p8))}.

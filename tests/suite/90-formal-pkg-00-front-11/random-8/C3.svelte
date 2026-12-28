@@ -3,11 +3,10 @@
 
 <script>
 	import { onDestroy } from 'svelte';
-	let { p14 } = $props();
-	let v15 = $state(p14);
-	let d16 = $derived(v15);
-	onDestroy(() => console.log(9, 'stop'));
-	$effect.pre(() => { console.log(12, 'pre'); return () => console.log(12, 'stop'); });
+	let { p15, p16, b17 = $bindable() } = $props();
+	let v18 = $state.raw([]);
+	onDestroy(() => console.log(22, 'stop'));
+	console.log(25, (((p15 === 3) ? b17 : p15) + (2 + b17)));
 </script>
 
-<div>n={d16}&amp;{(p14 === 3)}</div><div onclick={() => { v15 = (v15 + 1); }}>&lt;{p14} b</div><section title={((v15 === 2) ? v15 : undefined)} onclick={() => { v15 = ((v15 === 0) ? ((v15 === 3) ? v15 : v15) : 2); }}>{((3 === 3) ? (p14 + p14) : ((d16 === 0) ? p14 : v15))}</section>
+<div onclick={() => { v18 = [2,1]; }}><span title={((b17 === 3) ? b17 : undefined)}>&lt;{((3 + p15) + (p15 + b17))}&amp;</span></div>{#each v18 as x19 (x19)}{((x19 === 1) ? ((x19 === 2) ? p15 : b17) : b17)}{/each}

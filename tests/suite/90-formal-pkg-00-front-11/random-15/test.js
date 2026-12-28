@@ -2,31 +2,29 @@
 import { defineTest } from '#harness';
 
 /** the log and the DOM after mount() or hydrate() and flushSync() */
-const start = {"log":[[1,"pre"],[7,3],[10,"3"],[11,false],[8,"3"],[2,"3"],[3,false]],"html":"<span title=\"6\"></span>3<span></span>"};
+const start = {"log":[[2,"pre"],[3,20],[8,"n=4.false<13.<4.a 17.false4"],[9,"n=4.false<13.<4.a 17.false4"],[10,true],[12,"n=4.false<13.<4.a 17.false4"],[13,9],[1,"n=4.false<13.<4.a 17.false4"]],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"};
 /** a click on the element with this number, a flush or unmount(), then the log and the DOM */
 const steps = [
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":1,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":0,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":1,"log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"flush","log":[],"html":"<span title=\"6\"></span>3<span></span>"},
-	{"do":"unmount","log":[[1,"stop"],[10,"stop"],[12,"stop"],[8,"stop"],[9,"stop"],[2,"stop"],[4,"stop"]],"html":""}
+	{"do":1,"log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":"flush","log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":0,"log":[[11,4]],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":"flush","log":[[9,"stop"],[9,"n=4.false<13.<4.a 17.false4"],[10,false]],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":1,"log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":"flush","log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":2,"log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4"},
+	{"do":"flush","log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;11.<section title=\"6\">&lt;2.</section></b></b><span>a 13.false</span>4"},
+	{"do":1,"log":[],"html":"<div></div><b><section>n=4.false</section><b>&lt;11.<section title=\"6\">&lt;2.</section></b></b><span>a 13.false</span>4"},
+	{"do":3,"log":[[14,4]],"html":"<div></div><b><section>n=4.false</section><b>&lt;11.<section title=\"6\">&lt;2.</section></b></b><span>a 13.false</span>4"},
+	{"do":"flush","log":[],"html":"<div></div><b><section>n=5.false</section><b>&lt;11.<section title=\"7\">&lt;2.</section></b></b><span>a 13.false</span>4"},
+	{"do":"unmount","log":[[2,"stop"],[6,"stop"],[8,"stop"],[9,"stop"],[12,"stop"],[1,"stop"]],"html":""}
 ];
 
 export default defineTest({
 	spec: ["conformance.runtime.client","conformance.profile.ssr","conformance.profile.hydration"],
-	description: "random component 74 (generated from the Lean model)",
+	description: "random component 86 (generated from the Lean model)",
 	kind: 'runtime',
-	props: {"p1":3},
-	ssrHtml: "<span title=\"6\"></span>3<span></span>",
+	props: {"p1":4},
+	ssrHtml: "<div></div><b><section>n=4.false</section><b>&lt;13.<section title=\"6\">&lt;4.</section></b></b><span>a 17.false</span>4",
 	test({ target, assert, flushSync, instance, logs }) {
 		const html = () => target.innerHTML;
 		assert.deepEqual(logs, start.log, 'mount');

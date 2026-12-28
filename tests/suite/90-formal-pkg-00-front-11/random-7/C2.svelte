@@ -2,12 +2,9 @@
 <svelte:options runes />
 
 <script>
-	let { p6, p7, b8 = $bindable() } = $props();
-	let v9 = $state(((p6 === 1) ? p6 : b8));
-	let v10 = $state(p6);
-	$effect.pre(() => { console.log(9, 'pre'); console.log(10, (((p7 === 3) ? p7 : p6) + b8)); console.log(11, p6); return () => console.log(9, 'stop'); });
-	$effect(() => { console.log(12, document.querySelector('main').textContent); console.log(13, (2 === 0)); console.log(14, p6); return () => console.log(12, 'stop'); });
-	$effect(() => { console.log(15, document.querySelector('main').textContent); console.log(16, v10); return () => console.log(15, 'stop'); });
+	let { b8 = $bindable() } = $props();
+	let v9 = $state.raw([2,3]);
+	console.log(10, ((b8 === 1) ? 2 : 0));
 </script>
 
-a {((b8 === 3) ? v9 : 3)}&amp;<section onclick={() => { console.log(17, 1); b8 = (b8 + 1); }}></section>{((b8 === 1) ? 0 : ((p6 === 2) ? b8 : v10))}
+a {(((b8 === 3) ? 3 : b8) + (2 + b8))}&amp;{(2 === 3)}<span title={((b8 === 3) ? ((b8 === 3) ? ((b8 === 2) ? b8 : b8) : ((b8 === 3) ? b8 : b8)) : undefined)}>{b8}</span>

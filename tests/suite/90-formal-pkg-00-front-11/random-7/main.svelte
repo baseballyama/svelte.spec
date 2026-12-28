@@ -4,13 +4,16 @@
 <script>
 	import { unmount } from 'svelte';
 	import C1 from './C1.svelte';
-	import C4 from './C4.svelte';
+	import C2 from './C2.svelte';
+	import C3 from './C3.svelte';
 	let { p1 } = $props();
-	let v2 = $state((p1 + p1));
-	let d3 = $derived(((v2 === 1) ? (p1 + v2) : ((v2 === 1) ? p1 : v2)));
-	console.log(1, (d3 + d3));
-	$effect.pre(() => { console.log(2, 'pre'); console.log(3, 0); console.log(4, ((p1 === 3) ? p1 : (v2 + p1))); return () => console.log(2, 'stop'); });
+	let v2 = $state(false);
+	let d3 = $derived((v2 ? (v2 ? p1 : p1) : p1));
+	let v4 = $state(d3);
+	$effect.pre(() => { console.log(1, 'pre'); console.log(2, v4); console.log(3, (((v4 === 0) ? 3 : v4) + (v4 + v4))); return () => console.log(1, 'stop'); });
+	$effect.pre(() => { console.log(4, 'pre'); return () => console.log(4, 'stop'); });
+	$effect(() => { console.log(5, document.querySelector('main').textContent); console.log(6, (1 === 2)); console.log(7, v4); return () => console.log(5, 'stop'); });
 	export function stop(app) { unmount(app); }
 </script>
 
-<C1 /><span onclick={() => { v2 = (v2 + 1); }}><C4 /></span>{((d3 + d3) + 0)}
+{#if v2}<C1 p5={1} p6={d3} />{:else}<C2 bind:b8={v4} />{/if}<span title={((d3 === 0) ? (v2 ? (v2 ? p1 : v4) : ((d3 === 2) ? d3 : p1)) : undefined)}><C3 /></span>

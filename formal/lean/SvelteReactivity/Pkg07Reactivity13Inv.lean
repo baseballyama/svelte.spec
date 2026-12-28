@@ -27,14 +27,14 @@ theorem Cov.weak {A A' H H' : Nat → Prop} {st : TS V X R} (c : Cov A H st) (ha
 theorem Tree.weak {E E' : Nat → Prop} {st : TS V X R} (t : Tree E st) (h : ∀ x s, st.shp x = some s → s.dead = false → s.k ≠ .root → E x → E' x) : Tree E' st :=
   ⟨t.lt, t.par, t.top, t.kid, fun h1 h2 h3 h4 => (t.att h1 h2 h3 h4).imp id (Or.imp id (h _ _ h1 h2 h3)), t.own, t.frs, t.act, t.sact⟩
 
-structure Inv [Inhabited V] [DecidableEq V] (g : XGraph V X R) (E A H : Nat → Prop) (st : TS V X R) : Prop where
+structure Inv [Inhabited V] [DecidableEq V] [Keep V X] (g : XGraph V X R) (E A H : Nat → Prop) (st : TS V X R) : Prop where
   tree : Tree E st
   bat : Bat st
   vl : Vl g st
   cov : Cov A H st
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 theorem Inv.weak {E E' A A' H H' : Nat → Prop} {st : TS V X R} (i : Inv g.x E A H st)
     (he : ∀ x s, st.shp x = some s → s.dead = false → s.k ≠ .root → E x → E' x) (ha : ∀ x, Open st.shp x → A x → A' x)
@@ -72,7 +72,7 @@ theorem Up.ctx {T : Nat → Prop} {a b : TS V X R} (u : Up T a b) : Ctx T a b :=
   effect can be destroyed. -/
 structure Sp (a b : TS V X R) : Prop where
   rec' : ∀ x r, a.effs x = some r → ∃ r', b.effs x = some r' ∧ r'.k = r.k ∧ (r.k ≠ .root → r'.parent = r.parent) ∧ (r.inert = true → r'.inert = true) ∧
-    ((r.own = true → r.inert = true) → r'.own = true → r'.inert = true) ∧ (r.dead = true → r'.dead = true) ∧ r'.st = r.st ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (∀ p, r'.parent = some p → r.parent = some p)
+    ((r.own = true → r.inert = true) → r'.own = true → r'.inert = true) ∧ (r.dead = true → r'.dead = true) ∧ (r'.st = r.st ∧ r'.left = r.left) ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (∀ p, r'.parent = some p → r.parent = some p)
   none : ∀ x, a.effs x = none → b.effs x = none
   d : b.d = a.d
   next : b.next = a.next
@@ -91,15 +91,10 @@ structure Sp (a b : TS V X R) : Prop where
 
 theorem Sp.back {a b : TS V X R} (h : Sp a b) {x : Nat} {r' : Ef V X} (hr : b.effs x = some r') : ∃ r, a.effs x = some r ∧
     r'.k = r.k ∧ (r.k ≠ .root → r'.parent = r.parent) ∧ (r.inert = true → r'.inert = true) ∧
-    ((r.own = true → r.inert = true) → r'.own = true → r'.inert = true) ∧ (r.dead = true → r'.dead = true) ∧ r'.st = r.st ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (∀ p, r'.parent = some p → r.parent = some p) := by
+    ((r.own = true → r.inert = true) → r'.own = true → r'.inert = true) ∧ (r.dead = true → r'.dead = true) ∧ (r'.st = r.st ∧ r'.left = r.left) ∧ r'.deps = r.deps ∧ r'.ran = r.ran ∧ (∀ p, r'.parent = some p → r.parent = some p) := by
   cases hx : a.effs x with
   | none => rw [h.none x hx] at hr; cases hr
   | some r => obtain ⟨q, h1, h2⟩ := h.rec' x r hx; rw [hr] at h1; cases h1; exact ⟨r, rfl, h2⟩
-
-theorem live_of {a b : Bool} (h : a = true → b = true) (hb : b = false) : a = false := by
-  cases a with
-  | false => rfl
-  | true => rw [h rfl] at hb; cases hb
 
 theorem Sp.open' {a b : TS V X R} (h : Sp a b) {x : Nat} (o : Open b.shp x) : Open a.shp x := by
   induction o with
@@ -128,10 +123,10 @@ theorem Sp.nc {a b : TS V X R} (h : Sp a b) {x : Nat} : NC b x ↔ NC a x := by
   constructor
   · rintro ⟨r', h1, h2⟩
     obtain ⟨r, m1, _, _, _, _, _, m7, _⟩ := h.back h1
-    exact ⟨r, m1, by rw [← m7]; exact h2⟩
+    exact ⟨r, m1, by rw [← m7.1]; exact h2⟩
   · rintro ⟨r, h1, h2⟩
     obtain ⟨r', m1, _, _, _, _, _, m7, _⟩ := h.rec' x r h1
-    exact ⟨r', m1, by rw [m7]; exact h2⟩
+    exact ⟨r', m1, by rw [m7.1]; exact h2⟩
 
 theorem Sp.below {a b : TS V X R} (h : Sp a b) {c x : Nat} (k : Below a.shp c x) : Below b.shp c x := by
   induction k with
@@ -157,8 +152,8 @@ theorem Sp.vl {a b : TS V X R} (h : Sp a b) (v : Vl g.x a) : Vl g.x b := by
   · obtain ⟨r, m1, m2, _, _, _, m6, m7, m8, m9, _⟩ := h.back hr
     have hs' : x ∉ stkE a := by unfold stkE at *; rw [← h.stk]; exact hs
     have := v.val x r m1 (live_of m6 hd) (m2 ▸ hb) hs'
-    unfold InU at *
-    rw [m7, m8, m9, h.unproc, h.d]; exact this
+    unfold InU Seen Ef.status at *
+    rw [m2, m7.1, m7.2, m8, m9, h.unproc, h.d]; exact this
   · obtain ⟨r, m1, m2, _, _, _, _, _, m8, _⟩ := h.back hr
     rw [m8]; exact v.dp.bd x r m1 (m2 ▸ hb)
   · rw [h.ar, h.stk]; exact arOk_br (fun x => h.br.mp) v.dp.ar
@@ -185,7 +180,7 @@ theorem Sp.bat {a b : TS V X R} (h : Sp a b) (u : Bat a) : Bat b := by
 theorem Sp.fq {a b : TS V X R} (h : Sp a b) {c : Nat} (k : Fq a c) : Fq b c := by
   intro r' hr hb
   obtain ⟨r, m1, m2, _, _, _, _, m7, m8, _⟩ := h.back hr
-  unfold InU; rw [m7, m8, h.unproc]; exact k r m1 (m2 ▸ hb)
+  unfold InU Ef.status; rw [m2, m7.1, m7.2, m8, h.unproc]; exact k r m1 (m2 ▸ hb)
 
 theorem Sp.ctx {T : Nat → Prop} {a b : TS V X R} (h : Sp a b) : Ctx T a b :=
   ⟨.same h.frames, fun k => h.coll.trans k, h.fresh, Nat.le_of_eq h.nfl.symm, Nat.le_of_eq h.next.symm,
@@ -200,7 +195,7 @@ theorem Sp.trans {a b c : TS V X R} (h : Sp a b) (k : Sp b c) : Sp a c := by
     k.cur.trans h.cur, k.view.trans h.view, k.bn.trans h.bn⟩
   obtain ⟨r1, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := h.rec' x r hr
   obtain ⟨r2, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10⟩ := k.rec' x r1 a1
-  exact ⟨r2, b1, b2.trans a2, fun hk => (b3 (fun h => hk (a2.symm.trans h))).trans (a3 hk), b4 ∘ a4, b5 ∘ a5, b6 ∘ a6, b7.trans a7, b8.trans a8, b9.trans a9,
+  exact ⟨r2, b1, b2.trans a2, fun hk => (b3 (fun h => hk (a2.symm.trans h))).trans (a3 hk), b4 ∘ a4, b5 ∘ a5, b6 ∘ a6, ⟨b7.1.trans a7.1, b7.2.trans a7.2⟩, b8.trans a8, b9.trans a9,
     fun p hp => a10 p (b10 p hp)⟩
 
 theorem Sp.cov {A A' H : Nat → Prop} {a b : TS V X R} (h : Sp a b) (c : Cov A H a)
@@ -275,20 +270,20 @@ theorem Sp.inv {E A E' A' H : Nat → Prop} {a b : TS V X R} (h : Sp a b) (i : I
 /-- `upE` with a function that changes at most [[Children]], [[Parent]] of a root effect and [[Destroyed]]. -/
 theorem upE_sp {e : Nat} {f : Ef V X → Ef V X} (st : TS V X R)
     (h : ∀ r, st.effs e = some r → (f r).k = r.k ∧ (r.k ≠ .root → (f r).parent = r.parent) ∧ (r.inert = true → (f r).inert = true) ∧
-    ((r.own = true → r.inert = true) → (f r).own = true → (f r).inert = true) ∧ (r.dead = true → (f r).dead = true) ∧ (f r).st = r.st ∧ (f r).deps = r.deps ∧ (f r).ran = r.ran ∧ (∀ p, (f r).parent = some p → r.parent = some p)) :
+    ((r.own = true → r.inert = true) → (f r).own = true → (f r).inert = true) ∧ (r.dead = true → (f r).dead = true) ∧ ((f r).st = r.st ∧ (f r).left = r.left) ∧ (f r).deps = r.deps ∧ (f r).ran = r.ran ∧ (∀ p, (f r).parent = some p → r.parent = some p)) :
     Sp st (upE e f st) := by
   constructor
   · intro x r hr
     rw [upE_eff]; split
     · rename_i hx; subst hx; rw [hr]; exact ⟨f r, rfl, h r hr⟩
-    · exact ⟨r, hr, rfl, fun _ => rfl, id, id, id, rfl, rfl, rfl, fun _ h => h⟩
+    · exact ⟨r, hr, rfl, fun _ => rfl, id, id, id, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => h⟩
   · intro x hx; rw [upE_eff]; split
     · rename_i he; subst he; rw [hx]; rfl
     · exact hx
   all_goals unfold upE; split <;> rfl
 
 theorem upE_kids_sp (e : Nat) (F : List Nat → List Nat) (st : TS V X R) : Sp st (upE e (fun r => { r with kids := F r.kids }) st) :=
-  upE_sp st (fun _ _ => ⟨rfl, fun _ => rfl, id, id, id, rfl, rfl, rfl, fun _ h => h⟩)
+  upE_sp st (fun _ _ => ⟨rfl, fun _ => rfl, id, id, id, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => h⟩)
 
 theorem upE_shp' (e : Nat) (f : Ef V X → Ef V X) (st : TS V X R) (x : Nat) :
     (upE e f st).shp x = if x = e then (st.effs e).map (fun r => (f r).shp) else st.shp x := by
@@ -327,7 +322,7 @@ theorem cut_inv {E A H : Nat → Prop} {e : Nat} {st : TS V X R} (cs : List Nat)
 /-- Step 2.b of DestroyEffectChildren (sec-destroyeffectchildren). -/
 theorem detach_inv {E A H : Nat → Prop} {c : Nat} {st : TS V X R} (hr : ∀ r, st.effs c = some r → r.k = .root) (i : Inv g.x E A H st) :
     Inv g.x E A H (detach c st) ∧ Sp st (detach c st) := by
-  have sp : Sp st (detach c st) := upE_sp st (fun r h => ⟨rfl, fun k => absurd (hr r h) k, id, id, id, rfl, rfl, rfl, fun _ h => by cases h⟩)
+  have sp : Sp st (detach c st) := upE_sp st (fun r h => ⟨rfl, fun k => absurd (hr r h) k, id, id, id, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => by cases h⟩)
   refine ⟨sp.inv i (fun p q' hq => ?_) (fun p x s hk _ _ => .inl ?_) (fun _ => id) (fun _ => id), sp⟩
   · unfold detach at hq; rw [upE_shp'] at hq; split at hq
     · rename_i h; subst h
@@ -359,7 +354,7 @@ theorem markDead_inv {E A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {st : T
           (∀ p x, x ≠ e → Kid st.shp p x → Kid s.shp p x) →
           Inv g.x E A H (emit (.destroy e) (upE e (fun r => { r with dead := true }) s)) ∧ Ctx T st (emit (.destroy e) (upE e (fun r => { r with dead := true }) s)) := by
         intro s sp h1 h2
-        have sp2 : Sp s (upE e (fun r => { r with dead := true }) s) := upE_sp s (fun _ _ => ⟨rfl, fun _ => rfl, id, id, fun _ => rfl, rfl, rfl, rfl, fun _ h => h⟩)
+        have sp2 : Sp s (upE e (fun r => { r with dead := true }) s) := upE_sp s (fun _ _ => ⟨rfl, fun _ => rfl, id, id, fun _ => rfl, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => h⟩)
         have u := emit_up (.destroy e) (upE e (fun r => { r with dead := true }) s) T
         have sp3 := sp.trans sp2
         have i2 : Inv g.x E A H (upE e (fun r => { r with dead := true }) s) := by
@@ -405,26 +400,31 @@ theorem markDead_inv {E A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {st : T
               obtain ⟨r, k1, rfl⟩ := shp_inv h4
               rw [k1]; exact ⟨_, rfl, List.mem_filter.mpr ⟨h5, by simpa using hx⟩⟩
             · exact ⟨q, h4, h5⟩
-      · exact key st ⟨fun x r hr => ⟨r, hr, rfl, fun _ => rfl, id, id, id, rfl, rfl, rfl, fun _ h => h⟩, fun _ h => h, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      · exact key st ⟨fun x r hr => ⟨r, hr, rfl, fun _ => rfl, id, id, id, ⟨rfl, rfl⟩, rfl, rfl, fun _ h => h⟩, fun _ h => h, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
           (fun p q hq => ⟨q, hq, fun _ h => h⟩) (fun _ _ _ h => h)
   · exact ⟨i, .refl _ _⟩
 
 /-- `x` exists and is destroyed. -/
 def Dd (st : TS V X R) (x : Nat) : Prop := ∀ r, st.effs x = some r → r.dead = true
 
+theorem Good.ok {P : Nat → Prop} {p : Bool} {a b : TS V X R} (h : Good P p a b) (k : Ok b) : Ok a := k.imp (live_of h.exc) (live_of h.dry)
+
 variable (g)
+
+theorem fuel_ok (t : T V X) (st : TS V X R) : ¬ Ok (go g 0 t st) := by unfold go; rintro (h | h) <;> cases h
 
 theorem fuel_exc (t : T V X) (st : TS V X R) : (go g 0 t st).exc = true := by unfold go; rfl
 
-/-- DestroyEffect and step 2 of DestroyEffectChildren (sec-destroyeffect, sec-destroyeffectchildren) keep the invariant. -/
-theorem kill_inv : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H T : Nat → Prop), WF st → Inv g.x E A H st → (go g n (.destroyE e) st).exc = false →
+/-- DestroyEffect and step 2 of DestroyEffectChildren (sec-destroyeffect, sec-destroyeffectchildren) keep the invariant,
+  also while an exception propagates. -/
+theorem kill_inv : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H T : Nat → Prop), WF st → Inv g.x E A H st → Ok (go g n (.destroyE e) st) →
       Inv g.x E A H (go g n (.destroyE e) st) ∧ Ctx T st (go g n (.destroyE e) st) ∧ Dd (go g n (.destroyE e) st) e) ∧
     (∀ (cs : List Nat) (st : TS V X R) (E A H T : Nat → Prop), WF st →
       Inv g.x (fun x => E x ∨ (x ∈ cs ∧ ∃ s, st.shp x = some s ∧ s.k ≠ .root)) (fun x => A x ∨ (x ∈ cs ∧ ∃ s, st.shp x = some s ∧ s.k ≠ .root)) H st →
-      (go g n (.kill cs) st).exc = false → Inv g.x E A H (go g n (.kill cs) st) ∧ Ctx T st (go g n (.kill cs) st)) := by
+      Ok (go g n (.kill cs) st) → Inv g.x E A H (go g n (.kill cs) st) ∧ Ctx T st (go g n (.kill cs) st)) := by
   intro n
   induction n with
-  | zero => exact ⟨fun e st _ _ _ _ _ _ h => (by rw [fuel_exc] at h; cases h), fun e st _ _ _ _ _ _ h => (by rw [fuel_exc] at h; cases h)⟩
+  | zero => exact ⟨fun e st _ _ _ _ _ _ h => (fuel_ok g _ _ h).elim, fun e st _ _ _ _ _ _ h => (fuel_ok g _ _ h).elim⟩
   | succ n ih =>
     obtain ⟨ih1, ih2⟩ := ih
     constructor
@@ -455,7 +455,7 @@ theorem kill_inv : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H T : Nat �
             simp only [hro]; exact i1
           have gk := go_good g n (.kill r.kids) a1 w1 trivial
           have fin := finish_good g e gk.wf
-          have hx2 : (go g n (.kill r.kids) a1).exc = false := live_of fin.exc hx
+          have hx2 : Ok (go g n (.kill r.kids) a1) := fin.ok hx
           obtain ⟨i2, c2⟩ := ih2 r.kids a1 E A H T w1 i1 hx2
           generalize go g n (.kill r.kids) a1 = a2 at i2 c2 hx ⊢
           obtain ⟨u3, _⟩ := tear_up (T := T) g e i2.vl
@@ -500,7 +500,7 @@ theorem kill_inv : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H T : Nat �
           exact ⟨i2, sp.ctx.trans c2⟩
         · rw [ite_eq_right hk] at hx ⊢
           have gd := go_good g n (.destroyE c) st w trivial
-          have hx1 : (go g n (.destroyE c) st).exc = false := live_of (go_good g n (.kill cs) _ gd.wf trivial).exc hx
+          have hx1 : Ok (go g n (.destroyE c) st) := (go_good g n (.kill cs) _ gd.wf trivial).ok hx
           obtain ⟨i1, c1, d1⟩ := ih1 c st _ _ H T w i hx1
           generalize go g n (.destroyE c) st = a1 at i1 c1 d1 gd hx ⊢
           have mv : ∀ (P : Nat → Prop) x s, a1.shp x = some s → s.dead = false → P x ∨ (x ∈ c :: cs ∧ ∃ s, st.shp x = some s ∧ s.k ≠ .root) →

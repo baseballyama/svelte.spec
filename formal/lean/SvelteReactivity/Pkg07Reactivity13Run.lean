@@ -96,7 +96,7 @@ theorem arOk_mem {σ τ : Nat → Option Shp} : ∀ {l : List (Fr V X)} {a : Opt
   | f :: _, _, h, k => ⟨fun hb => k.1 (h f (by simp) hb), arOk_mem (fun f hf => h f (by simp [hf])) k.2⟩
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 /-! ### The start of a run -/
 
@@ -105,9 +105,9 @@ theorem startRun_inv {E A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {a0 : O
     Inv g.x E A H (startRun e a0 st) ∧ Ctx T st (startRun e a0 st) ∧ stkE (startRun e a0 st) = e :: stkE st := by
   unfold startRun; rw [hr]; dsimp only
   generalize hb : ({ st with
-    effs := oset st.effs e { r with st := .clean, runs := r.runs + 1 }, stk := ⟨e, [], [], st.d.wv, a0, st.ar⟩ :: st.stk, act := some e,
+    effs := oset st.effs e { r with st := .clean, left := none, runs := r.runs + 1 }, stk := ⟨e, [], [], st.d.wv, a0, st.ar⟩ :: st.stk, act := some e,
     ar := if r.k.br = true then none else some e, ev := st.ev ++ [.start e] } : TS V X R) = b
-  have he : ∀ x, b.effs x = if x = e then some { r with st := .clean, runs := r.runs + 1 } else st.effs x := by
+  have he : ∀ x, b.effs x = if x = e then some { r with st := .clean, left := none, runs := r.runs + 1 } else st.effs x := by
     intro x; rw [← hb]; simp only [oset]
   have hs : b.shp = st.shp := by
     funext x; unfold TS.shp; rw [he]; split
@@ -150,7 +150,7 @@ theorem startRun_inv {E A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {a0 : O
     have hu : InU b c ↔ InU st c := by unfold InU; rw [← hb]
     rw [hu]
     rw [he] at hq'; split at hq'
-    · rename_i h; subst h; cases hq'; exact ⟨rfl, (hq r hr hbq).2⟩
+    · rename_i h; subst h; cases hq'; exact ⟨by simp [Ef.status], (hq r hr hbq).2⟩
     · exact hq q hq' hbq
 
 /-! ### IsDirty -/
@@ -167,7 +167,7 @@ theorem isDirty_inv {A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {r : Ef V 
     subst h; obtain ⟨q, k1, k2⟩ := hn; rw [hr] at k1; cases k1; exact k2 hc))
   unfold isDirty; rw [hr]; dsimp only
   split
-  · rename_i hc; exact ⟨.refl _ _, .refl _, rfl, rfl, rfl, i, fun _ => hnc hc⟩
+  · rename_i hc; exact ⟨.refl _ _, .refl _, rfl, rfl, rfl, i, fun _ => hnc (Classical.byContradiction (fun h => h ((status_nc h).symm.trans hc)))⟩
   · exact ⟨.refl _ _, .refl _, rfl, rfl, rfl, i, fun h => by cases h⟩
   · rename_i hm
     obtain ⟨c1, c2, c3⟩ := XM.checkDepsE_ok g.mg hg r.deps st.d i.vl.dr
@@ -179,13 +179,13 @@ theorem isDirty_inv {A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {r : Ef V 
     · exact ⟨u.ctx, ⟨rfl, rfl⟩, rfl, rfl, rfl, i1, fun h => by cases h⟩
     · rename_i hf
       have hf : c.1 = false := by simpa using hf
-      have u2 := upE_sh (e := e) (f := fun r => { r with st := St.clean }) (fun _ => rfl) { st with d := c.2 }
-      obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := upE_rest e (fun r => { r with st := .clean }) { st with d := c.2 }
-      have he := upE_eff e (fun r => { r with st := St.clean }) { st with d := c.2 }
-      have hk : Ks { st with d := c.2 } (upE e (fun r => { r with st := .clean }) { st with d := c.2 }) := by unfold upE; split <;> exact .refl _
-      have hstk : (upE e (fun r => { r with st := .clean }) { st with d := c.2 }).stk = st.stk := by unfold upE; split <;> rfl
-      generalize upE e (fun r => { r with st := .clean }) { st with d := c.2 } = b at u2 r1 r2 r3 r4 r5 r6 r7 r8 he hk hstk ⊢
-      have he : ∀ x, b.effs x = if x = e then some { r with st := .clean } else st.effs x := by
+      have u2 := upE_sh (e := e) (f := fun r => { r with st := St.clean, left := none }) (fun _ => rfl) { st with d := c.2 }
+      obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := upE_rest e (fun r => { r with st := .clean, left := none }) { st with d := c.2 }
+      have he := upE_eff e (fun r => { r with st := St.clean, left := none }) { st with d := c.2 }
+      have hk : Ks { st with d := c.2 } (upE e (fun r => { r with st := .clean, left := none }) { st with d := c.2 }) := by unfold upE; split <;> exact .refl _
+      have hstk : (upE e (fun r => { r with st := .clean, left := none }) { st with d := c.2 }).stk = st.stk := by unfold upE; split <;> rfl
+      generalize upE e (fun r => { r with st := .clean, left := none }) { st with d := c.2 } = b at u2 r1 r2 r3 r4 r5 r6 r7 r8 he hk hstk ⊢
+      have he : ∀ x, b.effs x = if x = e then some { r with st := .clean, left := none } else st.effs x := by
         intro x; rw [he]; split
         · show Option.map _ (st.effs e) = _; rw [hr]; rfl
         · rfl
@@ -202,7 +202,7 @@ theorem isDirty_inv {A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {r : Ef V 
           · rename_i h; subst h; cases hq
             have := (i.vl.val x r hr hd hb (fun h => hsx (u2.stkE ▸ h))).1
             rw [hm] at this
-            exact ⟨.inl (this.resolve_right (by simp)), fun _ => .inr (by rw [r8]; exact c3 hf)⟩
+            exact ⟨.inl (this.resolve_right (by simp)), fun _ => .inr (.inl (by rw [r8]; exact c3 hf))⟩
           · have := i1.vl.val x q hq hd hbq (by rw [← u2.stkE]; exact hsx)
             unfold InU at *; rw [r2, r8]; exact this
         · rw [he] at hq; split at hq
@@ -219,7 +219,7 @@ theorem isDirty_inv {A H : Nat → Prop} {T : Nat → Prop} {e : Nat} {r : Ef V 
       have hu : InU b x ↔ InU st x := by unfold InU; rw [r2]
       rw [hu]
       rw [he] at hq'; split at hq'
-      · rename_i h; subst h; cases hq'; exact ⟨rfl, (hq r hr hbq).2⟩
+      · rename_i h; subst h; cases hq'; exact ⟨by simp [Ef.status], (hq r hr hbq).2⟩
       · exact hq q hq' hbq
 
 omit hg
@@ -227,10 +227,10 @@ omit hg
 /-! ### The end of a run -/
 
 /-- Replacing the marks `dirty` of one effect by `maybe-dirty` (WeakenPreviousMarks), its edges and its flags, while it runs. -/
-theorem commit_inv {f : Fr V X} {fs : List (Fr V X)} {r : Ef V X} {st : TS V X R} (td : Option (List (Nat × V))) (hst : st.stk = f :: fs)
-    (hr : st.effs f.e = some r) (hd : r.dead = false) (i : Inv g.x Non Non Non st) :
+theorem commit_inv {E A H : Nat → Prop} {f : Fr V X} {fs : List (Fr V X)} {r : Ef V X} {st : TS V X R} (td : Option (List (Nat × V))) (hst : st.stk = f :: fs)
+    (hr : st.effs f.e = some r) (hd : r.dead = false) (i : Inv g.x E A H st) :
     let s1 := weaken f (upE f.e (fun r => { r with deps := f.acc, ran := true, td := td }) st)
-    Inv g.x Non Non Non s1 ∧ Ctx (· = f.e) st s1 ∧ s1.stk = st.stk ∧ s1.act = st.act ∧ s1.ar = st.ar ∧ s1.d = st.d ∧
+    Inv g.x E A H s1 ∧ Ctx (· = f.e) st s1 ∧ s1.stk = st.stk ∧ s1.act = st.act ∧ s1.ar = st.ar ∧ s1.d = st.d ∧
       (∃ q, s1.effs f.e = some q ∧ q.deps = f.acc ∧ q.ran = true ∧ q.dead = false ∧ q.k = r.k) ∧ (NC st f.e ↔ NC s1 f.e) := by
   intro s1
   -- the records and the lists afterwards
@@ -318,7 +318,7 @@ theorem commit_inv {f : Fr V X} {fs : List (Fr V X)} {r : Ef V X} {st : TS V X R
 /-- The end of the innermost run `f` (sec-updatereaction), if the invariant holds for its effect when it is not running any more. -/
 theorem pop_inv {E A H T : Nat → Prop} {f : Fr V X} {fs : List (Fr V X)} {p : Bool} {st : TS V X R} (hst : st.stk = f :: fs) (i : Inv g.x E A H st)
     (hv : f.e ∉ fs.map (·.e) → ∀ r, st.effs f.e = some r → r.dead = false → r.k.br = false →
-      (r.ran = true ∨ r.st = .dirty) ∧ (r.st = .clean → InU st f.e ∨ CleanDeps st.d r.deps)) :
+      (r.ran = true ∨ r.status = .dirty) ∧ (r.st = .clean → InU st f.e ∨ Seen st.d f.e r)) :
     Inv g.x E A H (popRun f fs p st) ∧ Ctx T st (popRun f fs p st) ∧ stkE (popRun f fs p st) = fs.map (·.e) := by
   have hsk := popRun_stk f fs p st
   generalize hb : popRun f fs p st = b at hsk ⊢
@@ -431,7 +431,7 @@ theorem commit_post {f : Fr V X} {fs : List (Fr V X)} (td : Option (List (Nat ×
     rintro b h1 h2 ⟨r, h3, h4⟩
     cases hb : r.k.br with
     | true => exact absurd ⟨_, shp_some h3, hb⟩ h2
-    | false => exact absurd (h1 r h3 hb).1 h4
+    | false => exact absurd (st_clean (h1 r h3 hb).1) h4
   unfold commit; rw [hst]; dsimp only
   split
   · rename_i hn
@@ -466,8 +466,7 @@ theorem commit_post {f : Fr V X} {fs : List (Fr V X)} (td : Option (List (Nat ×
         obtain ⟨q0, m1, m2, m3, _⟩ := u.up.back hq'
         rw [q1] at m1; cases m1
         refine ⟨.inl (m3.trans q3), fun hc => ?_⟩
-        rw [m2, q2]
-        exact m.imp (fun h => h.resolve_left (fun ⟨q'', n1, n2⟩ => by rw [hq'] at n1; cases n1; exact n2 hc)) id)
+        exact m.imp (fun h => h.resolve_left (fun ⟨q'', n1, n2⟩ => by rw [hq'] at n1; cases n1; exact n2 hc)) (fun h => .inl (by rw [m2, q2]; exact h)))
       refine ⟨i3, (c1.trans u.up.ctx).trans c3, fun h1 h2 h3 => ?_⟩
       have h3' : NC (selfInv f s1) f.e := h3
       have hbr : r.k.br = false := by
@@ -477,7 +476,7 @@ theorem commit_post {f : Fr V X} {fs : List (Fr V X)} (td : Option (List (Nat ×
       have hcl : q.st = .clean := by
         cases hc : q.st with
         | clean => rfl
-        | _ => exact absurd (h1 r hr hbr).1 (by obtain ⟨z, z1, z2⟩ := k5.mpr ⟨q, q1, by rw [hc]; simp⟩; rw [hr] at z1; cases z1; exact z2)
+        | _ => exact absurd (st_clean (h1 r hr hbr).1) (by obtain ⟨z, z1, z2⟩ := k5.mpr ⟨q, q1, by rw [hc]; simp⟩; rw [hr] at z1; cases z1; exact z2)
       exact hq hcl h3'
 
 /-! ### The creation of an effect -/
@@ -489,7 +488,7 @@ theorem create_inv {A T : Nat → Prop} {par : Option Nat} {t : Nat} {st : TS V 
       NC (create g par t st) st.next ∧ ∀ x, ¬ Kid (create g par t st).shp st.next x := by
   generalize hb : create g par t st = b
   generalize hin : (decide (g.kind t ≠ .root) && par.any (fun p => (st.effs p).any (fun q => q.inert))) = inr
-  let n : Ef V X := ⟨g.kind t, t, par, [], [], .dirty, inr, false, false, false, none, 0⟩
+  let n : Ef V X := ⟨g.kind t, t, par, [], [], .dirty, inr, false, false, false, none, 0, none⟩
   have he : ∀ x, b.effs x = if x = st.next then some n else st.effs x := by intro x; rw [← hb]; unfold create; rw [hin]; simp only [oset]; rfl
   have hs : ∀ x, b.shp x = if x = st.next then some n.shp else st.shp x := by
     intro x; unfold TS.shp; rw [he]; split <;> rfl
@@ -559,7 +558,7 @@ theorem create_inv {A T : Nat → Prop} {par : Option Nat} {t : Nat} {st : TS V 
   · rw [hbn]; exact Nat.lt_succ_of_lt (i.tree.act x (by rw [← hb] at hx; exact hx))
   · rw [hbn]; have := i.tree.sact f (by rw [← r6]; exact hf); exact ⟨Nat.lt_succ_of_lt this.1, fun x hx => Nat.lt_succ_of_lt (this.2 x hx)⟩
   · rw [he] at hr'; split at hr'
-    · cases hr'; exact ⟨.inr rfl, fun h => by cases h⟩
+    · cases hr'; exact ⟨.inr (status_nc (by simp [n])), fun h => by cases h⟩
     · unfold InU; rw [r2, r7]; exact i.vl.val x r hr' hd hbr' (by unfold stkE at *; rw [← r6]; exact hsx)
   · rw [he] at hr'; split at hr'
     · cases hr'; rfl

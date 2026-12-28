@@ -3,12 +3,14 @@
 
 <script>
 	import { onMount } from 'svelte';
-	let { p7, p8, b9 = $bindable() } = $props();
-	let v10 = $state((p8 + b9));
-	let d11 = $derived(((p8 === 2) ? 1 : p7));
-	let v12 = $state(true);
-	console.log(11, (p8 + 3));
-	onMount(() => { console.log(12, document.querySelector('main').textContent); return () => console.log(12, 'stop'); });
+	import C3 from './C3.svelte';
+	let v17 = $state((1 + 3));
+	let d18 = $derived(((v17 === 1) ? ((v17 === 0) ? 3 : v17) : v17));
+	let v19 = $state(v17);
+	let d20 = $derived((1 === 3));
+	$effect(() => { console.log(13, document.querySelector('main').textContent); console.log(14, v19); console.log(15, ((v17 + v17) + v17)); return () => console.log(13, 'stop'); });
+	$effect(() => { console.log(16, document.querySelector('main').textContent); return () => console.log(16, 'stop'); });
+	onMount(() => { console.log(17, document.querySelector('main').textContent); console.log(18, v19); return () => console.log(17, 'stop'); });
 </script>
 
-a {((v12 ? b9 : p8) + ((3 === 2) ? v10 : p8))}.
+<C3 p21={d18} />{#if d20}{(v19 + 0)}{/if}

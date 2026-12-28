@@ -160,14 +160,14 @@ theorem Lf.absorb {P Q : Nat → Prop} {a b : TS V X R} (h : Lf P a b)
 /-! ### Operations that keep the shape of the tree -/
 
 section
-variable [Inhabited V] [DecidableEq V] {g : G V X R}
+variable [Inhabited V] [DecidableEq V] [Keep V X] {g : G V X R}
 
 theorem foldl_shp {α : Type} (f : TS V X R → α → TS V X R) (h : ∀ st x, (f st x).shp = st.shp) : ∀ (l : List α) (st : TS V X R), (l.foldl f st).shp = st.shp
   | [], _ => rfl
   | x :: l, st => (foldl_shp f h l _).trans (h st x)
 
-theorem clean_shp (e : Nat) (st : TS V X R) : (upE e (fun r => { r with st := .clean }) st).shp = st.shp :=
-  upE_shp (e := e) (f := fun r => { r with st := .clean }) (fun _ => rfl) st
+theorem clean_shp (e : Nat) (st : TS V X R) : (upE e (fun r => { r with st := .clean, left := none }) st).shp = st.shp :=
+  upE_shp (e := e) (f := fun r => { r with st := .clean, left := none }) (fun _ => rfl) st
 
 theorem ensure_shp (st : TS V X R) : (ensure st).shp = st.shp := shp_congr (d_eq st).2
 
@@ -238,7 +238,7 @@ theorem isDirty_shp (e : Nat) (st : TS V X R) : (isDirty g e st).2.shp = st.shp 
     · rfl
     · dsimp only; split
       · rfl
-      · exact upE_shp (e := e) (f := fun r => { r with st := .clean }) (fun _ => rfl) _
+      · exact upE_shp (e := e) (f := fun r => { r with st := .clean, left := none }) (fun _ => rfl) _
 
 theorem tear_shp (e : Nat) (st : TS V X R) : (tear g e st).shp = st.shp := by
   unfold tear; split
@@ -520,13 +520,13 @@ theorem markDead_lf (e : Nat) (st : TS V X R) : Lf (· = e) st (markDead e st) �
 
 variable (g)
 
-theorem kill_lf : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H : Nat → Prop), WF st → Inv g.x E A H st → (go g n (.destroyE e) st).exc = false → Lf (· = e) st (go g n (.destroyE e) st)) ∧
+theorem kill_lf : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H : Nat → Prop), WF st → Inv g.x E A H st → Ok (go g n (.destroyE e) st) → Lf (· = e) st (go g n (.destroyE e) st)) ∧
     (∀ (cs : List Nat) (st : TS V X R) (E A H : Nat → Prop), WF st →
       Inv g.x (fun x => E x ∨ (x ∈ cs ∧ ∃ s, st.shp x = some s ∧ s.k ≠ .root)) (fun x => A x ∨ (x ∈ cs ∧ ∃ s, st.shp x = some s ∧ s.k ≠ .root)) H st →
-      (go g n (.kill cs) st).exc = false → Lf (· ∈ cs) st (go g n (.kill cs) st)) := by
+      Ok (go g n (.kill cs) st) → Lf (· ∈ cs) st (go g n (.kill cs) st)) := by
   intro n
   induction n with
-  | zero => exact ⟨fun e st _ _ _ _ _ h => (by rw [fuel_exc] at h; cases h), fun e st _ _ _ _ _ h => (by rw [fuel_exc] at h; cases h)⟩
+  | zero => exact ⟨fun e st _ _ _ _ _ h => (fuel_ok g _ _ h).elim, fun e st _ _ _ _ _ h => (fuel_ok g _ _ h).elim⟩
   | succ n ih =>
     obtain ⟨ih1, ih2⟩ := ih
     constructor
@@ -551,7 +551,7 @@ theorem kill_lf : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H : Nat → P
           have i1 : Inv g.x (fun x => E x ∨ (x ∈ r.kids ∧ ∃ s, a1.shp x = some s ∧ s.k ≠ .root)) (fun x => A x ∨ (x ∈ r.kids ∧ ∃ s, a1.shp x = some s ∧ s.k ≠ .root)) H a1 := by
             simp only [hro]; exact i1
           have gk := go_good g n (.kill r.kids) a1 w1 trivial
-          have hx2 : (go g n (.kill r.kids) a1).exc = false := live_of (finish_good g e gk.wf).exc hx
+          have hx2 : Ok (go g n (.kill r.kids) a1) := (finish_good g e gk.wf).ok hx
           have l2 := ih2 r.kids a1 E A H w1 i1 hx2
           generalize go g n (.kill r.kids) a1 = a2 at l2 gk hx ⊢
           have l3 : Lf Non a2 (tear g e a2) := .shp (tear_later g e a2).1 (tear_shp e a2)
@@ -606,7 +606,7 @@ theorem kill_lf : ∀ n : Nat, (∀ (e : Nat) (st : TS V X R) (E A H : Nat → P
           exact l1.trans hcl l2 (fun _ h => h.elim) (fun _ => List.mem_cons_of_mem _)
         · rw [ite_eq_right hk] at hx ⊢
           have gd := go_good g n (.destroyE c) st w trivial
-          have hx1 : (go g n (.destroyE c) st).exc = false := live_of (go_good g n (.kill cs) _ gd.wf trivial).exc hx
+          have hx1 : Ok (go g n (.destroyE c) st) := (go_good g n (.kill cs) _ gd.wf trivial).ok hx
           have l1 := ih1 c st _ _ H w i hx1
           obtain ⟨i1, c1, d1⟩ := (kill_inv g n).1 c st _ _ H Non w i hx1
           generalize go g n (.destroyE c) st = a1 at i1 c1 d1 l1 gd hx ⊢
@@ -688,8 +688,8 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
               | false => rfl
               | true => rw [h] at hx; simp at hx
             exact ⟨live_of ((tear_ok g e _).1 (e + 1) (by omega)).exc hex, hex⟩
-          have l3 := (kill_lf g n).2 ks a2 Non Non (· = e) w2 i2 hx3.1
-          obtain ⟨i3, c3⟩ := (kill_inv g n).2 ks a2 Non Non (· = e) Non w2 i2 hx3.1
+          have l3 := (kill_lf g n).2 ks a2 Non Non (· = e) w2 i2 (.inl hx3.1)
+          obtain ⟨i3, c3⟩ := (kill_inv g n).2 ks a2 Non Non (· = e) Non w2 i2 (.inl hx3.1)
           generalize go g n (.kill ks) a2 = a3 at i3 c3 l3 g3 hx hx3 ⊢
           have l4 : Lf Non a3 (tear g e a3) := .shp (tear_later g e a3).1 (tear_shp e a3)
           obtain ⟨u4, _⟩ := tear_up (T := Non) g e i3.vl
@@ -766,7 +766,7 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
       | assign j v nx => exact up _ (asg_step g j v st) (asg_up g hg j v i.vl).1 _ hx
       | spawn t k =>
         have gg := go_good g n (.spawn st.act t) st w trivial
-        exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h).1, gg.stk h, ih (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h⟩) hx
+        exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h).1, gg.stk (.inl h), ih (.spawn st.act t) st w trivial ⟨i, i.tree.act⟩ h⟩) hx
       | spawnAt p t k =>
         dsimp only at hx ⊢
         split at hx
@@ -774,21 +774,21 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
           rw [ite_eq_left hl]
           have gg := go_good g n (.spawn (some p) t) st w trivial
           have hpre : PreI g (.spawn (some p) t) st := ⟨i, fun q hq => by cases hq; obtain ⟨r, hr, _⟩ := liveB_iff.mp hl; exact i.vl.lt _ r hr⟩
-          exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n (.spawn (some p) t) st w trivial hpre h).1, gg.stk h, ih (.spawn (some p) t) st w trivial hpre h⟩) hx
+          exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n (.spawn (some p) t) st w trivial hpre h).1, gg.stk (.inl h), ih (.spawn (some p) t) st w trivial hpre h⟩) hx
         · rw [abrupt_exc] at hx; cases hx
       | flush nx =>
         have gg := go_good g n .fsync st w trivial
-        exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n .fsync st w trivial i h).1, gg.stk h, ih .fsync st w trivial i h⟩) hx
+        exact sub _ _ gg.wf (fun h => ⟨(go_inv g hg n .fsync st w trivial i h).1, gg.stk (.inl h), ih .fsync st w trivial i h⟩) hx
       | destroy e nx =>
         have s := emit_step (V := V) (.ask e) (fun _ => rfl) st
         have gg := go_good g n (.destroyE e) (emit (.ask e) st) (s.wf w) trivial
         refine sub _ _ gg.wf (fun h => ?_) hx
         have u : UpV g.x Non st (emit (.ask e) st) := .of' i.vl (emit_up (.ask e) st Non) rfl ⟨rfl, rfl⟩
-        obtain ⟨k1, _, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) h
-        refine ⟨k1, (gg.stk h).trans s.stk, ?_⟩
-        have l1 := (Lf.shp (P := Non) (b := emit (.ask e) st) ⟨[.ask e], rfl⟩ rfl).trans hcl ((kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) h) (W := (· = e)) (fun _ h => h.elim) (fun _ => id)
+        obtain ⟨k1, _, _⟩ := (kill_inv g n).1 e _ Non Non Non Non (s.wf w) (u.inv i) (.inl h)
+        refine ⟨k1, (gg.stk (.inl h)).trans s.stk, ?_⟩
+        have l1 := (Lf.shp (P := Non) (b := emit (.ask e) st) ⟨[.ask e], rfl⟩ rfl).trans hcl ((kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) (.inl h)) (W := (· = e)) (fun _ h => h.elim) (fun _ => id)
         refine l1.absorb (fun x _ l _ _ he hx => .inl ?_)
-        obtain ⟨m, hm⟩ := ((kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) h).ev
+        obtain ⟨m, hm⟩ := ((kill_lf g n).1 e _ Non Non Non (s.wf w) (u.inv i) (.inl h)).ev
         have : l = .ask e :: m := List.append_cancel_left (he.symm.trans (by rw [hm]; simp [emit]))
         rw [this, show x = e from hx]; simp
       | pause e nx => exact next _ _ ((pauseE_step e st).wf w) (pause_inv (T := Non) e i).1 (pauseE_step e st).stk (pause_lf e st) hx
@@ -827,7 +827,7 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
           split
           · exact q rfl rfl
           · obtain ⟨_, _, _, _, _, r, c6, _, _, c9, _⟩ := create_ok g par t w
-            exact sh (scheduleE_step _ _ _ (fun _ hq => by obtain ⟨⟨q, h1, _, h2, _⟩, _⟩ := hq; rw [c6] at h1; cases h1; exact h2 c9)) (scheduleE_shp ..)
+            exact sh (scheduleE_step _ _ _ (fun _ hq => by obtain ⟨⟨q, h1, _, h2, _⟩, _⟩ := hq; rw [c6] at h1; cases h1; exact h2 ((status_nc (by rw [c9]; nofun)).trans c9))) (scheduleE_shp ..)
         · rename_i hk
           have w0 := (ensure_step st).wf w
           have w1 := (create_ok g par t w0).2.2.1
@@ -850,7 +850,9 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
           have w2 : WF { create g par t st with fresh := (st.next, st.nfl) :: st.fresh } := wf_q w1 rfl rfl rfl
           by_cases he : (go g n (.exec (g.prog t 0)) (startRun st.next st.act { create g par t st with fresh := (st.next, st.nfl) :: st.fresh })).exc = true
           · rw [ite_eq_left he] at hx
-            rw [gd _ (go_good g n (.exec (g.prog t 0)) _ ((startRun_ok st.next st.act _).2.2.1 w2) trivial).wf he] at hx; cases hx
+            have := gd _ (wf_q (go_good g n (.exec (g.prog t 0)) _ ((startRun_ok st.next st.act _).2.2.1 w2) trivial).wf rfl rfl rfl :
+              WF { go g n (.exec (g.prog t 0)) (startRun st.next st.act { create g par t st with fresh := (st.next, st.nfl) :: st.fresh }) with fresh := st.fresh }) he
+            rw [this] at hx; cases hx
           · rw [ite_eq_right he]
             obtain ⟨i1, c1, ⟨s, s1, s2, _⟩, _, hkid⟩ := create_inv (T := Non) (t := t) hpar hr0 i
             have hnk : ∀ p s, (create g par t st).shp p = some s → st.next ∉ s.kids := by
@@ -1050,7 +1052,7 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
             exact ⟨q, h3, h2⟩
           -- a root effect is traversed
           have go1 : ∀ (r : Nat) (rs ns : List Nat), (r ∈ f.roots ∨ r ∈ f.nested) → (∀ x, x ∈ rs ∨ x ∈ ns → x ∈ f.roots ∨ x ∈ f.nested) → (∀ x, x ∈ f.roots ∨ x ∈ f.nested → (x ∈ rs ∨ x ∈ ns) ∨ x = r) →
-              let b : TS V X R := upE r (fun q => { q with st := .clean }) { st with frames := { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs }
+              let b : TS V X R := upE r (fun q => { q with st := .clean, left := none }) { st with frames := { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs }
               Inv g.x Non Non Non b ∧ Cn Non st b ∧ b.frames = { f with roots := rs, nested := ns, todo := [(r, [])] } :: fs := by
             intro r rs ns hr h1 h2
             exact walk_inv (g := g) (T := Non) (H' := Non) (Z := fun x => x = r) (cl := some r) (f' := { f with roots := rs, nested := ns, todo := [(r, [])] }) hf i
@@ -1085,7 +1087,7 @@ theorem go_lf : ∀ (n : Nat) (t : T V X) (st : TS V X R), WF st → Pre t st �
               obtain ⟨q, hq1, hq2⟩ := root r (.inr (by rw [hne]; simp))
               have hno : Open st.shp r → ¬ NC st r := fun o hn => by
                 obtain ⟨q', k1, k2, _⟩ := eff_open o
-                exact hc (by rw [liveB_iff.mpr ⟨q', k1, k2⟩, ncB_iff.mpr hn]; rfl)
+                exact hc (by rw [liveB_iff.mpr ⟨q', k1, k2⟩, nsB_iff.mpr hn.ns]; rfl)
               have k := walk_inv (g := g) (T := Non) (H' := Non) (Z := fun x => x = r) (cl := none) (f' := { f with nested := rs }) hf i (fun _ h => by cases h) rfl rfl
                 mem2 (fun _ h => h) mem (fun q hq => by rw [ht] at hq; cases hq) (fun x h o => .inr (.inr (.inl (by subst h; exact hno o))))
                 (fun x h o hn => by subst h; exact absurd (hn ((ne_br_root hq1).mpr (by rw [hq2]; rfl))) (hno o)) (fun x h => by cases h)

@@ -56,7 +56,8 @@ structure Created (p : App) (S : Store) (evs : List Ev) : Prop where
 structure Flushed (p : App) (late : Bool) (S0 S S' : Store) (evs : List Ev) : Prop where
   init : ∀ I ∈ news S0 S' p.tm [] [], InitOk S' I
   frame : Same (fun s => ∀ I ∈ news S0 S' p.tm [] [], s.1 ≠ I.L) S S'
-  evs : evs = upd late S0 S' p.tm [] [] ++ (turns late S0 S' p.tm [] []).flatMap (uev S0 S' (p.view S'))
+  evs : evs = upd late S0 S' p.tm [] [] ++ (turns (redo (readsAt late S0) S0 S p.tm [] []) late S0 S' p.tm [] []).flatMap
+    (uev S0 S' (p.view S'))
 
 /-- A run of a component after `mount`. The first component is the state of its document: whether the effects
     have run and the sources that the last flush (or `mount`) left, or nothing after `unmount`; the second one the
@@ -171,7 +172,7 @@ theorem not_stale (S : Store) (e : CE) : stale S (e.reads S) = false := by
   | lit _ => rfl
   | get _ => simp [CE.reads, stale, Dep.stale]
   | memo _ _ => simp [CE.reads, stale, Dep.stale]
-  | prop _ ih | nth _ _ ih => exact ih
+  | prop _ ih | nth _ _ ih | un _ _ ih => exact ih
   | add _ _ i1 i2 | cat _ _ i1 i2 | eq _ _ i1 i2 => simp only [CE.reads, stale_append, i1, i2, Bool.or_false]
   | cond _ _ _ i0 i1 i2 => simp only [CE.reads, stale_append, i0, Bool.false_or]; split <;> assumption
 
@@ -254,7 +255,7 @@ theorem late_waits {S : Store} : ∀ (n : Node), waits S n = false → ∀ x ∈
     simp only [waits, Bool.or_eq_false_iff] at h; exact late_waitsL kids h.2 x hx
   | .each _ _ _ _ _ _ _ _ items, h, x, hx => by
     simp only [waits, Bool.or_eq_false_iff] at h; exact late_waitsL items h.2 x hx
-  | .item _ _ kids, h, x, hx => late_waitsL kids h x hx
+  | .item _ _ _ kids, h, x, hx => late_waitsL kids h x hx
   | .inst _ _ _ tpl lates, h, x, hx => by
     simp only [waits, Bool.or_eq_false_iff] at h
     simp only [lateN, List.mem_append] at hx
@@ -303,27 +304,29 @@ theorem travPs_idle {S : Store} : ∀ (as : List ENode), as.any (·.waits S) = f
 
 mutual
 /-- The traversal of a tree in which nothing waits does nothing. -/
-theorem trav_idle {S : Store} : ∀ (n : Node), waits S n = false → trav n S = (S, [], n)
-  | .text e deps v, h => by simp only [waits] at h; simp only [trav, h, Bool.false_eq_true, ite_false]
+theorem trav_idle {S : Store} : ∀ (n : Node), waits S n = false →
+    (trav n S).1 = S ∧ (trav n S).2.1 = [] ∧ lateN (trav n S).2.2 = lateN n
+  | .text e deps v, h => by simp only [waits] at h; simp only [trav, h, Bool.false_eq_true, ite_false, and_self]
   | .el tag as click kids, h => by
     simp only [waits, Bool.or_eq_false_iff] at h
-    simp only [trav, trav_idleL kids h.2, travA_idle as h.1]
+    simp only [trav, lateN, trav_idleL kids h.2, and_self]
   | .ifb o c L env e a b deps on kids, h => by
     simp only [waits, Bool.or_eq_false_iff] at h
-    simp only [trav, h.1, Bool.false_and, Bool.false_eq_true, ite_false, trav_idleL kids h.2]
+    simp only [trav, lateN, h.1, Bool.false_and, Bool.false_eq_true, ite_false, trav_idleL kids h.2, and_self]
   | .each o c L env keyed e body deps items, h => by
     simp only [waits, Bool.or_eq_false_iff] at h
-    simp only [trav, h.1, Bool.false_eq_true, ite_false, trav_idleL items h.2]
-  | .item c k kids, h => by simp only [trav, trav_idleL kids h]
+    simp only [trav, lateN, h.1, Bool.false_eq_true, ite_false, trav_idleL items h.2, and_self]
+  | .item _ c k kids, h => by simp only [trav, lateN, trav_idleL kids h, and_self]
   | .inst o c pres tpl lates, h => by
     simp only [waits, Bool.or_eq_false_iff] at h
-    simp only [trav, travPs_idle pres h.1.1, trav_idleL tpl h.1.2, List.append_nil]
+    simp only [trav, lateN, travPs_idle pres h.1.1, trav_idleL tpl h.1.2, List.append_nil, and_self]
 
-theorem trav_idleL {S : Store} : ∀ (ns : List Node), waitsL S ns = false → travL ns S = (S, [], ns)
-  | [], _ => rfl
+theorem trav_idleL {S : Store} : ∀ (ns : List Node), waitsL S ns = false →
+    (travL ns S).1 = S ∧ (travL ns S).2.1 = [] ∧ lateL (travL ns S).2.2 = lateL ns
+  | [], _ => ⟨rfl, rfl, rfl⟩
   | n :: ns, h => by
     simp only [waitsL, Bool.or_eq_false_iff] at h
-    simp only [travL, trav_idle n h.1, trav_idleL ns h.2, List.append_nil]
+    simp only [travL, lateL, trav_idle n h.1, trav_idleL ns h.2, List.append_nil, and_self]
 end
 
 theorem userEs_idle {S : Store} (d : List (DNode Unit)) : ∀ (xs : List ENode), (∀ x ∈ xs, x.waits S = false) →
@@ -353,27 +356,31 @@ theorem all2_mem {α β : Type} {R : α → β → Prop} {as : List α} {bs : Li
 /-- One batch does what `Flushed` says, and leaves a tree in which nothing waits. -/
 theorem batch_ev {p : App} (hq : p.tm.quiet = true) {late : Bool} {S0 S : Store} {n : Node} (h : Left p late S0 n)
     (he : Ext S0 S) : Flushed p late S0 S (batch S n).1 (batch S n).2.1 ∧ Left p true (batch S n).1 (batch S n).2.2 := by
-  have d := trav_ev p.tm [] [] n S root_env he h _ (.refl _ _)
+  have d := trav_ev (re := again S n) (U := Turn S0) (fun _ => old_ran) (fun _ h => ⟨rfl, h⟩)
+    (fun _ h => ⟨rfl, by cases late <;> simpa [Old] using h⟩) p.tm [] [] n S root_env he h _ (.refl _ _)
   obtain ⟨w, r⟩ := trav_ok (g := any) (fun _ _ => trivial) p.tm [] [] n S root_env (old_before root_env he h)
   have hl := late_ok (K := sett _ any) (S := (trav n S).1) (fun _ _ _ h => h.2) _ _ _ _ r
-  have hquiet : ∀ x ∈ turns late S0 (trav n S).1 p.tm [] [], Quiet x.1.fn := by
+  have hre : again S n = redo (readsAt late S0) S0 S p.tm [] [] := again_ok (fun _ => old_sees) S _ _ _ _ h
+  have hquiet : ∀ x ∈ turns (again S n) late S0 (trav n S).1 p.tm [] [], Quiet x.1.fn := by
     intro x hx
     obtain ⟨m, hm, hr⟩ := d.turn.mem hx
-    obtain ⟨y, hy, hr'⟩ := all2_mem hl hm
+    obtain ⟨y, hy, hr'⟩ := all2_mem hl ((queue_mem _ _ _).mp hm)
     rw [← hr.1, hr'.1]
     exact quiet_effs _ p.tm [] [] hq y (List.mem_filter.mp hy).1
   have hv := rep_view (K := sett _ any) (S := (trav n S).1) (fun _ _ _ h => h.2) _ _ _ _ r
   obtain ⟨u1, u2, u3⟩ := userEs_ev (he.trans w.1) (stripList (domN (trav n S).2.2)) d.turn hquiet
-  obtain ⟨f1, f2, f3⟩ := user_flat (trav n S).1 (stripList (domN (trav n S).2.2)) (trav n S).2.2 (trav n S).1
+  obtain ⟨f1, f2, f3⟩ := user_flat (trav n S).1 (stripList (domN (trav n S).2.2))
+    (if again S n then calm (trav n S).2.2 else (trav n S).2.2) (trav n S).1
+  rw [calm_if] at f1 f2 f3
   have hs : (batch S n).1 = (trav n S).1 := f1.trans u1
-  have hev : (batch S n).2.1 = upd late S0 (trav n S).1 p.tm [] [] ++ (turns late S0 (trav n S).1 p.tm [] []).flatMap
+  have hev : (batch S n).2.1 = upd late S0 (trav n S).1 p.tm [] [] ++ (turns (again S n) late S0 (trav n S).1 p.tm [] []).flatMap
       (uev S0 (trav n S).1 (stripList (domN (trav n S).2.2))) :=
     congr (congrArg (fun a b : List Ev => a ++ b) d.ev) (f2.trans u2)
-  rw [hv] at hev
+  rw [hv, hre] at hev
   rw [hs, hev]
   refine ⟨⟨d.init, d.frame, rfl⟩, ?_⟩
-  refine rep_lates _ _ _ _ (user_rep (K := sett (trav n S).1 any) (fun _ => trivial) _ _ _ _ _ _ _ r) fun x hx => ?_
-  exact u3 x (f3 ▸ hx)
+  refine rep_lates _ _ _ _ (user_rep (K := sett (trav n S).1 any) (fun _ => trivial) _ _ _ _ _ _ _ (calm_if_rep _ r)) fun x hx => ?_
+  exact u3 x (f3 ▸ (queue_mem _ _ _).mpr hx)
 
 /-- **A flush** (sec-flush): with at least one batch allowed it ends, and does what `Flushed` says. -/
 theorem flush_ev {p : App} (hq : p.tm.quiet = true) {late : Bool} {S0 S : Store} {n : Node} (h : Left p late S0 n)
@@ -388,10 +395,14 @@ theorem flush_ev {p : App} (hq : p.tm.quiet = true) {late : Bool} {S0 S : Store}
     simp only [flushN, hw, ite_true, this, List.append_nil]
     exact ⟨h1, h2, trivial⟩
   · have hw : waits S n = false := by simpa using hw
-    have hi := userEs_idle (S := S) (stripList (domN n)) (lateN n) (late_waits n hw)
-    obtain ⟨f1, f2, -⟩ := user_flat S (stripList (domN n)) n S
+    obtain ⟨t1, t2, t3⟩ := trav_idle n hw
+    have hi := userEs_idle (S := S) (stripList (domN (trav n S).2.2)) (queueN (again S n) (trav n S).2.2) fun x hx =>
+      late_waits n hw x (t3 ▸ (queue_mem _ _ _).mp hx)
+    obtain ⟨f1, f2, -⟩ := user_flat S (stripList (domN (trav n S).2.2))
+      (if again S n then calm (trav n S).2.2 else (trav n S).2.2) S
+    rw [calm_if] at f1 f2
     have hb : (batch S n).1 = S ∧ (batch S n).2.1 = [] := by
-      simp only [batch, trav_idle n hw, f1, f2, hi, List.append_nil, and_self]
+      simp only [batch, t1, t2, f1, f2, hi, List.append_nil, and_self]
     rw [hb.1, hb.2] at h1
     simp only [flushN, hw, Bool.false_eq_true, ite_false, and_true]
     refine ⟨h1, ?_⟩
@@ -497,29 +508,101 @@ theorem runsOf_userEs (S1 : Store) (d : List (DNode Unit)) : ∀ (xs : List ENod
     · exact (runsOf_userEs S1 d xs _).cons_cons _
     · exact (runsOf_userEs S1 d xs _).cons _
 
-theorem tags_eq {K : Seen} {xs : List Spec} {ns : List ENode} (h : All2 (RepE K) xs ns) :
-    ns.map (·.spec.t) = xs.map (·.t) := by
-  induction h with
-  | nil => rfl
-  | cons h _ ih => rw [List.map_cons, List.map_cons, ih, h.1]
+/-- After its turn an effect has run. -/
+theorem userE_ran (S1 : Store) (d : List (DNode Unit)) (x : ENode) (S : Store) : (userE S1 d x S).2.2.ran = true := by
+  unfold userE
+  by_cases hd : x.due S1 S = true
+  · rw [ite_eq_left hd]; split <;> rfl
+  · rw [ite_eq_right hd]
+    simp only [ENode.due, Bool.or_eq_true, Bool.not_eq_true', not_or] at hd
+    simpa using hd.1
 
-/-- **A batch of any component** (conformance.runtime.client, effect.order.siblings, effect.dom.up-to-date): also
-    when effects write, in every state that the component reaches, a batch first brings the document to the
-    sources `S'` that the traversal leaves; then the user effects that run are among the effects of the program
-    for `S'` and run in its order, children before their parents, each at most once; and each sees the finished
-    document. -/
-theorem client_batch {p : App} {st : St} (h : Reach p st) (n : Node) (hn : st.tree = some n) :
-    ∃ (S' : Store) (a u : List Ev), (batch st.S n).2.1 = a ++ u ∧ Ext st.S S' ∧
-      (runsOf u).Sublist ((lateEffs S' p.tm [] []).map (·.t)) ∧ ∀ t l d, .run t l d ∈ u → d = p.view S' := by
-  have hm := (reach_ok h).1 n hn
-  obtain ⟨w, r⟩ := trav_ok (g := any) (fun _ _ => trivial) p.tm [] [] n st.S root_env hm
-  refine ⟨(trav n st.S).1, _, _, rfl, w.1, ?_, ?_⟩
-  · rw [(user_flat _ _ _ _).2.1]
+theorem userEs_ran (S1 : Store) (d : List (DNode Unit)) : ∀ (xs : List ENode) (S : Store),
+    ∀ x ∈ (userEs S1 d xs S).2.2, x.ran = true
+  | [], _, x, h => by cases h
+  | y :: ys, S, x, h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · exact userE_ran S1 d y S
+    · exact userEs_ran S1 d ys _ x h
+
+/-- The tree when every effect saw the sources `S0`, or, for a user effect, only what is known in any case: whether
+    it has run. User effects that write can see different sources. -/
+abbrev LeftAny (p : App) (late : Bool) (S0 : Store) (n : Node) : Prop := Rep (sett S0 (·.ran = late)) p.tm [] [] n
+
+/-- One batch of any component. -/
+theorem batch_any {p : App} {late : Bool} {S0 S : Store} {n : Node} (h : LeftAny p late S0 n) (he : Ext S0 S) :
+    ∃ (re : Bool) (S' : Store) (u : List Ev), Ext S S' ∧ Ext S' (batch S n).1 ∧ LeftAny p true S' (batch S n).2.2 ∧
+      (∀ I ∈ news S0 S' p.tm [] [], InitOk S' I) ∧ Same (fun s => ∀ I ∈ news S0 S' p.tm [] [], s.1 ≠ I.L) S S' ∧
+      (batch S n).2.1 = upd late S0 S' p.tm [] [] ++ u ∧
+      (runsOf u).Sublist ((turns re late S0 S' p.tm [] []).map (·.1.t)) ∧ ∀ t l d, .run t l d ∈ u → d = p.view S' := by
+  have d := trav_ev (re := again S n) (U := fun x n => n.spec = x.1) (fun _ h => h) (fun _ _ => rfl) (fun _ _ => rfl) p.tm [] [] n S
+    root_env he h _ (.refl _ _)
+  obtain ⟨w, r⟩ := trav_ok (g := any) (fun _ _ => trivial) p.tm [] [] n S root_env (old_before root_env he h)
+  obtain ⟨-, f2, f3⟩ := user_flat (trav n S).1 (stripList (domN (trav n S).2.2))
+    (if again S n then calm (trav n S).2.2 else (trav n S).2.2) (trav n S).1
+  rw [calm_if] at f2 f3
+  refine ⟨again S n, (trav n S).1, _, w.1, user_ext _ _ _ _, ?_, d.init, d.frame, congrArg (· ++ _) d.ev, ?_, ?_⟩
+  · refine rep_lates _ _ _ _ (user_rep (K := sett (trav n S).1 any) (fun _ => trivial) _ _ _ _ _ _ _ (calm_if_rep _ r)) fun x hx => ?_
+    exact userEs_ran _ _ _ _ x (f3 ▸ (queue_mem _ _ _).mpr hx)
+  · rw [f2]
     refine (runsOf_userEs _ _ _ _).trans ?_
-    have hl := late_ok (K := sett _ any) (S := (trav n st.S).1) (fun _ _ _ h => h.2) _ _ _ _ r
-    rw [tags_eq hl]; exact List.Sublist.refl _
+    have ht := d.turn
+    dsimp only at ht
+    generalize queueN (again S n) (trav n S).2.2 = q at ht
+    generalize turns (again S n) late S0 (trav n S).1 p.tm [] [] = xs at ht
+    have : q.map (·.spec.t) = xs.map (·.1.t) := by
+      clear f2 f3
+      induction ht with
+      | nil => rfl
+      | cons h _ ih => rw [List.map_cons, List.map_cons, ih, h]
+    rw [this]; exact List.Sublist.refl _
   · intro t l d hd
     rw [user_dom hd]
     exact rep_view (K := sett _ any) (fun _ _ _ h => h.2) _ _ _ _ r
+
+theorem flush_any {p : App} : ∀ (k : Nat) {late : Bool} {S0 S : Store} {n : Node}, LeftAny p late S0 n → Ext S0 S →
+    ∃ late' S0', LeftAny p late' S0' (flushN k S n).1.2.2 ∧ Ext S0' (flushN k S n).1.1
+  | 0, late, S0, S, n, h, he => ⟨late, S0, h, he⟩
+  | k + 1, late, S0, S, n, h, he => by
+    simp only [flushN]
+    split
+    · obtain ⟨_, S', _, -, h2, h3, -⟩ := batch_any h he
+      exact flush_any k h3 h2
+    · exact ⟨late, S0, h, he⟩
+
+/-- In every state that a component reaches, its tree is that of some earlier sources. -/
+theorem reach_any {p : App} {st : St} (h : Reach p st) : ∀ n, st.tree = some n →
+    ∃ late S0, LeftAny p late S0 n ∧ Ext S0 st.S := by
+  induction h with
+  | mount =>
+    intro n hn
+    cases hn
+    exact ⟨false, _, rep_moves _ _ _ _ root_env (now_sett _ fun _ h => h.1) (inst_ok p.tm [] [] .empty root_env).rep, .refl _⟩
+  | @op st o _ ih =>
+    unfold Op.run
+    split
+    · split <;> exact fun n hn => by simp_all
+    · rename_i n hn
+      obtain ⟨late, S0, h1, h2⟩ := ih n hn
+      cases o with
+      | click i => exact fun m hm => by obtain rfl := Option.some.inj (hn.symm.trans hm); exact ⟨late, S0, h1, h2.trans (runActs_ext _ _ _ _)⟩
+      | write s v => exact fun m hm => by obtain rfl := Option.some.inj (hn.symm.trans hm); exact ⟨late, S0, h1, h2.trans (ext_set _ _ _)⟩
+      | flush k => exact fun m hm => by cases hm; exact flush_any k h1 h2
+      | unmount => exact fun m hm => by cases hm
+
+/-- **A batch of any component** (conformance.runtime.client, effect.order.siblings, effect.order-update,
+    effect.dom.up-to-date): also when effects write, in every state that the component reaches, the document is that
+    of the sources `S0` that the last traversal left. A batch first does what `upd` says for the sources `S'` that its
+    traversal leaves, which are the current ones but for the first values of the new instances (`news`); then the user
+    effects that run are among `turns` and run in its order (`re`: whether there was a second round of the traversal),
+    each at most once; and each sees the finished document. -/
+theorem client_batch {p : App} {st : St} (h : Reach p st) (n : Node) (hn : st.tree = some n) :
+    ∃ (re late : Bool) (S0 S' : Store) (u : List Ev), stripList (domN n) = p.view S0 ∧ Ext S0 st.S ∧ Ext st.S S' ∧
+      (∀ I ∈ news S0 S' p.tm [] [], InitOk S' I) ∧ Same (fun s => ∀ I ∈ news S0 S' p.tm [] [], s.1 ≠ I.L) st.S S' ∧
+      (batch st.S n).2.1 = upd late S0 S' p.tm [] [] ++ u ∧
+      (runsOf u).Sublist ((turns re late S0 S' p.tm [] []).map (·.1.t)) ∧ ∀ t l d, .run t l d ∈ u → d = p.view S' := by
+  obtain ⟨late, S0, h1, h2⟩ := reach_any h n hn
+  obtain ⟨re, S', u, h3, -, -, h4⟩ := batch_any h1 h2
+  exact ⟨re, late, S0, S', u, rep_view (K := sett S0 _) (fun _ _ _ h => h.2) _ _ _ _ h1, h2, h3, h4⟩
 
 end SvelteSSR.Pkg00Front11

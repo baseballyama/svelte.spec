@@ -745,6 +745,21 @@ import SvelteRender.Pkg00Front14Theorems
 import SvelteRender.Pkg00Front14Command
 import SvelteRender.Pkg00Front14Examples
 import SvelteRender.Pkg00Front14Axioms
+import SvelteRender.Pkg00Front21
+import SvelteRender.Pkg00Front21Tree
+import SvelteRender.Pkg00Front21Info
+import SvelteRender.Pkg00Front21Eval
+import SvelteRender.Pkg00Front21Compile
+import SvelteRender.Pkg00Front21Names
+import SvelteRender.Pkg00Front21Lemmas
+import SvelteRender.Pkg00Front21Theorems
+import SvelteRender.Pkg00Front21Static
+import SvelteRender.Pkg00Front21Module
+import SvelteRender.Pkg00Front21Types
+import SvelteRender.Pkg00Front21Host
+import SvelteRender.Pkg00Front21Command
+import SvelteRender.Pkg00Front21Examples
+import SvelteRender.Pkg00Front21Axioms
 import SvelteRender.Pkg00Front16Same
 import SvelteRender.Pkg00Front16Axioms
 
@@ -799,6 +814,6 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
     Pkg91AnnexBLegacy11.Cmd.command, Pkg91AnnexBLegacy12.Cmd.command,
     Pkg91AnnexBLegacy17.Cmd.command,
     Pkg21StdlibMotion13.Cmd.command, Pkg02Markup14.Cmd.controlsCommand,
-    Pkg13Transitions11.stopCommand, Pkg00Front14.Cmd.command]
+    Pkg13Transitions11.stopCommand, Pkg00Front14.Cmd.command, Pkg00Front21.Cmd.command]
 
 end SvelteRender
