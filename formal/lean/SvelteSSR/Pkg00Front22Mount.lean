@@ -509,7 +509,8 @@ theorem client_mount (p : AppX) : ∃ n, (mountApp p.lower).1.tree = some n ∧ 
   obtain ⟨h1, _, h3⟩ := inst_ok (u := false) p.lower.tm [] [] .empty wf_empty
   have h := (inst_new p.lower.tm [] [] .empty (fun _ => False) (fun _ h => h.elim) (by simp) (fun P c ds _ h => by cases h)).new
   obtain ⟨g1, g2⟩ := new_idle _ h
-  obtain ⟨s1, s2, _, s3⟩ := see_ok (h1.wf wf_empty) p.lower.tm [] [] _ (env_nil _) h3 g1
+  have hi := inv_sync (⟨h1.wf wf_empty, h3⟩ : Inv false p.lower.tm ⟨_, _⟩)
+  obtain ⟨s1, s2, _, s3⟩ := see_ok hi.wf p.lower.tm [] [] _ (env_nil _) hi.good g1
   rw [com_idle _ g2] at s1 s2
   rw [← app_ok]
   exact ⟨_, rfl, s1, s2, s3⟩

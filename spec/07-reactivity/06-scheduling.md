@@ -97,7 +97,7 @@ FlushBatch(batch)
 
 When an exception propagates out of ProcessBatch (an exception of an effect, a teardown or a derived that no error boundary handled, or `effect_update_depth_exceeded`), the flush ends: the batch being processed and any batch created during the flush are dropped, without running their remaining effects. An effect that did not run stays invalid, and runs when it is next scheduled ([[ref:reactivity.error.effect-no-boundary-ends-flush]]). Step 3.b.ii makes this possible: a write in the traversal can have made the effect `dirty`, and MarkReactions passes over a `dirty` effect, so an effect that kept this status would not be scheduled again. As `maybe-dirty`, it is scheduled by the next change of a dependency and then checked by the versions of its dependencies. An effect that has never run stays `dirty`: it has no dependencies, so IsDirty would find it clean. Step 3.b.i removes the marks of the branch and root effects that the traversal did not reach: with them, ResolveRoots would take every effect that is scheduled below them later for covered, and it would never run again.
 
-> NOTE: The reference implementation (5.59.2) resets only the root effect that was being traversed and the effects below it, so it does neither step for the effects of other root effects ([[ref:sec-annex-f-root-error-siblings]]).
+> NOTE: The reference implementation (5.59.2) resets only the root effect that was being traversed and the effects below it, so it does neither step for the effects of other root effects ([[ref:sec-annex-f-root-error-siblings]]). When the round limit ends the flush, it resets nothing ([[ref:sec-annex-f-update-depth-waiting]]).
 
 A FlushBatch performed by a `flushSync()` inside an effect (a nested flush) does not reset the round counter of the flush that runs the effect: its rounds count towards the same limit. Otherwise an effect that invalidates itself in every run and calls `flushSync()` in every run would never reach the limit, and the flush would not end ([[ref:reactivity.inv.termination]]).
 
@@ -186,7 +186,7 @@ TraverseEffectTree(root, effects, batch)
    f. The children visited after e are its children as they are after step e.
 ```
 
-- [[req:reactivity.effect.traversal-skips-clean-branches]] The traversal of a flush MUST NOT enter a branch whose subtree contains no effect scheduled in the batch: a block, render or pre effect inside such a branch that a write of the traversal invalidates runs in the next batch, after the user effects, even if it comes later in tree order, unless a later traversal of the batch enters the branch ([[ref:reactivity.effect.invalidated-during-traversal]]).
+- [[req:reactivity.effect.traversal-skips-clean-branches]] The traversal of a flush MUST NOT enter a branch whose subtree contains no effect scheduled in the batch: a block, render or pre effect inside such a branch that a write of the traversal invalidates runs in the next batch, after the user effects, even if it comes later in tree order, unless a later traversal of the batch enters the branch ([[ref:reactivity.effect.invalidated-during-traversal]]). An effect that waits since an exception ended an earlier flush counts as scheduled in the batch if the implementation runs it in this flush, which is implementation-defined ([[ref:reactivity.error.effect-no-boundary-ends-flush]]).
 
 ### RunUserEffects ( effects ) {#sec-runusereffects}
 

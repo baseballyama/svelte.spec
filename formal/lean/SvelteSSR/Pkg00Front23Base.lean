@@ -45,17 +45,10 @@ def special (n : Str) : Bool := n = headTag.toList || (globalTags.map String.toL
 /-! ## The nodes of an HTML tag -/
 
 /-- The nodes that `{@html}` inserts for the String `v` in a fragment of the namespace `ns` (sec-renderhtmltag, html-tag.insert,
-    html-tag.namespace): the parser reads it as HTML content, or as the content of an `svg` or `math` element. -/
+    html-tag.namespace): the parser reads it as the content of an element of the namespace. An element that ends foreign content, such as `p`,
+    is an HTML element among the others (sec-html-tag-foreign-content). -/
 def htmlNodes (ns : Ns) (v : Str) : List (DNode Unit) :=
-  match ns with
-  | .html => parseHtml v
-  | .svg => kids (parseHtml ("<svg>".toList ++ v ++ "</svg>".toList))
-  | .mathml => kids (parseHtml ("<math>".toList ++ v ++ "</math>".toList))
-where
-  /-- The children of the first node. -/
-  kids : List (DNode Unit) → List (DNode Unit)
-    | .element _ _ _ _ cs :: _ => cs
-    | _ => []
+  closeAll (feed ⟨[⟨ns, [], [], []⟩], false⟩ (run .data (normNL v))).stack
 
 /-- The server output of an `{@html}` tag: its value, verbatim (html-tag.server), after a character that stands for the
     namespace. -/

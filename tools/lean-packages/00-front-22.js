@@ -18,7 +18,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/exec-model.js';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -458,7 +458,20 @@ component(
 			key('z', use(says(83)), when(eq('y', 2), [use(says(84))])), when(eq('z', 1), [use(says(85))])
 		]
 	},
-	{}, [0, 'flush', 0, 'flush', 0, 'flush', 'unmount']
+	// no later flush: once a block has left the [[Reactions]] of a signal, the order is implementation-defined (Annex E)
+	{}, [0, 'flush', 'unmount']
+);
+component(
+	'next-batch-mark', 'a user effect that a write has marked for the next batch and that then runs keeps the mark: it runs in the next batch if an effect before it writes again, not in the one after it',
+	{
+		props: [],
+		script: [
+			state('n', 0), state('y', 0), state('z', 0), user(1, log(2, 'y')),
+			user(3, log(4, 'n'), set('y', 'n'), set('n', cond(eq('n', 1), 2, 'n'))), user(5, log(6, 'y'), log(7, 'z'))
+		],
+		body: [el('b', { click: [set('n', 1), set('z', add('z', 1))] }), text('y')]
+	},
+	{}, [0, 'flush', 0, 'flush', 'unmount']
 );
 component(
 	'new-array-key', 'a key that is a new array after each run of the block: the content is created again, although the array has the same items',
@@ -672,7 +685,8 @@ for (let i = 0, seed = 1 + SEED; i < COUNT; seed++) {
 	try {
 		r = fit(p);
 	} catch (e) {
-		if (/not covered|too slow/.test(String(e))) continue;
+		// only in a search: which components the tests have must not depend on the speed of the machine
+		if (process.env.FUZZ ? /not covered|too slow/.test(String(e)) : String(e).includes('not covered')) continue;
 		throw e;
 	}
 	if (!r.ops.some((o) => typeof o === 'number')) continue;

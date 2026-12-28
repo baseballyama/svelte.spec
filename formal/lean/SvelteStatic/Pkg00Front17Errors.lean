@@ -103,7 +103,7 @@ def clauses : List (String × String) :=
    ("diag.experimental_async_required.hydratable", "experimental_async_required")]
 
 /-- The requirements that name the code of a runtime error only to say that an operation does not throw
-    it. -/
+    it, or what a flush that ended with it leaves. -/
 def mentions : List (String × String) :=
   [("state.field.logical-assignment", "state_unsafe_mutation"),
    ("state.unsafe-mutation.effect-ok", "state_unsafe_mutation"),
@@ -115,7 +115,8 @@ def mentions : List (String × String) :=
    ("reactivity.owned.proxy", "state_unsafe_mutation"),
    ("reactivity.set.unsafe-mutation.untracked", "state_unsafe_mutation"),
    ("reactivity.abort.listener-writes", "state_unsafe_mutation"),
-   ("effect.root.in-derived", "effect_in_unowned_derived")]
+   ("effect.root.in-derived", "effect_in_unowned_derived"),
+   ("reactivity.error.effect-no-boundary-ends-flush", "effect_update_depth_exceeded")]
 
 /-- The cases of a step of an algorithm that throws a runtime error which no requirement states: the clause of the algorithm
     and the code. -/

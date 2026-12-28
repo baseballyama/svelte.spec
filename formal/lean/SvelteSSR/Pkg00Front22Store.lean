@@ -61,16 +61,29 @@ def unV : Un → Nat → V → V
 /-- Dependencies (sec-reactivity-reactions, [[Deps]]): signals with the versions that were read. -/
 abbrev Deps := List (CE × Nat)
 
+/-- The name of a block: its place, and WriteVersion when it was created. -/
+abbrev BName := Path × Nat
+
+/-- A reaction in a [[Reactions]] list (sec-reactivity-sources): a block effect, another effect (the place of its node, WriteVersion
+    when the branch or instance around it was created, and its number in the node), or a derived. -/
+inductive Rn where
+  | blk (n : BName)
+  | eff (L : Path) (born j : Nat)
+  | der (c : CE)
+deriving DecidableEq, Repr
+
 /-- The signals: their values and versions, the dependencies of the last evaluation of each derived (none if it has
-    not run), and WriteVersion (sec-newversion). -/
+    not run), WriteVersion (sec-newversion), and the [[Reactions]] of all signals in one list, each pair a signal and a reaction, in
+    the order in which they were appended (`Sto.rs`). -/
 structure Sto where
   val : CE → V
   ver : CE → Nat
   dd : CE → Option Deps
   now : Nat
+  ed : List (CE × Rn)
 
 /-- No signal has a value. -/
-def Sto.empty : Sto := ⟨fun _ => ⟨.undef, none⟩, fun _ => 0, fun _ => none, 0⟩
+def Sto.empty : Sto := ⟨fun _ => ⟨.undef, none⟩, fun _ => 0, fun _ => none, 0, []⟩
 
 /-- The signal is a source: a `$state` variable, or the item variable of an `{#each}` without keys. -/
 def isSrc : CE → Bool
@@ -94,6 +107,45 @@ def commit (c : CE) (r : Sto × V × Deps) : Sto :=
   let S := r.1
   let S' := if (S.dd c).isSome && (S.val c).same r.2.1 then S else S.put c r.2.1
   { S' with dd := fun y => if y = c then some r.2.2 else S.dd y }
+
+/-! ## The lists of reactions -/
+
+/-- [[Reactions]] of a signal (sec-reactivity-sources). -/
+def Sto.rs (S : Sto) (c : CE) : List Rn := S.ed.filterMap fun e => if e.1 = c then some e.2 else none
+
+/-- For each derived in an expression the pairs that Reconnect appends (sec-reconnect): the derived to the list of each signal that
+    its last evaluation read, and after each derived among these signals the pairs of that one. -/
+def conT (S : Sto) : CE → List (CE × List (CE × Rn))
+  | .lit _ | .get _ => []
+  | .memo s e => if isSrc (.memo s e) then [] else
+    let T := conT S e
+    (.memo s e, ((S.dd (.memo s e)).getD []).flatMap fun d => (d.1, .der (.memo s e)) :: (List.lookup d.1 T).getD []) :: T
+  | .prop e | .nth e _ | .un _ e => conT S e
+  | .add a b | .cat a b | .eq a b => conT S a ++ conT S b
+  | .cond c a b => conT S c ++ conT S a ++ conT S b
+
+/-- How many deriveds are around the innermost part of an expression. -/
+def _root_.SvelteSSR.Pkg00Front11.CE.depth : CE → Nat
+  | .lit _ | .get _ => 0
+  | .memo _ e => e.depth + 1
+  | .prop e | .nth e _ | .un _ e => e.depth
+  | .add a b | .cat a b | .eq a b => max a.depth b.depth
+  | .cond c a b => max c.depth (max a.depth b.depth)
+
+/-- The depth of the deepest derived in the lists of reactions. -/
+def Sto.top (S : Sto) : Nat := newest (S.ed.map fun e => match e.2 with | .der d => d.depth | _ => 0)
+
+/-- The block effects that MarkReactions of a signal appends to EagerBlocks, in order (sec-markreactions): it goes through the
+    [[Reactions]] in order, and for a derived through those of the derived. The first argument bounds the deriveds on the way. -/
+def Sto.walk (S : Sto) : Nat → CE → List BName
+  | 0, _ => []
+  | n + 1, c => (S.rs c).flatMap fun
+    | .blk b => [b]
+    | .eff _ _ _ => []
+    | .der d => S.walk n d
+
+/-- `Sto.walk` for the writes `ws` of a user effect, one after the other. -/
+def Sto.eager (S : Sto) (ws : List CE) : List BName := ws.flatMap (S.walk (S.top + 1))
 
 /-! ## Evaluation -/
 

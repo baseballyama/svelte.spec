@@ -14,6 +14,8 @@
  * takes the requirement ids of a test from the requirements of spec/, the catalogue of Annex C and the
  * hand-written tests of tests/suite that expect the code. A change there while this script runs, or after
  * the tests were generated, shows as "out of date"; run the generator again.
+ * A generator must not skip a random component because the model took too long: on a busy machine it then
+ * writes other tests, and the difference is gone in the next run (tools/lean-packages/lib/exec-model.js).
  *
  * Besides the table below, every file tools/lean-packages/<key>.js is a generator, found without
  * being listed anywhere: it writes tests/suite/90-formal-pkg-<key>, and with `--check` it writes

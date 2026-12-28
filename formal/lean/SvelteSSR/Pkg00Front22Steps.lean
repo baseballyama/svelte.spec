@@ -344,7 +344,7 @@ theorem atf_key {L : Path} {k k' : Nat} {c : CE} (h : IsGet c ∨ AtF (L ++ [k])
   · exact at_keys h.at h'
 
 /-- A visit in a branch of a block. -/
-theorem stpI_ok {u : Bool} {g : Option Nat} {b : Blk} {L : Path} {env : Env} {e : CE} {G : Sto → Nat → List Nd → Prop} (hg : GOk u b L env e G) {S : Sto}
+theorem stpI_ok {u : Bool} {g : Option BName} {b : Blk} {L : Path} {env : Env} {e : CE} {G : Sto → Nat → List Nd → Prop} (hg : GOk u b L env e G) {S : Sto}
     (hw : Wf S) (ih : ∀ k ns q, G S k ns → stpL g S ns = some q → ResOk u (AtF (L ++ [k]) 0) (fun S ns => G S k ns) S q) :
     ∀ (items : List Nd) (q : Res (List Nd)), (∀ n ∈ items, ∃ k born s h kids, n = .item k born s h kids ∧ G S k kids) →
       (items.map Nd.key).Nodup → stpL g S items = some q → Step q.ws S q.S ∧
@@ -385,7 +385,7 @@ theorem stpI_ok {u : Bool} {g : Option Nat} {b : Blk} {L : Path} {env : Env} {e 
         · exact (g3 p hp).2 m hm
 
 /-- A visit of a block or in it. -/
-theorem stpB_ok {u : Bool} {g : Option Nat} {b : Blk} {L : Path} {env : Env} {e : CE} {G : Sto → Nat → List Nd → Prop} (hg : GOk u b L env e G) {S : Sto}
+theorem stpB_ok {u : Bool} {g : Option BName} {b : Blk} {L : Path} {env : Env} {e : CE} {G : Sto → Nat → List Nd → Prop} (hg : GOk u b L env e G) {S : Sto}
     (hw : Wf S) (ih : ∀ k ns q, G S k ns → stpL g S ns = some q → ResOk u (AtF (L ++ [k]) 0) (fun S ns => G S k ns) S q)
     {born : Nat} {p : Bool} {r : Rec} {items : List Nd} {q : Res Nd} (h : BI u S b L e (G S) p r items)
     (hs : stp g S (.blk b L env born p r items) = some q) :
@@ -434,7 +434,7 @@ theorem stpB_ok {u : Bool} {g : Option Nat} {b : Blk} {L : Path} {env : Env} {e 
 mutual
 /-- **One visit keeps the tree good** (sec-traverseeffecttree, sec-runeagerblocks): it brings the visited effect up to date,
     and marks every effect that depends on something that it wrote. -/
-theorem stp_ok {u : Bool} {g : Option Nat} {S : Sto} (hw : Wf S) : ∀ (t : Tm) (L : Path) (env : Env) (n : Nd) (q : Res Nd),
+theorem stp_ok {u : Bool} {g : Option BName} {S : Sto} (hw : Wf S) : ∀ (t : Tm) (L : Path) (env : Env) (n : Nd) (q : Res Nd),
     Good u S t L env n → stp g S n = some q → ResOk u (At L) (fun S n => Good u S t L env n) S q
   | .text e, L, env, n, q, h, hs => by
     obtain ⟨r, rfl, h⟩ := h
@@ -529,7 +529,7 @@ theorem stp_ok {u : Bool} {g : Option Nat} {S : Sto} (hw : Wf S) : ∀ (t : Tm) 
               · exact hme hp g1 (fun x hx => h4 x (List.mem_append_right _ (List.mem_cons_of_mem _ hx))) y hy
         · cases hs
 
-theorem stp_okL {u : Bool} {g : Option Nat} {S : Sto} (hw : Wf S) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (ns : List Nd) (q : Res (List Nd)),
+theorem stp_okL {u : Bool} {g : Option BName} {S : Sto} (hw : Wf S) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (ns : List Nd) (q : Res (List Nd)),
     GoodL u S ts L i env ns → stpL g S ns = some q → ResOk u (AtF L i) (fun S ns => GoodL u S ts L i env ns) S q
   | [], _, _, _, ns, q, h, hs => by subst h; cases hs
   | t :: ts, L, i, env, ns, q, h, hs => by

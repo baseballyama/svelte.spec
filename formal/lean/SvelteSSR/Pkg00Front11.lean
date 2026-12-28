@@ -40,13 +40,15 @@ set_option autoImplicit false
 
 /-! ## Values, sources and expressions -/
 
-/-- The JavaScript values of the model: undefined, Booleans, numbers, Strings and arrays of numbers. -/
+/-- The JavaScript values of the model: undefined, Booleans, numbers, Strings, arrays of numbers and promises (package
+    00-front-26). A promise is the same as another one if it has the same number. -/
 inductive Val where
   | undef
   | bool (b : Bool)
   | num (n : Nat)
   | str (s : String)
   | list (xs : List Nat)
+  | prom (n : Nat)
 deriving DecidableEq, Repr, Inhabited
 
 /-- ToBoolean. -/
@@ -55,7 +57,7 @@ def Val.truthy : Val → Bool
   | .bool b => b
   | .num n => n != 0
   | .str s => s != ""
-  | .list _ => true
+  | .list _ | .prom _ => true
 
 /-- The String that an expression tag shows (markup.expression-tag.stringify): empty for undefined. -/
 def Val.text : Val → String
@@ -64,6 +66,7 @@ def Val.text : Val → String
   | .num n => toString n
   | .str s => s
   | .list xs => ",".intercalate (xs.map toString)
+  | .prom _ => "[object Promise]"
 
 /-- The items of an each block (sec-each-block). -/
 def Val.items : Val → List Nat
@@ -99,10 +102,11 @@ def Val.code : Val → Nat
   | .num n => 5 * n + 2
   | .str s => 5 * codeL (s.toList.map Char.toNat) + 3
   | .list xs => 5 * codeL xs + 4
+  | .prom n => 5 * (n + 1)
 
 /-- The value of a key. -/
 def Val.ofCode (n : Nat) : Val := match n % 5 with
-  | 0 => .undef
+  | 0 => if n = 0 then .undef else .prom (n / 5 - 1)
   | 1 => .bool (n / 5 == 1)
   | 2 => .num (n / 5)
   | 3 => .str (String.ofList ((decodeL (n / 5) 0 (n / 5)).map Char.ofNat))
@@ -121,7 +125,9 @@ def Val.ofCode (n : Nat) : Val := match n % 5 with
     * `word`: one `class:` directive (sec-classtokenset step 3);
     * `kept`: the declarations of a `style` attribute that no directive names, and `decl` the declaration of a `style:`
       directive (sec-styledeclarations);
-    * `sty`: the value of a `style` attribute without directives (attr.style.string). -/
+    * `sty`: the value of a `style` attribute without directives (attr.style.string);
+    * `isProm`: whether the value is a promise (sec-isthenable), and `throw`: the value of a thrown exception as one that is not
+      `undefined` (package 00-front-26). -/
 inductive Un where
   | key | elem
   | html (ns : Ns)
@@ -131,6 +137,7 @@ inductive Un where
   | kept (names : List String)
   | decl (n : String) (imp : Bool)
   | sty
+  | isProm | throw
 deriving DecidableEq, Repr, Inhabited
 
 /-- Clsx of a value that is no object: the String or the number, and the empty String for the others; of an array of
@@ -164,10 +171,13 @@ def Un.app : Un → Val → Val
   | .decl n imp, v => .str (declOfDir n imp v.text)
   | .sty, .undef => .undef
   | .sty, v => .str v.text
+  | .isProm, .prom _ => .bool true
+  | .isProm, _ => .bool false
+  | .throw, v => .list [v.code]
 
 /-- The function gives no collection. -/
 def Un.scalar : Un → Bool
-  | .key | .elem => false
+  | .key | .elem | .throw => false
   | _ => true
 
 /-- The place of a node in the tree of the templates: positions in fragments, the branch of a block, the

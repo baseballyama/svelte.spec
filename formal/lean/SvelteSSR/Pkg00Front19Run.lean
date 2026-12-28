@@ -327,6 +327,11 @@ theorem decode_list (xs : List Nat) : decodeL (codeL xs) 0 (codeL xs) = xs := by
 theorem ofCode_code (v : Val) : Val.ofCode v.code = v := by
   cases v with
   | undef => rfl
+  | prom n =>
+    have h1 : (5 * (n + 1)) % 5 = 0 := by omega
+    have h2 : 5 * (n + 1) / 5 - 1 = n := by omega
+    have h3 : 5 * (n + 1) ≠ 0 := by omega
+    simp only [Val.code, Val.ofCode, h1, h2, h3, ite_false]
   | bool b => cases b <;> rfl
   | num n =>
     have h1 : (5 * n + 2) % 5 = 2 := by omega

@@ -154,6 +154,7 @@ import SvelteRender.Reactive
 import SvelteRender.Rows1016Context
 import SvelteRender.Rows1016Main
 import SvelteRender.Rows1016Step
+import SvelteSSR.Pkg00Front24Throw
 import SvelteSSR.FullApi
 import SvelteSSR.HydSerProps
 import SvelteSSR.HydTable
@@ -961,9 +962,9 @@ def reactivity_error_effect_no_boundary : Req := .of "reactivity.error.effect-no
     (And.intro @SvelteReactivity.Pkg07Reactivity04.effect_no_boundary
     @SvelteReactivity.Pkg07Reactivity04.noLive_of)
 
-/-- **reactivity.error.effect-no-boundary-ends-flush** (sec-reactivity-error-requirements): When such an exception
-    propagates out of a flush, the flush MUST end (sec-flushbatch): the effects of the batch that have not run
-    yet (for example the user effects after the failing one) MUST NOT run in that flush, nor in a later ... -/
+/-- **reactivity.error.effect-no-boundary-ends-flush** (sec-reactivity-error-requirements): When such an exception,
+    or `effect_update_depth_exceeded`, propagates out of a flush, the flush MUST end (sec-flushbatch): the effects of the batch
+    that have not run yet (for example the user effects after the failing one) MUST NOT run in that flush, nor in a later ... -/
 def reactivity_error_effect_no_boundary_ends_flush : Req := .of "reactivity.error.effect-no-boundary-ends-flush"
     (And.intro @SvelteReactivity.Pkg07Reactivity04.effect_no_boundary
     (And.intro @SvelteReactivity.Pkg07Reactivity04.idle_flush
@@ -974,7 +975,11 @@ def reactivity_error_effect_no_boundary_ends_flush : Req := .of "reactivity.erro
     (And.intro @SvelteReactivity.Pkg07Reactivity04.write_in_flush
     (And.intro @SvelteReactivity.Pkg07Reactivity04.failed_current
     (And.intro @SvelteReactivity.Pkg07Reactivity14.change_runs
-    @SvelteReactivity.Pkg07Reactivity14.write_runs)))))))))
+    (And.intro @SvelteReactivity.Pkg07Reactivity14.write_runs
+    (And.intro @SvelteSSR.Pkg00Front24.throw_flush
+    (And.intro @SvelteSSR.Pkg00Front24.throw_rest
+    (And.intro @SvelteSSR.Pkg00Front24.throw_wake
+    @SvelteSSR.Pkg00Front24.quit_eff)))))))))))))
 
 /-- **batch.depth-exceeded** (sec-reactivity-update-depth): If effects keep invalidating each other or themselves,
     the implementation MUST end the flush by throwing a runtime error with code `effect_update_depth_exceeded`

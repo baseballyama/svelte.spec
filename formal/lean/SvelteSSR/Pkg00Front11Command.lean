@@ -75,6 +75,7 @@ def val : Val → Json
   | .num n => .num n
   | .str s => .str s
   | .list xs => .arr (xs.map fun n => Json.num (n : Nat)).toArray
+  | .prom _ => .str "[object Promise]"
 
 mutual
 /-- The text content of a node. -/

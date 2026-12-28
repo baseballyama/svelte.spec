@@ -534,6 +534,9 @@ import SvelteSSR.Pkg00Front22Examples
 /-- info: 'SvelteSSR.Pkg00Front22.self_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front22.self_ok
 
+/-- info: 'SvelteSSR.Pkg00Front22.keep_clean' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front22.keep_clean
+
 /-- info: 'SvelteSSR.Pkg00Front22.find_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front22.find_mem
 

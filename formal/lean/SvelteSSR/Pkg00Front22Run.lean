@@ -101,7 +101,7 @@ theorem seen_visP (S : Sto) (x : ENd) : seen (visP S x).2.1 = [] := by
 
 mutual
 /-- No user effect runs in a traversal or in RunEagerBlocks. -/
-theorem seen_stp (g : Option Nat) (S : Sto) : ∀ (n : Nd) (q : Res Nd), stp g S n = some q → seen q.evs = []
+theorem seen_stp (g : Option BName) (S : Sto) : ∀ (n : Nd) (q : Res Nd), stp g S n = some q → seen q.evs = []
   | .text r, q, h => by simp only [stp] at h; split at h <;> cases h; rfl
   | .el tag as click kids, q, h => by
     simp only [stp] at h
@@ -132,7 +132,7 @@ theorem seen_stp (g : Option Nat) (S : Sto) : ∀ (n : Nd) (q : Res Nd), stp g S
         · cases h; rfl
         · cases h
 
-theorem seen_stpL (g : Option Nat) (S : Sto) : ∀ (ns : List Nd) (q : Res (List Nd)), stpL g S ns = some q → seen q.evs = []
+theorem seen_stpL (g : Option BName) (S : Sto) : ∀ (ns : List Nd) (q : Res (List Nd)), stpL g S ns = some q → seen q.evs = []
   | [], _, h => by cases h
   | n :: ns, q, h => by
     simp only [stpL] at h
@@ -196,7 +196,7 @@ theorem dom_skip (f : Nd → Bool) : ∀ ns : List Nd, domL (ns.map fun n => n.s
 
 mutual
 /-- **A block that a user effect re-runs does not change the document** (sec-runeagerblocks). -/
-theorem dom_eager (k : Nat) (S : Sto) {m : Mk} (h : Same m) : ∀ (n : Nd) (q : Res Nd), stp (some k) S n = some q → (q.n m).dom = n.dom
+theorem dom_eager (k : BName) (S : Sto) {m : Mk} (h : Same m) : ∀ (n : Nd) (q : Res Nd), stp (some k) S n = some q → (q.n m).dom = n.dom
   | .text r, q, hs => by simp [stp] at hs
   | .el tag as click kids, q, hs => by
     simp only [stp, Option.isSome_some, ite_true] at hs
@@ -223,7 +223,7 @@ theorem dom_eager (k : Nat) (S : Sto) {m : Mk} (h : Same m) : ∀ (n : Nd) (q : 
     · rename_i q0 h1; cases hs; simp only [Nd.dom, dom_eagerL k S h tpl q0 h1]
     · cases hs
 
-theorem dom_eagerL (k : Nat) (S : Sto) {m : Mk} (h : Same m) : ∀ (ns : List Nd) (q : Res (List Nd)), stpL (some k) S ns = some q → domL (q.n m) = domL ns
+theorem dom_eagerL (k : BName) (S : Sto) {m : Mk} (h : Same m) : ∀ (ns : List Nd) (q : Res (List Nd)), stpL (some k) S ns = some q → domL (q.n m) = domL ns
   | [], _, hs => by cases hs
   | n :: ns, q, hs => by
     simp only [stpL] at hs
@@ -243,10 +243,44 @@ structure Inv (u : Bool) (t : Tm) (m : M) : Prop where
 theorem inv_map {u u' : Bool} {t : Tm} {S S' : Sto} {n : Nd} {m : Mk} (h : Inv u t ⟨S, n⟩) (hw : Wf S') (hm : MkOk u u' S S' m)
     (hk : Keep S S' (At [])) : Inv u' t ⟨S', n.map m⟩ := ⟨hw, good_map hm t [] [] n hk h.good⟩
 
-theorem step_inv {u : Bool} {g : Option Nat} {t : Tm} {m : M} {q : Res Nd} {p : Phase} (h : Inv u t m) (hs : stp g m.S m.t = some q)
+theorem step_inv {u : Bool} {g : Option BName} {t : Tm} {m : M} {q : Res Nd} {p : Phase} (h : Inv u t m) (hs : stp g m.S m.t = some q)
     (hp : p = .user → u = true) : Inv u t ⟨q.S, q.n (markM p m.S q.ws)⟩ := by
   obtain ⟨g1, _, g3⟩ := stp_ok h.wf t [] [] m.t q h.good hs
   exact ⟨g1.wf h.wf, g3 p hp⟩
+
+mutual
+theorem map_id : ∀ n : Nd, n.map Mk.id = n
+  | .text _ => rfl
+  | .el _ as _ kids => by simp only [Nd.map, map_idL kids]; congr 1; exact List.map_id _
+  | .blk _ _ _ _ _ _ items => by simp only [Nd.map, map_idL items]; rfl
+  | .item _ _ _ _ kids => by simp only [Nd.map, map_idL kids]
+  | .inst _ _ pres tpl lates => by simp only [Nd.map, map_idL tpl]; congr 1 <;> exact List.map_id _
+
+theorem map_idL : ∀ ns : List Nd, mapL Mk.id ns = ns
+  | [] => rfl
+  | n :: ns => by simp only [mapL, map_id n, map_idL ns]
+end
+
+/-- The records only have to follow deriveds that were brought up to date. -/
+theorem idle_ok {u : Bool} {S S' : Sto} (k : Step [] S S') : MkOk u u S S' Mk.id :=
+  ⟨fun _ _ h => ⟨ri_step k h, rfl, rfl⟩, fun _ _ h => ⟨ri_step k h, rfl⟩, fun _ _ h => ⟨ei_step k h, rfl⟩⟩
+
+/-- The state only follows deriveds that were brought up to date, or the lists of reactions change. -/
+theorem inv_step {u : Bool} {t : Tm} {S S' : Sto} {n : Nd} (h : Inv u t ⟨S, n⟩) (k : Step [] S S') : Inv u t ⟨S', n⟩ := by
+  have := inv_map h (k.wf h.wf) (idle_ok k) fun c _ hc => by rw [src_kept k hc (by simp)]
+  rwa [map_id] at this
+
+/-- The lists of reactions are no part of what an evaluation reads. -/
+theorem sync_step (S : Sto) (n : Nd) : Step [] S (S.sync n) := by
+  have hf : ∀ {c : CE}, Fresh S c → Fresh (S.sync n) c := fun h => by
+    induction h with
+    | src h => exact .src h
+    | der h1 h2 h3 _ ih => exact .der h1 h2 h3 ih
+  refine ⟨⟨fun _ => Nat.le_refl _, fun _ _ => rfl, Nat.le_refl _⟩, fun _ h _ => ⟨rfl, fun _ => rfl, hf h⟩, fun h => ⟨h.le, fun c ds hd => ?_⟩⟩
+  obtain ⟨a, b⟩ := h.der c ds hd
+  exact ⟨a, b.grow ⟨fun _ => Nat.le_refl _, fun _ _ => rfl, Nat.le_refl _⟩⟩
+
+theorem inv_sync {u : Bool} {t : Tm} {S : Sto} {n : Nd} (h : Inv u t ⟨S, n⟩) : Inv u t ⟨S.sync n, n⟩ := inv_step h (sync_step S n)
 
 /-! ## Rounds -/
 
@@ -257,7 +291,7 @@ theorem visits_ok {t : Tm} : ∀ (n : Nat) (o : TOut), Inv false t o.m → seen 
     split
     · exact ⟨h, he⟩
     · rename_i q hq
-      exact visits_ok n _ (step_inv h hq (by simp)) (by simp only [seen_append, he, seen_stp none _ _ q hq, List.nil_append])
+      exact visits_ok n _ (inv_sync (step_inv h hq (by simp))) (by simp only [seen_append, he, seen_stp none _ _ q hq, List.nil_append])
 
 theorem round_ok {t : Tm} {m : M} (h : Inv false t m) : Inv false t (round m).m ∧ seen (round m).evs = [] :=
   visits_ok _ _ ⟨h.wf, res_good t [] [] m.t _ h.good⟩ rfl
@@ -321,19 +355,6 @@ theorem ei_true {pre : Bool} {S : Sto} {x : ENd} (h : EI false pre S x) : EI tru
 
 theorem id_ok (S : Sto) : MkOk false true S S Mk.id :=
   ⟨fun _ _ h => ⟨ri_true h, rfl, rfl⟩, fun _ _ h => ⟨ri_true h, rfl⟩, fun _ _ h => ⟨ei_true h, rfl⟩⟩
-
-mutual
-theorem map_id : ∀ n : Nd, n.map Mk.id = n
-  | .text _ => rfl
-  | .el _ as _ kids => by simp only [Nd.map, map_idL kids]; congr 1; exact List.map_id _
-  | .blk _ _ _ _ _ _ items => by simp only [Nd.map, map_idL items]; rfl
-  | .item _ _ _ _ kids => by simp only [Nd.map, map_idL kids]
-  | .inst _ _ pres tpl lates => by simp only [Nd.map, map_idL tpl]; congr 1 <;> exact List.map_id _
-
-theorem map_idL : ∀ ns : List Nd, mapL Mk.id ns = ns
-  | [] => rfl
-  | n :: ns => by simp only [mapL, map_id n, map_idL ns]
-end
 
 theorem inv_true {t : Tm} {m : M} (h : Inv false t m) : Inv true t m := by
   have := inv_map h h.wf (id_ok m.S) fun _ _ _ => rfl
@@ -461,16 +482,17 @@ end
 theorem same_mark (p : Phase) (S : Sto) (ws : List CE) : Same (markM p S ws) := fun _ => ⟨rfl, rfl, rfl⟩
 
 /-- RunEagerBlocks (sec-runeagerblocks). -/
-theorem eloop_ok {t : Tm} : ∀ (n : Nat) {m : M}, Inv true t m → Inv true t (eloop n m).1 ∧ (eloop n m).1.t.dom = m.t.dom ∧ seen (eloop n m).2 = []
-  | 0, m, h => ⟨h, rfl, rfl⟩
-  | n + 1, m, h => by
+theorem eloop_ok {t : Tm} : ∀ (n : Nat) (o : List BName) {m : M}, Inv true t m → Inv true t (eloop n o m).1 ∧ (eloop n o m).1.t.dom = m.t.dom ∧
+    seen (eloop n o m).2 = []
+  | 0, _, m, h => ⟨h, rfl, rfl⟩
+  | n + 1, o, m, h => by
     simp only [eloop]
     split
     · exact ⟨h, rfl, rfl⟩
     · split
       · exact ⟨h, rfl, rfl⟩
       rename_i q hq
-      obtain ⟨g1, g2, g3⟩ := eloop_ok n (step_inv (p := .user) h hq fun _ => rfl)
+      obtain ⟨g1, g2, g3⟩ := eloop_ok n _ (inv_sync (step_inv (p := .user) h hq fun _ => rfl))
       exact ⟨g1, g2.trans (dom_eager _ m.S (same_mark _ _ _) m.t q hq), by simp only [seen_append, seen_stp _ _ _ q hq, g3, List.nil_append]⟩
 
 /-- The change of the records when the effect with the specification `s` gets a new record. -/
@@ -488,10 +510,6 @@ theorem with_ok {S S' : Sto} {m : Mk} (hm : MkOk true true S S' m) {s : Spec} {r
     exact ⟨hx, he.symm⟩
   · exact hm.e pre y h
 
-/-- The records only have to follow deriveds that were brought up to date. -/
-theorem idle_ok {S S' : Sto} (k : Step [] S S') : MkOk true true S S' Mk.id :=
-  ⟨fun _ _ h => ⟨ri_step k h, rfl, rfl⟩, fun _ _ h => ⟨ri_step k h, rfl⟩, fun _ _ h => ⟨ei_step k h, rfl⟩⟩
-
 theorem mark_after {S S1 S' : Sto} {ws : List CE} (hw : Wf S1) (k : Step [] S S1) (k' : Step ws S1 S') : MkOk true true S S' (markM .user S1 ws) :=
   have h := mark_ok (u := true) (p := .user) (fun _ => rfl) hw k'
   ⟨fun e r x => h.r e r (ri_step k x), fun e r x => h.b e r (ri_step k x), fun p x y => h.e p x (ei_step k y)⟩
@@ -499,13 +517,21 @@ theorem mark_after {S S1 S' : Sto} {ws : List CE} (hw : Wf S1) (k : Step [] S S1
 theorem keep_gets {ws : List CE} {S S' : Sto} (k : Step ws S S') (h : ∀ c ∈ ws, IsGet c) : Keep S S' (At []) :=
   step_keep k fun c hc => not_at_get (h c hc)
 
+theorem keep_clean {x y : Option Stat} (h : (keepNx x y).getD .clean = .clean) : y.getD .clean = .clean := by
+  cases x with
+  | none => exact h
+  | some a =>
+    cases y with
+    | none => rfl
+    | some b => exact (up_clean (s := b) (o := a) h).1
+
 /-- What a turn does (`d`: IsDirty, with the state after it). -/
 structure TurnOk (t : Tm) (m : M) (s : Spec) (x : ENd) : Prop where
   /-- an effect that is not dirty has no run, and nothing is written -/
   idle : (dec x.e x.x m.S).2 = false → (turn m s).2 = [] ∧ (turn m s).1.S = (dec x.e x.x m.S).1
   /-- a dirty one is torn down and runs, with the document and the current values; then only blocks run -/
   runs : (dec x.e x.x m.S).2 = true → s.k ≠ .destroy → ∃ rest, seen rest = [] ∧
-    (turn m s).2 = x.stop ++ .run s.t s.l m.t.dom :: (runFn (some s.t) true s.fn (dec x.e x.x m.S).1).evs ++ rest
+    (turn m s).2 = x.stop ++ .run s.t s.l m.t.dom :: (runFn (some s.t) true s.fn ((dec x.e x.x m.S).1.sync m.t)).evs ++ rest
   /-- the function of `onDestroy` is only its teardown -/
   wait : s.k = .destroy → (turn m s).2 = []
 
@@ -547,22 +573,25 @@ theorem turn_ok {t : Tm} {m : M} (h : Inv true t m) (s : Spec) : Inv true t (tur
         · rw [hturn]; exact dom_map (fun _ => ⟨rfl, rfl, rfl⟩) m.t
         · cases hy
           exact ⟨fun h => (by rw [hd] at h; cases h), fun _ h => absurd hk' h, fun _ => by rw [hturn]⟩
-      · obtain ⟨f1, f2, f3, _⟩ := runFn_ok (some s.t) true s.fn _ hw1
-        let r := runFn (some s.t) true s.fn (dec x.e x.x m.S).1
+      · have d1 := d1.then (sync_step (dec x.e x.x m.S).1 m.t)
+        have hw1 := d1.wf h.wf
+        let S := (dec x.e x.x m.S).1.sync m.t
+        obtain ⟨f1, f2, f3, _⟩ := runFn_ok (some s.t) true s.fn S hw1
+        let r := runFn (some s.t) true s.fn S
         let ds := if s.k = .user then r.deps else []
-        let m1 : M := ⟨r.S, m.t.map (withE (markM .user (dec x.e x.x m.S).1 r.ws) s true ⟨.clean, selfNx r.S x.e ds r.ws, ds, false, none⟩)⟩
-        have hturn : turn m s = (⟨(eloop ((m1.t.size + 1) * (m1.t.size + 1)) m1).1.S, (eloop ((m1.t.size + 1) * (m1.t.size + 1)) m1).1.t.map calmM⟩,
-            x.stop ++ .run s.t s.l m.t.dom :: r.evs ++ (eloop ((m1.t.size + 1) * (m1.t.size + 1)) m1).2) := by
+        let t' := m.t.map (withE (markM .user S r.ws) s true ⟨.clean, keepNx x.x.nx (selfNx r.S x.e ds r.ws), ds, false, none⟩)
+        let l := eloop ((t'.size + 1) * (t'.size + 1)) (S.eager r.ws) ⟨r.S.sync t', t'⟩
+        have hturn : turn m s = (⟨l.1.S, l.1.t.map calmM⟩, x.stop ++ .run s.t s.l m.t.dom :: r.evs ++ l.2) := by
           simp only [turn, hf, hd, hk', ite_true, ite_false]; rfl
-        have h1 : Inv true t m1 := by
+        have h1 : Inv true t ⟨r.S, t'⟩ := by
           refine inv_map h (f1.wf hw1) (with_ok (mark_after hw1 d1 f1) hk ?_) fun c ha hc => ?_
-          · refine ⟨by simp [hk], fun d hd => ?_, fun _ => rfl, fun q => self_ok (q.2 rfl), fun _ => ⟨_, hw1, f1.grow, by simp only [depsOf, hk, ite_false]; rfl⟩⟩
+          · refine ⟨by simp [hk], fun d hd => ?_, fun _ => rfl, fun q => self_ok (keep_clean (q.2 rfl)), fun _ => ⟨_, hw1, f1.grow, by simp only [depsOf, hk, ite_false]; rfl⟩⟩
             by_cases hu : s.k = .user
             · exact f2 d (by simpa only [ds, hu, ite_true] using hd)
             · simp only [ds, hu, ite_false] at hd; cases hd
           · rw [keep_gets f1 f3 c ha hc, src_kept d1 hc (by simp)]
-        obtain ⟨e1, e2, e3⟩ := eloop_ok ((m1.t.size + 1) * (m1.t.size + 1)) h1
-        have hdom : m1.t.dom = m.t.dom := dom_map (fun _ => ⟨rfl, rfl, rfl⟩) m.t
+        obtain ⟨e1, e2, e3⟩ := eloop_ok ((t'.size + 1) * (t'.size + 1)) (S.eager r.ws) (inv_sync h1)
+        have hdom : t'.dom = m.t.dom := dom_map (fun _ => ⟨rfl, rfl, rfl⟩) m.t
         refine ⟨?_, ?_, by simp, fun y hy => ?_⟩
         · rw [hturn]; exact inv_map e1 e1.wf (calm_ok _) fun _ _ _ => rfl
         · rw [hturn]; exact (dom_map (fun _ => ⟨rfl, rfl, rfl⟩) _).trans (e2.trans hdom)
@@ -629,7 +658,7 @@ theorem turns_ok {t : Tm} : ∀ (ss : List Spec) {m : M}, Inv true t m → Inv t
             rw [e2]
             simp only [List.append_assoc, List.cons_append, seen_append, seen_stop, List.nil_append]
             simp only [seen, List.filterMap_cons]
-            have := seen_fn (some s.t) true s.fn (dec x.e x.x m.S).1
+            have := seen_fn (some s.t) true s.fn ((dec x.e x.x m.S).1.sync m.t)
             simp only [seen] at this e1
             simp only [List.filterMap_append, this, e1, List.append_nil]
     rcases key with key | key <;> rw [key]
@@ -654,8 +683,8 @@ theorem batch_ok {t : Tm} {k : Nat} {m : M} (h : Inv true t m) (hb : (batch k m)
   · rename_i hr
     simp only [hr, ite_true]
     obtain ⟨s1, _, _, s3⟩ := see_ok g1.wf t [] [] _ (env_nil _) g1.good (g3 hr)
-    have h1 : Inv false t ⟨(rounds k ⟨m.S, m.t.map openM⟩).1.m.S, (comN (rounds k ⟨m.S, m.t.map openM⟩).1.m.t).2⟩ :=
-      ⟨g1.wf, com_good t [] [] _ g1.good⟩
+    have h1 := inv_sync (⟨g1.wf, com_good t [] [] _ g1.good⟩ :
+      Inv false t ⟨(rounds k ⟨m.S, m.t.map openM⟩).1.m.S, (comN (rounds k ⟨m.S, m.t.map openM⟩).1.m.t).2⟩)
     obtain ⟨u1, u2, u3⟩ := turns_ok (rounds k ⟨m.S, m.t.map openM⟩).1.coll (inv_true h1)
     refine ⟨u1, _, _, s3, u2.trans s1, ?_, rfl⟩
     simp only [seen_append, g2, seen_com, List.nil_append, ← s1]
@@ -774,14 +803,14 @@ theorem batch_inv {t : Tm} {k : Nat} {m : M} (h : Inv true t m) : Inv true t (ba
     · rename_i hr; simp only [hr]; exact inv_true (rounds_ok k h0).1
 
 /-- **A flush** (sec-flushbatch): when it ends, nothing waits. -/
-theorem flush_ok {t : Tm} (r : Nat) : ∀ (k : Nat) {m : M}, Inv true t m → Inv true t (flush r k m).1.1 ∧
+theorem flush_ok {t : Tm} : ∀ (r k : Nat) {m : M}, Inv true t m → Inv true t (flush r k m).1.1 ∧
     ((flush r k m).2 = true → (flush r k m).1.1.t.waits = false)
-  | 0, m, h => ⟨h, by simp [flush]⟩
-  | k + 1, m, h => by
+  | _, 0, m, h => ⟨by simpa only [flush] using h, by simp [flush]⟩
+  | r, k + 1, m, h => by
     simp only [flush]
     split
     · split
-      · obtain ⟨g1, g2⟩ := flush_ok r k (batch_inv h)
+      · obtain ⟨g1, g2⟩ := flush_ok _ k (batch_inv h)
         exact ⟨g1, g2⟩
       · rename_i hb; exact ⟨batch_inv h, fun h => absurd h hb⟩
     · rename_i hw; exact ⟨h, fun _ => by simpa using hw⟩
@@ -792,11 +821,28 @@ inductive Batches (r : Nat) : M → List (M × List Ev) → M → Prop
   | cons {m m' : M} {bs : List (M × List Ev)} : m.t.waits = true → (batch r m).2 = true → Batches r (batch r m).1.1 bs m' →
       Batches r m ((m, (batch r m).1.2) :: bs) m'
 
+/-- Rounds that end are the same with a larger bound. -/
+theorem rounds_mono : ∀ {n k : Nat} {m : M}, n ≤ k → (rounds n m).2 = true → rounds k m = rounds n m
+  | 0, _, _, _, h => by cases h
+  | n + 1, 0, _, h, _ => by omega
+  | n + 1, k + 1, m, hk, h => by
+    simp only [rounds] at h ⊢
+    split at h
+    · rename_i hc; simp only [hc, ite_true]; rw [rounds_mono (by omega) h]
+    · rename_i hc; simp only [hc, Bool.false_eq_true, ite_false]
+
+theorem batch_mono {n k : Nat} {m : M} (hk : n ≤ k) (h : (batch n m).2 = true) : batch k m = batch n m := by
+  have hr : (rounds n ⟨m.S, m.t.map openM⟩).2 = true := by
+    simp only [batch] at h; split at h
+    · assumption
+    · cases h
+  simp only [batch, rounds_mono hk hr]
+
 /-- A flush that ends is a sequence of batches, and has their side effects. -/
-theorem flush_batches (r : Nat) : ∀ (k : Nat) (m : M), (flush r k m).2 = true →
-    ∃ bs, Batches r m bs (flush r k m).1.1 ∧ (flush r k m).1.2 = bs.flatMap (·.2)
-  | 0, m, _ => ⟨[], .nil, rfl⟩
-  | k + 1, m, h => by
+theorem flush_batches {q : Nat} : ∀ (r k : Nat) (m : M), r ≤ q → (flush r k m).2 = true →
+    ∃ bs, Batches q m bs (flush r k m).1.1 ∧ (flush r k m).1.2 = bs.flatMap (·.2)
+  | r, 0, m, _, _ => ⟨[], by simp only [flush]; exact .nil, by simp only [flush]; rfl⟩
+  | r, k + 1, m, hr, h => by
     simp only [flush] at h ⊢
     split at h
     · rename_i hw
@@ -804,8 +850,9 @@ theorem flush_batches (r : Nat) : ∀ (k : Nat) (m : M), (flush r k m).2 = true 
       split at h
       · rename_i hb
         simp only [hb, ite_true]
-        obtain ⟨bs, g1, g2⟩ := flush_batches r k _ h
-        exact ⟨_ :: bs, .cons hw hb g1, by simp only [List.flatMap_cons, g2]⟩
+        obtain ⟨bs, g1, g2⟩ := flush_batches (r - used r ⟨m.S, m.t.map openM⟩) k _ (Nat.le_trans (Nat.sub_le _ _) hr) h
+        have e := batch_mono hr hb
+        exact ⟨_ :: bs, .cons hw (by rw [e]; exact hb) (by rw [e]; exact g1), by simp only [List.flatMap_cons, g2, e]⟩
       · rename_i hb; exact absurd h hb
     · rename_i hw
       simp only [hw]
@@ -818,7 +865,8 @@ def StOk (t : Tm) (s : St) : Prop := Wf s.S ∧ ∀ n, s.tree = some n → Inv t
 
 theorem mount_ok (p : App) : StOk p.tm (mountApp p).1 := by
   obtain ⟨h1, _, h3⟩ := inst_ok (u := true) p.tm [] [] .empty wf_empty
-  exact ⟨h1.wf wf_empty, fun n hn => by cases hn; exact ⟨h1.wf wf_empty, h3⟩⟩
+  have h := inv_sync (⟨h1.wf wf_empty, h3⟩ : Inv true p.tm ⟨(inst p.tm [] [] .empty).S, (inst p.tm [] [] .empty).n⟩)
+  exact ⟨h.wf, fun n hn => by cases hn; exact h⟩
 
 /-- An operation keeps the state good; a click and a write do not change the document. -/
 theorem op_ok {t : Tm} {s : St} (h : StOk t s) (o : Op) : StOk t (opRun o s).1.1 ∧
@@ -880,7 +928,7 @@ theorem client_batches {p : AppX} {s : St} (h : Reached p.lower s) {n : Nd} (hn 
       (flush k k ⟨s.S, n⟩).1.2 = bs.flatMap (·.2) ∧ ∀ b ∈ bs, ∃ S1 : Sto, (p.sem (seeA S1)).cur ∧
         (batch k b.1).1.1.t.dom = (p.sem (seeA S1)).dom ∧
         (seen b.2).Sublist ((rounds k ⟨b.1.S, b.1.t.map openM⟩).1.coll.map fun s => (s.t, s.l, (p.sem (seeA S1)).dom)) := by
-  obtain ⟨bs, h1, h2⟩ := flush_batches k k _ he
+  obtain ⟨bs, h1, h2⟩ := flush_batches k k _ (Nat.le_refl k) he
   refine ⟨bs, h1, h2, ?_⟩
   have hi := (reach_ok h).2 n hn
   generalize (⟨s.S, n⟩ : M) = m at h1 hi

@@ -73,7 +73,8 @@ A file `tools/lean-packages/<key>.js` is a generator that
 - accepts `--check`: it then writes nothing, compares what it would write with that directory, and
   exits with a status other than 0 if a file is missing, extra or different;
 - takes the expected values from the model (`.lake/build/bin/svelte-model`), and gives the same
-  output on every run.
+  output on every run. So it must not choose its tests by the time that a call of the model takes;
+  `tools/lean-packages/lib/exec-model.js` repeats a call that exceeded its time.
 
 `<key>` consists of lower-case letters, digits and hyphens. The name of the generator for `--only`
 is `pkg-<key>`. A generator whose directory has no tests, and a directory `90-formal-pkg-*` without

@@ -3104,9 +3104,33 @@ Minimal reproduction (test `07-reactivity/derived-disconnect-keeps-read-of-enclo
 
 After `c`, then `x`, the effect does not run again, although it read `d`, which is now 1.
 
-- Expected failures: `07-reactivity/derived-disconnect-keeps-read-of-enclosing-run [client]`.
-- Evidence: Present in every version tried (5.20.0 to main), also in async mode. The check of the innermost run was added by sveltejs/svelte#13292 ("avoid disconnecting deriveds that are still active") for sveltejs/svelte#13284 ("Reactivity breaks on derived if condition"), a loss of the same kind; the `$effect` documentation describes this shape of conditional code as re-running when either signal changes. Step 2 of [[ref:sec-removereaction]] had the same check.
-- Upstream: no issue found.
+The same happens when a block has read `d`, and content that the block creates in the same run reads `d` too and throws: the error boundary destroys the content, no other reaction has recorded `d` yet, and `d` is disconnected although the block depends on it (test `07-reactivity/derived-disconnect-by-failed-content`):
+
+```svelte
+<script>
+	let v = $state(1);
+	const d = $derived(v === 1);
+
+	function fail() {
+		throw new Error('x');
+	}
+</script>
+
+<button onclick={() => v++}>v</button>
+
+{#if d}
+	<svelte:boundary>
+		{#snippet failed()}<b>failed</b>{/snippet}
+		{d ? fail() : v}
+	</svelte:boundary>
+{/if}
+```
+
+After a click, `<b>failed</b>` stays in the document. It is removed if the content does not throw or does not read `d`, or if the conditions are `v === 1` instead of `d`.
+
+- Expected failures: `07-reactivity/derived-disconnect-keeps-read-of-enclosing-run [client]`, `07-reactivity/derived-disconnect-by-failed-content [client]`.
+- Evidence: Present in every version tried (5.20.0 to main), also in async mode. The check of the innermost run was added by sveltejs/svelte#13292 ("avoid disconnecting deriveds that are still active") for sveltejs/svelte#13284 ("Reactivity breaks on derived if condition"), a loss of the same kind; the `$effect` documentation describes this shape of conditional code as re-running when either signal changes. Step 2 of [[ref:sec-removereaction]] had the same check. The second case passes in a copy of 5.59.2 whose `remove_reaction` looks at the reads of all runs in progress; it was found by the Lean model of package 00-front-26.
+- Upstream: no issue found. The second case also fails with svelte 5.63.0.
 
 #### A change made during an effect's run after the read is not seen {#sec-annex-f-inv-read-version}
 
@@ -3970,6 +3994,32 @@ Minimal reproduction (test `07-reactivity/update-depth-exceeded-boundary-recreat
 - Evidence: `infinite_loop_guard` (`batch.js`) passes the error to the boundary nearest to the last scheduled effect, with the comment "Best effort: invoke the boundary nearest the most recent effect and hope that it's relevant to the infinite loop"; nothing stops the flush when it is not. The guard exists to end such flushes (sveltejs/svelte#9721). The test stops the loop after 50000 runs. The algorithm of this document had transcribed it. Found by the Lean model of [[ref:sec-annex-d-lean-pkg-05-derived-effects-06]].
 - Upstream: no issue searched for; the tests also fail on main at commit b7d22d3f1.
 
+#### An effect that waited when the update depth was exceeded does not run again {#sec-annex-f-update-depth-waiting}
+
+Violates [[ref:reactivity.error.effect-no-boundary-ends-flush]]. When `effect_update_depth_exceeded` ends a flush, the effects that are scheduled at that moment, such as the effect that loops, keep the status dirty. A later write that affects only them schedules nothing, so they do not run in the next flush.
+
+Minimal reproduction (test `07-reactivity/update-depth-exceeded-looping-effect-reruns`):
+
+```svelte
+<script>
+	let on = $state(false);
+	let n = $state(0);
+
+	$effect(() => {
+		if (on) n = n + 1;
+		else console.log('off');
+	});
+</script>
+
+<button onclick={() => (on = !on)}>on</button>
+```
+
+The first click makes the flush throw. After the second click and `flushSync()`, `off` is logged once in total instead of twice. If the template also shows `on`, the second click schedules the effect of the text, the traversal reaches the user effect, and `off` is logged again.
+
+- Expected failures: `07-reactivity/update-depth-exceeded-looping-effect-reruns`.
+- Evidence: `#process_step` (`reactivity/batch.js`) calls `infinite_loop_guard()` without a reset of the scheduled effects; a comment there says "TODO try to reset the tree here?". `mark` does not schedule an effect that is dirty already. In a copy of 5.59.2 that marks the scheduled effects maybe-dirty before the call (step 3.b.ii of [[ref:sec-flushbatch]]), the test passes. An exception in the traversal leaves the effects of other roots in the same state ([[ref:sec-annex-f-root-error-siblings]]); the correction of that defect does not cover this one. Found by the Lean model of package 00-front-24.
+- Upstream: no issue found. The test also fails with svelte 5.63.0. sveltejs/svelte#20044 (open) is about the counter after a boundary has handled the error, not about these effects.
+
 ### Async {#sec-annex-f-chapter-08-async}
 
 #### `await_waterfall` is not emitted {#sec-annex-f-waterfall}
@@ -4827,6 +4877,50 @@ Minimal reproduction (test `09-control-flow/await-sync-thenable`):
 - Evidence: A test of sveltejs/svelte#19030 covers this case on the client; the hydration path omits the check, which it also did before the block was rewritten in sveltejs/svelte#16977.
 - Upstream: no issue found.
 
+#### Effects of a pending fragment that contains another await block never run {#sec-annex-f-await-nested-effects}
+
+Violates [[ref:await.pending]], [[ref:attach.call]], [[ref:effect.timing.mount]], [[ref:lifecycle.onmount.timing]]. When the pending fragment of an `{#await}` block is created while a `flushSync()` runs, and it contains another `{#await}` block whose promise has not settled, the DOM is correct, but the effects, attachments, `bind:this` updates and `onMount` callbacks that are created with the fragment never run. The runtime itself performs a `flushSync()` when a promise settles, so an application does not have to call it.
+
+Minimal reproduction (test `09-control-flow/await-pending-effects-before-nested-await`):
+
+```svelte
+<script>
+	const never = new Promise(() => {});
+	const settled = Promise.resolve(1);
+	let element = $state();
+
+	$effect(() => {
+		if (element) console.log('bind ' + element.id);
+	});
+</script>
+
+{#await settled then value}
+	{#await never}
+		<p id="outer" bind:this={element} {@attach (node) => console.log('attach ' + node.id)}>{value}</p>
+		{#await never}<i>wait</i>{/await}
+	{/await}
+{/await}
+```
+
+Nothing is logged. Without the inner `{#await never}` both lines are logged. The second case (test `09-control-flow/await-pending-flush-after-mount-nested-await`) has two blocks and a `flushSync()` right after `mount`; `Child` has an `$effect` and an `onMount` callback, which do not run:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+
+	const never = new Promise(() => {});
+</script>
+
+{#await never}
+	<Child />
+	{#await never}<i>wait</i>{/await}
+{/await}
+```
+
+- Expected failures: `09-control-flow/await-pending-effects-before-nested-await`, `09-control-flow/await-pending-flush-after-mount-nested-await [client]`.
+- Evidence: In `resolve` (`dom/blocks/await.js`) the task of the outer block calls `Batch.ensure()`, which queues no flush of the new batch, because the `flushSync()` in progress is to flush it. Before it does, it runs the task of the inner block, which was created in that batch: `resolve` finds `current_batch === batch`, deactivates the batch and creates another one. The first batch, which holds the effects, is never flushed. In a copy of 5.59.2 that does not deactivate the batch while a `flushSync()` runs, both tests pass. The second test passes in hydrate mode, where the pending fragment is created without a task. Found by the Lean model of package 00-front-26.
+- Upstream: no issue found. Both tests also fail with svelte 5.63.0.
+
 #### White space check before `:then` looks at ten code units {#sec-annex-f-await-whitespace}
 
 Violates [[ref:await.opening-whitespace]]. `{          :then v}` with ten or more spaces is accepted.
@@ -5349,6 +5443,33 @@ The callback logs `1 true`, and `2 false` after the click.
 - Expected failures: `10-template-tags/raw-snippet-setup-each-item-added [client]`, `10-template-tags/raw-snippet-setup-each-item-added [hydrate]`, `90-formal-pkg-10-template-tags-10/setup-item [client]`, `90-formal-pkg-10-template-tags-10/setup-item [hydrate]`.
 - Evidence: `get_offscreen_anchor` (`client/dom/blocks/each.js`) returns a cached text node without a parent, unless a custom renderer is active, and the render tag passes this anchor on to the raw snippet. The insertion before it does nothing; `reconcile` moves the element to its place after `setup` has run. Before commit 190e64acd (sveltejs/svelte#17258, first released in 5.45.5), which is about the time at which items are destroyed, the anchor of an added item was in a document fragment, so the element was inserted (from reading). Found by the Lean model of package 10-template-tags-10.
 - Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1).
+
+#### Hydrated content that starts with a render tag outlives its block {#sec-annex-f-render-tag-hydrate-start}
+
+Violates [[ref:render.callee-change]], [[ref:if.update.switch]], [[ref:key.change]], [[ref:api.hydrate.interactive]]. When the content of an `{#if}` or `{#key}` block starts with a render tag, and after hydration the render tag changes to another snippet or to none, the content is no longer removed with the block: it stays in the document when an `{#if}` leaves the branch, and next to the new content when the key of a `{#key}` changes.
+
+Minimal reproduction (test `10-template-tags/render-callee-change-hydrated-if`, which also has a branch with an element after the render tag; `10-template-tags/render-callee-change-hydrated-key` has a `{#key}` block):
+
+```svelte
+<script>
+	let show = $state(true);
+	let flag = $state(true);
+</script>
+
+{#snippet a()}<i>a</i>{/snippet}
+{#snippet b()}<b>b</b>{/snippet}
+
+<button onclick={() => (flag = !flag)}>flag</button>
+<button onclick={() => (show = !show)}>show</button>
+
+<section>{#if show}{@render (flag ? a : b)()}{/if}</section>
+```
+
+After hydration, a click on `flag` and one on `show`, the section still contains `<b>b</b>`; after `mount` it is empty.
+
+- Expected failures: `10-template-tags/render-callee-change-hydrated-if [hydrate]`, `10-template-tags/render-callee-change-hydrated-key [hydrate]`.
+- Evidence: The server writes a marker after the content of a render tag, but none before it (`RenderTag.js`, server `visitors`). So the branch takes the first node of the snippet as the start of its own nodes (`comment` and `from_html` in `dom/template.js`), and this node is detached when the snippet changes; `remove_effect_dom` then starts at a detached node. Text or an element before the render tag, or an `{#if}`, `{@html}`, `svelte:element`, `svelte:boundary` or dynamic component in its place, avoids the defect. A component or snippet that starts with such a render tag has it too. In a copy of 5.59.2 that inserts a comment before the content during hydration and makes it the start, the tests pass. sveltejs/svelte#18960 corrected the same confusion of the start of a branch for async content ([[ref:sec-annex-f-async-hydrate-ownership]]). Found by the Lean model of package 00-front-25.
+- Upstream: no issue found. The tests also fail with svelte 5.63.0, which has that correction.
 
 #### An empty raw snippet throws in development mode {#sec-annex-f-raw-snippet-empty}
 

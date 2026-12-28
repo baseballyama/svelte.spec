@@ -64,6 +64,7 @@ theorem noNul_nat (n : Nat) : noNul (toString n).toList = true := by
 theorem noNul_text {v : Val} (h : v.clean = true) : noNul v.text.toList = true := by
   cases v with
   | undef => rfl
+  | prom _ => simp only [Val.text]; decide
   | bool b => cases b <;> decide
   | num n => exact noNul_nat n
   | str s => exact h
@@ -95,6 +96,7 @@ theorem noNul_join (xs : List Nat) : noNul (" ".intercalate (xs.map toString)).t
 theorem noNul_clsx {v : Val} (h : v.clean = true) : noNul v.clsx.toList = true := by
   cases v with
   | undef => rfl
+  | prom _ => rfl
   | bool b => rfl
   | num n => exact noNul_nat n
   | str s => exact h
@@ -175,6 +177,8 @@ theorem app_clean {f : Un} {v : Val} (hf : f.clean = true) (h : v.clean = true) 
   | filled => simp only [Un.app]; split <;> first | rfl | exact ht
   | word n => exact noNul_word hf ht
   | sty => cases v <;> first | rfl | exact ht
+  | isProm => cases v <;> rfl
+  | throw => rfl
 
 theorem eval_cleanV {S : Store} (hS : CleanS S) : ∀ {e : CE}, e.clean = true → (e.eval S).clean = true
   | .lit _, h => h

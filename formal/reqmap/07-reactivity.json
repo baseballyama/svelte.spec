@@ -438,15 +438,21 @@
 			"SvelteReactivity.Pkg07Reactivity04.write_in_flush",
 			"SvelteReactivity.Pkg07Reactivity04.failed_current",
 			"SvelteReactivity.Pkg07Reactivity14.change_runs",
-			"SvelteReactivity.Pkg07Reactivity14.write_runs"
+			"SvelteReactivity.Pkg07Reactivity14.write_runs",
+			"SvelteSSR.Pkg00Front24.throw_flush",
+			"SvelteSSR.Pkg00Front24.throw_rest",
+			"SvelteSSR.Pkg00Front24.throw_wake",
+			"SvelteSSR.Pkg00Front24.quit_eff"
 		],
 		"tests": [
 			"90-formal-pkg-07-reactivity-04/no-boundary-sync",
 			"90-formal-pkg-07-reactivity-04/no-boundary-tick",
 			"90-formal-pkg-07-reactivity-04/no-boundary-microtask",
-			"90-formal-pkg-07-reactivity-04/containment"
+			"90-formal-pkg-07-reactivity-04/containment",
+			"90-formal-pkg-00-front-24/throw",
+			"90-formal-pkg-00-front-24/throw-branch"
 		],
-		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush with something new to flush also runs remaining effects that its writes do not affect is implementation-defined; the theorems state one of the choices, that they run only when they are scheduled again. change_runs and write_runs (package 07-reactivity-14) say, on a machine with statuses and marks that an exception leaves (step 3.b of sec-flushbatch), that an effect left behind runs again when a signal that it read changes. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself."
+		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush with something new to flush also runs remaining effects that its writes do not affect is implementation-defined; the theorems state one of the choices, that they run only when they are scheduled again. change_runs and write_runs (package 07-reactivity-14) say, on a machine with statuses and marks that an exception leaves (step 3.b of sec-flushbatch), that an effect left behind runs again when a signal that it read changes. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself. effect_update_depth_exceeded, on the machine of whole components of package 00-front-24 (the theorems above have a throw of the function of an effect): throw_flush: only a flush throws it, and nothing is scheduled then; throw_rest: a later flush runs nothing; throw_wake: a write that reaches an effect which is not dirty ends that; quit_eff: no effect that has run is dirty then, so a write to one of its dependencies schedules it (step 3.b.ii of sec-flushbatch). That machine takes the other choice that Annex E allows: the next flush with something scheduled runs all waiting effects. svelte 5.59.2 leaves the waiting effects dirty (sec-annex-f-update-depth-waiting; test 07-reactivity/update-depth-exceeded-looping-effect-reruns)."
 	},
 	"reactivity.get.dynamic": {
 		"kind": "proved",
@@ -1424,7 +1430,7 @@
 		"tests": [
 			"90-formal-pkg-07-reactivity-07/skips-clean-branches"
 		],
-		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. skips_clean: a traversal visits no effect below a branch below which nothing is scheduled at its start, whatever its runs write; invalidated_next_batch: an effect there that a write of the traversal invalidates does not run in the batch and is visited in the next one. invalidated_later: the same for a traversal that is not the last one of the batch."
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. skips_clean: a traversal visits no effect below a branch below which nothing is scheduled at its start, whatever its runs write; invalidated_next_batch: an effect there that a write of the traversal invalidates does not run in the batch and is visited in the next one. invalidated_later: the same for a traversal that is not the last one of the batch. The machine has no exceptions, so no effect waits since an earlier flush that threw; whether such an effect counts as scheduled is implementation-defined. SvelteSSR.Pkg00Front24.round_enters says for whole components when the choice does not show."
 	},
 	"reactivity.effect.nested-user-order": {
 		"kind": "proved",

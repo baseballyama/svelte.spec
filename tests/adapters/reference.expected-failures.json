@@ -5906,5 +5906,29 @@
 	{
 		"test": "90-formal-pkg-07-reactivity-14/two-exceptions [client]",
 		"reason": "reactivity.effect.root-independent, reactivity.error.effect-no-boundary-ends-flush: When an effect without a boundary throws during a flush, the effects of another effect root that were scheduled in that flush never run again. BUG: only the root that was being traversed is reset (batch.js). Upstream: fixed by sveltejs/svelte#19646, commit d404d7ac0, in svelte 5.61.0. See sec-annex-f-root-error-siblings."
+	},
+	{
+		"test": "07-reactivity/update-depth-exceeded-looping-effect-reruns",
+		"reason": "reactivity.error.effect-no-boundary-ends-flush: When effect_update_depth_exceeded ends a flush, the effects that are scheduled then (such as the one that loops) stay dirty, so a later write that affects only them does not schedule them and they do not run. BUG: infinite_loop_guard is called without a reset of the scheduled effects (a TODO in batch.js asks for it), and mark skips dirty effects; with a reset the test passes. Upstream: no issue found; fails with svelte 5.63.0 too. See sec-annex-f-update-depth-waiting."
+	},
+	{
+		"test": "07-reactivity/derived-disconnect-by-failed-content [client]",
+		"reason": "reactivity.inv.no-lost-updates, reactivity.get.tracks, if.update.switch: When a block has read a derived, and content that it creates in the same run reads the derived too, throws and is destroyed by an error boundary, the reference disconnects the derived (remove_reaction only looks at the innermost run), and the block misses its next change. BUG: Same cause as derived-disconnect-keeps-read-of-enclosing-run; with a check of all runs in progress the test passes. Upstream: no issue found; fails with svelte 5.63.0 too. See sec-annex-f-inv-disconnected."
+	},
+	{
+		"test": "09-control-flow/await-pending-effects-before-nested-await",
+		"reason": "await.pending, attach.call: The attachments and bind:this updates of a pending fragment that is created when an outer promise settles never run if the fragment contains another await block that waits. BUG: The task of the inner block deactivates the batch that holds these effects before the flushSync() in progress has flushed it (resolve in await.js); without the inner block they run. Upstream: no issue found; fails with svelte 5.63.0 too. See sec-annex-f-await-nested-effects."
+	},
+	{
+		"test": "09-control-flow/await-pending-flush-after-mount-nested-await [client]",
+		"reason": "await.pending, effect.timing.mount, lifecycle.onmount.timing: The effects and onMount callbacks of a component in a pending fragment that a flushSync() after mount creates never run if the fragment contains another await block that waits. BUG: The task of the inner block deactivates the batch that holds these effects before the flushSync() in progress has flushed it (resolve in await.js); after hydration they run. Upstream: no issue found; fails with svelte 5.63.0 too. See sec-annex-f-await-nested-effects."
+	},
+	{
+		"test": "10-template-tags/render-callee-change-hydrated-if [hydrate]",
+		"reason": "render.callee-change, if.update.switch, api.hydrate.interactive: After hydration, the content of an if branch that starts with a render tag stays in the document when the branch is left, if the render tag has changed its snippet before. BUG: The branch takes the first node of the snippet as its own start, since the server writes no marker before a render tag, and this node is detached when the snippet changes; after mount the content is removed. Upstream: no issue found; fails with svelte 5.63.0 too, and sveltejs/svelte#18960 corrected the same confusion for async content only. See sec-annex-f-render-tag-hydrate-start."
+	},
+	{
+		"test": "10-template-tags/render-callee-change-hydrated-key [hydrate]",
+		"reason": "render.callee-change, key.change, api.hydrate.interactive: After hydration, the old content of a key block that starts with a render tag stays next to the new content when the key changes, if the render tag has changed its snippet before. BUG: The branch takes the first node of the snippet as its own start, since the server writes no marker before a render tag, and this node is detached when the snippet changes; after mount the content is replaced. Upstream: no issue found; fails with svelte 5.63.0 too, and sveltejs/svelte#18960 corrected the same confusion for async content only. See sec-annex-f-render-tag-hydrate-start."
 	}
 ]

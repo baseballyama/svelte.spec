@@ -12,8 +12,9 @@
   * the traversal as rounds (`round`): `resN` marks the branches with a scheduled effect (sec-resolveroots) and `stp` visits
     the effects in them, one after the other, in tree order; an `{#each}` without keys writes its item variables, which
     schedules effects, and then the batch traverses the tree again (`rounds`, step 5.d of sec-processbatch);
-  * eager blocks (`Eff.eag`, `eloop`): a block whose source a user effect writes runs again right after that effect, in the order of the marks
-    (sec-runeagerblocks). The branches that it deselects are skipped (`skip`) and stay in the document, new ones are not
+  * the [[Reactions]] of each signal (`Sto.ed`, `Sto.sync`), and eager blocks (`Eff.eag`, `eloop`): a block whose source a user effect
+    writes runs again right after that effect, in the order in which MarkReactions finds the blocks in these lists (`Sto.walk`,
+    sec-runeagerblocks). The branches that it deselects are skipped (`skip`) and stay in the document, new ones are not
     shown, and the commit of the next batch changes the document (`comN`).
 
   One operation on the tree finds the first effect to visit and says what the rest of the tree becomes when the writes are
@@ -40,7 +41,7 @@ inductive Stat where
 deriving DecidableEq, Repr, Inhabited
 
 /-- What the scheduling knows of an effect: its status, the status that the next batch gives it, its dependencies,
-    whether the traversal still has to visit it, and its place in EagerBlocks (0 if RunEagerBlocks has reached it). -/
+    whether the traversal still has to visit it, and whether it is in EagerBlocks (`some 1`, or `some 0` if RunEagerBlocks has reached it). -/
 structure Eff where
   st : Stat
   nx : Option Stat := none
@@ -146,8 +147,7 @@ def Stat.up (s : Stat) (old : Stat) : Stat := if old = .dirty ∨ s = .clean the
     * outside of a flush it becomes `maybe-dirty` (step 4 of ScheduleEffect);
     * during the traversal it gets the status of the change;
     * while a batch commits, the status is for the next batch (step 3.b of ScheduleEffect); a block effect also gets it now
-      and goes to the end of EagerBlocks, if it is not in it (step 1.d.i of MarkReactions). Its place follows the first of
-      the writes that reaches it; WriteVersion before the writes makes it larger than the places before. -/
+      and is then in EagerBlocks (step 1.d.i of MarkReactions); `Sto.walk` gives the order. -/
 def Eff.mark (p : Phase) (blk : Bool) (S : Sto) (ws : List CE) (e : CE) (x : Eff) : Eff :=
   if hits S ws e x.deps then
     let s : Stat := if x.deps.any (fun d => ws.contains d.1) then .dirty else .maybe
@@ -156,7 +156,7 @@ def Eff.mark (p : Phase) (blk : Bool) (S : Sto) (ws : List CE) (e : CE) (x : Eff
     | .trav => { x with st := Stat.up s x.st }
     | .user =>
       if x.st = .dirty then x
-      else { x with nx := some (Stat.up .maybe (x.nx.getD .clean)), st := if blk then s else x.st, eag := if blk then x.eag.or (some (S.now + 1 + ws.findIdx fun w => hits S [w] e x.deps)) else x.eag }
+      else { x with nx := some (Stat.up .maybe (x.nx.getD .clean)), st := if blk then s else x.st, eag := if blk then x.eag.or (some 1) else x.eag }
   else x
 
 /-- The marks that the writes `ws` make, for the state `S` before them. -/
@@ -178,6 +178,59 @@ def anyL (f : CE → Eff → Bool) : List Nd → Bool
   | [] => false
   | n :: ns => n.any f || anyL f ns
 end
+
+/-! ## The reactions of the signals -/
+
+/-- The pairs of the lists of reactions that belong to an effect with the expression `e` and the dependencies `ds`, or its deriveds. -/
+abbrev Edges := List (CE × Rn)
+
+/-- What the reads of an effect connect (step 3 of sec-get): the deriveds that it read. -/
+def touchE (S : Sto) (e : CE) (ds : Deps) : Edges := ds.flatMap fun d => (List.lookup d.1 (conT S e)).getD []
+
+/-- What CommitDependencies adds for an effect with the name `r` (sec-commitdependencies). -/
+def linkE (r : Rn) (ds : Deps) : Edges := ds.map fun d => (d.1, r)
+
+/-- Both for the effects of a list, with their numbers from `j`. -/
+def edgesOf {α : Type} (S : Sto) (L : Path) (born : Nat) (f : α → CE × Eff) : Nat → List α → Edges
+  | _, [] => []
+  | j, x :: xs => touchE S (f x).1 (f x).2.deps ++ linkE (.eff L born j) (f x).2.deps ++ edgesOf S L born f (j + 1) xs
+
+mutual
+/-- The pairs of all effects of the node at `L`, in the order in which its creation appends them, and those of the template effects,
+    which come after the other nodes of the fragment. A block adds itself when its content is there, at the end of its run. `born` is
+    that of the branch or instance around the node. -/
+def Nd.edges (S : Sto) (L : Path) (born : Nat) : Nd → Edges × Edges
+  | .text r => ([], edgesOf S L born (fun r : Rec => (r.e, r.x)) 0 [r])
+  | .el _ as _ kids => let k := edgesL S L born 0 kids; (k.1, edgesOf S L born (fun r : Rec => (r.e, r.x)) 0 as ++ k.2)
+  | .blk _ L' _ n _ r items => (touchE S r.e r.x.deps ++ edgesI S L' items ++ linkE (.blk (L', n)) r.x.deps, [])
+  | .item k n _ _ kids => let w := edgesL S (L ++ [k]) n 0 kids; (w.1 ++ w.2, [])
+  | .inst L' n pres tpl lates =>
+    let w := edgesL S L' n 0 tpl
+    (edgesOf S L' n (fun x : ENd => (x.e, x.x)) 0 pres ++ w.1 ++ w.2 ++ edgesOf S L' n (fun x : ENd => (x.e, x.x)) pres.length lates, [])
+
+/-- `Nd.edges` of a fragment from position `i`. -/
+def edgesL (S : Sto) (L : Path) (born : Nat) : Nat → List Nd → Edges × Edges
+  | _, [] => ([], [])
+  | i, n :: ns => let x := n.edges S (L ++ [i]) born; let y := edgesL S L born (i + 1) ns; (x.1 ++ y.1, x.2 ++ y.2)
+
+/-- `Nd.edges` of the branches of the block at `L`. -/
+def edgesI (S : Sto) (L : Path) : List Nd → Edges
+  | [] => []
+  | n :: ns => let x := n.edges S L 0; x.1 ++ x.2 ++ edgesI S L ns
+end
+
+/-- All pairs that a tree needs. -/
+def Nd.links (S : Sto) (n : Nd) : Edges := (n.edges S [] 0).1 ++ (n.edges S [] 0).2
+
+/-- CommitDependencies and RemoveReaction (sec-commitdependencies, sec-removereaction) for what a step did to the tree: the pairs that
+    are still needed stay, in their order; new ones are appended, first those of deriveds that were connected before and ran again, then
+    the others in the order of `Nd.edges`. -/
+def Sto.sync (S : Sto) (n : Nd) : Sto :=
+  let w := n.links S
+  let kept := S.ed.filter (w.contains ·)
+  let new := (w.filter (!kept.contains ·)).eraseDups
+  let old : CE × Rn → Bool := fun e => match e.2 with | .der d => S.ed.any (·.1 == d) | _ => false
+  { S with ed := kept ++ (new.filter old ++ new.filter (!old ·)) }
 
 /-! ## Functions -/
 
@@ -414,7 +467,7 @@ structure Res (α : Type) where
   tags : List Spec
 
 /-- The function of a block effect: the new value selects branches (sec-updatebranchslot, sec-createeachblock). In an
-    `eager` re-run (sec-runeagerblocks), after which `ea` is its place in EagerBlocks, the document stays, and the branches that are not selected are skipped. Otherwise
+    `eager` re-run (sec-runeagerblocks), after which `ea` is its mark in EagerBlocks, the document stays, and the branches that are not selected are skipped. Otherwise
     the new branches are created, then those that are not selected are destroyed. -/
 def runB (eager : Bool) (ea : Option Nat) (b : Blk) (L : Path) (env : Env) (born : Nat) (r : Rec) (items : List Nd) (S : Sto) : Res Nd :=
   let q := run r.e S
@@ -468,35 +521,34 @@ def split {α : Type} (p : α → Bool) : List α → Option (List α × α × L
   | a :: as => if p a then some ([], a, as) else (split p as).map fun r => (a :: r.1, r.2)
 
 mutual
-/-- The places in EagerBlocks of the blocks that RunEagerBlocks still has to reach, outside of the branches that are skipped. -/
-def Nd.eags : Nd → List Nat
+/-- The names of the blocks in EagerBlocks that RunEagerBlocks still has to reach, outside of the branches that are skipped. -/
+def Nd.eags : Nd → List BName
   | .text _ => []
   | .el _ _ _ kids => eagsL kids
-  | .blk _ _ _ _ _ r items => (r.x.eag.filter (· != 0)).toList ++ eagsL items
+  | .blk _ L _ born _ r items => (if r.x.eag = some 1 then [(L, born)] else []) ++ eagsL items
   | .item _ _ _ h kids => if h then [] else eagsL kids
   | .inst _ _ _ tpl _ => eagsL tpl
 
 /-- `Nd.eags` of a list. -/
-def eagsL : List Nd → List Nat
+def eagsL : List Nd → List BName
   | [] => []
   | n :: ns => n.eags ++ eagsL ns
 end
 
-/-- With `some k`: the block has the place `k`, or it is in EagerBlocks and contains a block with the place `k` (the chain of
-    step 1.b of sec-runeagerblocks). -/
-def aims (g : Option Nat) (r : Rec) (items : List Nd) : Bool := match g with
+/-- With `some k`: the block with the name `b` is in EagerBlocks, and is `k` or contains `k` (the chain of step 1.b of
+    sec-runeagerblocks). -/
+def aims (g : Option BName) (b : BName) (r : Rec) (items : List Nd) : Bool := match g with
   | none => false
-  | some k => r.x.eag == some k || (r.x.eag.isSome && (eagsL items).contains k)
+  | some k => r.x.eag.isSome && ((b == k && r.x.eag == some 1) || (eagsL items).contains k)
 
-/-- The place of a block after its eager re-run: it stays in EagerBlocks, but an ancestor of the block with the place `k` is
-    removed. -/
-def aimed (g : Option Nat) (r : Rec) : Option Nat := if r.x.eag == g then some 0 else none
+/-- The mark of a block after its eager re-run: it stays in EagerBlocks, but an ancestor of the block `k` is removed. -/
+def aimed (g : Option BName) (b : BName) : Option Nat := if some b == g then some 0 else none
 
 mutual
 /-- One step of TraverseEffectTree (sec-traverseeffecttree): the visit of the first effect of the tree that waits for it.
-    With `g = some k`, one step of RunEagerBlocks (sec-runeagerblocks) for the first block with the place `k`: the re-run of
-    its outermost ancestor in EagerBlocks, or of the block itself. Branches that are skipped are not entered. -/
-def stp (g : Option Nat) (S : Sto) : Nd → Option (Res Nd)
+    With `g = some k`, one step of RunEagerBlocks (sec-runeagerblocks) for the block `k`: the re-run of its outermost ancestor in
+    EagerBlocks, or of the block itself. Branches that are skipped are not entered. -/
+def stp (g : Option BName) (S : Sto) : Nd → Option (Res Nd)
   | .text r => if g.isNone && r.x.todo then let q := visR S r; some ⟨q.1, [], fun _ => .text q.2, [], false, []⟩ else none
   | .el tag as click kids =>
     match if g.isSome then none else split (fun r => r.x.todo) as with
@@ -505,7 +557,7 @@ def stp (g : Option Nat) (S : Sto) : Nd → Option (Res Nd)
       some ⟨q.1, [], fun m => .el tag (a.map m.r ++ q.2 :: c.map m.r) click (mapL m kids), [], false, []⟩
     | none => (stpL g S kids).map fun q => { q with n := fun m => .el tag (as.map m.r) click (q.n m) }
   | .blk b L env born p r items =>
-    if aims g r items then some (runB true (aimed g r) b L env born r items S)
+    if aims g (L, born) r items then some (runB true (aimed g (L, born)) b L env born r items S)
     else if g.isNone && r.x.todo then
       let d := dec r.e r.x S
       if d.2 then some (runB false none b L env born r items d.1)
@@ -527,7 +579,7 @@ def stp (g : Option Nat) (S : Sto) : Nd → Option (Res Nd)
         | none => none
 
 /-- `stp` in a list: the first node that has one. -/
-def stpL (g : Option Nat) (S : Sto) : List Nd → Option (Res (List Nd))
+def stpL (g : Option BName) (S : Sto) : List Nd → Option (Res (List Nd))
   | [] => none
   | n :: ns => match stp g S n with
     | some q => some { q with n := fun m => q.n m :: mapL m ns }
@@ -577,8 +629,9 @@ def visits : Nat → TOut → TOut
   | 0, o => o
   | n + 1, o => match stp none o.m.S o.m.t with
     | none => o
-    | some q => visits n
-        ⟨⟨q.S, q.n (markM .trav o.m.S q.ws)⟩, o.evs ++ q.evs, o.coll ++ q.tags.filter (!o.coll.contains ·),
+    | some q =>
+      let t := q.n (markM .trav o.m.S q.ws)
+      visits n ⟨⟨q.S.sync t, t⟩, o.evs ++ q.evs, o.coll ++ q.tags.filter (!o.coll.contains ·),
           o.again || q.again || o.m.t.any fun e x => hits o.m.S q.ws e x.deps && x.st != .dirty⟩
 
 mutual
@@ -684,6 +737,13 @@ def selfNx (S : Sto) (e : CE) (ds : Deps) (ws : List CE) : Option Stat :=
   else if ds.all fun d => isSrc d.1 || (List.lookup d.1 (freshT S e)).getD false then none
   else some .maybe
 
+/-- The mark for the next batch after an effect's own run: one that the next batch has for it already stays (step 3.b of
+    sec-scheduleeffect), because the run does not take the effect out of that batch. -/
+def keepNx : Option Stat → Option Stat → Option Stat
+  | none, y => y
+  | x, none => x
+  | some a, some b => some (b.up a)
+
 /-- The marks of a user effect, and the new record of the effect itself. -/
 def withE (m : Mk) (s : Spec) (ran : Bool) (x : Eff) : Mk :=
   { m with e := fun y => if y.spec = s then ⟨s, ran, x⟩ else m.e y }
@@ -696,16 +756,23 @@ def calmM : Mk :=
   ⟨fun r => { r with x := { r.x with eag := none } }, fun r => { r with x := { r.x with eag := none } },
     fun x => { x with x := { x.x with eag := none } }⟩
 
-/-- RunEagerBlocks (sec-runeagerblocks), at most `n` re-runs: the blocks in the order in which they were marked, each after
-    its ancestors in EagerBlocks. Blocks that the same write marks are in tree order. -/
-def eloop : Nat → M → M × List Ev
-  | 0, m => (m, [])
-  | n + 1, m => match m.t.eags.min? with
+/-- The next block of RunEagerBlocks: the first one of EagerBlocks that is still to run, with the rest of the list. One that is skipped
+    is passed over (step 1.a of sec-runeagerblocks). -/
+def nextE (n : Nd) : List BName → Option (BName × List BName)
+  | [] => none
+  | k :: ks => if n.eags.contains k then some (k, ks) else nextE n ks
+
+/-- RunEagerBlocks (sec-runeagerblocks), at most `n` re-runs: the blocks of the list `o` in the order in which MarkReactions appended
+    them (`Sto.eager`), each after its ancestors in EagerBlocks. What a re-run writes appends blocks at the end. -/
+def eloop : Nat → List BName → M → M × List Ev
+  | 0, _, m => (m, [])
+  | n + 1, o, m => match nextE m.t o with
     | none => (m, [])
-    | some k => match stp (some k) m.S m.t with
+    | some (k, ks) => match stp (some k) m.S m.t with
       | none => (m, [])
       | some q =>
-        let r := eloop n ⟨q.S, q.n (markM .user m.S q.ws)⟩
+        let t := q.n (markM .user m.S q.ws)
+        let r := eloop n (k :: ks ++ m.S.eager q.ws) ⟨q.S.sync t, t⟩
         (r.1, q.evs ++ r.2)
 
 /-- The turn of a user effect (step 1 of sec-runusereffects): it runs if it is dirty now. Then the blocks that it
@@ -719,10 +786,11 @@ def turn (m : M) (s : Spec) : M × List Ev :=
     if d.2 then
       if s.k = .destroy then (⟨d.1, m.t.map (withE .id s true ⟨.clean, none, [], false, none⟩)⟩, [])
       else
-        let r := runFn (some s.t) true s.fn d.1
+        let S := d.1.sync m.t
+        let r := runFn (some s.t) true s.fn S
         let ds := if s.k = .user then r.deps else []
-        let m1 : M := ⟨r.S, m.t.map (withE (markM .user d.1 r.ws) s true ⟨.clean, selfNx r.S x.e ds r.ws, ds, false, none⟩)⟩
-        let l := eloop ((m1.t.size + 1) * (m1.t.size + 1)) m1
+        let t := m.t.map (withE (markM .user S r.ws) s true ⟨.clean, keepNx x.x.nx (selfNx r.S x.e ds r.ws), ds, false, none⟩)
+        let l := eloop ((t.size + 1) * (t.size + 1)) (S.eager r.ws) ⟨r.S.sync t, t⟩
         (⟨l.1.S, l.1.t.map calmM⟩, x.stop ++ .run s.t s.l m.t.dom :: r.evs ++ l.2)
     else (⟨d.1, m.t.map (withE .id s x.ran { x.x with st := .clean })⟩, [])
 
@@ -769,18 +837,24 @@ def batch (k : Nat) (m : M) : (M × List Ev) × Bool :=
   let o := rounds k ⟨m.S, m.t.map openM⟩
   if o.2 then
     let c := comN o.1.m.t
-    let u := turns o.1.coll ⟨o.1.m.S, c.2⟩
+    let u := turns o.1.coll ⟨o.1.m.S.sync c.2, c.2⟩
     ((u.1, o.1.evs ++ c.1 ++ u.2), true)
   else ((o.1.m, o.1.evs), false)
 
-/-- FlushBatch (sec-flushbatch): batches until there is none, at most `k`. -/
-def flush (r : Nat) : Nat → M → (M × List Ev) × Bool
-  | 0, m => ((m, []), !m.t.waits)
-  | k + 1, m =>
+/-- The rounds that `rounds n` does. -/
+def used : Nat → M → Nat
+  | 0, _ => 0
+  | n + 1, m => let o := round m; if o.again || o.m.t.waitT then used n o.m + 1 else 1
+
+/-- FlushBatch (sec-flushbatch): batches until there is none, at most `k`, with at most `r` rounds in all of them together (step 5.a of
+    sec-processbatch). The last component says whether they ended. -/
+def flush : Nat → Nat → M → (M × List Ev) × Bool
+  | _, 0, m => ((m, []), !m.t.waits)
+  | r, k + 1, m =>
     if m.t.waits then
       let b := batch r m
       if b.2 then
-        let y := flush r k b.1.1
+        let y := flush (r - used r ⟨m.S, m.t.map openM⟩) k b.1.1
         ((y.1.1, b.1.2 ++ y.1.2), y.2)
       else b
     else ((m, []), true)
@@ -883,7 +957,7 @@ def runOps : List Op → St → (St × Trace) × Bool
 /-- `mount(component, { target, props })` (sec-mount) on an empty target. -/
 def mountApp (p : App) : St × List Ev :=
   let r := inst p.tm [] [] .empty
-  ({ S := r.S, tree := some r.n }, r.evs)
+  ({ S := r.S.sync r.n, tree := some r.n }, r.evs)
 
 /-- A component on the client: `mount`, then the operations. -/
 def runClient (p : App) (ops : List Op) : (St × Trace) × Bool :=
@@ -1058,7 +1132,7 @@ def hydrateApp (M : Markers) (p : App) (ns : List (DNode Unit)) (hs : List (List
   let r ← findRoot M ns
   let x ← hyd M p.tm [] [] .empty ⟨r.2, hs⟩
   let rest ← claimC M.close x.rest.here
-  pure (⟨x.m.S, some x.m.n, x.cms, r.1 ++ [.comment (M.opening .root)], .comment M.close :: rest⟩, x.m.evs)
+  pure (⟨x.m.S.sync x.m.n, some x.m.n, x.cms, r.1 ++ [.comment (M.opening .root)], .comment M.close :: rest⟩, x.m.evs)
 
 /-- A component that is hydrated: `hydrate`, then the operations. -/
 def runHydrate (M : Markers) (p : App) (ns : List (DNode Unit)) (ops : List Op) (hs : List (List (DNode Unit)) := []) :
