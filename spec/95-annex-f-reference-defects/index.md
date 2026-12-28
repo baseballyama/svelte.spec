@@ -7718,6 +7718,44 @@ Expected call after `hydrate`: `inner no`. Actual: `outer no`, and the document 
 - Evidence: `#render` and `#hydrate_resolved_content` (`dom/blocks/boundary.js`) pass an exception of what they create to the boundary; `#hydrate_pending_content` creates the snippet without a `try` statement. With one, the test passes. Which boundary is to handle an exception of a later update of the snippet is a different question ([[ref:sec-annex-f-unclear]]). Found by the Lean model of package 16-special-elements-14.
 - Upstream: no issue found. The test fails in the same way on main at commit b7d22d3f1.
 
+#### Server-rendered head content stays when a boundary fails during hydration {#sec-annex-f-boundary-hydrate-head}
+
+Violates [[ref:svelte-boundary.remove-content]]. When the content of a boundary throws while it is hydrated, the server-rendered nodes of a `svelte:head` in it that was not completely hydrated stay in `document.head`, although the boundary shows its `failed` snippet. After `mount` there are no such nodes. When the boundary is reset, the new content adds its head content again, so it is there twice.
+
+Minimal reproduction (test `16-special-elements/boundary-hydrate-error-before-head`; the server does not run the effect):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<svelte:boundary>
+	<Child />
+	{#snippet failed(error)}<p>failed: {error.message}</p>{/snippet}
+</svelte:boundary>
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	$effect.pre(() => {
+		throw new Error('oops');
+	});
+</script>
+
+<svelte:head><meta name="spec-child" /></svelte:head>
+<b>content</b>
+```
+
+After hydration the target shows `failed: oops`, and `document.head` still contains the `meta` element. The same happens when an earlier sibling of the component with the `svelte:head` throws (test `16-special-elements/boundary-hydrate-error-before-sibling-head`), and when a component in the content of the `svelte:head` throws (test `16-special-elements/boundary-hydrate-error-in-head`).
+
+- Expected failures: `16-special-elements/boundary-hydrate-error-before-head [hydrate]`, `16-special-elements/boundary-hydrate-error-before-sibling-head [hydrate]`, `16-special-elements/boundary-hydrate-error-in-head [hydrate]`, `16-special-elements/boundary-hydrate-error-head-reset [hydrate]`.
+- Evidence: `#handle_error` (`dom/blocks/boundary.js`) removes the server-rendered nodes of the boundary from the body, also those that no component has claimed yet (`skip_nodes`; since sveltejs/svelte#14211), but not those in `document.head`. `head` (`dom/blocks/svelte-head.js`) claims its nodes only when it runs, and the effect of a `svelte:head` whose creation throws does not know its last node, so its destruction removes nothing. When the content throws after its `svelte:head` was hydrated, the nodes are removed. On the server, the head content of content that fails is discarded ([[ref:svelte-boundary.server.failed-head]]). Found by the random search of package 00-front-27.
+- Upstream: no issue found. The tests fail in the same way on main at commit 3e8a77309 (svelte 5.63.0).
+
 ### Styling {#sec-annex-f-chapter-17-styling}
 
 #### Escapes in attribute selector names are kept {#sec-annex-f-css-attr-name}
@@ -13230,6 +13268,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **A spread `value` of a `select` that stays undefined** ([[ref:html.select.spread]]): with `<select {...{ value: undefined, title }}>`, a change of `title` deselects every option, also one that the user has selected, although the creation of the element leaves the selection to the options. For a defect: an `input` keeps what the user entered in this case ([[ref:attr.spread.input-clear]]). Against it: a defined `value` of a spread is also applied again on every update. No issue found. Implementation-defined here (Annex E).
 - **An `await` in the callee of a render tag, in an `on:` directive and in `this` of `svelte:component`** ([[ref:async.suspending.positions]]): with `experimental.async`, `{@render (await load())(x)}`, `<button on:click={h(await p)}>` and `<svelte:component this={await p} />` are accepted, and the client output has the `await` in a function that is not async, so it does not parse; for `svelte:component` the server output does not parse either (reproduced on 5.59.2 and on main at commit b7d22d3f1). For a defect: the documentation allows `await` inside the markup. For intent: the last two are deprecated syntax, and no document names these positions. Are they to be rejected at compile time or supported?
 - **A state variable in the head of a `for` statement and the iterations** ([[ref:sec-initializestatevariable]]): ECMA-262 copies the variables of `for (let i = $state(0); i < 3; i++)` for each iteration, so functions created in different iterations see different variables. Is the source copied with its value, or do all iterations share one source? The reference gives no answer: its client output does not transform the variable ([[ref:sec-annex-f-state-for-init]]), and its server output has an ordinary variable, so there functions created in the iterations return 0, 1 and 2. For one source: a state variable is bound to a source, and the copied binding is still that source. For a source per iteration: the server output, and the behavior of the variable without the rune. Found by the Lean model of package 00-front-21, which shares the source.
+- **Nestings that the content model table does not list** ([[ref:sec-content-model-table]], [[ref:html.placement.parent]], [[ref:html.placement.ancestor]]): the reference accepts `<p><details>...</details></p>` without a diagnostic, and the same with `dialog`, `figure`, `figcaption`, `search`, `center`, `li` and other elements whose start tag closes a `p` element in the HTML parser; also `<li><span><li>x</li></span></li>`, `<dt><my-e><dd>x</dd></my-e></dt>`, `<ruby><p><rt>x</rt></p></ruby>` and `<nobr>1<nobr>2</nobr></nobr>`. The client template and the server output go through the HTML parser, so the inner element is lost (`<p></p>`, `<nobr>1</nobr>`) or moved out, on the client without a warning, and dynamic content of `details` in `p` throws a `TypeError` (reproduced on 5.59.2 and on main at commit 3e8a77309, svelte 5.63.0). For a defect: the comment at the table (`html-tree-validation.js`) says that it is to contain the elements that close an ancestor, and the optional end tag rules of the HTML standard name `details`, `dialog`, `figcaption`, `figure` and `search` for `p`, which the table omits. For intent: it is based on an older list, and no source says that it is to be complete. This document specifies the table of the reference (test `02-markup/placement-unlisted-accepted`) and leaves the rendering of these nestings implementation-defined. Found by the Lean model of package 00-front-28. Are they to be rejected, or to be rendered as written?
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 

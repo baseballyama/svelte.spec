@@ -130,7 +130,6 @@ def run (j : Json) : Except String Json := do
     throw "not covered: a derived that throws is read in another boundary, a handler throws, or an effect calls reset()"
   let M := SvelteSSR.Cmd.modelMarkers
   let c := play (mountE false thr p) ops
-  if (runE ops (mountE false thr p)).1.miss then throw "not covered: a user effect writes what an await block depends on"
   match renderE M thr p with
   | .error v => pure <| Json.mkObj [("server", Json.mkObj [("threw", val v)]), ("client", c), ("noops", noops ops (mountE false thr p))]
   | .ok body =>
@@ -138,7 +137,6 @@ def run (j : Json) : Except String Json := do
     match hydrateE M thr p (parseHtml body) (SvelteSSR.Pkg00Front23.splitHeads (M.opening .head) (parseHtml (SvelteSSR.Pkg00Front22.renderHead M (p.lower true thr).lower))) with
     | none => throw "hydration does not match the server output"
     | some h =>
-      if (runE ops h).1.miss then throw "not covered: a user effect writes what an await block depends on"
       pure <| Json.mkObj
         [("server", Json.mkObj [("html", .str (String.ofList (serList (stripList (parseHtml (L := Unit) body)))))]),
          ("client", c), ("noops", noops ops (mountE false thr p)), ("hydrate", play h ops), ("hydrateNoops", noops ops h)]

@@ -216,8 +216,8 @@ structure W where
   runs : List (Path × Run) := []
   proms : List (Nat × Bool × Val) := []
   regs : List (Nat × Path × Nat) := []
-  /-- a user effect wrote what the expression of an `{#await}` depends on -/
-  miss : Bool := false
+  /-- the blocks that RunEagerBlocks has re-run since the last commit, in the order of their first re-run: that of [[CommitActions]] -/
+  cq : List BName := []
 
 /-- More side effects. -/
 def W.add (w : W) (evs : List Ev) : W := { w with evs := w.evs ++ evs }
@@ -326,6 +326,8 @@ def hear (f : Nd → List Ev → W → W) (hy : Bool) (p : Phase) (w : W) (x : P
       -- step 8.d: not a thenable
       let w := { w with next := w.next + 1, runs := (x.1, ⟨w.next, v, true⟩) :: w.runs.filter (·.1 != x.1) }
       if (w.S.val (.get a.st)).v = .num 2 && (w.S.val (.get a.val)).v = v then w else
+      -- in RunEagerBlocks the branch is created outside of the document until the commit, as that of any other block
+      if p = .user then w.put (wr p a.st (.num 2) (wr p a.val v w.m)) else
       let q := switch p [(a.val, v), (a.st, .num 2)] a.st w.m
       f w.t q.2 (w.at q.1)
   | _, _ => w
@@ -400,22 +402,86 @@ def alarm (w : W) : Option (Path × Val) := w.t.ends.findSome? fun x =>
       | _ => none
   else none
 
+/-- The branch is that of `{@attach e}` with a value that changes (`managed` of package 00-front-25). -/
+def isManaged : List Tm → Bool
+  | [.comp _ script _] => script.any fun
+    | .state (.lit (.prom n)) => n = 4294967295
+    | _ => false
+  | _ => false
+
+mutual
+/-- The blocks that stand for such an attachment. -/
+def aside : Nd → List BName
+  | .text _ => []
+  | .el _ _ _ kids => asideL kids
+  | .blk b L _ born _ _ items => (if isManaged (b.body 0) then [(L, born)] else []) ++ asideL items
+  | .item _ _ _ _ kids => asideL kids
+  | .inst _ _ _ tpl _ => asideL tpl
+
+/-- `aside` of a list. -/
+def asideL : List Nd → List BName
+  | [] => []
+  | n :: ns => aside n ++ asideL ns
+end
+
 /-- The next block of RunEagerBlocks: the first one of the list `o` that is still to run (`nextE` of package 00-front-22). Blocks
-    that only the change of an `{#await}` or a boundary has marked are not in the list; they come last, in tree order. -/
-def nextB (t : Nd) (o : List BName) : Option (BName × List BName) := (nextE t o).or (nextE t t.eags)
+    that only the change of an `{#await}` or a boundary has marked are not in the list; they come last, in tree order. An attachment is no block, and waits for the next batch. -/
+def nextB (t : Nd) (o : List BName) : Option (BName × List BName) :=
+  let o' := fun o : List BName => o.filter fun k => !(aside t).contains k
+  (nextE t (o' o)).or (nextE t (o' t.eags))
+
+mutual
+/-- The effects that are in no branch that is skipped. -/
+def here : Nd → List ENd
+  | .text _ => []
+  | .el _ _ _ kids => hereL kids
+  | .blk _ _ _ _ _ _ items => hereL items
+  | .item _ _ _ h kids => if h then [] else hereL kids
+  | .inst _ _ pres tpl lates => pres ++ hereL tpl ++ lates
+
+/-- `here` of a list. -/
+def hereL : List Nd → List ENd
+  | [] => []
+  | n :: ns => here n ++ hereL ns
+end
+
+/-- An `{#await}` that the writes of a user effect have marked, outside of the branches that are skipped, and with no block around it that is still to
+    run (step 1.b of sec-runeagerblocks). -/
+def W.woken (w : W) : Option Spec := ((here w.t).find? fun x =>
+  x.spec.l = awaitL && (x.x.busy || x.x.nx.isSome) && !w.t.eags.any fun b => under b.1 x.spec.t.1).map (·.spec)
+
+/-- Only the effect `s` waits for a visit, now. -/
+def wakeM (s : Spec) : Mk :=
+  ⟨(todoM false).r, (todoM false).b, fun x => if x.spec = s then { x with x := { x.x.next with todo := true } } else (todoM false).e x⟩
+
+/-- The names in `a` that are not in `b`. -/
+def newB (a b : List BName) : List BName := a.filter fun k => !b.contains k
+
+/-- The block that the step for `k` re-runs: its outermost ancestor that is still to run, or `k` itself. -/
+def outer (t : Nd) (k : BName) : BName := (t.eags.find? fun b => under b.1 k.1).getD k
+
+/-- A block has recorded its commit action (sec-updatebranchslot): once, at the place of the first time. -/
+def W.commits (w : W) (k : BName) : W := { w with cq := if w.cq.contains k then w.cq else w.cq ++ [k] }
 
 /-- RunEagerBlocks (sec-runeagerblocks, `eloop` of package 00-front-22), at most `n` re-runs, in the order `o` in which MarkReactions
-    found the blocks. A block whose expression throws passes the exception on. -/
+    found the blocks. A block whose expression throws passes the exception on. An `{#await}` is a block too: it evaluates its expression, waits for the
+    promise or selects its then clause, and the blocks of its clauses follow at once. -/
 def eagerE : Nat → List BName → W → W
   | 0, _, w => w
   | n + 1, o, w =>
     if w.halt.isSome then w else match alarm w with
     | some (P, v) => eagerE n o (raise .user w.t none [] P v w)
-    | none => match nextB w.t o with
-      | none => w
-      | some (k, ks) => match stp (some k) w.S w.t with
+    | none => match w.woken with
+      | some s =>
+        let q := go .user 1 ⟨w.S, w.t.map (wakeM s)⟩
+        let w' := absorb false .user deepest w.t none q.2 (w.at q.1)
+        eagerE n (newB w'.t.eags w.t.eags ++ o) w'
+      | none => match nextB w.t o with
         | none => w
-        | some q => eagerE n (k :: ks ++ w.S.eager q.ws) (absorb false .user deepest w.t none q.evs (w.at ⟨q.S, q.n (markM .user w.S q.ws)⟩))
+        | some (k, ks) => match stp (some k) w.S w.t with
+          | none => w
+          | some q => eagerE n (k :: ks ++ w.S.eager q.ws)
+              (absorb false .user deepest w.t none q.evs ((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩))
 
 /-- A bound of the re-runs. -/
 def eagers (w : W) : Nat := (w.t.size + 1) * (w.t.size + 1)
@@ -442,21 +508,42 @@ def turnE (w : W) (s : Spec) : W := if w.halt.isSome then w else match w.t.find 
       let w := eagerE (eagers w) (S.eager r.ws) w
       { w with t := w.t.map calmM }
 
+mutual
+/-- The commit action of the block `k` alone (step 8 of sec-processbatch): what `comN` does for it. -/
+def comB (k : BName) : Nd → List Ev × Nd
+  | .text r => ([], .text r)
+  | .el tag as click kids => let q := comBL k kids; (q.1, .el tag as click q.2)
+  | .blk b L env n p r items =>
+    if (L, n) = k then
+      if p then (stopL (items.filter fun n => !(b.keys r.v.v).contains n.key), .blk b L env n false r (pick (b.keys r.v.v) items))
+      else ([], .blk b L env n p r items)
+    else let q := comBL k items; (q.1, .blk b L env n p r q.2)
+  | .item i n s h kids => if h then ([], .item i n s h kids) else let q := comBL k kids; (q.1, .item i n s h q.2)
+  | .inst L n pres tpl lates => let q := comBL k tpl; (q.1, .inst L n pres q.2 lates)
+
+/-- `comB` in a list. -/
+def comBL (k : BName) : List Nd → List Ev × List Nd
+  | [] => ([], [])
+  | n :: ns => let x := comB k n; let y := comBL k ns; (x.1 ++ y.1, x.2 :: y.2)
+end
+
+/-- The side effects of the commit (step 8 of sec-processbatch): the teardowns of the branches that leave the document, block by block in the order `cq` in
+    which the blocks recorded their [[CommitActions]], then those of the other blocks. The document afterwards is that of `comN`. -/
+def comEvs (cq : List BName) (n : Nd) : List Ev :=
+  let r := cq.foldl (fun r k => let q := comB k r.2; (r.1 ++ q.1, q.2)) (([], n) : List Ev × Nd)
+  r.1 ++ (comN r.2).1
+
 /-- ProcessBatch (sec-processbatch), with at most `k` rounds. -/
 def batchE (k : Nat) (w : W) : W :=
   let o := roundsE k { w with t := w.t.map openM }
   if o.1.halt.isSome then o.1 else
   let c := comN o.1.t
-  o.2.foldl turnE ((o.1.at ⟨o.1.S, c.2⟩).add c.1)
-
-/-- Notes that a user effect of the batch wrote what the expression of an `{#await}` depends on: the block is then in EagerBlocks
-    (sec-runeagerblocks), which this machine does only for the other blocks. The command refuses such a run. -/
-def W.note (w : W) : W := { w with miss := w.miss || w.t.ends.any fun x => x.spec.l = awaitL && x.x.nx.isSome }
+  o.2.foldl turnE (({ o.1 with cq := [] }.at ⟨o.1.S, c.2⟩).add (comEvs o.1.cq o.1.t))
 
 /-- FlushBatch (sec-flushbatch): batches until nothing waits, at most `k`. -/
 def flushE (r : Nat) : Nat → W → W
   | 0, w => if w.t.waits then { w with halt := some .depth } else { w with batch := false }
-  | k + 1, w => if w.halt.isSome then w else if w.t.waits then flushE r k (batchE r w).note else { w with batch := false }
+  | k + 1, w => if w.halt.isSome then w else if w.t.waits then flushE r k (batchE r w) else { w with batch := false }
 
 /-! ## Tasks -/
 

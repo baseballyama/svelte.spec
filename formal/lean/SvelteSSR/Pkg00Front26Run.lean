@@ -24,6 +24,18 @@ theorem todo_ok (u : Bool) (S : Sto) {m : Mk} (hr : ∀ r, ∃ b, m.r r = { r wi
 theorem aim_ok (u : Bool) (S : Sto) (s : Src) : MkOk u u S S (aimM s) :=
   todo_ok u S (fun _ => ⟨_, rfl⟩) (fun _ => ⟨_, rfl⟩) fun _ => ⟨_, rfl⟩
 
+theorem wake_ok (S : Sto) (s : Spec) : MkOk true true S S (wakeM s) := by
+  have h0 := todo_ok true S (m := todoM false) (fun _ => ⟨_, rfl⟩) (fun _ => ⟨_, rfl⟩) fun _ => ⟨_, rfl⟩
+  refine ⟨h0.r, h0.b, fun pre x h => ?_⟩
+  simp only [wakeM]
+  split
+  · refine ⟨⟨h.kind, ?_, fun hd => h.ran (open_st hd), fun q => ?_, fun hr => ?_⟩, rfl⟩
+    · simp only [open_deps]; exact h.known
+    · simp only [open_deps]; exact h.held (open_quiet ⟨q.1, by simp⟩)
+    · obtain ⟨S0, a, b, c⟩ := h.last hr
+      exact ⟨S0, a, b, by simp only [open_deps]; exact c⟩
+  · exact h0.e pre x h
+
 variable {t : Tm} {u : Bool}
 
 theorem wr_ok {p : Phase} (hp : p = .user → u = true) (s : Src) (v : Val) {m : M} (h : Inv u t m) : Inv u t (wr p s v m) := by
@@ -85,7 +97,9 @@ theorem hear_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev �
     · dsimp only
       split
       · exact h
-      · exact hf _ _ _ (at_ok (switch_ok hp _ _ (m := ⟨w.S, w.t⟩) h))
+      · split
+        · exact wr_ok hp _ _ (wr_ok hp _ _ (m := ⟨w.S, w.t⟩) h)
+        · exact hf _ _ _ (at_ok (switch_ok hp _ _ (m := ⟨w.S, w.t⟩) h))
   · exact h
 
 theorem deed_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : ∀ o evs w, WOk u t w → WOk u t (f o evs w))
@@ -160,6 +174,10 @@ theorem eagerE_ok : ∀ (n : Nat) (o : List BName) {w : W}, WOk true t w → WOk
     · exact h
     · split
       · exact eagerE_ok n _ (raise_ok (fun _ => rfl) _ _ _ _ _ h)
+      split
+      · rename_i s _
+        exact eagerE_ok n _ (absorb_ok false (fun _ => rfl) _ _ _ _ (at_ok (go_ok (fun _ => rfl) 1
+          (inv_map h h.wf (wake_ok w.S s) fun _ _ _ => rfl))))
       · split
         · exact h
         · split
@@ -414,7 +432,9 @@ theorem hear_b {f : Nd → List Ev → W → W} (hf : ∀ o evs w, (f o evs w).b
     · dsimp only
       split
       · rfl
-      · exact hf _ _ _
+      · split
+        · rfl
+        · exact hf _ _ _
   · rfl
 
 theorem deed_b {f : Nd → List Ev → W → W} (hf : ∀ o evs w, (f o evs w).batch = w.batch) (hy : Bool) (p : Phase) (news : List Bnd) (w : W) (e : Ev) :

@@ -151,11 +151,15 @@ def Part.hooks : Part → List Hook
   | .ref x name => [⟨true, updateLabel, [.set x (.lit (.str name))], false⟩]
   | _ => []
 
+/-- Marks the branches of `{@attach e}` with a value that changes. That effect is no block effect: RunEagerBlocks (sec-runeagerblocks) does not
+    run it again, and the change waits for the traversal of the next batch. No program has a promise with this number. -/
+def managed : Stmt := .state (.lit (.prom 4294967295))
+
 /-- What a part puts after the content of the element. `seenEvs` shows which runs of the effect with `updateLabel` call `update`. -/
 def Part.inner : Part → List Sx
   | .updated l e => [.comp [] [.eff .pre updateLabel [.log l e] true] []]
-  | .attachIf c a b => [.ifb c [.comp [] [a.stmt] []] [.comp [] [b.stmt] []]]
-  | .attachKey e h => [.key e [.comp [] [h.stmt] []]]
+  | .attachIf c a b => [.ifb c [.comp [] [a.stmt, managed] []] [.comp [] [b.stmt, managed] []]]
+  | .attachKey e h => [.key e [.comp [] [h.stmt, managed] []]]
   | _ => []
 
 /-! ## Templates -/

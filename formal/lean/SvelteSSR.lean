@@ -156,6 +156,17 @@ import SvelteSSR.Pkg00Front26Mean
 import SvelteSSR.Pkg00Front26Command
 import SvelteSSR.Pkg00Front26Examples
 import SvelteSSR.Pkg00Front26Axioms
+import SvelteSSR.Pkg00Front27Lang
+import SvelteSSR.Pkg00Front27
+import SvelteSSR.Pkg00Front27Command
+import SvelteSSR.Pkg00Front27Run
+import SvelteSSR.Pkg00Front27Batch
+import SvelteSSR.Pkg00Front27Source
+import SvelteSSR.Pkg00Front27Hand
+import SvelteSSR.Pkg00Front27Hydrate
+import SvelteSSR.Pkg00Front27Same
+import SvelteSSR.Pkg00Front27Examples
+import SvelteSSR.Pkg00Front27Axioms
 import SvelteSSR.Pkg02Markup10
 import SvelteSSR.Pkg02Markup10Command
 import SvelteSSR.Pkg02Markup10Examples
@@ -233,6 +244,9 @@ import SvelteSSR.Pkg00Front16Same
 import SvelteSSR.Pkg00Front16Axioms
 import SvelteSSR.Pkg00Front18Examples
 import SvelteSSR.Pkg00Front18Axioms
+import SvelteSSR.Pkg00Front28Command
+import SvelteSSR.Pkg00Front28Examples
+import SvelteSSR.Pkg00Front28Axioms
 
 namespace SvelteSSR
 

@@ -506,14 +506,14 @@ theorem write_source {w : W} (hd : w.dead = false) (hn : w.halt = none) (x : Src
 
 /-! ## What user effects see -/
 
-/-- No exception and no `{#await}` disturbs RunEagerBlocks. -/
+/-- No exception and no `{#await}` disturbs RunEagerBlocks: none of the blocks that it re-runs throws or is an `{#await}`. -/
 def eagerCalm : Nat → List BName → W → Bool
   | 0, _, _ => true
-  | n + 1, o, w => (alarm w).isNone && match nextB w.t o with
+  | n + 1, o, w => (alarm w).isNone && w.woken.isNone && match nextB w.t o with
     | none => true
     | some (k, ks) => match stp (some k) w.S w.t with
       | none => true
-      | some q => !loud q.evs && eagerCalm n (k :: ks ++ w.S.eager q.ws) ((w.at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs)
+      | some q => !loud q.evs && eagerCalm n (k :: ks ++ w.S.eager q.ws) (((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs)
 
 /-- The function of the user effect `s` does not throw in the state `w`, and neither does a block that it invalidates. -/
 def turnCalm (w : W) (s : Spec) : Bool := match w.t.find s with
@@ -536,7 +536,7 @@ theorem eager_dom : ∀ (n : Nat) (o : List BName) (w : W), eagerCalm n o w = tr
   | 0, _, _, _ => rfl
   | n + 1, o, w, h => by
     simp only [eagerCalm, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-    simp only [eagerE, h.1]
+    simp only [eagerE, h.1.1, h.1.2]
     split
     · rfl
     · have h2 := h.2
@@ -550,8 +550,8 @@ theorem eager_dom : ∀ (n : Nat) (o : List BName) (w : W), eagerCalm n o w = tr
         · rename_i q hq
           rw [hq] at h2
           simp only [Bool.and_eq_true, Bool.not_eq_true'] at h2
-          have : absorb false .user deepest w.t none q.evs (w.at ⟨q.S, q.n (markM .user w.S q.ws)⟩) =
-              (w.at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs := absorb_quiet false .user 63 _ _ _ h2.1
+          have : absorb false .user deepest w.t none q.evs ((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩) =
+              ((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs := absorb_quiet false .user 63 _ _ _ h2.1
           rw [this, eager_dom n _ _ h2.2]
           exact dom_eager k w.S (same_mark _ _ _) w.t q hq
 
@@ -594,8 +594,9 @@ theorem batch_sees {t : Tm} {k : Nat} {w : W} (h : WOk true t w) (hr : (roundsE 
         (a.foldl turnE w1).t.dom = ((seeA S1).tm t [] []).dom := by
   obtain ⟨g1, g2⟩ := roundsE_ok k (open_inv h)
   obtain ⟨s1, _, _, s3⟩ := see_ok g1.wf t [] [] _ (env_nil _) g1.good (g2 hr)
-  refine ⟨((roundsE k { w with t := w.t.map openM }).1.at ⟨(roundsE k { w with t := w.t.map openM }).1.S,
-      (comN (roundsE k { w with t := w.t.map openM }).1.t).2⟩).add (comN (roundsE k { w with t := w.t.map openM }).1.t).1,
+  refine ⟨({ (roundsE k { w with t := w.t.map openM }).1 with cq := [] }.at ⟨(roundsE k { w with t := w.t.map openM }).1.S,
+      (comN (roundsE k { w with t := w.t.map openM }).1.t).2⟩).add
+        (comEvs (roundsE k { w with t := w.t.map openM }).1.cq (roundsE k { w with t := w.t.map openM }).1.t),
     (roundsE k { w with t := w.t.map openM }).1.S, ?_, s3, fun a s b _ hc => ?_⟩
   · simp only [batchE, hr, Option.isSome_none, Bool.false_eq_true, ite_false]
   · have hi : Pkg00Front22.Inv false t ⟨(roundsE k { w with t := w.t.map openM }).1.S, (comN (roundsE k { w with t := w.t.map openM }).1.t).2⟩ :=

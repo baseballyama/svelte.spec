@@ -9,7 +9,7 @@ Components are rendered on the server to HTML that the browser parses with the H
 
 ### Supplemental syntax: elements closed by a start tag {#sec-closed-by-start-tag}
 
-The following table lists, for each **closable** element name, the start tag names that close it. It follows the [optional end tag rules](https://html.spec.whatwg.org/multipage/syntax.html#optional-tags) of the HTML standard.
+The following table lists, for each **closable** element name, the start tag names that close it. It is based on the [optional end tag rules](https://html.spec.whatwg.org/multipage/syntax.html#optional-tags) of the HTML standard, but it does not contain all of them: for `p` it lacks `details`, `dialog`, `figcaption`, `figure` and `search`.
 
 | element | closed by a start tag named |
 |---|---|
@@ -151,6 +151,10 @@ For a regular element *e* with tag name *c* whose nearest enclosing regular elem
 - [[req:html.placement.template]] Children of a `template` element MUST NOT be subject to the parent check.
 - [[req:html.placement.top-level]] A regular element without a nearest enclosing regular element MUST NOT be subject to these checks (for example a component consisting of a lone `<td>`).
 - [[req:html.placement.boundary]] Components, `svelte:element`, `svelte:fragment` and snippet blocks MUST end the walk: an element in the children of a component is not checked against the elements outside the component.
+
+The content model table does not list every nesting that the HTML parser restructures. A nesting that it does not list is accepted without a diagnostic, and how the elements of such a nesting and the nodes after them are rendered on the client, by server rendering followed by the HTML parser, and by hydration is implementation-defined (Annex E).
+
+> NOTE: Examples are `center`, `details`, `dialog`, `figure`, `search` or `li` inside `p`, `<li><span><li>x</li></span></li>`, `<dt><my-e><dd>x</dd></my-e></dt>`, `rt` in `<ruby><p><rt>x</rt></p></ruby>`, and `nobr` inside `nobr`. The reference parses the template of the client as HTML, so `<p><details>x</details></p>` gives an empty `p` element, and dynamic content of the `details` element throws a `TypeError`. Whether these nestings are to be rejected is an open question ([[ref:sec-annex-f-unclear]]). Conversely, the table has no scopes, so it also rejects some nestings that the HTML parser keeps as written, such as a `p` inside a `button` inside a `p`.
 
 > NOTE: Blocks only downgrade the diagnostic to a warning because the client creates the content of a block from a separate template, so the browser does not restructure it on the client, while server-rendered HTML is still parsed as a whole.
 
