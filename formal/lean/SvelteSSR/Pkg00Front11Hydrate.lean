@@ -12,7 +12,7 @@ import SvelteSSR.Pkg00Front11Client
 
 namespace SvelteSSR.Pkg00Front11
 
-open SvelteSSR SvelteRender
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front23
 
 set_option autoImplicit false
 
@@ -95,7 +95,7 @@ theorem waits_erL (S : Store) : ∀ ns : List Node, waitsL S (erL ns) = waitsL S
 end
 
 mutual
-theorem handlers_er : ∀ (n : Node) (up : List (List CAct)), handlers up (er n) = handlers up n
+theorem handlers_er : ∀ (n : Node) (up : Row (List CAct)), handlers up (er n) = handlers up n
   | .text .., _ => rfl
   | .el _ _ click kids, up => by simp only [er, handlers, handlers_erL kids]
   | .ifb _ _ _ _ _ _ _ _ _ kids, up => handlers_erL kids up
@@ -103,7 +103,7 @@ theorem handlers_er : ∀ (n : Node) (up : List (List CAct)), handlers up (er n)
   | .item _ _ _ kids, up => handlers_erL kids up
   | .inst _ _ _ tpl _, up => handlers_erL tpl up
 
-theorem handlers_erL : ∀ (ns : List Node) (up : List (List CAct)), handlersL up (erL ns) = handlersL up ns
+theorem handlers_erL : ∀ (ns : List Node) (up : Row (List CAct)), handlersL up (erL ns) = handlersL up ns
   | [], _ => rfl
   | n :: ns, up => by simp only [erL, handlersL, handlers_er n, handlers_erL ns]
 end
@@ -310,93 +310,158 @@ theorem flush_er : ∀ (k : Nat) (S : Store) (n : Node), flushN k S (er n) = (er
 
 theorem claimC_cons (m : Str) (ns : List (DNode Unit)) : claimC m (.comment m :: ns) = some ns := by simp [claimC]
 
+theorem claim_cons (m : Str) (ns : List (DNode Unit)) (hs : List (List (DNode Unit))) :
+    Cur.claim m ⟨.comment m :: ns, hs⟩ = some ⟨ns, hs⟩ := by simp [Cur.claim, claimC]
+
+theorem live_comment (x : Bool) (m : Str) (ns : List (DNode Unit)) : liveL x (.comment m :: ns) = .comment m :: liveL x ns := by
+  simp [liveL, liveN]
+
+theorem head_comment (x : Bool) (m : Str) (ns : List (DNode Unit)) : piecesL x (.comment m :: ns) = piecesL x ns := by
+  simp [piecesL, piecesN]
+
+/-- Where hydration is before the server output `ns`, with other nodes after it. -/
+def curOf (ns rest : List (DNode Unit)) (hs : List (List (DNode Unit))) : Cur := ⟨liveL true ns ++ rest, piecesL true ns ++ hs⟩
+
+theorem cur_append (a b rest : List (DNode Unit)) (hs : List (List (DNode Unit))) :
+    curOf (a ++ b) rest hs = curOf a (liveL true b ++ rest) (piecesL true b ++ hs) := by
+  simp [curOf, liveL_append, headL_append]
+
+/-- The output of a branch is claimed with its markers. -/
+theorem claimBlk_ok {α : Type} (M : Markers) (b : Branch) {f : Cur → Option (HOut α)} {r : Made α} {out : List (DNode Unit)}
+    (h : ∀ rest hs, f (curOf out rest hs) = some (r, ⟨rest, hs⟩)) (rest : List (DNode Unit)) (hs : List (List (DNode Unit))) :
+    claimBlk M b f (curOf (blk1 M b out) rest hs) = some (r, ⟨rest, hs⟩) := by
+  have h := h (.comment M.sep :: .comment M.close :: rest) hs
+  simp only [curOf] at h
+  simp only [claimBlk, blk1, curOf, List.cons_append, live_comment, head_comment, liveL_append, headL_append, List.append_assoc,
+    liveL, piecesL, liveN, piecesN, List.append_nil, List.nil_append, claim_cons, Option.bind_eq_bind, Option.bind_some, h,
+    Option.pure_def]
+
+/-- A text is claimed, and so are the nodes of an `{@html}` tag (html-tag.hydrate.adopt). -/
+theorem hydLeaf_ok (M : Markers) (e : CE) (v : String) (rest : List (DNode Unit)) (hs : List (List (DNode Unit))) :
+    hydLeaf M e v (curOf (srvLeaf M e v) rest hs) = some ⟨rest, hs⟩ := by
+  by_cases hh : ∃ ns e', e = .un (.html ns) e'
+  · obtain ⟨ns, e', rfl⟩ := hh
+    unfold srvLeaf hydLeaf
+    simp only [curOf, rootOut, List.cons_append, live_comment, head_comment, List.nil_append, liveL, piecesL, live_raw, head_raw,
+      liveN, piecesN, List.append_nil, List.append_assoc, claim_cons, Option.bind_eq_bind, Option.bind_some, claimNodes_ok]
+  · have h1 : srvLeaf M e v = if v = "" then [] else [.text v.toList] := by
+      unfold srvLeaf; split
+      · exact absurd ⟨_, _, rfl⟩ hh
+      · rfl
+    rw [h1]
+    unfold hydLeaf
+    split
+    · exact absurd ⟨_, _, rfl⟩ hh
+    · split <;> simp_all [curOf, liveL, piecesL, liveN, piecesN]
+
+/-- An element is claimed with its content, and the content of `<svelte:head>` in `document.head` (svelte-head.hydrate). -/
+theorem hydTag_ok (M : Markers) (tag : EName) (as : List (Str × Str)) {f : Cur → Option (HOut (List Node))}
+    {r : Made (List Node)} {out : List (DNode Unit)} (h : ∀ rest hs, f (curOf out rest hs) = some (r, ⟨rest, hs⟩))
+    (rest : List (DNode Unit)) (hs : List (List (DNode Unit))) :
+    hydTag M tag as f (curOf [.element tag.ns tag.name.toList as [] (inTag M tag out)] rest hs) = some (r, ⟨rest, hs⟩) := by
+  unfold hydTag
+  by_cases h1 : tag.name = headTag
+  · have h := h [.comment M.close] hs
+    simp only [curOf] at h
+    simp only [curOf, h1, ite_true, inTag, rootOut, liveL, piecesL, liveN, piecesN, List.nil_append, List.append_nil,
+      List.cons_append, head_comment, headL_append, live_comment, liveL_append, claimC_cons,
+      Option.bind_eq_bind, Option.bind_some, h, List.isEmpty_nil, Option.pure_def]
+  · have h1' : tag.name.toList ≠ headTag.toList := fun hh => h1 (String.toList_inj.mp hh)
+    simp only [h1, ite_false, inTag, curOf, liveL, piecesL, liveN, piecesN, h1', List.append_nil]
+    by_cases h2 : special tag.name.toList = true
+    · simpa only [h2, ite_true, curOf] using h rest hs
+    · have h := h [] hs
+      simp only [curOf, List.append_nil] at h
+      simp only [h2, Bool.false_eq_true, ite_false, List.singleton_append, and_self, ite_true, h, Option.bind_eq_bind,
+        Option.bind_some, List.isEmpty_nil, Option.pure_def]
+
 theorem srvKeys_ok (M : Markers) {f : Nat → Store → Store × List (DNode Unit)} {g : Nat → Store → Made Node}
-    {h : Nat → Store → List (DNode Unit) → Option (HOut Node)}
-    (hf : ∀ k S rest, ∃ n, h k S ((f k S).2 ++ rest) = some (((g k S).1, (g k S).2.1, n), rest) ∧ er n = (g k S).2.2 ∧
-      (f k S).1 = (g k S).1) : ∀ (ks : List Nat) (S : Store) (rest : List (DNode Unit)),
-    ∃ ns, hydKeys M h ks S (itemsOut M (srvKeys f ks S).2 ++ rest) =
-        some (((forKeys g ks S).1, (forKeys g ks S).2.1, ns), rest) ∧ erL ns = (forKeys g ks S).2.2 ∧
+    {h : Nat → Store → Cur → Option (HOut Node)}
+    (hf : ∀ k S, ∃ n, (∀ rest hs, h k S (curOf (f k S).2 rest hs) = some (((g k S).1, (g k S).2.1, n), ⟨rest, hs⟩)) ∧
+      er n = (g k S).2.2 ∧ (f k S).1 = (g k S).1) : ∀ (ks : List Nat) (S : Store),
+    ∃ ns, (∀ rest hs, hydKeys M h ks S (curOf (itemsOut M (srvKeys f ks S).2) rest hs) =
+        some (((forKeys g ks S).1, (forKeys g ks S).2.1, ns), ⟨rest, hs⟩)) ∧ erL ns = (forKeys g ks S).2.2 ∧
       (srvKeys f ks S).1 = (forKeys g ks S).1
-  | [], S, rest => ⟨[], rfl, rfl, rfl⟩
-  | k :: ks, S, rest => by
-    obtain ⟨n, h1, h2, h3⟩ := hf k S (.comment M.sep :: (itemsOut M (srvKeys f ks (g k S).1).2 ++ rest))
-    obtain ⟨ns, g1, g2, g3⟩ := srvKeys_ok M hf ks (g k S).1 rest
-    refine ⟨n :: ns, ?_, by simp only [erL, h2, g2, forKeys], by simp only [srvKeys, h3, g3, forKeys]⟩
-    simp only [srvKeys, h3, itemsOut, List.append_assoc, List.cons_append, hydKeys, h1, claimC_cons, g1, forKeys,
-      Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+  | [], S => ⟨[], fun _ _ => rfl, rfl, rfl⟩
+  | k :: ks, S => by
+    obtain ⟨n, h1, h2, h3⟩ := hf k S
+    obtain ⟨ns, g1, g2, g3⟩ := srvKeys_ok M hf ks (g k S).1
+    refine ⟨n :: ns, fun rest hs => ?_, by simp only [erL, h2, g2, forKeys], by simp only [srvKeys, h3, g3, forKeys]⟩
+    have g1 := g1 rest hs
+    simp only [curOf] at g1
+    simp only [srvKeys, h3, itemsOut, cur_append, hydKeys, h1, live_comment, head_comment, List.cons_append, claim_cons, g1,
+      forKeys, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
 mutual
 /-- **Hydration of server output** (sec-hydratenode, conformance.profile.hydration): from the nodes that the
     server renders for a template node, followed by any others, hydration claims exactly these nodes, and makes
     the sources, the side effects and, but for the markers, the tree that `mount` makes. -/
-theorem hyd_ok (M : Markers) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store) (rest : List (DNode Unit)),
-    ∃ n, hyd M t L env S ((srv M t L env S).2 ++ rest) = some (((inst t L env S).1, (inst t L env S).2.1, n), rest) ∧
+theorem hyd_ok (M : Markers) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store),
+    ∃ n, (∀ rest hs, hyd M t L env S (curOf (srv M t L env S).2 rest hs) =
+        some (((inst t L env S).1, (inst t L env S).2.1, n), ⟨rest, hs⟩)) ∧
       er n = (inst t L env S).2.2 ∧ (srv M t L env S).1 = (inst t L env S).1
-  | .text e, L, env, S, rest => by
-    refine ⟨.text (e.close env) ((e.close env).reads S) ((e.close env).eval S).text, ?_, rfl, rfl⟩
-    simp only [srv, hyd, inst]
-    split
-    · simp
-    · simp
-  | .el tag as click kids, L, env, S, rest => by
-    obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M kids L 0 env S []
-    rw [List.append_nil] at h1
-    refine ⟨.el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) ns, ?_, by simp only [er, h2, inst],
+  | .text e, L, env, S => by
+    refine ⟨.text (e.close env) ((e.close env).reads S) ((e.close env).eval S).text, fun rest hs => ?_, rfl, rfl⟩
+    simp only [srv, hyd, inst, hydLeaf_ok, Option.map_some]
+  | .el tag as click kids, L, env, S => by
+    obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M kids L 0 env S
+    refine ⟨.el (tag.name env) (newAttrs S env as) (closeOn env click) ns, fun rest hs => ?_, by simp only [er, h2, inst],
       by simp only [srv, h3, inst]⟩
-    simp only [srv, hyd, inst, List.singleton_append, and_self, ite_true, h1, Option.bind_eq_bind, Option.bind_some,
-      List.isEmpty_nil, Option.pure_def]
-  | .ifb c a b, L, env, S, rest => by
+    simp only [srv, hyd, inst, hydTag_ok M _ _ h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+  | .ifb c a b, L, env, S => by
     by_cases ht : ((c.close env).eval S).truthy = true
-    · obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M a (L ++ [0]) 0 env S (.comment M.sep :: .comment M.close :: rest)
-      refine ⟨.ifb [M.opening .ifT] [M.sep, M.close] L env (c.close env) a b ((c.close env).reads S) true ns, ?_, ?_,
+    · obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M a (L ++ [0]) 0 env S
+      refine ⟨.ifb [M.opening .ifT] [M.sep, M.close] L env (c.close env) a b ((c.close env).reads S) true ns, fun rest hs => ?_, ?_,
         by simp only [srv, ht, ite_true, h3, inst]⟩
-      · simp only [srv, hyd, ht, ite_true, inst, blk1, claimBlk, List.cons_append, List.append_assoc, List.nil_append,
-          claimC_cons, h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+      · simp only [srv, hyd, ht, ite_true, inst, claimBlk_ok M _ h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
       · simp only [er, h2, inst, ht, ite_true]
     · have ht : ((c.close env).eval S).truthy = false := by simpa using ht
-      obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M b (L ++ [1]) 0 env S (.comment M.sep :: .comment M.close :: rest)
-      refine ⟨.ifb [M.opening .ifF] [M.sep, M.close] L env (c.close env) a b ((c.close env).reads S) false ns, ?_, ?_,
+      obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M b (L ++ [1]) 0 env S
+      refine ⟨.ifb [M.opening .ifF] [M.sep, M.close] L env (c.close env) a b ((c.close env).reads S) false ns, fun rest hs => ?_, ?_,
         by simp only [srv, ht, Bool.false_eq_true, ite_false, h3, inst]⟩
-      · simp only [srv, hyd, ht, Bool.false_eq_true, ite_false, inst, blk1, claimBlk, List.cons_append, List.append_assoc,
-          List.nil_append, claimC_cons, h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+      · simp only [srv, hyd, ht, Bool.false_eq_true, ite_false, inst, claimBlk_ok M _ h1, Option.bind_eq_bind, Option.bind_some,
+          Option.pure_def]
       · simp only [er, h2, inst, ht, Bool.false_eq_true, ite_false]
-  | .each keyed c body, L, env, S, rest => by
-    have := srvKeys_ok M (f := fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S)
+  | .each keyed c body, L, env, S => by
+    have := srvKeys_ok M (f := fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S)
       (g := fun k S =>
-        let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+        let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
         (r.1, r.2.1, Node.item true [] k r.2.2))
       (h := fun k S ns => do
-        let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S ns
+        let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S ns
         pure ((r.1.1, r.1.2.1, Node.item true [M.sep] k r.1.2.2), r.2))
-      (fun k S rest => by
-        obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S rest
-        refine ⟨.item true [M.sep] k ns, ?_, by simp only [er, h2], h3⟩
+      (fun k S => by
+        obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
+        refine ⟨.item true [M.sep] k ns, fun rest hs => ?_, by simp only [er, h2], h3⟩
         simp only [h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def])
-      (keysOf keyed ((c.close env).eval S)) S (.comment M.close :: rest)
+      (keysOf keyed ((c.close env).eval S)) S
     obtain ⟨ns, h1, h2, h3⟩ := this
-    refine ⟨.each [M.opening .each] [M.close] L env keyed (c.close env) body ((c.close env).reads S) ns, ?_,
+    refine ⟨.each [M.opening .each] [M.close] L env keyed (c.close env) body ((c.close env).reads S) ns, fun rest hs => ?_,
       by simp only [er, h2, inst], by simp only [srv, h3, inst]⟩
-    simp only [srv, hyd, inst, rootOut, List.cons_append, List.append_assoc, List.nil_append, claimC_cons,
-      Option.bind_eq_bind, Option.bind_some, Option.pure_def] at h1 ⊢
-    simp only [h1, claimC_cons, Option.bind_some]
-  | .comp props script body, L, env, S, rest => by
+    have h1 := h1 (.comment M.close :: rest) hs
+    simp only [curOf, Option.bind_eq_bind, Option.pure_def] at h1
+    simp only [srv, hyd, inst, rootOut, curOf, List.cons_append, live_comment, head_comment, liveL_append, headL_append,
+      List.append_assoc, liveL, piecesL, liveN, piecesN, List.append_nil, List.nil_append, claim_cons,
+      Option.bind_eq_bind, Option.bind_some, Option.pure_def, h1]
+  | .comp props script body, L, env, S => by
     obtain ⟨ns, h1, h2, h3⟩ := hyd_okL M body L 0 (scriptEnv L (propEnv env props) script)
-      (runScript L 0 (propEnv env props) script S).S (.comment M.sep :: .comment M.close :: rest)
+      (runScript L 0 (propEnv env props) script S).S
     refine ⟨.inst [M.opening .comp] [M.sep, M.close] (runScript L 0 (propEnv env props) script S).pres ns
-      (runScript L 0 (propEnv env props) script S).lates, ?_, by simp only [er, h2, inst], by simp only [srv, h3, inst]⟩
-    simp only [srv, hyd, inst, blk1, claimBlk, List.cons_append, List.append_assoc, List.nil_append, claimC_cons, h1,
-      Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+      (runScript L 0 (propEnv env props) script S).lates, fun rest hs => ?_, by simp only [er, h2, inst], by simp only [srv, h3, inst]⟩
+    simp only [srv, hyd, inst, claimBlk_ok M _ h1, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 
-theorem hyd_okL (M : Markers) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Store) (rest : List (DNode Unit)),
-    ∃ ns, hydL M ts L i env S ((srvL M ts L i env S).2 ++ rest) =
-        some (((instL ts L i env S).1, (instL ts L i env S).2.1, ns), rest) ∧ erL ns = (instL ts L i env S).2.2 ∧
+theorem hyd_okL (M : Markers) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Store),
+    ∃ ns, (∀ rest hs, hydL M ts L i env S (curOf (srvL M ts L i env S).2 rest hs) =
+        some (((instL ts L i env S).1, (instL ts L i env S).2.1, ns), ⟨rest, hs⟩)) ∧ erL ns = (instL ts L i env S).2.2 ∧
       (srvL M ts L i env S).1 = (instL ts L i env S).1
-  | [], L, i, env, S, rest => ⟨[], rfl, rfl, rfl⟩
-  | t :: ts, L, i, env, S, rest => by
-    obtain ⟨n, h1, h2, h3⟩ := hyd_ok M t (L ++ [i]) env S ((srvL M ts L (i + 1) env (inst t (L ++ [i]) env S).1).2 ++ rest)
-    obtain ⟨ns, g1, g2, g3⟩ := hyd_okL M ts L (i + 1) env (inst t (L ++ [i]) env S).1 rest
-    refine ⟨n :: ns, ?_, by simp only [erL, h2, g2, instL], by simp only [srvL, h3, g3, instL]⟩
-    simp only [srvL, h3, List.append_assoc, hydL, h1, g1, instL, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+  | [], L, i, env, S => ⟨[], fun _ _ => rfl, rfl, rfl⟩
+  | t :: ts, L, i, env, S => by
+    obtain ⟨n, h1, h2, h3⟩ := hyd_ok M t (L ++ [i]) env S
+    obtain ⟨ns, g1, g2, g3⟩ := hyd_okL M ts L (i + 1) env (inst t (L ++ [i]) env S).1
+    refine ⟨n :: ns, fun rest hs => ?_, by simp only [erL, h2, g2, instL], by simp only [srvL, h3, g3, instL]⟩
+    have g1 := g1 rest hs
+    simp only [curOf] at g1
+    simp only [srvL, h3, cur_append, hydL, h1, g1, instL, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
 end
 
 theorem findRoot_ok (M : Markers) : ∀ (pre ns : List (DNode Unit)), (∀ n ∈ pre, n ≠ .comment (M.opening .root)) →
@@ -436,7 +501,10 @@ theorem twin_op {pre post : List (DNode Unit)} {h c : St} (t : Twin pre post h c
   | some n =>
     cases o with
     | click i =>
-      simp only [Op.run, Option.map_some, handlers_er, true_and]
+      simp only [Op.run, fire, Option.map_some, handlers_er, true_and]
+      exact ⟨rfl, rfl, h3, h4, rfl, rfl⟩
+    | event e =>
+      simp only [Op.run, fire, Option.map_some, handlers_er, true_and]
       exact ⟨rfl, rfl, h3, h4, rfl, rfl⟩
     | write s v => exact ⟨rfl, rfl, rfl, h3, h4, rfl, rfl⟩
     | flush k =>
@@ -460,16 +528,20 @@ theorem twin_ops {pre post : List (DNode Unit)} : ∀ (ops : List Op) {h c : St}
 /-- **A hydrated component behaves as a mounted one** (conformance.profile.hydration): if the target contains the
     nodes that the server renders for the component with the same props, between any other nodes, then `hydrate`
     succeeds, and for all operations each step has the side effects of the step of the mounted component, in the
-    same order, and shows the same DOM between the other nodes, but for comments; the sources are the same too. -/
+    same order, and shows the same DOM between the other nodes, but for comments; the sources are the same too.
+    `document.head` contains the contents of the `<svelte:head>` elements that the server renders. -/
 theorem hydrate_runs (M : Markers) (p : App) (pre post : List (DNode Unit))
-    (hpre : ∀ n ∈ pre, n ≠ .comment (M.opening .root)) (ops : List Op) :
-    ∃ r, runHydrate M p (pre ++ bodyNodes M p ++ post) ops = some r ∧ r.1.S = (runClient p ops).1.S ∧
+    (hpre : ∀ n ∈ pre, n ≠ .comment (M.opening .root)) (ops : List Op) (hs : List (List (DNode Unit)) := []) :
+    ∃ r, runHydrate M p (pre ++ bodyNodes M p ++ post) ops (headPieces M p ++ hs) = some r ∧ r.1.S = (runClient p ops).1.S ∧
       plain r.2 = (plain (runClient p ops).2).map fun s => (s.1, stripList pre ++ s.2 ++ stripList post) := by
-  obtain ⟨n, h1, h2, -⟩ := hyd_ok M p.tm [] [] .empty (.comment M.close :: post)
-  have hh : hydrateApp M p (pre ++ bodyNodes M p ++ post) =
+  obtain ⟨n, h1, h2, -⟩ := hyd_ok M p.tm [] [] .empty
+  have h1 := h1 (.comment M.close :: post) hs
+  simp only [curOf] at h1
+  have hh : hydrateApp M p (pre ++ bodyNodes M p ++ post) (headPieces M p ++ hs) =
       some (⟨(mountApp p).1.S, some n, pre ++ [.comment (M.opening .root)], .comment M.close :: post⟩, (mountApp p).2) := by
-    unfold hydrateApp bodyNodes rootOut
-    simp only [List.append_assoc, List.cons_append, List.nil_append, findRoot_ok M pre _ hpre, h1, claimC_cons,
+    unfold hydrateApp bodyNodes headPieces outNodes rootOut
+    simp only [List.append_assoc, List.cons_append, List.nil_append, live_comment, head_comment, liveL_append, headL_append,
+      liveL, piecesL, liveN, piecesN, List.append_nil, findRoot_ok M pre _ hpre, h1, claimC_cons,
       Option.bind_eq_bind, Option.bind_some, Option.pure_def, mountApp]
   have ht : Twin (stripList pre) (stripList post)
       ⟨(mountApp p).1.S, some n, pre ++ [.comment (M.opening .root)], .comment M.close :: post⟩ (mountApp p).1 :=

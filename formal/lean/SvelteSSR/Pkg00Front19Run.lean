@@ -11,7 +11,7 @@ import SvelteSSR.Pkg00Front11Server
 
 namespace SvelteSSR.Pkg00Front19
 
-open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front23
 
 set_option autoImplicit false
 
@@ -37,10 +37,10 @@ structure FlushedX (p : AppX) (late : Bool) (S0 S S' : Store) (evs : List Ev) : 
     `unmount`; the second one are the current sources. -/
 inductive RunsX (p : AppX) : Option (Bool × Store) → Store → List Op → List (List Ev × List (DNode Unit)) → Prop
   | nil {d : Option (Bool × Store)} {S : Store} : RunsX p d S [] []
-  /-- An event calls the handlers of the element and of its ancestors at once; the document waits. -/
-  | click {late : Bool} {S0 S : Store} {i : Nat} {ops : List Op} {tr : List (List Ev × List (DNode Unit))}
-      {r : Ran} : r = runActs none true (((p.at late S0 S).clicks [])[i]?.getD []).flatten S →
-      RunsX p (some (late, S0)) r.1 ops tr → RunsX p (some (late, S0)) S (.click i :: ops) ((r.2.1, p.view S0) :: tr)
+  /-- An event calls handlers on its path at once (`dispatch`); the document waits. -/
+  | event {late : Bool} {S0 S : Store} {o : Op} {e : Event} {ops : List Op} {tr : List (List Ev × List (DNode Unit))}
+      {r : Ran} : o.fires = some e → r = runActs none true (dispatch e ((p.at late S0 S).clicks [])).flatten S →
+      RunsX p (some (late, S0)) r.1 ops tr → RunsX p (some (late, S0)) S (o :: ops) ((r.2.1, p.view S0) :: tr)
   /-- A write runs nothing at once. -/
   | write {late : Bool} {S0 S : Store} {s : Src} {v : Val} {ops : List Op} {tr : List (List Ev × List (DNode Unit))} :
       RunsX p (some (late, S0)) (S.set s v) ops tr → RunsX p (some (late, S0)) S (.write s v :: ops) (([], p.view S0) :: tr)
@@ -69,9 +69,9 @@ theorem runs_lower {p : AppX} {d : Option (Bool × Store)} {S : Store} {ops : Li
     {tr : List (List Ev × List (DNode Unit))} (h : Runs p.lower d S ops tr) : RunsX p d S ops tr := by
   induction h with
   | nil => exact .nil
-  | @click late S0 S i ops tr r hr _ ih =>
+  | @event late S0 S o e ops tr r ho hr _ ih =>
     rw [view_lower]
-    exact .click (by rw [app_sem]; exact hr) ih
+    exact .event ho (by rw [app_sem]; exact hr) ih
   | write _ ih => rw [view_lower]; exact .write ih
   | @flush late S0 S S' k ops evs tr hf _ ih =>
     rw [view_lower]
@@ -93,11 +93,11 @@ def Hook.quiet (h : Hook) : Bool := h.fn.all Act.quiet
 mutual
 /-- No effect, attachment or action of a template node assigns a variable. The handlers of events may. -/
 def Sx.quiet : Sx → Bool
-  | .text _ | .render .. => true
-  | .el _ _ _ hooks kids | .dyn _ _ _ hooks kids => hooks.all Hook.quiet && sxQuiet kids
+  | .text _ | .html .. | .render .. => true
+  | .el _ _ _ hooks kids | .dyn _ _ _ _ hooks kids => hooks.all Hook.quiet && sxQuiet kids
   | .ifb _ a b => sxQuiet a && sxQuiet b
   | .each _ _ kids | .key _ kids | .const _ kids | .boundary kids => sxQuiet kids
-  | .snippet _ body rest => sxQuiet body && sxQuiet rest
+  | .snippet _ body rest | .srec _ body rest => sxQuiet body && sxQuiet rest
   | .comp _ script body => script.all Stmt.quiet && sxQuiet body
 
 /-- `Sx.quiet` of a fragment. -/
@@ -112,65 +112,83 @@ def AppX.quiet (p : AppX) : Bool := p.script.all Stmt.quiet && sxQuiet p.body
 theorem hooks_quiet {hs : List Hook} (h : hs.all Hook.quiet = true) : (hs.map Hook.stmt).all Stmt.quiet = true := by
   simpa [List.all_map, Function.comp_def, Hook.stmt, Stmt.quiet, Hook.quiet] using h
 
+theorem iter_quiet {z : List Exp → Tm} {f : (List Exp → Tm) → List Exp → Tm} (hz : ∀ as, (z as).quiet = true)
+    (hf : ∀ g : List Exp → Tm, (∀ as, (g as).quiet = true) → ∀ as, (f g as).quiet = true) : ∀ k as, (iter z f k as).quiet = true
+  | 0, as => hz as
+  | k + 1, as => hf _ (iter_quiet hz hf k) as
+
 mutual
-theorem lower_quiet : ∀ (t : Sx) (m : Nat) (sn : List (List Exp → Tm)), (∀ f ∈ sn, ∀ as, (f as).quiet = true) →
-    t.quiet = true → (t.lower m sn).quiet = true
-  | .text _, _, _, _, _ => by simp only [Sx.lower, Tm.quiet]
+theorem lower_quiet (fuel : Nat) : ∀ (t : Sx) (m : Nat) (sn : List (List Exp → Tm)), (∀ f ∈ sn, ∀ as, (f as).quiet = true) →
+    t.quiet = true → (t.lower fuel m sn).quiet = true
+  | .text _, _, _, _, _ | .html .., _, _, _, _ => by simp only [Sx.lower, Tm.quiet]
   | .el tag as click hooks kids, m, sn, hs, h => by
     simp only [Sx.quiet, Bool.and_eq_true] at h
-    have := lower_quietL kids m sn hs h.2
+    have := lower_quietL fuel kids m sn hs h.2
     simp only [Sx.lower]
     split
     · simpa [Tm.quiet] using this
     · simp only [Tm.quiet, quietL, hooks_quiet h.1, this, Bool.and_self]
-  | .dyn e as click hooks kids, m, sn, hs, h => by
+  | .dyn ns e as click hooks kids, m, sn, hs, h => by
     simp only [Sx.quiet, Bool.and_eq_true] at h
-    simp only [Sx.lower, Tm.quiet, quietL, hooks_quiet h.1, lower_quietL kids (m + 1) sn hs h.2, Bool.and_self]
+    simp only [Sx.lower, Tm.quiet, quietL, hooks_quiet h.1, lower_quietL fuel kids (m + 1) sn hs h.2, Bool.and_self]
   | .ifb c a b, m, sn, hs, h => by
     simp only [Sx.quiet, Bool.and_eq_true] at h
-    simp only [Sx.lower, Tm.quiet, lower_quietL a m sn hs h.1, lower_quietL b m sn hs h.2, Bool.and_self]
+    simp only [Sx.lower, Tm.quiet, lower_quietL fuel a m sn hs h.1, lower_quietL fuel b m sn hs h.2, Bool.and_self]
   | .each keyed e body, m, sn, hs, h => by
-    simp only [Sx.lower, Tm.quiet, lower_quietL body (m + 1) sn hs (by simpa [Sx.quiet] using h)]
+    simp only [Sx.lower, Tm.quiet, lower_quietL fuel body (m + 1) sn hs (by simpa [Sx.quiet] using h)]
   | .key e body, m, sn, hs, h => by
-    simp only [Sx.lower, Tm.quiet, lower_quietL body (m + 1) sn hs (by simpa [Sx.quiet] using h)]
+    simp only [Sx.lower, Tm.quiet, lower_quietL fuel body (m + 1) sn hs (by simpa [Sx.quiet] using h)]
   | .const e rest, m, sn, hs, h => by
-    simp [Sx.lower, Tm.quiet, lower_quietL rest (m + 1) sn hs (by simpa [Sx.quiet] using h), Stmt.quiet]
+    simp [Sx.lower, Tm.quiet, lower_quietL fuel rest (m + 1) sn hs (by simpa [Sx.quiet] using h), Stmt.quiet]
   | .snippet n body rest, m, sn, hs, h => by
     simp only [Sx.quiet, Bool.and_eq_true] at h
-    have hb := lower_quietL body (m + n) sn hs h.1
+    have hb := lower_quietL fuel body (m + n) sn hs h.1
     simp only [Sx.lower, Tm.quiet, List.all_nil, Bool.true_and]
-    refine lower_quietL rest m _ (fun f hf as => ?_) h.2
+    refine lower_quietL fuel rest m _ (fun f hf as => ?_) h.2
     rcases List.mem_append.mp hf with hf | hf
     · exact hs f hf as
     · cases List.mem_singleton.mp hf
       simp only [Tm.quiet, List.all_nil, hb, Bool.and_self]
+  | .srec n body rest, m, sn, hs, h => by
+    simp only [Sx.quiet, Bool.and_eq_true] at h
+    simp only [Sx.lower, Tm.quiet, List.all_nil, Bool.true_and]
+    refine lower_quietL fuel rest m _ (fun f hf as => ?_) h.2
+    rcases List.mem_append.mp hf with hf | hf
+    · exact hs f hf as
+    · cases List.mem_singleton.mp hf
+      refine iter_quiet (fun _ => by simp [Tm.quiet, quietL, deepStmt, Stmt.quiet]) (fun g hg as => ?_) fuel as
+      simp only [Tm.quiet, List.all_nil, Bool.true_and]
+      refine lower_quietL fuel body (m + n) _ (fun f hf as => ?_) h.1
+      rcases List.mem_append.mp hf with hf | hf
+      · exact hs f hf as
+      · cases List.mem_singleton.mp hf; exact hg as
   | .render i args, m, sn, hs, _ => by
     simp only [Sx.lower]
     cases hi : sn[i]? with
     | none => simp [Tm.quiet, quietL]
     | some f => exact hs f (List.mem_of_getElem? hi) args
   | .boundary kids, m, sn, hs, h => by
-    simp [Sx.lower, Tm.quiet, lower_quietL kids m sn hs (by simpa [Sx.quiet] using h)]
+    simp [Sx.lower, Tm.quiet, lower_quietL fuel kids m sn hs (by simpa [Sx.quiet] using h)]
   | .comp props script body, m, sn, hs, h => by
     simp only [Sx.quiet, Bool.and_eq_true] at h
-    simp only [Sx.lower, Tm.quiet, h.1, lower_quietL body _ sn hs h.2, Bool.and_self]
+    simp only [Sx.lower, Tm.quiet, h.1, lower_quietL fuel body _ sn hs h.2, Bool.and_self]
 
-theorem lower_quietL : ∀ (ts : List Sx) (m : Nat) (sn : List (List Exp → Tm)), (∀ f ∈ sn, ∀ as, (f as).quiet = true) →
-    sxQuiet ts = true → quietL (lowerL m sn ts) = true
+theorem lower_quietL (fuel : Nat) : ∀ (ts : List Sx) (m : Nat) (sn : List (List Exp → Tm)), (∀ f ∈ sn, ∀ as, (f as).quiet = true) →
+    sxQuiet ts = true → quietL (lowerL fuel m sn ts) = true
   | [], _, _, _, _ => by simp only [lowerL, quietL]
   | t :: ts, m, sn, hs, h => by
     simp only [sxQuiet, Bool.and_eq_true] at h
-    simp only [lowerL, quietL, lower_quiet t m sn hs h.1, lower_quietL ts m sn hs h.2, Bool.and_self]
+    simp only [lowerL, quietL, lower_quiet fuel t m sn hs h.1, lower_quietL fuel ts m sn hs h.2, Bool.and_self]
 end
 
 theorem app_quiet {p : AppX} (h : p.quiet = true) : p.lower.tm.quiet = true := by
   simp only [AppX.quiet, Bool.and_eq_true] at h
-  simp only [App.tm, AppX.lower, Tm.quiet, h.1, lower_quietL p.body _ [] (by simp) h.2, Bool.and_self]
+  simp only [App.tm, AppX.lower, Tm.quiet, h.1, lower_quietL p.fuel p.body _ [] (by simp) h.2, Bool.and_self]
 
 /-! ## The client -/
 
 /-- **A component on the client** (conformance.runtime.client), with `{#key}`, `<svelte:element>`, `{@const}`,
-    snippets, boundaries without errors, attachments and actions, nested without limit: if no effect writes, then
+    snippets, boundaries without errors, attachments, actions, and the constructs that this package names, nested without limit: if no effect writes, then
     for all operations `mount` runs the scripts in document order and makes the DOM for the first values, and each
     operation has the side effects, in their order, and leaves the DOM that `RunsX` says. -/
 theorem client_runs (p : AppX) (hq : p.quiet = true) (ops : List Op) :
@@ -216,30 +234,51 @@ theorem client_batch {p : AppX} {st : Pkg00Front11.St} (h : Reach p.lower st) (n
     operation then has the side effects that it has for the mounted component, in the same order, and leaves the same DOM
     between the other nodes, but for comments. Effects may write. -/
 theorem hydrate_runs (M : Markers) (p : AppX) (pre post : List (DNode Unit))
-    (hpre : ∀ n ∈ pre, n ≠ .comment (M.opening .root)) (ops : List Op) :
-    ∃ r, runHydrate M p.lower (pre ++ bodyNodes M p.lower ++ post) ops = some r ∧
+    (hpre : ∀ n ∈ pre, n ≠ .comment (M.opening .root)) (ops : List Op) (hs : List (List (DNode Unit)) := []) :
+    ∃ r, runHydrate M p.lower (pre ++ bodyNodes M p.lower ++ post) ops (headPieces M p.lower ++ hs) = some r ∧
       r.1.S = (runClient p.lower ops).1.S ∧
       plain r.2 = (plain (runClient p.lower ops).2).map fun s => (s.1, stripList pre ++ s.2 ++ stripList post) :=
-  Pkg00Front11.hydrate_runs M p.lower pre post hpre ops
+  Pkg00Front11.hydrate_runs M p.lower pre post hpre ops hs
 
-/-- **`hydrate` on the HTML of `render`** (conformance.profile.hydration): if the output is one that the HTML
-    parser reads back (`wfList`, which the command checks; element names of `<svelte:element>` are values, so it
-    is a condition on the output), then `hydrate` on the parsed output succeeds and the component behaves from
+/-- What the HTML parser has to make of the output of `render`: the body has the nodes that hydration expects, with those of the
+    `{@html}` tags, and the head has the contents of the `<svelte:head>` elements. Markup that `{@html}` inserts can close the
+    element around it, and element names of `<svelte:element>` are values, so it is a condition on the output; the command
+    checks it. `readBack_of` gives it for output without such values. -/
+def ReadBack (M : Markers) (p : AppX) : Prop :=
+  parseHtml (Pkg00Front11.render M p.lower) = bodyNodes M p.lower ∧
+    splitHeads (M.opening .head) (parseHtml (renderHead M p.lower)) = headPieces M p.lower
+
+instance (M : Markers) (p : AppX) : Decidable (ReadBack M p) := inferInstanceAs (Decidable (_ ∧ _))
+
+/-- `hydrate` with the nodes of `body` in the target and those of `head` in `document.head` (sec-render, sec-hydrate). -/
+def hydrateOn (M : Markers) (p : AppX) (body head : Str) (ops : List Op) : Option (Pkg00Front11.St × Trace) :=
+  runHydrate M p.lower (parseHtml body) ops (splitHeads (M.opening .head) (parseHtml head))
+
+/-- `ReadBack` for a body that is made of what the serialization can express (`wfList`) in the text of `render`, and a head
+    without content. -/
+theorem readBack_of {M : Markers} {p : AppX} (h : wfList .html (bodyNodes M p.lower) = true)
+    (hs : serList (bodyNodes M p.lower) = Pkg00Front11.render M p.lower) (hh : headPieces M p.lower = [])
+    (hr : renderHead M p.lower = []) : ReadBack M p :=
+  ⟨by rw [← hs]; exact parse_serialize _ h, by
+    rw [hh, hr, show parseHtml ([] : Str) = ([] : List (DNode Unit)) from parse_serialize [] rfl]; rfl⟩
+
+/-- **`hydrate` on the HTML of `render`** (conformance.profile.hydration): if the HTML parser reads the output back
+    (`ReadBack`), then `hydrate` on the parsed output succeeds and the component behaves from
     then on as the mounted one. -/
-theorem hydrate_html (M : Markers) (p : AppX) (h : wfList .html (bodyNodes M p.lower) = true) (ops : List Op) :
-    ∃ r, runHydrate M p.lower (parseHtml (Pkg00Front11.render M p.lower)) ops = some r ∧
+theorem hydrate_html (M : Markers) (p : AppX) (h : ReadBack M p) (ops : List Op) :
+    ∃ r, hydrateOn M p (Pkg00Front11.render M p.lower) (renderHead M p.lower) ops = some r ∧
       plain r.2 = plain (runClient p.lower ops).2 := by
   obtain ⟨r, h1, -, h2⟩ := hydrate_runs M p [] [] (fun _ h => by cases h) ops
   refine ⟨r, ?_, h2.trans ?_⟩
-  · unfold Pkg00Front11.render
-    rw [parse_serialize _ h]
+  · unfold hydrateOn
+    rw [h.1, h.2]
     simpa using h1
   · simp [stripList]
 
 /-- Both together: after `hydrate` on the HTML of `render`, a component whose effects do not write runs as the
     source says (`RunsX`). -/
-theorem hydrate_spec (M : Markers) (p : AppX) (h : wfList .html (bodyNodes M p.lower) = true) (hq : p.quiet = true)
-    (ops : List Op) : ∃ r S evs tr, runHydrate M p.lower (parseHtml (Pkg00Front11.render M p.lower)) ops = some r ∧
+theorem hydrate_spec (M : Markers) (p : AppX) (h : ReadBack M p) (hq : p.quiet = true)
+    (ops : List Op) : ∃ r S evs tr, hydrateOn M p (Pkg00Front11.render M p.lower) (renderHead M p.lower) ops = some r ∧
       plain r.2 = (evs, p.view S) :: tr ∧ CreatedX p S evs ∧ RunsX p (some (false, S)) S ops tr := by
   obtain ⟨r, h1, h2⟩ := hydrate_html M p h ops
   obtain ⟨S, evs, tr, h3, h4, h5⟩ := client_runs p hq ops
@@ -311,7 +350,7 @@ theorem one_key (k : Nat) : keysOf true (.list [k]) = [k] := by
 
 /-! ## What the new constructs mean -/
 
-variable {R : Type} {rd : Spec → List Dep} {late : Bool} {S0 S : Store}
+variable {R : Type} {fuel : Nat} {ns : Ns} {rd : Spec → List Dep} {late : Bool} {S0 S : Store}
 
 theorem each_one {e : CE} {k0 k : Nat} (h0 : e.eval S0 = .list [k0]) (h : e.eval S = .list [k]) (f : Nat → Sem) :
     (semA rd late S0 S).each true e f = if k0 = k then f k else
@@ -327,10 +366,10 @@ theorem each_one {e : CE} {k0 k : Nat} (h0 : e.eval S0 = .list [k0]) (h : e.eval
     flush, the content stays and is updated; otherwise its scripts, elements and effects are created anew for the
     new key, and then those of the old content are destroyed, whatever else changed. -/
 theorem sem_key (e : Exp) (body : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem)) :
-    let c := fun k => semL (semA rd late S0 S) body (L ++ [k]) 0 (env ++ [keyVar k]) sn
+    let c := fun k => semL fuel (semA rd late S0 S) body (L ++ [k]) 0 (env ++ [keyVar k]) sn
     let k0 := ((e.close env).eval S0).code
     let k := ((e.close env).eval S).code
-    (Sx.key e body).sem (semA rd late S0 S) L env sn =
+    (Sx.key e body).sem fuel (semA rd late S0 S) L env sn =
       if (e.close env).eval S0 = (e.close env).eval S then c k else
         { dom := (c k).dom, effs0 := (c k0).effs0, effs := (c k).effs, insts := (c k).insts, clicks := (c k0).clicks
           upd := logOf S (c k).insts ++ stopsOf late (c k0).effs0, news := (c k).insts, used := (c k0).used, redo := false,
@@ -340,44 +379,44 @@ theorem sem_key (e : Exp) (body : List Sx) (L : Path) (env : Env) (sn : List (Li
   simp only [code_inj]
 
 /-- The element and its attachments and actions, which `<svelte:element>` has for a key. -/
-def elemOf (A : Alg R) (as : List (String × Exp)) (click : Option (List Act)) (hooks : List Hook) (kids : List Sx)
+def elemOf (fuel : Nat) (ns : Ns) (A : Alg R) (as : List AttrX) (click : List (Hnd (List Act))) (hooks : List Hook) (kids : List Sx)
     (L : Path) (env : Env) (sn : List (List CE → Path → R)) (k : Nat) : R :=
   A.cons (A.comp (L ++ [k] ++ [0]) (env ++ [keyVar k]) (hookScript hooks) A.nil)
-    (A.cons (A.el (Val.ofCode k).text (closeAttrs (env ++ [keyVar k]) as) (closeClick (env ++ [keyVar k]) click)
-      (semL A kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn)) A.nil)
+    (A.cons (A.el (dynName ns (Val.ofCode k).text) (closeAttrs (env ++ [keyVar k]) (cook true as)) (closeOn (env ++ [keyVar k]) click)
+      (semL fuel A kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn)) A.nil)
 
-theorem sem_dyn (e : Exp) (as : List (String × Exp)) (click : Option (List Act)) (hooks : List Hook)
+theorem sem_dyn (e : Exp) (as : List AttrX) (click : List (Hnd (List Act))) (hooks : List Hook)
     (kids : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem)) :
-    (Sx.dyn e as click hooks kids).sem (semA rd late S0 S) L env sn =
-      (semA rd late S0 S).each true (.un .elem (e.close env)) (elemOf (semA rd late S0 S) as click hooks kids L env sn) := by
+    (Sx.dyn ns e as click hooks kids).sem fuel (semA rd late S0 S) L env sn =
+      (semA rd late S0 S).each true (.un .elem (e.close env)) (elemOf fuel ns (semA rd late S0 S) as click hooks kids L env sn) := by
   simp only [Sx.sem]; rfl
 
 /-- **`<svelte:element this={e}>`** (svelte-element.create, svelte-element.falsy): nothing for a falsy value;
     otherwise one element with the name that the value gives, its attributes and its content. -/
-theorem dyn_dom (e : Exp) (as : List (String × Exp)) (click : Option (List Act)) (hooks : List Hook)
+theorem dyn_dom (e : Exp) (as : List AttrX) (click : List (Hnd (List Act))) (hooks : List Hook)
     (kids : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem)) :
-    ((Sx.dyn e as click hooks kids).sem (semA rd late S0 S) L env sn).dom =
+    ((Sx.dyn ns e as click hooks kids).sem fuel (semA rd late S0 S) L env sn).dom =
       let v := (e.close env).eval S
       let k := (Val.str v.text).code
       if v.truthy then
-        [.element .html v.text.toList (attrsDom ((closeAttrs (env ++ [keyVar k]) as).map fun a => (a.1, a.2.eval S))) []
-          (semL (semA rd late S0 S) kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn).dom]
+        [.element (dynName ns v.text).ns v.text.toList (attrsDom ((closeAttrs (env ++ [keyVar k]) (cook true as)).map fun a => (a.1, a.2.eval S))) []
+          (semL fuel (semA rd late S0 S) kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn).dom]
       else [] := by
   rw [sem_dyn]
   by_cases h : ((e.close env).eval S).truthy = true
   · simp [semA, CE.eval, Un.app, h, one_key, elemOf, ofCode_code]
-    rfl
+    exact ⟨rfl, rfl⟩
   · simp [semA, CE.eval, Un.app, h, keysOf, Val.items]
 
 /-- (svelte-element.tag-same, svelte-element.tag-change): with the same name the element stays and is updated; with
     another one its content is created anew and then the old one is destroyed. -/
-theorem dyn_change (e : Exp) (as : List (String × Exp)) (click : Option (List Act)) (hooks : List Hook)
+theorem dyn_change (e : Exp) (as : List AttrX) (click : List (Hnd (List Act))) (hooks : List Hook)
     (kids : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem))
     (h0 : ((e.close env).eval S0).truthy = true) (h : ((e.close env).eval S).truthy = true) :
-    let c := elemOf (semA rd late S0 S) as click hooks kids L env sn
+    let c := elemOf fuel ns (semA rd late S0 S) as click hooks kids L env sn
     let k0 := (Val.str ((e.close env).eval S0).text).code
     let k := (Val.str ((e.close env).eval S).text).code
-    (Sx.dyn e as click hooks kids).sem (semA rd late S0 S) L env sn =
+    (Sx.dyn ns e as click hooks kids).sem fuel (semA rd late S0 S) L env sn =
       if ((e.close env).eval S0).text = ((e.close env).eval S).text then c k else
         { dom := (c k).dom, effs0 := (c k0).effs0, effs := (c k).effs, insts := (c k).insts, clicks := (c k0).clicks
           upd := logOf S (c k).insts ++ stopsOf late (c k0).effs0, news := (c k).insts, used := (c k0).used, redo := false,
@@ -389,10 +428,10 @@ theorem dyn_change (e : Exp) (as : List (String × Exp)) (click : Option (List A
 
 /-- (svelte-element.tag-toggle): from a falsy value to a name the element is created, and from a name to a falsy
     value it is destroyed. -/
-theorem dyn_toggle (e : Exp) (as : List (String × Exp)) (click : Option (List Act)) (hooks : List Hook)
+theorem dyn_toggle (e : Exp) (as : List AttrX) (click : List (Hnd (List Act))) (hooks : List Hook)
     (kids : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem)) :
-    let c := elemOf (semA rd late S0 S) as click hooks kids L env sn
-    let x := (Sx.dyn e as click hooks kids).sem (semA rd late S0 S) L env sn
+    let c := elemOf fuel ns (semA rd late S0 S) as click hooks kids L env sn
+    let x := (Sx.dyn ns e as click hooks kids).sem fuel (semA rd late S0 S) L env sn
     (((e.close env).eval S0).truthy = false → ((e.close env).eval S).truthy = true →
       let k := (Val.str ((e.close env).eval S).text).code
       x.upd = logOf S (c k).insts ∧ x.news = (c k).insts ∧ x.turns = fun _ => fresh (c k).effs) ∧
@@ -406,8 +445,8 @@ theorem dyn_toggle (e : Exp) (as : List (String × Exp)) (click : Option (List A
 
 /-- **`{@const x = e}`** (const.derived): the fragment has the meaning that it has with a derived `x` in its scope. -/
 theorem sem_const (e : Exp) (rest : List Sx) (L : Path) (env : Env) (sn : List (List CE → Path → Sem)) :
-    let r := semL (semA rd late S0 S) rest L 0 (env ++ [.memo (e.close env)]) sn
-    let x := (Sx.const e rest).sem (semA rd late S0 S) L env sn
+    let r := semL fuel (semA rd late S0 S) rest L 0 (env ++ [.memo (L, env.length) (e.close env)]) sn
+    let x := (Sx.const e rest).sem fuel (semA rd late S0 S) L env sn
     x.dom = r.dom ∧ x.effs = r.effs ∧ x.clicks = r.clicks ∧ x.upd = r.upd ∧ x.news = r.news ∧ x.turns = r.turns ∧
       logOf S x.insts = logOf S r.insts := by
   simp [Sx.sem, semA, scriptEffs, logOf, scriptLog]
@@ -418,11 +457,11 @@ theorem sem_const (e : Exp) (rest : List Sx) (L : Path) (env : Env) (sn : List (
 theorem render_dom (n : Nat) (body : List Sx) (args : List Exp) (L L' : Path) (env e : Env)
     (sn : List (List CE → Path → Sem)) :
     let s : List CE → Path → Sem := fun args L' =>
-      (semA rd late S0 S).comp L' (env ++ paramEnv n args) [] (semL (semA rd late S0 S) body L' 0 (env ++ paramEnv n args) sn)
-    let x := (Sx.render sn.length args).sem (semA rd late S0 S) L' (env ++ e) (sn ++ [s])
-    let r := semL (semA rd late S0 S) body L' 0 (env ++ paramEnv n (args.map (·.close (env ++ e)))) sn
-    (∀ rest, (Sx.snippet n body rest).sem (semA rd late S0 S) L env sn =
-      (semA rd late S0 S).comp L env [] (semL (semA rd late S0 S) rest L 0 env (sn ++ [s]))) ∧
+      (semA rd late S0 S).comp L' (env ++ paramEnv n args) [] (semL fuel (semA rd late S0 S) body L' 0 (env ++ paramEnv n args) sn)
+    let x := (Sx.render sn.length args).sem fuel (semA rd late S0 S) L' (env ++ e) (sn ++ [s])
+    let r := semL fuel (semA rd late S0 S) body L' 0 (env ++ paramEnv n (args.map (·.close (env ++ e)))) sn
+    (∀ rest, (Sx.snippet n body rest).sem fuel (semA rd late S0 S) L env sn =
+      (semA rd late S0 S).comp L env [] (semL fuel (semA rd late S0 S) rest L 0 env (sn ++ [s]))) ∧
       x.dom = r.dom ∧ x.effs = r.effs ∧ x.upd = r.upd ∧ x.turns = r.turns ∧ x.news = r.news := by
   simp [Sx.sem, semA, scriptEffs]
 
@@ -444,14 +483,14 @@ theorem hooks_late (L : Path) (env : Env) : ∀ (hooks : List Hook) (j : Nat),
 /-- **The order of attachments and actions** (use.order.tree, use.order.svelte-element): those of an element take
     their turns after all effects, attachments and actions of its content; those of a new element of
     `<svelte:element>` before them. -/
-theorem hook_order (tag : String) (as : List (String × Exp)) (click : Option (List Act))
+theorem hook_order (tag : EName) (as : List AttrX) (click : List (Hnd (List Act)))
     (hooks : List Hook) (hh : hooks ≠ []) (re : Bool) (kids : List Sx) (L : Path) (env : Env)
     (sn : List (List CE → Path → Sem)) :
-    ((Sx.el tag as click hooks kids).sem (semA rd late S0 S) L env sn).turns re =
-      (semL (semA rd late S0 S) kids (L ++ [0]) 0 env sn).turns re ++ hookTurns late L env hooks ∧
-    ∀ k, (elemOf (semA rd late S0 S) as click hooks kids L env sn k).turns re =
+    ((Sx.el tag as click hooks kids).sem fuel (semA rd late S0 S) L env sn).turns re =
+      (semL fuel (semA rd late S0 S) kids (L ++ [0]) 0 env sn).turns re ++ hookTurns late L env hooks ∧
+    ∀ k, (elemOf fuel ns (semA rd late S0 S) as click hooks kids L env sn k).turns re =
       hookTurns late (L ++ [k] ++ [0]) (env ++ [keyVar k]) hooks ++
-        (semL (semA rd late S0 S) kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn).turns re := by
+        (semL fuel (semA rd late S0 S) kids (L ++ [k] ++ [1]) 0 (env ++ [keyVar k]) sn).turns re := by
   have hh : hooks.isEmpty = false := by cases hooks <;> simp_all
   constructor
   · simp [Sx.sem, hh, semA, hookTurns]

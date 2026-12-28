@@ -728,10 +728,10 @@ import SvelteSSR.Pkg00Front11Examples
 /-- info: 'SvelteSSR.Pkg00Front11.waits_erL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.waits_erL
 
-/-- info: 'SvelteSSR.Pkg00Front11.handlers_er' depends on axioms: [propext] -/
+/-- info: 'SvelteSSR.Pkg00Front11.handlers_er' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.handlers_er
 
-/-- info: 'SvelteSSR.Pkg00Front11.handlers_erL' depends on axioms: [propext] -/
+/-- info: 'SvelteSSR.Pkg00Front11.handlers_erL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.handlers_erL
 
 /-- info: 'SvelteSSR.Pkg00Front11.forKeys_all' depends on axioms: [propext] -/
@@ -806,7 +806,7 @@ import SvelteSSR.Pkg00Front11Examples
 /-- info: 'SvelteSSR.Pkg00Front11.claimC_cons' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.claimC_cons
 
-/-- info: 'SvelteSSR.Pkg00Front11.srvKeys_ok' depends on axioms: [propext] -/
+/-- info: 'SvelteSSR.Pkg00Front11.srvKeys_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.srvKeys_ok
 
 /-- info: 'SvelteSSR.Pkg00Front11.hyd_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -899,7 +899,7 @@ import SvelteSSR.Pkg00Front11Examples
 /-- info: 'SvelteSSR.Pkg00Front11.trimL_append' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.trimL_append
 
-/-- info: 'SvelteSSR.Pkg00Front11.strip_items' depends on axioms: [propext] -/
+/-- info: 'SvelteSSR.Pkg00Front11.strip_items' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front11.strip_items
 
 /-- info: 'SvelteSSR.Pkg00Front11.srvKeys_dom' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -53,9 +53,9 @@ def upd (late : Bool) (S0 S : Store) : Tm → Path → Env → List Ev
     let e := c.close env
     let old := keysOf keyed (e.eval S0)
     let ks := keysOf keyed (e.eval S)
-    (ks.flatMap fun k => if k ∈ old then [] else logOf S (instsL S body (L ++ [k]) 0 (env ++ [itemOf keyed e k]))) ++
-      (old.flatMap fun k => if k ∈ ks then [] else stopsOf late (effsL S0 body (L ++ [k]) 0 (env ++ [itemOf keyed e k]))) ++
-      (ks.flatMap fun k => if k ∈ old then updL late S0 S body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) else [])
+    (ks.flatMap fun k => if k ∈ old then [] else logOf S (instsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]))) ++
+      (old.flatMap fun k => if k ∈ ks then [] else stopsOf late (effsL S0 body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]))) ++
+      (ks.flatMap fun k => if k ∈ old then updL late S0 S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) else [])
   | .comp props script body, L, env =>
     (scriptEffs true L 0 (propEnv env props) script).flatMap (prev S0 S) ++
       updL late S0 S body L 0 (scriptEnv L (propEnv env props) script)
@@ -80,8 +80,8 @@ def news (S0 S : Store) : Tm → Path → Env → List Instance
   | .each keyed c body, L, env =>
     let e := c.close env
     (keysOf keyed (e.eval S)).flatMap fun k =>
-      if k ∈ keysOf keyed (e.eval S0) then newsL S0 S body (L ++ [k]) 0 (env ++ [itemOf keyed e k])
-      else instsL S body (L ++ [k]) 0 (env ++ [itemOf keyed e k])
+      if k ∈ keysOf keyed (e.eval S0) then newsL S0 S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])
+      else instsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])
   | .comp props script body, L, env => newsL S0 S body L 0 (scriptEnv L (propEnv env props) script)
 
 /-- `news` of a fragment. -/
@@ -108,12 +108,12 @@ def turns (re late : Bool) (S0 S : Store) : Tm → Path → Env → List (Spec �
   | .each keyed c body, L, env =>
     let e := c.close env
     if re then (keysOf keyed (e.eval S)).flatMap fun k =>
-      if k ∈ keysOf keyed (e.eval S0) then turnsL re late S0 S body (L ++ [k]) 0 (env ++ [itemOf keyed e k])
-      else (lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf keyed e k])).map (·, true)
+      if k ∈ keysOf keyed (e.eval S0) then turnsL re late S0 S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])
+      else (lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])).map (·, true)
     else ((keysOf keyed (e.eval S)).flatMap fun k => if k ∈ keysOf keyed (e.eval S0) then []
-      else (lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf keyed e k])).map (·, true)) ++
+      else (lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])).map (·, true)) ++
     (keysOf keyed (e.eval S)).flatMap fun k =>
-      if k ∈ keysOf keyed (e.eval S0) then turnsL re late S0 S body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) else []
+      if k ∈ keysOf keyed (e.eval S0) then turnsL re late S0 S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) else []
   | .comp props script body, L, env =>
     turnsL re late S0 S body L 0 (scriptEnv L (propEnv env props) script) ++
       (scriptEffs false L 0 (propEnv env props) script).map (·, !late)
@@ -143,7 +143,7 @@ def used (rd : Spec → List Dep) (S0 S : Store) (e : CE) (k : Nat) : Tm → Pat
     else usedL rd S0 S e k b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
     (keysOf keyed ((c.close env).eval S0)).any fun j =>
-      usedL rd S0 S e k body (L ++ [j]) 0 (env ++ [itemOf keyed (c.close env) j])
+      usedL rd S0 S e k body (L ++ [j]) 0 (env ++ [itemOf L keyed (c.close env) j])
   | .comp props script body, L, env =>
     usedL rd S0 S e k body L 0 (scriptEnv L (propEnv env props) script) ||
       (scriptEffs false L 0 (propEnv env props) script).any fun x => (rd x).any (·.renewed S e k)
@@ -169,8 +169,8 @@ def redo (rd : Spec → List Dep) (S0 S : Store) : Tm → Path → Env → Bool
   | .each keyed c body, L, env =>
     let e := c.close env
     (keysOf keyed (e.eval S0)).any fun k => (keysOf keyed (e.eval S)).contains k &&
-      ((!keyed && usedL rd S0 S e k body (L ++ [k]) 0 (env ++ [itemOf keyed e k])) ||
-        redoL rd S0 S body (L ++ [k]) 0 (env ++ [itemOf keyed e k]))
+      ((!keyed && usedL rd S0 S e k body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])) ||
+        redoL rd S0 S body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]))
   | .comp props script body, L, env => redoL rd S0 S body L 0 (scriptEnv L (propEnv env props) script)
 
 /-- `redo` for some node of a fragment. -/

@@ -12,7 +12,7 @@ open SvelteSSR
 /-- `let { n } = $props(); $effect.pre(...); $effect(() => console.log(11, n)); onDestroy(...)` with a text. -/
 def child : List Stmt × List Tm :=
   ([.eff .pre 10 [] true, .eff .user 11 [.log 12 (.var 0)] true, .eff .destroy 13 [] false],
-    [.el "i" [("title", .var 0)] none [.text (.cat (.lit (.str "n=")) (.var 0))]])
+    [.el "i" [("title", .var 0)] [] [.text (.cat (.lit (.str "n=")) (.var 0))]])
 
 /-- A component with a state, a derived, effects, an if block, an each block and children. Only the handler
     writes. -/
@@ -20,7 +20,7 @@ def app : App where
   props := [.num 1]
   script := [.state (.var 0), .derived (.add (.var 1) (.lit (.num 1))), .log 1 (.var 2), .eff .user 2 [.log 3 (.var 1)] true,
     .eff .mount 4 [] true]
-  body := [.el "div" [] (some [.set 1 (.add (.var 1) (.lit (.num 1))), .log 5 (.var 1)]) [.text (.var 1)],
+  body := [.el "div" [] [⟨"click", false, [.set 1 (.add (.var 1) (.lit (.num 1))), .log 5 (.var 1)]⟩] [.text (.var 1)],
     .ifb (.eq (.var 1) (.lit (.num 1))) [.comp [(.var 1, false)] child.1 child.2] [],
     .each true (.lit (.list [1, 2])) [.comp [(.var 3, false)] child.1 child.2]]
 
@@ -44,13 +44,13 @@ is about the first two (their effects do not write). -/
 def between : App where
   props := []
   script := [.state (.lit (.num 1)), .derived (.eq (.var 0) (.lit (.num 1))), .eff .user 1 [.log 2 (.var 1)] false]
-  body := [.el "b" [] (some [.set 0 (.lit (.num 2)), .log 3 (.var 1), .set 0 (.lit (.num 1))]) []]
+  body := [.el "b" [] [⟨"click", false, [.set 0 (.lit (.num 2)), .log 3 (.var 1), .set 0 (.lit (.num 1))]⟩] []]
 
 /-- An effect that shows an array, and a handler that assigns another array with the same items. -/
 def arrays : App where
   props := []
   script := [.state (.lit (.list [1])), .eff .user 1 [.log 2 (.var 0)] false]
-  body := [.el "b" [] (some [.set 0 (.lit (.list [1]))]) []]
+  body := [.el "b" [] [⟨"click", false, [.set 0 (.lit (.list [1]))]⟩] []]
 
 /-- As `between`, with effects instead of a handler. -/
 def betweenEffects : App where

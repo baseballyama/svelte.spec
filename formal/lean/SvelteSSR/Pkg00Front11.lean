@@ -30,10 +30,11 @@
   Simplifications: see spec/93-annex-d-formal/07-ssr.md.
 -/
 import SvelteSSR.Theorems
+import SvelteSSR.Pkg00Front23Base
 
 namespace SvelteSSR.Pkg00Front11
 
-open SvelteSSR SvelteRender
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front23
 
 set_option autoImplicit false
 
@@ -109,15 +110,65 @@ def Val.ofCode (n : Nat) : Val := match n % 5 with
 
 /-- What a block with one content at a time computes from its expression, as a collection of at most one key:
     * `key`: the value of the expression of `{#key}`;
-    * `elem`: the element name of `<svelte:element this={...}>`, or nothing if the value is falsy. -/
+    * `elem`: the element name of `<svelte:element this={...}>`, or nothing if the value is falsy;
+    or a function of one value that the template needs (package 00-front-23):
+    * `html`: the String that `{@html}` shows, in a fragment of a namespace (html-tag.tostring);
+    * `bool`: the value of a boolean attribute (attr.runtime.boolean), and `present` the same on an element with a spread
+      attribute, where a String makes the attribute present (attr.spread.boolean-string);
+    * `cls`: ToClassValue (sec-toclassvalue) as a String, `part` an element of an array in it (sec-toclassvalue, Clsx) with a
+      space before it, `strip` a String without its first character, `filled` a String; the last two give no value for the
+      empty String (sec-toclassattribute);
+    * `word`: one `class:` directive (sec-classtokenset step 3);
+    * `kept`: the declarations of a `style` attribute that no directive names, and `decl` the declaration of a `style:`
+      directive (sec-styledeclarations);
+    * `sty`: the value of a `style` attribute without directives (attr.style.string). -/
 inductive Un where
   | key | elem
+  | html (ns : Ns)
+  | bool | present
+  | cls | part | strip | filled
+  | word (n : String)
+  | kept (names : List String)
+  | decl (n : String) (imp : Bool)
+  | sty
 deriving DecidableEq, Repr, Inhabited
 
-/-- The collection. -/
+/-- Clsx of a value that is no object: the String or the number, and the empty String for the others; of an array of
+    numbers, those that are not 0 (sec-toclassvalue). -/
+def Val.clsx : Val → String
+  | .str s => s
+  | .num n => toString n
+  | .list xs => " ".intercalate ((xs.filter (· != 0)).map toString)
+  | _ => ""
+
+/-- A boolean attribute (attr.runtime.boolean). -/
+def Val.flag (v : Val) : Val := if v.truthy then .str "" else .undef
+
+/-- The collection, or the value of the function. -/
 def Un.app : Un → Val → Val
   | .key, v => .list [v.code]
   | .elem, v => .list (if v.truthy then [(Val.str v.text).code] else [])
+  | .html _, v => .str v.text
+  | .bool, v => v.flag
+  | .present, .str s => .str s
+  | .present, v => v.flag
+  | .cls, .list xs => .str (Val.list xs).clsx
+  | .cls, v => .str v.text
+  | .part, v => .str (spaced (if v.truthy then v.clsx else ""))
+  | .strip, v => match unspaced v.text with
+    | some s => .str s
+    | none => .undef
+  | .filled, v => if v.text = "" then .undef else .str v.text
+  | .word n, v => .str (wordOf n v.text)
+  | .kept names, v => .str (keptOf names v.text)
+  | .decl n imp, v => .str (declOfDir n imp v.text)
+  | .sty, .undef => .undef
+  | .sty, v => .str v.text
+
+/-- The function gives no collection. -/
+def Un.scalar : Un → Bool
+  | .key | .elem => false
+  | _ => true
 
 /-- The place of a node in the tree of the templates: positions in fragments, the branch of a block, the
     key of an item. The place of a component names its instance. -/
@@ -155,15 +206,15 @@ deriving Repr, Inhabited
 
 /-- What a variable of a scope denotes, or an expression whose variables are replaced by it:
     * `get s`: a source;
-    * `memo e`: a derived, or the item of an each block: a signal of its own, whose readers run again only
-      if its value is another one (sec-derived, each.item.reactive);
+    * `memo s e`: a derived, or the item of an each block: a signal of its own with the place `s`, whose readers run
+      again only if its value is another one (sec-derived, each.item.reactive);
     * `prop e`: a prop that is not bound: it reads the expression of the parent and cannot be assigned;
     * `nth e i`: the item `i` of a collection;
     * `un f e`: the key of the content of a `{#key}` block or a `<svelte:element>`. -/
 inductive CE where
   | lit (v : Val)
   | get (s : Src)
-  | memo (e : CE)
+  | memo (s : Src) (e : CE)
   | prop (e : CE)
   | nth (e : CE) (i : Nat)
   | un (f : Un) (e : CE)
@@ -190,7 +241,7 @@ def Exp.close (env : Env) : Exp → CE
 def CE.eval (S : Store) : CE → Val
   | .lit v => v
   | .get s => S.val s
-  | .memo e => e.eval S
+  | .memo _ e => e.eval S
   | .prop e => e.eval S
   | .nth e i => (e.eval S).nth i
   | .un f e => f.app (e.eval S)
@@ -203,7 +254,7 @@ def CE.eval (S : Store) : CE → Val
 def CE.cells (S : Store) : CE → List (Src × Nat)
   | .lit _ => []
   | .get s => [(s, S.ver s)]
-  | .memo e => e.cells S
+  | .memo _ e => e.cells S
   | .prop e => e.cells S
   | .nth e _ => e.cells S
   | .un _ e => e.cells S
@@ -223,7 +274,7 @@ deriving Repr
 def CE.reads (S : Store) : CE → List Dep
   | .lit _ => []
   | .get s => [.cell s (S.ver s)]
-  | .memo e => [.memo e (e.eval S) (e.cells S)]
+  | .memo _ e => [.memo e (e.eval S) (e.cells S)]
   | .prop e => e.reads S
   | .nth e _ => e.reads S
   | .un _ e => e.reads S
@@ -285,31 +336,35 @@ inductive Stmt where
 deriving Repr, Inhabited
 
 /-- The name of an element in a template: written in the source, or the one that the key of the item around it
-    stands for (the element of `<svelte:element>`, sec-svelte-element). -/
+    stands for (the element of `<svelte:element>`, sec-svelte-element) with its static namespace
+    (sec-svelteelementnamespace). -/
 inductive TagName where
-  | lit (s : String)
-  | item
+  | lit (s : EName)
+  | item (ns : Ns)
 deriving Repr, Inhabited
 
-instance : Coe String TagName := ⟨.lit⟩
+instance : Coe String TagName := ⟨fun s => .lit s⟩
 
-/-- A node of a template: a text run as one expression, an element with its attributes and the function of
-    its `onclick`, `{#if c}a{:else}b{/if}`, `{#each e as x (x)}` or `{#each e as x}`, a component with its
+/-- A node of a template: a text run as one expression (`{@html e}` is the text `un (html ns) e`), an element with its
+    attributes and its event handlers (`<svelte:head>` and `<svelte:window>` are elements with the names `headTag` and `<window>`), `{#if c}a{:else}b{/if}`, `{#each e as x (x)}` or `{#each e as x}`, a component with its
     props (with `true`: `bind:`), its script and its template. -/
 inductive Tm where
   | text (e : Exp)
-  | el (tag : TagName) (attrs : List (String × Exp)) (click : Option (List Act)) (kids : List Tm)
+  | el (tag : TagName) (attrs : List (String × Exp)) (click : List (Hnd (List Act))) (kids : List Tm)
   | ifb (c : Exp) (a b : List Tm)
   | each (keyed : Bool) (e : Exp) (body : List Tm)
   | comp (props : List (Exp × Bool)) (script : List Stmt) (body : List Tm)
 deriving Repr, Inhabited
 
+/-- The element that `<svelte:element>` with the static namespace `ns` creates for a tag (sec-elementcreationnamespace). -/
+def dynName (ns : Ns) (tag : String) : EName := ⟨if tag = "svg" then .svg else ns, tag⟩
+
 /-- The element name in a scope. -/
-def TagName.name (env : Env) : TagName → String
+def TagName.name (env : Env) : TagName → EName
   | .lit s => s
-  | .item => match env.getLast? with
-    | some (.lit (.num k)) => (Val.ofCode k).text
-    | _ => ""
+  | .item ns => match env.getLast? with
+    | some (.lit (.num k)) => dynName ns (Val.ofCode k).text
+    | _ => ⟨ns, ""⟩
 
 /-- A statement of a function in its scope. A write to something that is not a source does nothing. -/
 inductive CAct where
@@ -325,6 +380,10 @@ def Act.close (env : Env) : Act → CAct
     | some (.get s) => .set s (e.close env)
     | _ => .skip
 
+/-- The handlers of an element in a scope. -/
+def closeOn (env : Env) (hs : List (Hnd (List Act))) : List (Hnd (List CAct)) :=
+  hs.map fun h => ⟨h.type, h.cap, h.fn.map (Act.close env)⟩
+
 /-- The scope of the props of a component element (sec-component-instantiation-client): a bound prop is the
     variable of the parent. -/
 def propEnv (env : Env) (ps : List (Exp × Bool)) : Env :=
@@ -333,7 +392,7 @@ def propEnv (env : Env) (ps : List (Exp × Bool)) : Env :=
 /-- The scope after a statement of the script of the instance at `L`. -/
 def Stmt.bind (L : Path) (env : Env) : Stmt → Env
   | .state _ => env ++ [.get (L, env.length)]
-  | .derived e => env ++ [.memo (e.close env)]
+  | .derived e => env ++ [.memo (L, env.length) (e.close env)]
   | _ => env
 
 /-- The scope of the template of an instance. -/
@@ -344,8 +403,9 @@ def scriptEnv (L : Path) (env : Env) (script : List Stmt) : Env := script.foldl 
 def keysOf (keyed : Bool) (v : Val) : List Nat :=
   if keyed then v.items.eraseDups else List.range v.items.length
 
-/-- What the item variable of the item with key `k` denotes. -/
-def itemOf (keyed : Bool) (e : CE) (k : Nat) : CE := if keyed then .lit (.num k) else .memo (.nth e k)
+/-- What the item variable of the item with key `k` of the each block at `L` denotes. -/
+def itemOf (L : Path) (keyed : Bool) (e : CE) (k : Nat) : CE :=
+  if keyed then .lit (.num k) else .memo (L ++ [k], 0) (.nth e k)
 
 /-! ## Events and the effect tree -/
 
@@ -395,7 +455,7 @@ deriving Repr
     traversal visits (reactivity.effect.order-update). -/
 inductive Node where
   | text (e : CE) (deps : List Dep) (v : String)
-  | el (tag : String) (attrs : List ANode) (click : Option (List CAct)) (kids : List Node)
+  | el (tag : EName) (attrs : List ANode) (click : List (Hnd (List CAct))) (kids : List Node)
   | ifb (o c : List Str) (L : Path) (env : Env) (e : CE) (a b : List Tm) (deps : List Dep) (on : Bool)
       (kids : List Node)
   | each (o c : List Str) (L : Path) (env : Env) (keyed : Bool) (e : CE) (body : List Tm) (deps : List Dep)
@@ -478,7 +538,7 @@ def inst : Tm → Path → Env → Store → Made Node
   | .text e, _, env, S => (S, [], .text (e.close env) ((e.close env).reads S) ((e.close env).eval S).text)
   | .el tag as click kids, L, env, S =>
     let r := instL kids L 0 env S
-    (r.1, r.2.1, .el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) r.2.2)
+    (r.1, r.2.1, .el (tag.name env) (newAttrs S env as) (closeOn env click) r.2.2)
   | .ifb c a b, L, env, S =>
     let e := c.close env
     if (e.eval S).truthy then
@@ -490,7 +550,7 @@ def inst : Tm → Path → Env → Store → Made Node
   | .each keyed c body, L, env, S =>
     let e := c.close env
     let r := forKeys (fun k S =>
-      let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S
+      let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) S
       (r.1, r.2.1, Node.item true [] k r.2.2)) (keysOf keyed (e.eval S)) S
     (r.1, r.2.1, .each [] [] L env keyed e body (e.reads S) r.2.2)
   | .comp props script body, L, env, S =>
@@ -511,7 +571,7 @@ end
 /-- The item with key `k` of an each block. -/
 def instItem (keyed : Bool) (e : CE) (body : List Tm) (L : Path) (env : Env) (k : Nat) (S : Store) :
     Made Node :=
-  let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S
+  let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) S
   (r.1, r.2.1, .item true [] k r.2.2)
 
 /-- The content of a branch of an if block. -/
@@ -524,11 +584,18 @@ def instBranch (a b : List Tm) (L : Path) (env : Env) (on : Bool) (S : Store) : 
 def attrsDom (as : List (String × Val)) : List (Str × Str) :=
   as.filterMap fun a => if a.2 = .undef then none else some (a.1.toList, a.2.text.toList)
 
+/-- The nodes that a text or an `{@html}` tag shows. -/
+def leaf : CE → String → List (DNode Unit)
+  | .un (.html ns) _, v => htmlNodes ns v.toList
+  | _, v => [.text v.toList]
+
 mutual
-/-- The DOM nodes of a node of the machine, with the comments that hydration left in the document. -/
+/-- The DOM nodes of a node of the machine, with the comments that hydration left in the document. The elements of
+    `<svelte:head>` and `<svelte:window>` stand in the tree at their places; `liveL` and `piecesL` give the children of the target
+    and the contents of `document.head`. -/
 def domN : Node → List (DNode Unit)
-  | .text _ _ v => [.text v.toList]
-  | .el tag as _ kids => [.element .html tag.toList (attrsDom (as.map fun a => (a.name, a.v))) [] (domL kids)]
+  | .text e _ v => leaf e v
+  | .el tag as _ kids => [.element tag.ns tag.name.toList (attrsDom (as.map fun a => (a.name, a.v))) [] (domL kids)]
   | .ifb o c _ _ _ _ _ _ _ kids => o.map .comment ++ domL kids ++ c.map .comment
   | .each o c _ _ _ _ _ _ items => o.map .comment ++ domL items ++ c.map .comment
   | .item _ c _ kids => domL kids ++ c.map .comment
@@ -825,18 +892,18 @@ def flushN : Nat → Store → Node → Made Node × Bool
 /-! ## Events and operations -/
 
 mutual
-/-- The elements in document order, each with the handlers that a click on it calls: its own, then those of
-    its ancestors (`up`), from the inside out (sec-event-dispatch: bubbling). -/
-def handlers (up : List (List CAct)) : Node → List (List (List CAct))
-  | .text .. => []
-  | .el _ _ click kids => (click.toList ++ up) :: handlersL (click.toList ++ up) kids
+/-- The elements in document order, each with its handlers, below its ancestors (`up`), from the inside out; also those that an
+    `{@html}` tag inserts. -/
+def handlers (up : Row (List CAct)) : Node → List (Row (List CAct))
+  | .text e _ v => rowsL up (leaf e v)
+  | .el tag _ click kids => ((tag, click) :: up) :: handlersL ((tag, click) :: up) kids
   | .ifb _ _ _ _ _ _ _ _ _ kids => handlersL up kids
   | .each _ _ _ _ _ _ _ _ items => handlersL up items
   | .item _ _ _ kids => handlersL up kids
   | .inst _ _ _ tpl _ => handlersL up tpl
 
 /-- `handlers` of a list. -/
-def handlersL (up : List (List CAct)) : List Node → List (List (List CAct))
+def handlersL (up : Row (List CAct)) : List Node → List (Row (List CAct))
   | [] => []
   | n :: ns => handlers up n ++ handlersL up ns
 end
@@ -853,14 +920,25 @@ structure St where
 def St.dom (st : St) : List (DNode Unit) :=
   st.before ++ (match st.tree with | some n => domN n | none => []) ++ st.after
 
-/-- An operation from outside: a click on the element number `i` of the component, in document order; a
+/-- An operation from outside: a click on the element number `i` of the target, in document order, or any event
+    (`Event`); a
     write of a source by other code; `flushSync()` with a bound on the batches; `unmount`. -/
 inductive Op where
   | click (i : Nat)
+  | event (e : Event)
   | write (s : Src) (v : Val)
   | flush (k : Nat)
   | unmount
 deriving Repr
+
+/-- The event that an operation dispatches. -/
+def Op.fires : Op → Option Event
+  | .click i => some ⟨.el i, "click", true⟩
+  | .event e => some e
+  | _ => none
+
+/-- An event: the functions of the handlers that it calls run one after the other (sec-dispatching-delegated-handlers). -/
+def fire (e : Event) (n : Node) (S : Store) : Ran := runActs none true (dispatch e (handlers [] n)).flatten S
 
 /-- An operation: the new state and the side effects. The writes of a handler schedule effects and run
     none. -/
@@ -870,9 +948,8 @@ def Op.run (o : Op) (st : St) : St × List Ev :=
     | .write s v => ({ st with S := st.S.set s v }, [])
     | _ => (st, [])
   | some n => match o with
-    | .click i =>
-      let r := runActs none true ((handlers [] n)[i]?.getD []).flatten st.S
-      ({ st with S := r.1 }, r.2.1)
+    | .click i => let r := fire ⟨.el i, "click", true⟩ n st.S; ({ st with S := r.1 }, r.2.1)
+    | .event e => let r := fire e n st.S; ({ st with S := r.1 }, r.2.1)
     | .write s v => ({ st with S := st.S.set s v }, [])
     | .flush k =>
       let r := flushN k st.S n
@@ -914,17 +991,26 @@ def runClient (p : App) (ops : List Op) : St × Trace :=
 
 /-! ## The server -/
 
+/-- The server output of a text (nothing for the empty one, text.server.empty), and of an `{@html}` tag: its value, verbatim,
+    between markers (html-tag.server). -/
+def srvLeaf (M : Markers) : CE → String → List (DNode Unit)
+  | .un (.html ns) _, v => rootOut M .html [rawNode ns v.toList]
+  | _, v => if v = "" then [] else [.text v.toList]
+
+/-- The content of an element in the server output: that of `<svelte:head>` is between markers. -/
+def inTag (M : Markers) (tag : EName) (ns : List (DNode Unit)) : List (DNode Unit) :=
+  if tag.name = headTag then rootOut M .head ns else ns
+
 mutual
 /-- Server rendering of a template node (sec-renderinstance): the script runs, but no effect
     (effect.server); an empty text has no serialization; blocks and components are between hydration
     markers (sec-hydration-markers). Handlers are omitted (event.server.omitted). -/
 def srv (M : Markers) : Tm → Path → Env → Store → Store × List (DNode Unit)
-  | .text e, _, env, S =>
-    let v := ((e.close env).eval S).text
-    (S, if v = "" then [] else [.text v.toList])
+  | .text e, _, env, S => (S, srvLeaf M (e.close env) ((e.close env).eval S).text)
   | .el tag as _ kids, L, env, S =>
     let r := srvL M kids L 0 env S
-    (r.1, [.element .html (tag.name env).toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] r.2])
+    (r.1, [.element (tag.name env).ns (tag.name env).name.toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) []
+      (inTag M (tag.name env) r.2)])
   | .ifb c a b, L, env, S =>
     if ((c.close env).eval S).truthy then
       let r := srvL M a (L ++ [0]) 0 env S
@@ -934,7 +1020,7 @@ def srv (M : Markers) : Tm → Path → Env → Store → Store × List (DNode U
       (r.1, blk1 M .ifF r.2)
   | .each keyed c body, L, env, S =>
     let e := c.close env
-    let r := srvKeys (fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S)
+    let r := srvKeys (fun k S => srvL M body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) S)
       (keysOf keyed (e.eval S)) S
     (r.1, rootOut M .each (itemsOut M r.2))
   | .comp props script body, L, env, S =>
@@ -960,65 +1046,102 @@ def srvKeys (f : Nat → Store → Store × List (DNode Unit)) : List Nat → St
     (y.1, x.2 :: y.2)
 end
 
-/-- The nodes of the server output: the component between the markers of the root. -/
-def bodyNodes (M : Markers) (p : App) : List (DNode Unit) :=
-  rootOut M .root (srv M p.tm [] [] .empty).2
+/-- The server output: the component between the markers of the root, with the elements of `<svelte:head>` at their places. -/
+def outNodes (M : Markers) (p : App) : List (DNode Unit) := rootOut M .root (srv M p.tm [] [] .empty).2
+
+/-- The nodes of the body, with the nodes of the `{@html}` tags. -/
+def bodyNodes (M : Markers) (p : App) : List (DNode Unit) := liveL true (outNodes M p)
+
+/-- The contents of the `<svelte:head>` elements in the head (svelte-head.server.order). -/
+def headPieces (M : Markers) (p : App) : List (List (DNode Unit)) := piecesL true (outNodes M p)
 
 /-- `render(component, { props }).body` (sec-render): the HTML text. -/
-def render (M : Markers) (p : App) : Str := serList (bodyNodes M p)
+def render (M : Markers) (p : App) : Str := serList (liveL false (outNodes M p))
+
+/-- `render(component, { props }).head` (svelte-head.server): the HTML text. -/
+def renderHead (M : Markers) (p : App) : Str := serList (piecesL false (outNodes M p)).flatten
 
 /-! ## Hydration -/
 
+/-- Where hydration is: the nodes at the current place, and the contents of the `<svelte:head>` elements in
+    `document.head`, that it has not visited. -/
+structure Cur where
+  here : List (DNode Unit)
+  heads : List (List (DNode Unit))
+
 /-- What hydration made, and the nodes that it has not visited, or nothing if the nodes are not those that
     the server renders for the component (sec-hydration-mismatch, which this model leaves out). -/
-abbrev HOut (α : Type) := Made α × List (DNode Unit)
+abbrev HOut (α : Type) := Made α × Cur
 
 /-- Claim a comment with the data `m`. -/
 def claimC (m : Str) : List (DNode Unit) → Option (List (DNode Unit))
   | .comment d :: rest => if d = m then some rest else none
   | _ => none
 
+/-- Claim a comment at the current place. -/
+def Cur.claim (m : Str) (c : Cur) : Option Cur := (claimC m c.here).map fun ns => ⟨ns, c.heads⟩
+
 /-- Claim the content between the opening marker of a branch and the markers of its end. -/
-def claimBlk {α : Type} (M : Markers) (b : Branch) (f : List (DNode Unit) → Option (HOut α)) (ns : List (DNode Unit)) :
-    Option (HOut α) := do
-  let ns ← claimC (M.opening b) ns
-  let r ← f ns
-  let ns ← claimC M.sep r.2
-  let ns ← claimC M.close ns
-  pure (r.1, ns)
+def claimBlk {α : Type} (M : Markers) (b : Branch) (f : Cur → Option (HOut α)) (c : Cur) : Option (HOut α) := do
+  let c ← c.claim (M.opening b)
+  let r ← f c
+  let c ← r.2.claim M.sep
+  let c ← c.claim M.close
+  pure (r.1, c)
 
 /-- Hydrate the item of each key, in order; the comment that ends an item is claimed with it. -/
-def hydKeys (M : Markers) (f : Nat → Store → List (DNode Unit) → Option (HOut Node)) :
-    List Nat → Store → List (DNode Unit) → Option (HOut (List Node))
-  | [], S, ns => some ((S, [], []), ns)
-  | k :: ks, S, ns => do
-    let x ← f k S ns
-    let ns ← claimC M.sep x.2
-    let y ← hydKeys M f ks x.1.1 ns
+def hydKeys (M : Markers) (f : Nat → Store → Cur → Option (HOut Node)) : List Nat → Store → Cur → Option (HOut (List Node))
+  | [], S, c => some ((S, [], []), c)
+  | k :: ks, S, c => do
+    let x ← f k S c
+    let c ← x.2.claim M.sep
+    let y ← hydKeys M f ks x.1.1 c
     pure ((y.1.1, x.1.2.1 ++ y.1.2.1, x.1.2.2 :: y.1.2.2), y.2)
+
+/-- Claim the nodes of a text with the value `v`: an empty one, which the server output does not show, is created. An `{@html}`
+    tag adopts the nodes of its value between its markers (html-tag.hydrate.adopt). -/
+def hydLeaf (M : Markers) : CE → String → Cur → Option Cur
+  | .un (.html ns) _, v, c => do
+    let c ← c.claim (M.opening .html)
+    let ns ← claimNodes (htmlNodes ns v.toList) c.here
+    Cur.claim M.close ⟨ns, c.heads⟩
+  | _, v, c =>
+    if v = "" then some c
+    else match c.here with
+      | .text d :: rest => if d = v.toList then some ⟨rest, c.heads⟩ else none
+      | _ => none
+
+/-- Hydrate an element. A DOM element claims an element with its name and its attributes, and its content (`f`) claims the
+    children. The content of `<svelte:head>` claims the next content in `document.head` (svelte-head.hydrate). The other special
+    elements claim nothing (svelte-window.hydrate): they have no content. -/
+def hydTag (M : Markers) (tag : EName) (as : List (Str × Str)) (f : Cur → Option (HOut (List Node))) (c : Cur) :
+    Option (HOut (List Node)) :=
+  if tag.name = headTag then match c.heads with
+    | p :: hs => do
+      let p ← claimC (M.opening .head) p
+      let r ← f ⟨p, hs⟩
+      let q ← claimC M.close r.2.here
+      if q.isEmpty then pure (r.1, ⟨c.here, r.2.heads⟩) else none
+    | [] => none
+  else if special tag.name.toList then f c
+  else match c.here with
+    | .element ns name at' _ cs :: rest =>
+      if ns = tag.ns ∧ name = tag.name.toList ∧ at' = as then do
+        let r ← f ⟨cs, c.heads⟩
+        if r.2.here.isEmpty then pure (r.1, ⟨rest, r.2.heads⟩) else none
+      else none
+    | _ => none
 
 mutual
 /-- Hydration of a template node (sec-hydratenode): as `inst`, but the DOM nodes are taken from the list, in
-    order. A text claims a text node, and an empty text, which the server output does not show, is created.
-    An element claims an element with its name and its attributes, and its content claims the children. -/
-def hyd (M : Markers) : Tm → Path → Env → Store → List (DNode Unit) → Option (HOut Node)
-  | .text e, _, env, S, ns =>
+    order (`hydLeaf`, `hydTag`). -/
+def hyd (M : Markers) : Tm → Path → Env → Store → Cur → Option (HOut Node)
+  | .text e, _, env, S, c =>
     let v := ((e.close env).eval S).text
-    let n : Node := .text (e.close env) ((e.close env).reads S) v
-    if v = "" then some ((S, [], n), ns)
-    else match ns with
-      | .text d :: rest => if d = v.toList then some ((S, [], n), rest) else none
-      | _ => none
-  | .el tag as click kids, L, env, S, ns =>
-    match ns with
-    | .element _ name at' _ cs :: rest =>
-      if name = (tag.name env).toList ∧ at' = attrsDom (as.map fun a => (a.1, (a.2.close env).eval S)) then do
-        let r ← hydL M kids L 0 env S cs
-        if r.2.isEmpty then
-          pure ((r.1.1, r.1.2.1, .el (tag.name env) (newAttrs S env as) (click.map (·.map (Act.close env))) r.1.2.2), rest)
-        else none
-      else none
-    | _ => none
+    (hydLeaf M (e.close env) v c).map fun c => ((S, [], .text (e.close env) ((e.close env).reads S) v), c)
+  | .el tag as click kids, L, env, S, c => do
+    let r ← hydTag M (tag.name env) (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) (hydL M kids L 0 env S) c
+    pure ((r.1.1, r.1.2.1, .el (tag.name env) (newAttrs S env as) (closeOn env click) r.1.2.2), r.2)
   | .ifb c a b, L, env, S, ns => do
     let e := c.close env
     if (e.eval S).truthy then
@@ -1029,11 +1152,11 @@ def hyd (M : Markers) : Tm → Path → Env → Store → List (DNode Unit) → 
       pure ((r.1.1, r.1.2.1, .ifb [M.opening .ifF] [M.sep, M.close] L env e a b (e.reads S) false r.1.2.2), r.2)
   | .each keyed c body, L, env, S, ns => do
     let e := c.close env
-    let ns ← claimC (M.opening .each) ns
+    let ns ← ns.claim (M.opening .each)
     let r ← hydKeys M (fun k S ns => do
-      let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) S ns
+      let r ← hydL M body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) S ns
       pure ((r.1.1, r.1.2.1, Node.item true [M.sep] k r.1.2.2), r.2)) (keysOf keyed (e.eval S)) S ns
-    let ns ← claimC M.close r.2
+    let ns ← r.2.claim M.close
     pure ((r.1.1, r.1.2.1, .each [M.opening .each] [M.close] L env keyed e body (e.reads S) r.1.2.2), ns)
   | .comp props script body, L, env, S, ns => do
     let penv := propEnv env props
@@ -1042,7 +1165,7 @@ def hyd (M : Markers) : Tm → Path → Env → Store → List (DNode Unit) → 
     pure ((r.1.1, x.evs ++ r.1.2.1, .inst [M.opening .comp] [M.sep, M.close] x.pres r.1.2.2 x.lates), r.2)
 
 /-- `hyd` of a fragment. -/
-def hydL (M : Markers) : List Tm → Path → Nat → Env → Store → List (DNode Unit) → Option (HOut (List Node))
+def hydL (M : Markers) : List Tm → Path → Nat → Env → Store → Cur → Option (HOut (List Node))
   | [], _, _, _, S, ns => some ((S, [], []), ns)
   | t :: ts, L, i, env, S, ns => do
     let x ← hyd M t (L ++ [i]) env S ns
@@ -1059,33 +1182,36 @@ def findRoot (M : Markers) : List (DNode Unit) → Option (List (DNode Unit) × 
     | none => (findRoot M ns).map fun r => (n :: r.1, r.2)
 
 /-- `hydrate(component, { target, props })` (sec-hydrate) on a target with the children `ns`; `none` if they
-    are not the server output of the component. The markers of the root stay. -/
-def hydrateApp (M : Markers) (p : App) (ns : List (DNode Unit)) : Option (St × List Ev) := do
+    are not the server output of the component. The markers of the root stay. `hs` are the contents of the `<svelte:head>`
+    elements in `document.head`. -/
+def hydrateApp (M : Markers) (p : App) (ns : List (DNode Unit)) (hs : List (List (DNode Unit)) := []) : Option (St × List Ev) := do
   let r ← findRoot M ns
-  let x ← hyd M p.tm [] [] .empty r.2
-  let rest ← claimC M.close x.2
+  let x ← hyd M p.tm [] [] .empty ⟨r.2, hs⟩
+  let rest ← claimC M.close x.2.here
   pure (⟨x.1.1, some x.1.2.2, r.1 ++ [.comment (M.opening .root)], .comment M.close :: rest⟩, x.1.2.1)
 
 /-- A component that is hydrated: `hydrate`, then the operations. -/
-def runHydrate (M : Markers) (p : App) (ns : List (DNode Unit)) (ops : List Op) : Option (St × Trace) :=
-  (hydrateApp M p ns).map fun h =>
+def runHydrate (M : Markers) (p : App) (ns : List (DNode Unit)) (ops : List Op) (hs : List (List (DNode Unit)) := []) :
+    Option (St × Trace) :=
+  (hydrateApp M p ns hs).map fun h =>
     let r := runOps ops h.1
     (r.1, (h.2, h.1.dom) :: r.2)
 
 /-! ## The declarative side -/
 
 mutual
-/-- The DOM of a template node for the values of the sources `S` (sec-instantiatefragment): a function of
+/-- The DOM of a template node for the values of the sources `S` (sec-instantiatefragment), without comments: a function of
     the program and of the current values alone. -/
 def view (S : Store) : Tm → Path → Env → List (DNode Unit)
-  | .text e, _, env => [.text ((e.close env).eval S).text.toList]
+  | .text e, _, env => stripList (leaf (e.close env) ((e.close env).eval S).text)
   | .el tag as _ kids, L, env =>
-    [.element .html (tag.name env).toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) [] (viewL S kids L 0 env)]
+    [.element (tag.name env).ns (tag.name env).name.toList (attrsDom (as.map fun a => (a.1, (a.2.close env).eval S))) []
+      (viewL S kids L 0 env)]
   | .ifb c a b, L, env =>
     if ((c.close env).eval S).truthy then viewL S a (L ++ [0]) 0 env else viewL S b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
     (keysOf keyed ((c.close env).eval S)).flatMap fun k =>
-      viewL S body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])
+      viewL S body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])
   | .comp props script body, L, env => viewL S body L 0 (scriptEnv L (propEnv env props) script)
 
 /-- `view` of a fragment, in order. -/
@@ -1114,7 +1240,7 @@ def effs (S : Store) : Tm → Path → Env → List Spec
     if ((c.close env).eval S).truthy then effsL S a (L ++ [0]) 0 env else effsL S b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
     (keysOf keyed ((c.close env).eval S)).flatMap fun k =>
-      effsL S body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])
+      effsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])
   | .comp props script body, L, env =>
     scriptEffs true L 0 (propEnv env props) script ++
       effsL S body L 0 (scriptEnv L (propEnv env props) script) ++
@@ -1132,14 +1258,14 @@ end
 def CE.srcs : CE → List Src
   | .lit _ => []
   | .get s => [s]
-  | .memo e | .prop e | .nth e _ | .un _ e => e.srcs
+  | .memo _ e | .prop e | .nth e _ | .un _ e => e.srcs
   | .add a b | .cat a b | .eq a b => a.srcs ++ b.srcs
   | .cond c a b => c.srcs ++ a.srcs ++ b.srcs
 
 /-- The sources behind the deriveds and the item variables that occur in an expression. -/
 def CE.hidden : CE → List Src
   | .lit _ | .get _ => []
-  | .memo e => e.srcs
+  | .memo _ e => e.srcs
   | .prop e | .nth e _ | .un _ e => e.hidden
   | .add a b | .cat a b | .eq a b => a.hidden ++ b.hidden
   | .cond c a b => c.hidden ++ a.hidden ++ b.hidden
@@ -1148,14 +1274,14 @@ def CE.hidden : CE → List Src
 def CE.item : CE → Bool
   | .lit _ | .get _ => false
   | .nth _ _ => true
-  | .memo e | .prop e | .un _ e => e.item
+  | .memo _ e | .prop e | .un _ e => e.item
   | .add a b | .cat a b | .eq a b => a.item || b.item
   | .cond c a b => c.item || a.item || b.item
 
 /-- A derived that reads the item variable of an item without a key occurs in the expression. -/
 def CE.itemDerived : CE → Bool
-  | .lit _ | .get _ | .memo (.nth _ _) | .nth _ _ => false
-  | .memo e => e.item
+  | .lit _ | .get _ | .memo _ (.nth _ _) | .nth _ _ => false
+  | .memo _ e => e.item
   | .prop e | .un _ e => e.itemDerived
   | .add a b | .cat a b | .eq a b => a.itemDerived || b.itemDerived
   | .cond c a b => c.itemDerived || a.itemDerived || b.itemDerived
@@ -1166,16 +1292,16 @@ def CE.plain (ls : List Src) : CE → Bool
   | .lit (.list _) => false
   | .lit _ => true
   | .get s => !ls.contains s
-  | .memo e | .prop e => e.plain ls
+  | .memo _ e | .prop e => e.plain ls
   | .nth e _ => e.flow ls
-  | .un _ _ => false
+  | .un f e => f.scalar && e.plain ls
   | .add a b | .cat a b | .eq a b => a.plain ls && b.plain ls
   | .cond c a b => c.plain ls && a.plain ls && b.plain ls
 
 /-- The value may be an array, but no array is compared or shown. -/
 def CE.flow (ls : List Src) : CE → Bool
   | .lit _ | .get _ => true
-  | .memo e | .prop e => e.flow ls
+  | .memo _ e | .prop e => e.flow ls
   | .nth e _ => e.flow ls
   | .un _ e => e.plain ls
   | .add a b | .cat a b | .eq a b => a.plain ls && b.plain ls
@@ -1215,11 +1341,11 @@ mutual
 def sites (cs : List CE) : Tm → Path → Env → List Site
   | .text e, _, env => [.shown (e.close env)]
   | .el _ as click kids, L, env =>
-    as.map (fun a => .shown (a.2.close env)) ++ click.toList.map (fun fn => .click (fn.map (Act.close env))) ++
+    as.map (fun a => .shown (a.2.close env)) ++ (closeOn env click).map (fun h => .click h.fn) ++
       sitesL cs kids L 0 env
   | .ifb c a b, L, env => .cond (c.close env) :: (sitesL cs a (L ++ [0]) 0 env ++ sitesL cs b (L ++ [1]) 0 env)
   | .each keyed c body, L, env => .coll (c.close env) (cs.contains (c.close env)) ::
-    sitesL (if keyed then cs else c.close env :: cs) body (L ++ [0]) 0 (env ++ [itemOf keyed (c.close env) 0])
+    sitesL (if keyed then cs else c.close env :: cs) body (L ++ [0]) 0 (env ++ [itemOf L keyed (c.close env) 0])
   | .comp props script body, L, env =>
     scriptSites L (propEnv env props) script ++ sitesL cs body L 0 (scriptEnv L (propEnv env props) script)
 
@@ -1308,7 +1434,7 @@ def insts (S : Store) : Tm → Path → Env → List Instance
     if ((c.close env).eval S).truthy then instsL S a (L ++ [0]) 0 env else instsL S b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
     (keysOf keyed ((c.close env).eval S)).flatMap fun k =>
-      instsL S body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])
+      instsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])
   | .comp props script body, L, env =>
     ⟨L, propEnv env props, script⟩ :: instsL S body L 0 (scriptEnv L (propEnv env props) script)
 

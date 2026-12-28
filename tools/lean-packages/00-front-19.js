@@ -161,7 +161,7 @@ function mNode(sc, n) {
 		return { text: { e: parts.reduce((/** @type {any} */ a, /** @type {any} */ b) => ({ cat: { a, b } })) } };
 	}
 	if (n.el) return { el: { tag: n.el, ...mElement(sc, n) } };
-	if ('dyn' in n) return { dyn: { this: mExp(sc, n.dyn), ...mElement(more(sc, '#element'), n) } };
+	if ('dyn' in n) return { dyn: { ns: 'html', this: mExp(sc, n.dyn), ...mElement(more(sc, '#element'), n) } };
 	if ('if' in n) return { ifb: { c: mExp(sc, n.if), a: mFragment(sc, n.a), b: mFragment(sc, n.b) } };
 	if (n.each) return { each: { keyed: n.keyed, e: mExp(sc, n.each), body: mFragment(more(sc, n.as), n.body) } };
 	if ('key' in n) return { key: { e: mExp(sc, n.key), body: mFragment(more(sc, '#key'), n.body) } };

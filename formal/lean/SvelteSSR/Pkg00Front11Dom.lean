@@ -120,20 +120,20 @@ theorem newItem_ok (keyed : Bool) (e : CE) (body : List Tm) (L : Path) (env : En
     Parts L (· ∈ ks) S r.1 ∧
       All2 (fun k o => ((List.lookup k old).isSome = true ∧ o = none) ∨ ((List.lookup k old).isSome = false ∧
         ∃ n, o = some n ∧ RepItem (now r.1 Fresh) body L env keyed e k n ∧
-          ∀ I ∈ instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf keyed e k]), InitOk r.1 I)) ks r.2.2 ∧
+          ∀ I ∈ instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]), InitOk r.1 I)) ks r.2.2 ∧
       (r.2.1 = ks.flatMap fun k => if (List.lookup k old).isSome then []
-        else logOf r.1 (instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf keyed e k]))) ∧
+        else logOf r.1 (instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]))) ∧
       Same (fun s => ∀ k ∈ ks, (List.lookup k old).isSome = false →
-        ∀ I ∈ instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf keyed e k]), s.1 ≠ I.L) S r.1 := by
-  have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf keyed e k]) := fun k => envIn_item he keyed hc k
+        ∀ I ∈ instsL r.1 body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]), s.1 ≠ I.L) S r.1 := by
+  have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf L keyed e k]) := fun k => envIn_item he keyed hc k
   refine forKeys_ok L (newItem keyed e body L env old)
     (fun S' k o => ((List.lookup k old).isSome = true ∧ o = none) ∨ ((List.lookup k old).isSome = false ∧
         ∃ n, o = some n ∧ RepItem (now S' Fresh) body L env keyed e k n ∧
-          ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed e k]), InitOk S' I))
+          ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]), InitOk S' I))
     (fun S' k => if (List.lookup k old).isSome then []
-        else logOf S' (instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed e k])))
+        else logOf S' (instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed e k])))
     (fun S' k s => (List.lookup k old).isSome = false →
-        ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed e k]), s.1 ≠ I.L)
+        ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]), s.1 ≠ I.L)
     (fun k o S1 S2 hs => ⟨?_, ?_⟩) (fun k S1 S2 hs s h => by rwa [insts_sameL body _ 0 _ (hi k) hs])
     ks hn S (fun k _ S' _ => ?_)
   · rw [← insts_sameL body _ 0 _ (hi k) hs, (logOf_same hs (insts_atL S1 body _ 0 _ (hi k))).1]
@@ -255,7 +255,7 @@ theorem trav_ok : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store), En
     obtain ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, w, h1, h2⟩ := h
     have he' : EnvIn (Up L) env := he.mono fun _ => out_up
     have hc' := close_in he' c
-    have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf keyed (c.close env) k]) := fun k => envIn_item he' keyed hc' k
+    have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf L keyed (c.close env) k]) := fun k => envIn_item he' keyed hc' k
     have hI : ∀ k n S S', Same (Near (L ++ [k])) S S' → Ext S S' →
         RepItem (sett S g) body L env keyed (c.close env) k n → RepItem (sett S' g) body L env keyed (c.close env) k n := by
       rintro k n S S' hs hx ⟨m, kids, rfl, h⟩
@@ -344,7 +344,7 @@ theorem rep_view {K : Seen} {S : Store} (hK : ∀ ds e v, K.e ds e v → v = e.e
   | .text e, L, env, n, h => by
     cases n <;> simp only [Rep] at h
     obtain ⟨rfl, w, h1, rfl⟩ := h
-    simp [domN, view, stripList, stripNode, hK _ _ _ h1]
+    simp [domN, view, hK _ _ _ h1]
   | .el tag as click kids, L, env, n, h => by
     cases n <;> simp only [Rep] at h
     obtain ⟨rfl, rfl, h3, h4⟩ := h
@@ -521,7 +521,7 @@ theorem user_rep {K : Seen} (hK : ∀ x, K.g x) (S1 : Store) (d : List (DNode Un
     rename_i items
     generalize keysOf keyed w = ks at h3
     have hi : ∀ (b : Bool) (S : Store), All2 (fun k n => ∃ (m : Bool × List Str) (kids : List Node),
-        n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) kids) ks
+        n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) kids) ks
         (userI S1 d b items S).2.2 := by
       intro b
       induction h3 with
@@ -655,6 +655,7 @@ theorem reach_ok {p : App} {st : St} (h : Reach p st) : (∀ n, st.tree = some n
     · rename_i n hn
       cases o with
       | click i => exact ⟨fun m hm => mounted_ext (ih m hm) (runActs_ext _ _ _ _), i1, i2⟩
+      | event e => exact ⟨fun m hm => mounted_ext (ih m hm) (runActs_ext _ _ _ _), i1, i2⟩
       | write s v => exact ⟨fun m hm => mounted_ext (ih m hm) (ext_set _ _ _), i1, i2⟩
       | flush k => exact ⟨fun m hm => by cases hm; exact (flush_ok k (ih n hn)).1, i1, i2⟩
       | unmount => exact ⟨fun m hm => (by cases hm), i1, i2⟩
@@ -685,9 +686,11 @@ theorem client_unmount {p : App} {st : St} (h : Reach p st) : (Op.unmount.run st
   split <;> simp_all [St.dom]
 
 /-- A write or an event changes no DOM before the flush (batch.coalesce). -/
-theorem client_waits (st : St) (o : Op) (h : (∃ i, o = .click i) ∨ ∃ s v, o = .write s v) :
+theorem client_waits (st : St) (o : Op) (h : (∃ e, o.fires = some e) ∨ ∃ s v, o = .write s v) :
     (o.run st).1.dom = st.dom := by
-  rcases h with ⟨i, rfl⟩ | ⟨s, v, rfl⟩ <;> unfold Op.run <;> split <;> rfl
+  rcases h with ⟨e, h⟩ | ⟨s, v, rfl⟩
+  · cases o <;> simp only [Op.fires, reduceCtorEq] at h <;> unfold Op.run <;> split <;> rfl
+  · unfold Op.run; split <;> rfl
 
 theorem runActs_noRun (t : Option Tag) (w : Bool) : ∀ (fn : List CAct) (S : Store) (t' : Tag) (l : Nat) (d : List (DNode Unit)),
     .run t' l d ∉ (runActs t w fn S).2.1

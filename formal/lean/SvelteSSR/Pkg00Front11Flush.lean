@@ -24,7 +24,7 @@ theorem reads_memo {S : Store} {e : CE} {v : Val} {cs : List (Src × Nat)} : ∀
     cs = e.cells S ∧ v = e.eval S
   | .lit _, h => by simp [CE.reads] at h
   | .get _, h => by simp [CE.reads] at h
-  | .memo _, h => by simp [CE.reads] at h; obtain ⟨rfl, rfl, rfl⟩ := h; exact ⟨rfl, rfl⟩
+  | .memo _ _, h => by simp [CE.reads] at h; obtain ⟨rfl, rfl, rfl⟩ := h; exact ⟨rfl, rfl⟩
   | .prop e', h => reads_memo (e' := e') h
   | .nth e' _, h | .un _ e', h => reads_memo (e' := e') h
   | .add a b, h | .cat a b, h | .eq a b, h => by
@@ -260,21 +260,21 @@ theorem inst_queue (re : Bool) : ∀ (t : Tm) (L : Path) (env : Env) (S : Store)
     simp only [inst, queueN, lateN]
     generalize keysOf keyed _ = ks
     have h : ∀ S, queueL re (forKeys (fun k S =>
-          let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+          let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
           (r.1, r.2.1, Node.item true [] k r.2.2)) ks S).2.2 = lateL (forKeys (fun k S =>
-          let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+          let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
           (r.1, r.2.1, Node.item true [] k r.2.2)) ks S).2.2 ∧ queueI re true (forKeys (fun k S =>
-          let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+          let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
           (r.1, r.2.1, Node.item true [] k r.2.2)) ks S).2.2 ++ queueI re false (forKeys (fun k S =>
-          let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+          let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
           (r.1, r.2.1, Node.item true [] k r.2.2)) ks S).2.2 = lateL (forKeys (fun k S =>
-          let r := instL body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+          let r := instL body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
           (r.1, r.2.1, Node.item true [] k r.2.2)) ks S).2.2 := by
       induction ks with
       | nil => exact fun _ => ⟨rfl, rfl⟩
       | cons k ks ih =>
         intro S
-        have h1 := inst_queueL re body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) S
+        have h1 := inst_queueL re body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) S
         simp only [forKeys, queueL, queueI, lateL, lateN, queueN, Node.isNew, ite_true, h1, reduceCtorEq, ite_false,
           List.nil_append, List.append_assoc, ih, and_self]
     split
@@ -437,7 +437,7 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
     have hv : (c.close env).eval S = (c.close env).eval Sf :=
       (eval_same hw.2 (close_in (he.mono fun _ => out_not) c)).1.trans
         (eval_same hsf (hc'.mono fun _ => up_near)).1
-    have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf keyed (c.close env) k]) := fun k => envIn_item he' keyed hc' k
+    have hi : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf L keyed (c.close env) k]) := fun k => envIn_item he' keyed hc' k
     have hn : ∀ {S' : Store} (i : Nat), Same (Near L) S' Sf → Same (Near (L ++ [i])) S' Sf := fun i h =>
       h.mono fun _ => near_of_below (List.prefix_append ..)
     cases n <;> simp only [Rep] at h
@@ -446,9 +446,9 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
     -- an item that stays
     have hold : ∀ k n, RepItem (sett S0 g) body L env keyed (c.close env) k n → ∀ S', Ext S0 S' →
         (Within (L ++ [k]) S' (trav n S').1 ∧ (trav n S').2.2.isNew = false) ∧ ∀ Sf, Same (Near (L ++ [k])) (trav n S').1 Sf →
-          Did U S' Sf (updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-            (newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-            (turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+          Did U S' Sf (updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+            (newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+            (turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
             ((trav n S').1, (trav n S').2.1, queueN re (trav n S').2.2) := by
       rintro k _ ⟨m, kids, rfl, h⟩ S' hx
       simp only [trav, queueN]
@@ -465,10 +465,10 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
           (by rintro k _ ⟨m, kids, rfl, _⟩; rfl) h2 k with ⟨hk, _, _, _, hf⟩ | ⟨hk, hf⟩ <;> simp [hf, hk]
       obtain ⟨n1, n2, n3, n4⟩ := newItem_ok keyed (c.close env) body L env (travI items) he' hc' hkn S
       have hvis := visit_ev re L S0 U (fun k => !decide (k ∈ keysOf keyed ((c.close env).eval S0)))
-        (fun Sf k => updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-        (fun Sf k => newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-        (fun Sf k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-        (fun Sf k => (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])).map (·, true)) _
+        (fun Sf k => updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+        (fun Sf k => newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+        (fun Sf k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+        (fun Sf k => (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])).map (·, true)) _
         ((forKeys (newItem keyed (c.close env) body L env (travI items)) (keysOf keyed ((c.close env).eval S)) S).2.2.zip
           ((keysOf keyed ((c.close env).eval S)).map (List.lookup · (travI items)))) hkn
         (forKeys (newItem keyed (c.close env) body L env (travI items)) (keysOf keyed ((c.close env).eval S)) S).1
@@ -532,18 +532,18 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
       · by_cases hre : re = true
         · simp only [queueN, ite_eq_left hre]
           rw [flat_congr (g := fun k => if (!decide (k ∈ keysOf keyed ((c.close env).eval S0))) = true then
-              (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])).map (·, true)
-              else turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+              (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])).map (·, true)
+              else turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
             (fun k _ => by by_cases hk : k ∈ keysOf keyed ((c.close env).eval S0) <;> simp [hk])]
           exact g7
         simp only [queueN, ite_eq_right hre]
         refine .append ?_ ?_
         · rw [flat_congr (g := fun k => if (!decide (k ∈ keysOf keyed ((c.close env).eval S0))) = true then
-              (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])).map (·, true) else [])
+              (lateEffsL Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])).map (·, true) else [])
             (fun k _ => by by_cases hk : k ∈ keysOf keyed ((c.close env).eval S0) <;> simp [hk])]
           exact g5
         · rw [flat_congr (g := fun k => if (!decide (k ∈ keysOf keyed ((c.close env).eval S0))) = true then []
-              else turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+              else turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
             (fun k _ => by by_cases hk : k ∈ keysOf keyed ((c.close env).eval S0) <;> simp [hk])]
           exact g6
     · have hd' := hd
@@ -551,9 +551,9 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
       simp only [hd, Bool.false_eq_true, ite_false] at hsf ⊢
       rw [← eval_clean hx (by simpa using hd')]
       have hvis := visit_ev re L S0 U (fun _ => false)
-        (fun Sf k => updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-        (fun Sf k => newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
-        (fun Sf k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+        (fun Sf k => updL late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+        (fun Sf k => newsL S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
+        (fun Sf k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
         (fun _ _ => []) _
         (items.map fun n => (none, some (trav n))) (keysOf_nodup keyed ((c.close env).eval S0)) S
         (all2_map _ (h2.imp fun k _ n _ hr => .inr ⟨rfl, rfl, trav n, rfl, fun S' hS => hold k n hr S' (hx.trans hS)⟩))
@@ -571,14 +571,14 @@ theorem trav_ev : ∀ (t : Tm) (L : Path) (env : Env) (n : Node) (S : Store),
         simp only [hks, ite_true]; exact hI
       · by_cases hre : re = true
         · simp only [queueN, ite_eq_left hre]
-          rw [flat_congr (g := fun k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+          rw [flat_congr (g := fun k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
             (fun k hk => by simp [hk])]
           simpa using g7
         simp only [queueN, ite_eq_right hre]
         refine .append ?_ ?_
         · rw [flat_congr (g := fun _ => []) (fun k hk => by simp [hk])]
           simpa using g5
-        · rw [flat_congr (g := fun k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+        · rw [flat_congr (g := fun k => turnsL re late S0 Sf body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
             (fun k hk => by simp [hk])]
           simpa using g6
   | .comp props script body, L, env, n, S, he, hx, h, Sf, hsf => by

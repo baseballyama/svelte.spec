@@ -57,7 +57,7 @@ theorem Same.mono {P Q : Src → Prop} {a b : Store} (h : Same P a b) (hq : ∀ 
 def CE.In (P : Src → Prop) : CE → Prop
   | .lit _ => True
   | .get s => P s
-  | .memo e | .prop e | .nth e _ | .un _ e => e.In P
+  | .memo _ e | .prop e | .nth e _ | .un _ e => e.In P
   | .add a b | .cat a b | .eq a b => a.In P ∧ b.In P
   | .cond c a b => c.In P ∧ a.In P ∧ b.In P
 
@@ -65,7 +65,7 @@ theorem CE.In.mono {P Q : Src → Prop} (hq : ∀ s, P s → Q s) {e : CE} (h : 
   induction e with
   | lit _ => trivial
   | get s => exact hq s h
-  | memo _ ih | prop _ ih | nth _ _ ih | un _ _ ih => exact ih h
+  | memo _ _ ih | prop _ ih | nth _ _ ih | un _ _ ih => exact ih h
   | add _ _ i1 i2 | cat _ _ i1 i2 | eq _ _ i1 i2 => exact ⟨i1 h.1, i2 h.2⟩
   | cond _ _ _ i0 i1 i2 => exact ⟨i0 h.1, i1 h.2.1, i2 h.2.2⟩
 
@@ -74,7 +74,7 @@ theorem eval_same {P : Src → Prop} {S S' : Store} (hs : Same P S S') : ∀ {e 
     e.eval S = e.eval S' ∧ e.cells S = e.cells S' ∧ e.reads S = e.reads S'
   | .lit _, _ => ⟨rfl, rfl, rfl⟩
   | .get s, h => by simp [CE.eval, CE.cells, CE.reads, hs s h]
-  | .memo e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
+  | .memo _ e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
   | .prop e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
   | .nth e _, h | .un _ e, h => by have := eval_same hs (e := e) h; simp [CE.eval, CE.cells, CE.reads, this]
   | .add a b, h | .cat a b, h | .eq a b, h => by
@@ -92,7 +92,7 @@ theorem eval_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, stale S' (e.re
   | .get s, h => by
     simp [stale, CE.reads, Dep.stale] at h
     exact (he s).2 h.symm
-  | .memo e, h => by
+  | .memo _ e, h => by
     simp [stale, CE.reads, Dep.stale] at h
     exact h.symm
   | .prop e, h => eval_clean he (e := e) h
@@ -145,7 +145,7 @@ theorem reads_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, stale S' (e.r
   | .get s, h => by
     simp [stale, CE.reads, Dep.stale] at h
     simp [CE.reads, core, Dep.core, h]
-  | .memo e, h => by
+  | .memo _ e, h => by
     simp [stale, CE.reads, Dep.stale] at h
     simp [CE.reads, core, Dep.core, h]
   | .prop e, h => reads_clean he (e := e) h
@@ -165,7 +165,7 @@ theorem stale_same {P : Src → Prop} {S0 S S' : Store} (hs : Same P S S') : ∀
     stale S (e.reads S0) = stale S' (e.reads S0)
   | .lit _, _ => rfl
   | .get s, h => by simp [stale, CE.reads, Dep.stale, (hs s h).2]
-  | .memo e, h => by simp [stale, CE.reads, Dep.stale, (eval_same hs (e := e) h).1]
+  | .memo _ e, h => by simp [stale, CE.reads, Dep.stale, (eval_same hs (e := e) h).1]
   | .prop e, h => stale_same hs (e := e) h
   | .nth e _, h | .un _ e, h => stale_same hs (e := e) h
   | .add a b, h | .cat a b, h | .eq a b, h => by
@@ -183,7 +183,7 @@ theorem cells_clean {S S' : Store} (he : Ext S S') : ∀ {e : CE}, ((e.cells S).
   | .get s, h => by
     simp [CE.cells] at h
     exact (he s).2 h.symm
-  | .memo e, h => cells_clean he (e := e) h
+  | .memo _ e, h => cells_clean he (e := e) h
   | .prop e, h => cells_clean he (e := e) h
   | .nth e _, h | .un _ e, h => by simp only [CE.eval, cells_clean he (e := e) h]
   | .add a b, h | .cat a b, h | .eq a b, h => by
@@ -228,8 +228,8 @@ theorem propEnv_in {P : Src → Prop} {env : Env} (h : EnvIn P env) (ps : List (
   · exact close_in h _
   · exact close_in h p.1
 
-theorem itemOf_in {P : Src → Prop} (keyed : Bool) {e : CE} (h : e.In P) (k : Nat) :
-    (itemOf keyed e k).In P := by
+theorem itemOf_in {P : Src → Prop} {L : Path} (keyed : Bool) {e : CE} (h : e.In P) (k : Nat) :
+    (itemOf L keyed e k).In P := by
   cases keyed
   · exact h
   · trivial
@@ -430,7 +430,7 @@ theorem bind_in {L : Path} {env : Env} (h : EnvIn (Decl L env.length) env) (s : 
     exact h'.append (.inr ⟨rfl, Nat.lt_succ_self _⟩)
   | derived e =>
     simp only [Stmt.bind, List.length_append, List.length_singleton]
-    exact h'.append (e := .memo _) (close_in h' e)
+    exact h'.append (e := .memo _ _) (close_in h' e)
   | log l e => exact h
   | eff k l fn td => exact h
 

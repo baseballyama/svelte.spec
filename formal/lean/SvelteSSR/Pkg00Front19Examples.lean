@@ -7,24 +7,25 @@ import SvelteSSR.Pkg00Front19Command
 
 namespace SvelteSSR.Pkg00Front19.Examples
 
-open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front23
 
 /-- `let { n } = $props(); let x = $state(n); $effect(() => console.log(2, x))` with a snippet that has an element with
     an attachment, a const tag, a key block, an element with a dynamic name, a boundary and an each block. -/
 def app : AppX where
   props := [.num 1]
   script := [.state (.var 0), .eff .user 1 [.log 2 (.var 1)] true]
-  body := [.el "b" [] (some [.set 1 (.add (.var 1) (.lit (.num 1)))]) [] [],
-    .snippet 1 [.el "span" [("title", .var 2)] none [⟨false, 3, [.log 4 (.var 2)], true⟩, ⟨true, 5, [], true⟩] [.text (.var 2)]]
+  body := [.el "b" [] [⟨"click", false, [.set 1 (.add (.var 1) (.lit (.num 1)))]⟩] [] [],
+    .snippet 1 [.el "span" [.attr "title" (.var 2)] [] [⟨false, 3, [.log 4 (.var 2)], true⟩, ⟨true, 5, [], true⟩] [.text (.var 2)]]
       [.const (.add (.var 1) (.lit (.num 5))) [.render 0 [.var 2]],
         .key (.eq (.var 1) (.lit (.num 1))) [.render 0 [.var 1]],
-        .dyn (.cond (.eq (.var 1) (.lit (.num 1))) (.lit (.str "em")) (.lit (.str "strong"))) [] none [⟨false, 6, [], false⟩]
+        .dyn .html (.cond (.eq (.var 1) (.lit (.num 1))) (.lit (.str "em")) (.lit (.str "strong"))) [] [] [⟨false, 6, [], false⟩]
           [.text (.lit (.str "in"))],
         .boundary [.each true (.lit (.list [7, 8])) [.render 0 [.var 2]]]]]
 
 -- the hypotheses of `client_runs`, `hydrate_html` and `hydrate_spec`; the command covers the component
 example : app.quiet = true := by decide
 example : app.lower.ok = true := by decide +kernel
+example : ReadBack SvelteSSR.Cmd.modelMarkers app := by decide +kernel
 example : wfList .html (bodyNodes SvelteSSR.Cmd.modelMarkers app.lower) = true := by decide +kernel
 example : ∀ n ∈ ([] : List (DNode Unit)), n ≠ .comment (SvelteSSR.Cmd.modelMarkers.opening .root) := by simp
 example : Reach app.lower ((Op.flush 3).run (mountApp app.lower).1).1 := .op _ .mount
@@ -35,7 +36,7 @@ example : SnOK (semA (fun _ => []) true .empty .empty) [] [] [] := ⟨rfl, by si
 def writer : AppX := { app with script := app.script ++ [.eff .user 9 [.set 1 (.lit (.num 7))] false], body := [] }
 
 example : writer.quiet = false := by decide
-example : wfList .html (bodyNodes SvelteSSR.Cmd.modelMarkers writer.lower) = true := by decide +kernel
+example : ReadBack SvelteSSR.Cmd.modelMarkers writer := by decide +kernel
 
 /-- A source with the value `em`. -/
 def one : Store := Store.empty.set ([], 0) (.str "em")
@@ -75,7 +76,7 @@ def writes : AppX where
   props := []
   script := [.state (.lit (.num 1)), .state (.lit (.num 0)), .eff .user 1 [.log 2 (.var 1)] true,
     .eff .user 3 [.log 4 (.var 0), .set 1 (.var 0)] false, .eff .user 5 [.log 6 (.var 1)] false]
-  body := [.el "b" [] (some [.set 0 (.add (.var 0) (.lit (.num 1)))]) [] []]
+  body := [.el "b" [] [⟨"click", false, [.set 0 (.add (.var 0) (.lit (.num 1)))]⟩] [] []]
 
 example : writes.quiet = false ∧ writes.lower.ok = true := by decide +kernel
 
@@ -104,9 +105,9 @@ example {S S1 : Store} {σ σ' : Tag → Store} {d : List (DNode Unit)} {x : Spe
 def each (keyed text : Bool) : AppX where
   props := []
   script := [.state (.lit (.list [1])), .state (.lit (.num 0))]
-  body := [.el "b" [] (some [.set 0 (.lit (.list (if keyed then [4, 1] else if text then [4, 1] else [1, 4]))),
-      .set 1 (.lit (.num 1))]) [] [],
-    .each keyed (.var 0) [.el "span" [] none [⟨false, 3, [.log 4 (.var 1)], true⟩]
+  body := [.el "b" [] [⟨"click", false, [.set 0 (.lit (.list (if keyed then [4, 1] else if text then [4, 1] else [1, 4]))),
+      .set 1 (.lit (.num 1))]⟩] [] [],
+    .each keyed (.var 0) [.el "span" [] [] [⟨false, 3, [.log 4 (.var 1)], true⟩]
       [.text (if text then .var 2 else .lit (.str "a"))]]]
 
 /-- The second flush traverses the tree again. -/

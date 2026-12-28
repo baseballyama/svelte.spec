@@ -12,11 +12,26 @@ import SvelteSSR.Pkg00Front19
 
 namespace SvelteSSR.Pkg00Front19.Cmd
 
-open Lean SvelteSSR SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front11.Cmd
+open Lean SvelteSSR SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front11.Cmd SvelteSSR.Pkg00Front23
+open SvelteRender (Ns)
 
 deriving instance FromJson for Hook
+deriving instance FromJson for CItem
+deriving instance FromJson for Obj
+deriving instance FromJson for AttrX
+
+/-- A pair is an attribute with its expression. -/
+instance (priority := high) : FromJson AttrX where
+  fromJson? j := match j with
+    | .arr #[.str n, e] => do pure (.attr n (← fromJson? e))
+    | _ => fromJson? j
+
 deriving instance FromJson for Sx
-deriving instance FromJson for AppX
+
+/-- The field `fuel` can be left out. -/
+instance : FromJson AppX where
+  fromJson? j := do pure ⟨← j.getObjValAs? _ "props", ← j.getObjValAs? _ "script", ← j.getObjValAs? _ "body",
+    (j.getObjValAs? Nat "fuel").toOption.getD 0⟩
 
 /-- Run a component. -/
 def run (j : Json) : Except String Json := do

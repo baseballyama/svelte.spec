@@ -24,20 +24,45 @@ import SvelteSSR.Pkg00Front11Api
 
 namespace SvelteSSR.Pkg00Front11.Cmd
 
-open Lean SvelteSSR
+open Lean SvelteSSR SvelteSSR.Pkg00Front23
+open SvelteRender (Ns)
 
 deriving instance FromJson for Val
+deriving instance FromJson for Ns
 deriving instance FromJson for Un
 deriving instance FromJson for Exp
 deriving instance FromJson for Act
 deriving instance FromJson for Kind
 deriving instance FromJson for Stmt
 
+/-- The name of an element: a string is one of the HTML namespace. -/
+instance : FromJson EName where
+  fromJson? j := match j with
+    | .str s => .ok s
+    | _ => do pure ⟨← j.getObjValAs? Ns "ns", ← j.getObjValAs? String "name"⟩
+
 /-- A string is a name of the source. -/
 instance : FromJson TagName where
   fromJson? j := match j with
     | .str s => .ok (.lit s)
-    | _ => .ok .item
+    | _ => match j.getObjVal? "name" with
+      | .ok _ => TagName.lit <$> fromJson? j
+      | .error _ => .ok (.item ((j.getObjValAs? Ns "ns").toOption.getD .html))
+
+/-- A handler. -/
+instance : FromJson (Hnd (List Act)) where
+  fromJson? j := do pure ⟨← j.getObjValAs? String "type", (j.getObjValAs? Bool "cap").toOption.getD false, ← j.getObjValAs? (List Act) "fn"⟩
+
+/-- The handlers of an element: nothing, a list of handlers, or the function of an `onclick`. -/
+instance (priority := high) : FromJson (List (Hnd (List Act))) where
+  fromJson? j := match j with
+    | .null => .ok []
+    | _ => match fromJson? (α := Array (Hnd (List Act))) j with
+      | .ok hs => .ok hs.toList
+      | .error _ => do pure [⟨"click", false, ← fromJson? (α := List Act) j⟩]
+
+deriving instance FromJson for Target
+deriving instance FromJson for Event
 
 deriving instance FromJson for Tm
 deriving instance FromJson for App

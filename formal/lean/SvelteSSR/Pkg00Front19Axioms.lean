@@ -30,13 +30,13 @@ import SvelteSSR.Pkg00Front19Examples
 /-- info: 'SvelteSSR.Pkg00Front19.script_grows' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.script_grows
 
-/-- info: 'SvelteSSR.Pkg00Front19.lower_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.lower_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.lower_ok
 
-/-- info: 'SvelteSSR.Pkg00Front19.lower_okL' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.lower_okL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.lower_okL
 
-/-- info: 'SvelteSSR.Pkg00Front19.app_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.app_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.app_ok
 
 /-- info: 'SvelteSSR.Pkg00Front19.semA_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -57,13 +57,13 @@ import SvelteSSR.Pkg00Front19Examples
 /-- info: 'SvelteSSR.Pkg00Front19.hooks_quiet' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.hooks_quiet
 
-/-- info: 'SvelteSSR.Pkg00Front19.lower_quiet' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.lower_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.lower_quiet
 
-/-- info: 'SvelteSSR.Pkg00Front19.lower_quietL' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.lower_quietL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.lower_quietL
 
-/-- info: 'SvelteSSR.Pkg00Front19.app_quiet' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.Pkg00Front19.app_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front19.app_quiet
 
 /-- info: 'SvelteSSR.Pkg00Front19.client_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/

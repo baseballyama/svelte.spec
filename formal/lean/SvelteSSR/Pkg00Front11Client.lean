@@ -12,29 +12,29 @@ import SvelteSSR.Pkg00Front11Flush
 
 namespace SvelteSSR.Pkg00Front11
 
-open SvelteSSR SvelteRender
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front23
 
 set_option autoImplicit false
 
 /-! ## The specification of a run -/
 
 mutual
-/-- The elements of a component for the sources `S` in document order, each with the handlers that a click on it
-    calls, from the inside out (sec-event-dispatch): its own, then those of its ancestors (`up`). -/
-def clicks (S : Store) (up : List (List CAct)) : Tm → Path → Env → List (List (List CAct))
-  | .text _, _, _ => []
-  | .el _ _ click kids, L, env =>
-    let hs := (click.map (·.map (Act.close env))).toList ++ up
+/-- The elements of a component for the sources `S` in document order, each with its handlers, below its ancestors (`up`),
+    from the inside out. `dispatch` says which of them an event calls. -/
+def clicks (S : Store) (up : Row (List CAct)) : Tm → Path → Env → List (Row (List CAct))
+  | .text e, _, env => rowsL up (leaf (e.close env) ((e.close env).eval S).text)
+  | .el tag _ click kids, L, env =>
+    let hs := (tag.name env, closeOn env click) :: up
     hs :: clicksL S hs kids L 0 env
   | .ifb c a b, L, env =>
     if ((c.close env).eval S).truthy then clicksL S up a (L ++ [0]) 0 env else clicksL S up b (L ++ [1]) 0 env
   | .each keyed c body, L, env =>
     (keysOf keyed ((c.close env).eval S)).flatMap fun k =>
-      clicksL S up body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])
+      clicksL S up body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])
   | .comp props script body, L, env => clicksL S up body L 0 (scriptEnv L (propEnv env props) script)
 
 /-- `clicks` of a fragment. -/
-def clicksL (S : Store) (up : List (List CAct)) : List Tm → Path → Nat → Env → List (List (List CAct))
+def clicksL (S : Store) (up : Row (List CAct)) : List Tm → Path → Nat → Env → List (Row (List CAct))
   | [], _, _, _ => []
   | t :: ts, L, i, env => clicks S up t (L ++ [i]) env ++ clicksL S up ts L (i + 1) env
 end
@@ -64,10 +64,10 @@ structure Flushed (p : App) (late : Bool) (S0 S S' : Store) (evs : List Ev) : Pr
     current sources. Each operation has its side effects and the content of the target after it. -/
 inductive Runs (p : App) : Option (Bool × Store) → Store → List Op → List (List Ev × List (DNode Unit)) → Prop
   | nil {d : Option (Bool × Store)} {S : Store} : Runs p d S [] []
-  /-- An event calls the handlers of the element and of its ancestors at once; the document waits. -/
-  | click {late : Bool} {S0 S : Store} {i : Nat} {ops : List Op} {tr : List (List Ev × List (DNode Unit))}
-      {r : Ran} : r = runActs none true ((clicks S0 [] p.tm [] [])[i]?.getD []).flatten S →
-      Runs p (some (late, S0)) r.1 ops tr → Runs p (some (late, S0)) S (.click i :: ops) ((r.2.1, p.view S0) :: tr)
+  /-- An event calls handlers on its path at once (`dispatch`); the document waits. -/
+  | event {late : Bool} {S0 S : Store} {o : Op} {e : Pkg00Front23.Event} {ops : List Op} {tr : List (List Ev × List (DNode Unit))}
+      {r : Ran} : o.fires = some e → r = runActs none true (dispatch e (clicks S0 [] p.tm [] [])).flatten S →
+      Runs p (some (late, S0)) r.1 ops tr → Runs p (some (late, S0)) S (o :: ops) ((r.2.1, p.view S0) :: tr)
   /-- A write runs nothing at once. -/
   | write {late : Bool} {S0 S : Store} {s : Src} {v : Val} {ops : List Op} {tr : List (List Ev × List (DNode Unit))} :
       Runs p (some (late, S0)) (S.set s v) ops tr → Runs p (some (late, S0)) S (.write s v :: ops) (([], p.view S0) :: tr)
@@ -92,11 +92,14 @@ inductive Runs (p : App) : Option (Bool × Store) → Store → List Op → List
 
 mutual
 theorem clicks_ok {K : Seen} {S : Store} (hK : ∀ ds e v, K.e ds e v → v = e.eval S) : ∀ (t : Tm) (L : Path) (env : Env)
-    (n : Node) (up : List (List CAct)), Rep K t L env n → handlers up n = clicks S up t L env
-  | .text e, L, env, n, up, h => by cases n <;> simp only [Rep] at h; rfl
+    (n : Node) (up : Row (List CAct)), Rep K t L env n → handlers up n = clicks S up t L env
+  | .text e, L, env, n, up, h => by
+    cases n <;> simp only [Rep] at h
+    obtain ⟨rfl, w, h1, rfl⟩ := h
+    simp only [handlers, clicks, hK _ _ _ h1]
   | .el tag as click kids, L, env, n, up, h => by
     cases n <;> simp only [Rep] at h
-    obtain ⟨-, rfl, -, h⟩ := h
+    obtain ⟨rfl, rfl, -, h⟩ := h
     simp only [handlers, clicks, clicks_okL hK kids L 0 env _ _ h]
   | .ifb c a b, L, env, n, up, h => by
     cases n <;> simp only [Rep] at h
@@ -122,7 +125,7 @@ theorem clicks_ok {K : Seen} {S : Store} (hK : ∀ ds e v, K.e ds e v → v = e.
     exact clicks_okL hK body L 0 _ _ up h.2.1
 
 theorem clicks_okL {K : Seen} {S : Store} (hK : ∀ ds e v, K.e ds e v → v = e.eval S) : ∀ (ts : List Tm) (L : Path)
-    (i : Nat) (env : Env) (ns : List Node) (up : List (List CAct)), RepL K ts L i env ns →
+    (i : Nat) (env : Env) (ns : List Node) (up : Row (List CAct)), RepL K ts L i env ns →
       handlersL up ns = clicksL S up ts L i env
   | [], _, _, _, ns, _, h => by simp only [RepL] at h; subst h; rfl
   | t :: ts, L, i, env, ns, up, h => by
@@ -416,6 +419,10 @@ theorem flush_ev {p : App} (hq : p.tm.quiet = true) {late : Bool} {S0 S : Store}
 /-- A trace without the comments of the document. -/
 def plain (tr : Trace) : List (List Ev × List (DNode Unit)) := tr.map fun s => (s.1, stripList s.2)
 
+theorem run_fires {o : Op} {e : Pkg00Front23.Event} (h : o.fires = some e) {S : Store} {n : Node} {b a : List (DNode Unit)} :
+    o.run ⟨S, some n, b, a⟩ = (⟨(fire e n S).1, some n, b, a⟩, (fire e n S).2.1) := by
+  cases o <;> simp only [Op.fires, Option.some.injEq, reduceCtorEq] at h <;> subst h <;> rfl
+
 theorem runs_gone {p : App} : ∀ (ops : List Op) (S : Store), Runs p none S ops (plain (runOps ops ⟨S, none, [], []⟩).2)
   | [], S => .nil
   | o :: ops, S => by
@@ -429,12 +436,15 @@ theorem runs_ok {p : App} (hq : p.tm.quiet = true) : ∀ (ops : List Op) (late :
   | o :: ops, late, S0, S, n, h, he => by
     have hv : stripList (domN n) = p.view S0 := rep_view (K := sett S0 (Old late S0)) (fun _ _ _ h => h.2) _ _ _ _ h
     have hd : ∀ S, stripList (St.dom ⟨S, some n, [], []⟩) = p.view S0 := fun S => by simpa [St.dom] using hv
-    cases o with
-    | click i =>
+    have hev : ∀ e, o.fires = some e → Runs p (some (late, S0)) S (o :: ops) (plain (runOps (o :: ops) ⟨S, some n, [], []⟩).2) := by
+      intro e ho
       have hc := clicks_ok (K := sett S0 (Old late S0)) (fun _ _ _ h => h.2) _ _ _ _ [] h
-      have := Runs.click (i := i) (S := S) rfl (runs_ok hq ops late S0 _ n h (he.trans (runActs_ext none true _ S)))
+      have := Runs.event (S := S) ho rfl (runs_ok hq ops late S0 _ n h (he.trans (runActs_ext none true _ S)))
       rw [← hc] at this
-      simpa only [runOps, Op.run, plain, List.map_cons, hd] using this
+      simpa only [runOps, run_fires ho, fire, plain, List.map_cons, hd] using this
+    cases o with
+    | click i => exact hev _ rfl
+    | event e => exact hev _ rfl
     | write s v =>
       have := Runs.write (s := s) (v := v) (runs_ok hq ops late S0 _ n h (he.trans (ext_set S s v)))
       simpa only [runOps, Op.run, plain, List.map_cons, hd] using this
@@ -586,6 +596,7 @@ theorem reach_any {p : App} {st : St} (h : Reach p st) : ∀ n, st.tree = some n
       obtain ⟨late, S0, h1, h2⟩ := ih n hn
       cases o with
       | click i => exact fun m hm => by obtain rfl := Option.some.inj (hn.symm.trans hm); exact ⟨late, S0, h1, h2.trans (runActs_ext _ _ _ _)⟩
+      | event e => exact fun m hm => by obtain rfl := Option.some.inj (hn.symm.trans hm); exact ⟨late, S0, h1, h2.trans (runActs_ext _ _ _ _)⟩
       | write s v => exact fun m hm => by obtain rfl := Option.some.inj (hn.symm.trans hm); exact ⟨late, S0, h1, h2.trans (ext_set _ _ _)⟩
       | flush k => exact fun m hm => by cases hm; exact flush_any k h1 h2
       | unmount => exact fun m hm => by cases hm

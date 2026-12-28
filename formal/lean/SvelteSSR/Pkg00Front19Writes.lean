@@ -12,7 +12,7 @@ import SvelteSSR.Pkg00Front19Run
 
 namespace SvelteSSR.Pkg00Front19
 
-open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front23
 
 set_option autoImplicit false
 
@@ -84,9 +84,9 @@ inductive FlushW (p : AppX) : Nat → Past → Store → List Ev → Past → St
 /-- `RunsX` for components whose effects may write. -/
 inductive RunsW (p : AppX) : Option Past → Store → List Op → List (List Ev × List (DNode Unit)) → Prop
   | nil {d : Option Past} {S : Store} : RunsW p d S [] []
-  | click {b : Past} {S : Store} {i : Nat} {ops : List Op} {tr : List (List Ev × List (DNode Unit))} {r : Ran} :
-      r = runActs none true (((p.at b.late b.S0 S).clicks [])[i]?.getD []).flatten S →
-      RunsW p (some b) r.1 ops tr → RunsW p (some b) S (.click i :: ops) ((r.2.1, p.view b.S0) :: tr)
+  | event {b : Past} {S : Store} {o : Op} {e : Event} {ops : List Op} {tr : List (List Ev × List (DNode Unit))} {r : Ran} :
+      o.fires = some e → r = runActs none true (dispatch e ((p.at b.late b.S0 S).clicks [])).flatten S →
+      RunsW p (some b) r.1 ops tr → RunsW p (some b) S (o :: ops) ((r.2.1, p.view b.S0) :: tr)
   | write {b : Past} {S : Store} {s : Src} {v : Val} {ops : List Op} {tr : List (List Ev × List (DNode Unit))} :
       RunsW p (some b) (S.set s v) ops tr → RunsW p (some b) S (.write s v :: ops) (([], p.view b.S0) :: tr)
   | flush {b b' : Past} {S S' : Store} {k : Nat} {fin : Bool} {ops : List Op} {evs : List Ev}
@@ -203,7 +203,7 @@ theorem late_nodup (S : Store) : ∀ (t : Tm) (L : Path) (env : Env), ((lateEffs
     · exact late_nodupL S b _ 0 env
   | .each keyed c body, L, env => by
     simp only [lateEffs, effs, List.filter_flatMap]
-    refine flat_nodup (L := L) (f := fun k => lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]))
+    refine flat_nodup (L := L) (f := fun k => lateEffsL S body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]))
       (fun k => late_nodupL S body _ 0 _) (fun k x hx => ?_) (keysOf_nodup _ _)
     obtain ⟨j, _, h⟩ := late_tagsL S body _ 0 _ x hx
     exact (List.prefix_append ..).trans h
@@ -282,7 +282,7 @@ theorem Known.next {σ σ' : Tag → Store} {S S' : Store} {n : ENode} (h : Know
 theorem cells_ver {S : Store} {c : Src × Nat} : ∀ {e : CE}, c ∈ e.cells S → c.2 = S.ver c.1
   | .lit _, h => by simp [CE.cells] at h
   | .get _, h => by simp [CE.cells] at h; subst h; rfl
-  | .memo e, h | .prop e, h | .nth e _, h | .un _ e, h => cells_ver (e := e) h
+  | .memo _ e, h | .prop e, h | .nth e _, h | .un _ e, h => cells_ver (e := e) h
   | .add a b, h | .cat a b, h | .eq a b, h => by
     simp only [CE.cells, List.mem_append] at h
     exact h.elim (cells_ver (e := a)) (cells_ver (e := b))
@@ -478,10 +478,10 @@ theorem LeftW.next {q : App} {b : Past} {S S' : Store} {n : Node} (h : LeftW q b
     obtain ⟨_, _, hy⟩ := all2_mem (late_ok (K := sett b.S0 (KnownAt b S)) (S := b.S0) (fun _ _ _ h => h.2) _ _ _ _ h) hx
     exact hy.2.next he
 
-/-- One batch does what `BatchW` says. -/
+/-- One batch does what `BatchW` says; the document is the one for the sources that its traversal leaves. -/
 theorem batch_w {p : AppX} {b : Past} {S : Store} {n : Node} (h : LeftW p.lower b S n) (he : Ext b.S0 S) :
     ∃ b', BatchW p b S (batch S n).2.1 b' (batch S n).1 ∧ LeftW p.lower b' (batch S n).1 (batch S n).2.2 ∧
-      Ext b'.S0 (batch S n).1 := by
+      Ext b'.S0 (batch S n).1 ∧ b'.S0 = (trav n S).1 := by
   have d := trav_ev (re := again S n) (U := TurnW b.seen S) (fun _ h => h.1) (fun _ h => ⟨rfl, h.1⟩)
     (fun m h => ⟨rfl, by
       obtain ⟨h1, h2⟩ := h
@@ -522,7 +522,7 @@ theorem batch_w {p : AppX} {b : Past} {S : Store} {n : Node} (h : LeftW p.lower 
     (ht.imp fun _ _ _ _ h => h.next w.1 rfl) hnd (.refl _)
   have hs : (batch S n).1 = (userEs (trav n S).1 (stripList (domN (trav n S).2.2)) (queueN (again S n) (trav n S).2.2) (trav n S).1).1 := f1
   refine ⟨⟨true, (trav n S).1, σ'⟩, ⟨(user (trav n S).1 (stripList (domN (trav n S).2.2))
-      (if again S n then calm (trav n S).2.2 else (trav n S).2.2) (trav n S).1).2.1, ?_, rfl, ?_, ?_, ?_⟩, ?_, ?_⟩
+      (if again S n then calm (trav n S).2.2 else (trav n S).2.2) (trav n S).1).2.1, ?_, rfl, ?_, ?_, ?_⟩, ?_, ?_, rfl⟩
   · rw [app_sem]; exact congrArg (· ++ _) d.ev
   · rw [app_sem]; exact d.init
   · rw [app_sem]; exact d.frame
@@ -572,7 +572,7 @@ theorem flush_w {p : AppX} : ∀ (k : Nat) {b : Past} {S : Store} {n : Node}, Le
   | k + 1, b, S, n, h, he => by
     simp only [flushN]
     split
-    · obtain ⟨b1, h1, h2, h3⟩ := batch_w h he
+    · obtain ⟨b1, h1, h2, h3, -⟩ := batch_w h he
       obtain ⟨b', g1, g2, g3⟩ := flush_w k h2 h3
       exact ⟨b', .batch h1 g1, g2, g3⟩
     · rename_i hw
@@ -592,14 +592,17 @@ theorem runs_w {p : AppX} : ∀ (ops : List Op) (b : Past) (S : Store) (n : Node
     have hv : stripList (domN n) = p.view b.S0 :=
       (rep_view (K := sett b.S0 (KnownAt b S)) (fun _ _ _ h => h.2) _ _ _ _ h).trans (view_lower p _)
     have hd : ∀ S, stripList (St.dom ⟨S, some n, [], []⟩) = p.view b.S0 := fun S => by simpa [St.dom] using hv
-    cases o with
-    | click i =>
+    have hev : ∀ e, o.fires = some e → RunsW p (some b) S (o :: ops) (plain (runOps (o :: ops) ⟨S, some n, [], []⟩).2) := by
+      intro e ho
       have hc := clicks_ok (K := sett b.S0 (KnownAt b S)) (fun _ _ _ h => h.2) _ _ _ _ [] h
-      have hx := runActs_ext none true ((handlers [] n)[i]?.getD []).flatten S
+      have hx := runActs_ext none true (dispatch e (handlers [] n)).flatten S
       have hc' : (p.at b.late b.S0 S).clicks [] = handlers [] n := by rw [app_sem]; exact hc.symm
-      have := RunsW.click (p := p) (b := b) (i := i) (S := S) (r := runActs none true ((handlers [] n)[i]?.getD []).flatten S)
+      have := RunsW.event (p := p) (b := b) (S := S) (r := runActs none true (dispatch e (handlers [] n)).flatten S) ho
         (by rw [hc']) (runs_w ops b _ n (h.next hx) (he.trans hx))
-      simpa only [runOps, Op.run, plain, List.map_cons, hd] using this
+      simpa only [runOps, run_fires ho, fire, plain, List.map_cons, hd] using this
+    cases o with
+    | click i => exact hev _ rfl
+    | event e => exact hev _ rfl
     | write s v =>
       have := RunsW.write (s := s) (v := v) (runs_w ops b _ n (h.next (ext_set S s v)) (he.trans (ext_set S s v)))
       simpa only [runOps, Op.run, plain, List.map_cons, hd] using this
@@ -637,8 +640,8 @@ theorem client_all (p : AppX) (ops : List Op) :
 
 /-- **Any component after hydration** (conformance.profile.hydration): after `hydrate` on the HTML of `render` with the
     same props, also when effects write, the run is one that `RunsW` allows for the mounted component. -/
-theorem hydrate_all (M : Markers) (p : AppX) (h : wfList .html (bodyNodes M p.lower) = true) (ops : List Op) :
-    ∃ r S evs tr, runHydrate M p.lower (parseHtml (Pkg00Front11.render M p.lower)) ops = some r ∧
+theorem hydrate_all (M : Markers) (p : AppX) (h : ReadBack M p) (ops : List Op) :
+    ∃ r S evs tr, hydrateOn M p (Pkg00Front11.render M p.lower) (renderHead M p.lower) ops = some r ∧
       plain r.2 = (evs, p.view S) :: tr ∧ CreatedX p S evs ∧ RunsW p (some ⟨false, S, fun _ => .empty⟩) S ops tr := by
   obtain ⟨r, h1, h2⟩ := hydrate_html M p h ops
   obtain ⟨S, evs, tr, h3, h4, h5⟩ := client_all p ops

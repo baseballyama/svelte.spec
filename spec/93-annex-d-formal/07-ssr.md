@@ -1214,8 +1214,9 @@ Simplifications:
 
 **Definitions.**
 
-- `Tm` and `App` are components: an instance script with `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy` and `console.log`, props, which may be bound, and a template of texts, elements with attributes and a click handler, `{#if}`, `{#each}` and components.
+- `Tm` and `App` are components: an instance script with `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy` and `console.log`, props, which may be bound, and a template of texts, elements with attributes and handlers, `{#if}`, `{#each}` and components.
 - `mountApp`, `flushN` and `runClient` are `mount`, `flushSync` and a run with a list of operations (`Op`: a click, a write, a flush, `unmount`). An effect runs again when a source that it read has a new version. The result is a trace: for each operation its side effects and the content of the target.
+- An element of the machine has a name with a namespace and handlers of any event type (`Hnd`), and an operation can be any event (`Op.event`); `dispatch` says which handlers it calls. `srv_dom` compares the server output with the DOM of the client for every component (`showL`: with the nodes that the parser makes of the markup of `{@html}`).
 - `bodyNodes` and `render` are the server output as nodes and as text. `hydrateApp` and `runHydrate` walk over the nodes of the target, check and adopt them.
 - `view` and `effs` are the DOM and the effects of a component for given values of its sources. `Created`, `Flushed` and `Runs` say with them what a run does, without the machine.
 - `Core.renderCore` is `render(component, options)` for the core language of SvelteRender, with the synchronous and the awaited result.
@@ -1230,8 +1231,8 @@ Simplifications:
 
 **Simplifications.** The three requirements are about every component, so these theorems do not close them.
 
-- The machine has no `{#key}`, `{#await}`, snippets, special elements, element bindings, actions, attachments, transitions, stores, proxies, nested effects or async. Its values are `undefined`, Booleans, natural numbers, Strings and arrays of numbers. Events are clicks. `$effect.pre` does not write.
-- `App.ok` says for which components the machine is what the document specifies. The commands refuse the others; for them the theorems are only about the machine. It excludes four cases. A user effect writes a source that a block depends on: the specification runs the block before the next user effect ([[ref:sec-runeagerblocks]]). A derived is read between two writes: the specification compares its versions ([[ref:sec-isdirty]]), the machine its values, so a derived that changes and changes back runs nothing in the machine; therefore no handler reads a derived, and no effect reads one behind which an effect writes. An array is more than a collection of an `{#each}`: the machine compares arrays by their items, not by identity. A block, a `pre` effect or a derived reads the item variable of an `{#each}` without keys, or an effect reads one while an effect writes, or such an `{#each}` contains another one over the same collection: then a second round of the traversal does more than to update texts and attributes, which the machine leaves out.
+- The machine has no `{#key}`, `{#await}`, snippets, special elements, element bindings, actions, attachments, transitions, stores, proxies, nested effects or async. Its values are `undefined`, Booleans, natural numbers, Strings and arrays of numbers. The generated tests of this package have clicks only. `$effect.pre` does not write.
+- `App.ok` says for which components the machine is what the document specifies. The commands refuse the others; for them the theorems are only about the machine. It excludes four cases. A user effect writes a source that a block depends on: the specification runs the block before the next user effect ([[ref:sec-runeagerblocks]]). A derived is read between two writes: the specification compares its versions ([[ref:sec-isdirty]]), the machine its values, so a derived that changes and changes back runs nothing in the machine; therefore no handler reads a derived, and no effect reads one behind which an effect writes. An array is more than a collection of an `{#each}`: the machine compares arrays by their items, not by identity. A block, a `pre` effect or a derived reads the item variable of an `{#each}` without keys, or an effect reads one while an effect writes, or such an `{#each}` contains another one over the same collection: then a second round of the traversal does more than to update texts and attributes, which the machine leaves out. The machine of [[ref:sec-annex-d-ssr-pkg-front-22]] has none of these limits.
 - A prop expression is evaluated by each reader. The reference caches it in a derived, which Annex E leaves open. Each item of an `{#each}` with a repeated key is shown once instead of an error.
 - A flush has a bound for its number of batches. Traces are compared without comments, and server output also without empty texts.
 - `server_html` and `hydrate_html` need `App.good`: element and attribute names that HTML can represent, no adjacent texts, no U+0000. `Core.render_profile` needs an output without a `failed` snippet that is well-formed; the command reports this as `covered`. Server output of bindings, `<select>` and `<textarea>`, styles and hydratables are not in `renderCore`.
@@ -1561,8 +1562,78 @@ Files `SvelteSSR/Pkg91AnnexBLegacy15*.lean`; namespace `SvelteSSR.Pkg91AnnexBLeg
 
 **Simplifications.** Those of [[ref:sec-annex-d-ssr-pkg-front-11]], so the theorems do not close the two requirements.
 
-- `RunsW` leaves open whether an effect that only a write of the running batch makes dirty runs in that batch or in the next one.
-- There is no `{#await}`, `{@html}`, recursive snippet, error in a boundary, `failed` or `pending`, special element other than `<svelte:element>` and `<svelte:boundary>`, element binding, spread, class or style directive, transition, `update` of an action or namespace.
-- `hydrate_html` needs that the parser reads the output back (`wfList`); the command checks it for each component.
+- `RunsW` leaves open whether an effect that only a write of the running batch makes dirty runs in that batch or in the next one. `turn_ok` of [[ref:sec-annex-d-ssr-pkg-front-22]] decides it.
+- There is no `{#await}`, error in a boundary, `failed` or `pending`, element binding, transition or `update` of an action. `{@html}`, class and style attributes, spreads, namespaces, special elements, other events and recursive snippets are the subject of [[ref:sec-annex-d-ssr-pkg-front-23]].
+- `hydrate_html` needs that the parser reads the output back (`ReadBack`); the command checks it for each component.
 
 **Command.** `whole-template` takes a component and operations and gives the server output and both traces.
+
+## Whole components with html tags, spreads, namespaces, special elements and recursive snippets (package 00-front-23) {#sec-annex-d-ssr-pkg-front-23}
+
+`SvelteSSR/Pkg00Front23*.lean` add to the components of [[ref:sec-annex-d-ssr-pkg-front-19]] the constructs that need only a translation to the machine. They are cases of `Sx`, `Sx.lower` and `Sx.sem`, so `client_all`, `client_runs`, `client_batch`, `hydrate_runs`, `hydrate_html` and `hydrate_all` are about them.
+
+**Definitions.**
+
+- `AttrX` is a part of a start tag: an attribute, a `class` attribute with arrays and objects, a spread attribute whose object is a literal or one of two objects, a `class:` or a `style:` directive. `cook` translates them to one expression for each attribute. `attrVal` says what the attribute is, without the translation: the objects are merged, and ToClassValue, ToClassAttribute, ClassTokenSet, StyleDeclarations and the rule for boolean attributes give the value.
+- `Sx.html` is an `{@html}` tag. It shows the nodes that the HTML parser makes of the value in the namespace of the fragment (`htmlNodes`); the server writes the value between markers.
+- `<svelte:head>`, `<svelte:window>`, `<svelte:document>` and `<svelte:body>` are elements of the tree with names that no DOM element has. `liveL` gives the children of the target, and `piecesL` the contents of the `<svelte:head>` elements in `document.head`. Hydration takes the content of a `<svelte:head>` from the head.
+- `Event`, `dispatch`: an event of any type, bubbling or not, on an element, the body, the document or the window, and the handlers that it calls, in order.
+- `Sx.srec` is a snippet that renders itself. Its meaning has fuel (`AppX.fuel`); where the fuel ends, the content is an instance with the effect `deepStmt`.
+- `page` is what the compiler does first: `hoist` moves the special elements before the other nodes of their component, and `place` gives each element and each `{@html}` tag its namespace (InferFragmentNamespace, ElementNamespace, ChildNamespace, SvelteElementNamespace).
+- `shown` is a run as the user sees it: the side effects, the children of the target and the contents of the head.
+
+**Theorems.**
+
+- `client_page`, `client_page_quiet`, `page_dom`, `page_unmount` ([[ref:conformance.runtime.client]]): for every component of the language and all operations, the user sees what a run that `RunsW` allows shows; after each flush that ends, the target and the head show the current values; after `unmount` both are empty.
+- `hydrate_page` ([[ref:conformance.profile.hydration]]): if the parser reads the body and the head of `render` back, `hydrate` on them succeeds, and every operation shows the user what it shows for the mounted component.
+- `cookAt_ok`, `el_dom`: an element has the name and the namespace of the source and, for each attribute that a part of the start tag names, exactly the value that `attrVal` says. `item_ok`, `strip_ok`: ToClassValue of nested arrays and objects.
+- `html_dom`, `head_dom`, `global_dom`, `el_handlers`: what the constructs mean.
+- `dispatch_el`, `dispatch_still`, `dispatch_window`, `dispatch_outer` (events on the document and the body): the capture handlers run first, from the window to the target, and then the others from the target to the window; an event that does not bubble calls of the others only those of the target that are not delegated.
+- `rec_ok`: a recursive snippet means its body, in which it can be rendered again. `fuel_enough`: if the sources of the last flush and the current ones do not reach the end of the fuel (`Shallow`), every larger fuel gives the same meaning. `fuel_runs`: the same for runs, if the fuel suffices for all sources. `client_fuel`, `page_fuel`: if the fuel is enough when each batch starts and after its traversal (`Enough`, which the command checks), the run of the machine is one that `RunsW` allows for the component with any larger fuel, on the client and after hydration; the depth may depend on the state, and effects may write.
+- `hoist_perm`, `place_plain`: `page` changes only the order of the special elements and the namespaces.
+
+**Simplifications.** Those of [[ref:sec-annex-d-ssr-pkg-front-19]], so the theorems do not close the two requirements.
+
+- `document.title`, the order of creation of special elements that appear in blocks, handlers in spread attributes, `stopPropagation` and the event object, and the attributes that are properties of form and media elements need new operations of the machine. The command refuses a component in which the order of creation could matter (`inOrder`).
+- `{@html}` is parsed in a `template`, `svg` or `math` element also when it is the only child, and its markup must not leave SVG or MathML content.
+- The order and the white space of a class String are those of the model; the tests compare the sets of names.
+- A snippet can render itself, but two snippets cannot render each other.
+- The nodes of the model have no identity, so no theorem says that hydration keeps the nodes of the server output.
+- `ReadBack` uses the HTML parser of this library, which does not close elements such as `p` and `li` implicitly.
+
+**Command.** `whole-page` takes a component and operations and gives the two strings of `render` and both traces with the target, the namespaces and the head. For each generated test the machine of [[ref:sec-annex-d-ssr-pkg-front-22]] has to give the same traces.
+
+## The client machine with rounds, versions and eager blocks (package 00-front-22) {#sec-annex-d-ssr-pkg-front-22}
+
+`SvelteSSR/Pkg00Front22*.lean` run the components `AppX` of [[ref:sec-annex-d-ssr-pkg-front-19]], with the constructs of [[ref:sec-annex-d-ssr-pkg-front-23]], on a machine that follows [[ref:sec-processbatch]] and [[ref:sec-markreactions]], but for the order of [[Reactions]] (see the simplifications). `App.ok` is not needed.
+
+**Definitions.**
+
+- `Sto` has the value, the version and, for a derived, the dependencies of each signal. An array has an identity, which the first signal that stores it gives (`V.named`, `V.same`). The key of a `{#key}` whose expression makes a new array has the newest version of what the expression read (`newest`, `unV`), so each run of the block that a change causes has another key ([[ref:key.change]]). `run` evaluates an expression and brings the deriveds that it reads up to date (`bring`, `chk`: [[ref:sec-updatederived]], [[ref:sec-isdirty]]).
+- `Nd` is the effect tree with its nodes; each effect has a status, a status for the next batch, its dependencies and the mark of the traversal and its place in EagerBlocks (`Eff`). `markM` is MarkReactions for a phase: outside of a flush, in the traversal, or among the user effects.
+- `stp` visits one effect, `round` is a traversal, `rounds` repeats it until nothing is scheduled, `comN` does the commit, `turn` is the turn of a user effect with the eager blocks after it (`eloop`: the smallest place first, `Nd.eags`, and before it its ancestors in EagerBlocks, `aims`), `batch` and `flush` put them together.
+- `srv` renders on the server and `hyd` claims the nodes. The comments that hydration adopts are beside the tree (`Cms`).
+- `Means` is the relation between an expression and its value for the values of the `$state` variables. `seeA S` is a meaning of the constructs (`Alg`): the DOM, the effects and the handlers of each element for the state `S`, and that the shown values are those of the expressions by `Means`.
+- `Settled t S n`: the tree `n` has the DOM, the effects and the handlers of `t` for `S`, and each effect has run and has read nothing that has another version now.
+- `Acts S as ls S'`: the statements `as` of a function log `ls` and take the `$state` variables from `S` to `S'`, one statement after the other.
+
+**Theorems.**
+
+- `run_ok`, `derived_current`: a derived that is up to date has the value of its expression ([[ref:sec-updatederived]]).
+- `client_mount`, `client_settled`, `client_unmount`, `client_all` ([[ref:conformance.runtime.client]]): the DOM after `mount`; in each state that a component reaches, a flush that ends leaves it settled, and a click or a write alone changes nothing in the document; `unmount` then calls the teardown functions in tree order. Effects may write anything.
+- `client_event`, `client_click`, `client_write`, `client_hands`: an event of any type on a settled component runs the handlers of the source for it, in the order of `dispatch`, with the logs and assignments of `Acts` ([[ref:sec-event-attributes-client]]); a write from outside changes one variable. So the current values of `client_all` are those that the component has assigned.
+- `client_batches`: in each batch the user effects that run are among those collected, in their order, each at most once, and see the DOM for the values that the traversal left.
+- `turn_ok`, `dec_iff`, `user_mark`: a user effect runs at its turn if and only if it is dirty then. A write of a user effect gives the others a mark for the next batch, so an effect that nothing else made dirty has no run in this batch ([[ref:reactivity.effect.invalidated-during-user-effects]]). `RunsW` of [[ref:sec-annex-d-ssr-pkg-front-19]] leaves this open. `self_ok`: an effect that is not scheduled again after its run has read nothing that its own writes changed.
+- `dom_eager`: the blocks that run between user effects do not change the document ([[ref:sec-runeagerblocks]]).
+- `inst_new`: nothing that `mount` creates waits for what it creates later.
+- `hyd_ok`, `hydrate_runs`, `hydrate_html`, `hydrate_settled`, `srv_dom`, `server_source` ([[ref:conformance.profile.hydration]]): hydration of the output of `render` with the same props succeeds and gives the signals, the effects, the side effects and, but for comments, the DOM of the mounted component; the server output is the DOM of `mount` for every component, and the HTML text parses to the DOM for the first values if the output has no `{@html}` tag and no special element.
+
+**Simplifications.** The language is the one of [[ref:sec-annex-d-ssr-pkg-front-23]], so the theorems do not close the two requirements.
+
+- The order in which a round collects the user effects, and the order of the other side effects of a traversal, are those of the machine; no theorem states them for the source text. The generated tests compare them.
+- The blocks that a user effect invalidates run in the order of its writes, but those that one write reaches run in tree order, not in the order of [[Reactions]]. The scripts and teardowns of these blocks can have another order than in the document if a block began to read the source later than a block after it, or if some of them read it through a derived. No theorem is about this order.
+- A flush has a bound. The theorems are about flushes that end; the error of [[ref:batch.depth-limit]] is not modeled. `$effect.pre` functions do not write.
+- `hydrate_html` needs that the parser reads the output back (`ReadBack`); the command checks it for each component.
+- A snippet that renders itself has the fuel of [[ref:sec-annex-d-ssr-pkg-front-23]]. `client_fuel` is about the machine of [[ref:sec-annex-d-ssr-pkg-front-11]]; no theorem says that the fuel is enough on this one.
+
+**Command.** `whole-machine` takes a component and operations and gives the server output, both traces, and whether all flushes ended. With `page`, its input and output are those of `whole-page`.

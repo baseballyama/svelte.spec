@@ -158,7 +158,7 @@ mutual
 def Rep (K : Seen) : Tm → Path → Env → Node → Prop
   | .text e, _, env, .text e' deps v => e.close env = e' ∧ ∃ w, K.e deps e' w ∧ v = w.text
   | .el tag as click kids, L, env, .el tag' as' click' kids' =>
-    tag.name env = tag' ∧ click.map (·.map (Act.close env)) = click' ∧ All2 (RepA K env) as as' ∧ RepL K kids L 0 env kids'
+    tag.name env = tag' ∧ closeOn env click = click' ∧ All2 (RepA K env) as as' ∧ RepL K kids L 0 env kids'
   | .ifb c a b, L, env, .ifb _ _ L' env' e a' b' deps on kids =>
     (L = L' ∧ env = env' ∧ c.close env = e ∧ a = a' ∧ b = b') ∧ (∃ w, K.e deps e w ∧ on = w.truthy) ∧
       (on = true → RepL K a (L ++ [0]) 0 env kids) ∧ (on = false → RepL K b (L ++ [1]) 0 env kids)
@@ -166,7 +166,7 @@ def Rep (K : Seen) : Tm → Path → Env → Node → Prop
     (L = L' ∧ env = env' ∧ keyed = keyed' ∧ c.close env = e ∧ body = body') ∧
       ∃ w, K.e deps e w ∧
         All2 (fun k n => ∃ (m : Bool × List Str) (kids : List Node), n = .item m.1 m.2 k kids ∧
-          RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]) kids) (keysOf keyed w) items
+          RepL K body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]) kids) (keysOf keyed w) items
   | .comp props script body, L, env, .inst _ _ pres tpl lates =>
     All2 (RepP K) (scriptEffs true L 0 (propEnv env props) script) pres ∧
       RepL K body L 0 (scriptEnv L (propEnv env props) script) tpl ∧
@@ -181,7 +181,7 @@ end
 
 /-- The node is the item with key `k` of the each block at `L`. -/
 def RepItem (K : Seen) (body : List Tm) (L : Path) (env : Env) (keyed : Bool) (e : CE) (k : Nat) (n : Node) : Prop :=
-  ∃ (m : Bool × List Str) (kids : List Node), n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf keyed e k]) kids
+  ∃ (m : Bool × List Str) (kids : List Node), n = .item m.1 m.2 k kids ∧ RepL K body (L ++ [k]) 0 (env ++ [itemOf L keyed e k]) kids
 
 /-! ## Moving to other sources -/
 
@@ -206,7 +206,7 @@ theorem envIn_snoc {L : Path} {env : Env} (i : Nat) (h : EnvIn (Up L) env) : Env
   h.mono fun _ => up_out_snoc i
 
 theorem envIn_item {L : Path} {env : Env} (h : EnvIn (Up L) env) (keyed : Bool) {e : CE} (he : e.In (Up L)) (k : Nat) :
-    EnvIn (Up (L ++ [k])) (env ++ [itemOf keyed e k]) :=
+    EnvIn (Up (L ++ [k])) (env ++ [itemOf L keyed e k]) :=
   (h.append (itemOf_in keyed he k)).mono fun _ hs => (up_out_snoc k hs).1
 
 mutual
@@ -455,13 +455,13 @@ theorem inst_ok : ∀ (t : Tm) (L : Path) (env : Env) (S : Store), EnvIn (Out L)
       · simpa only [insts, ← he.1, ht, Bool.false_eq_true, ite_false] using h5
   | .each keyed c body, L, env, S, he => by
     have he' : EnvIn (Up L) env := he.mono fun _ => out_up
-    have hn : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf keyed (c.close env) k]) :=
+    have hn : ∀ k, EnvIn (Up (L ++ [k])) (env ++ [itemOf L keyed (c.close env) k]) :=
       fun k => envIn_item he' keyed (close_in he' c) k
     have := forKeys_ok L (instItem keyed (c.close env) body L env)
       (fun S' k n => RepItem (now S' Fresh) body L env keyed (c.close env) k n ∧
-        ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]), InitOk S' I)
-      (fun S' k => logOf S' (instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k])))
-      (fun S' k s => ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf keyed (c.close env) k]), s.1 ≠ I.L)
+        ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]), InitOk S' I)
+      (fun S' k => logOf S' (instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k])))
+      (fun S' k s => ∀ I ∈ instsL S' body (L ++ [k]) 0 (env ++ [itemOf L keyed (c.close env) k]), s.1 ≠ I.L)
       (fun k n S1 S2 hs => by
         have hl := logOf_same hs (insts_atL S1 body _ 0 _ (hn k))
         rw [← insts_sameL body _ 0 _ (hn k) hs]
