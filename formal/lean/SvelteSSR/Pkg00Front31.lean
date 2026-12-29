@@ -133,14 +133,16 @@ theorem ordered_bare (tag : String) (ps : List Part) : (ordered (ps.filter bare)
     simp only [Bool.and_comm]
 
 /-- **The translation of a void element with attachments and actions that change** (conformance.profile.hydration, attach.change): `outN` gives the
-    nodes that `Yz.toE` puts into the element, in the same order, and after them the same element with nothing in it. -/
+    nodes that `Yz.toE` puts into the element, in the same order, and after them the same element with nothing in it. The nodes `focusE` for `autofocus` are behind it in both. -/
 theorem void_toE (m : Nat) (tag : String) (ps : List Part) (h : isVoid tag.toList = true) :
-    ∃ x : List Pkg00Front26.Yx → Pkg00Front26.Yx, (Yz.el tag ps []).toE m = [x (innersE ps)] ∧ toEL m (outN (.el tag ps [])) = innersE ps ++ [x []] := by
+    ∃ x : List Pkg00Front26.Yx → Pkg00Front26.Yx, (Yz.el tag ps []).toE m = x (innersE ps) :: focusE ps ∧ toEL m (outN (.el tag ps [])) = innersE ps ++ x [] :: focusE ps := by
   refine ⟨fun kids => .el tag (attrsY tag false ps) ((ordered ps).flatMap (Part.hnds tag)) (ps.flatMap Part.hooks) kids, rfl, ?_⟩
   have ha : attrsY tag false (ps.filter bare) = attrsY tag false ps := by
     unfold attrsY; rw [flatMap_filter fun p h => (inner_only tag h).1]
-  simp only [outN, h, List.isEmpty_nil, Bool.and_self, ite_true, toEL_append, innerL_toE, toEL, Yz.toE, onlyHtmlZ, ha, ordered_bare,
-    flatMap_filter (q := bare) (f := Part.hooks) (fun p h => (inner_only tag h).2.2.1), innersE, inner_bare, innerL, List.append_nil]
+  have hf : focusE (ps.filter bare) = focusE ps := by
+    unfold focusE; rw [flatMap_filter fun p h => (inner_only tag h).1]
+  simp only [outN, h, hf, List.isEmpty_nil, Bool.and_self, ite_true, toEL_append, innerL_toE, toEL, Yz.toE, onlyHtmlZ, ha, ordered_bare,
+    flatMap_filter (q := bare) (f := Part.hooks) (fun p h => (inner_only tag h).2.2.1), innersE, inner_bare, innerL, List.append_nil, List.singleton_append]
 
 mutual
 /-- No void element has an attachment or an action that changes. -/

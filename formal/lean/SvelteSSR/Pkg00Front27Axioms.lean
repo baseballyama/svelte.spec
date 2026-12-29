@@ -150,9 +150,6 @@ import SvelteSSR.Pkg00Front27Examples
 /-- info: 'SvelteSSR.Pkg00Front27.seen_split' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_split
 
-/-- info: 'SvelteSSR.Pkg00Front27.seen_unwind' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_unwind
-
 /-- info: 'SvelteSSR.Pkg00Front27.seen_scan' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_scan
 
@@ -507,9 +504,6 @@ import SvelteSSR.Pkg00Front27Examples
 /-- info: 'SvelteSSR.Pkg00Front27.pick_fns' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.pick_fns
 
-/-- info: 'SvelteSSR.Pkg00Front27.pick_src' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.pick_src
-
 /-- info: 'SvelteSSR.Pkg00Front27.client_event_source_z' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.client_event_source_z
 
@@ -560,3 +554,36 @@ import SvelteSSR.Pkg00Front27Examples
 
 /-- info: 'SvelteSSR.Pkg00Front27.hydrate_agrees_z' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.hydrate_agrees_z
+
+/-- info: 'SvelteSSR.Pkg00Front27.focusE_hand' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.focusE_hand
+
+/-- info: 'SvelteSSR.Pkg00Front27.live_from' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.live_from
+
+/-- info: 'SvelteSSR.Pkg00Front27.pick_live' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.pick_live
+
+/-- info: 'SvelteSSR.Pkg00Front27.prgRest_hand' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.prgRest_hand
+
+/-- info: 'SvelteSSR.Pkg00Front27.runGsZ_did' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.runGsZ_did
+
+/-- info: 'SvelteSSR.Pkg00Front27.runGsZ_kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.runGsZ_kept
+
+/-- info: 'SvelteSSR.Pkg00Front27.runGsZ_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.runGsZ_source
+
+/-- info: 'SvelteSSR.Pkg00Front27.seen_close' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_close
+
+/-- info: 'SvelteSSR.Pkg00Front27.seen_create' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_create
+
+/-- info: 'SvelteSSR.Pkg00Front27.seen_fall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_fall
+
+/-- info: 'SvelteSSR.Pkg00Front27.seen_outward' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front27.seen_outward

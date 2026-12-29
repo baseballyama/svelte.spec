@@ -95,13 +95,13 @@ theorem hear_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (hy : Bool) (p
         · exact Moves.back (hf _ _ _) (Moves.same h1 rfl)
   · exact .refl _
 
-theorem catches_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) (w : W) : Moves c w (catches f p o ex b v w) := by
+theorem catches_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (o : Nd) (ex : List Tag) (P : Option Path) (b : Bnd) (v : Val) (w : W) : Moves c w (catches f p o ex P b v w) := by
   unfold catches
   split
   · exact push_mv _ _
   split
   · exact .refl _
-  have h1 : Moves c w (f o (contentStops o b ex) { w with dying := b.L :: w.dying }) := Moves.back (hf _ _ _) (.keep rfl)
+  have h1 : Moves c w (f o (w.contentStops o b P ex) { w with dying := b.L :: w.dying }) := Moves.back (hf _ _ _) (.keep rfl)
   dsimp only
   split
   · exact Moves.same h1 rfl
@@ -110,12 +110,13 @@ theorem catches_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase)
 theorem raise_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
     Moves c w (raise f p o no ex P v w) := by
   unfold raise; split
+  · exact catches_mv hf _ _ _ _ _ _ _
+  · exact catches_mv hf _ _ _ _ _ _ _
   · exact .keep rfl
-  · exact catches_mv hf _ _ _ _ _ _
 
 theorem refuse_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (P : Path) (y : Path × Val) (w : W) : Moves c w (refuse f p P y w) := by
   unfold refuse; split
-  · exact catches_mv hf _ _ _ _ _ _
+  · exact catches_mv hf _ _ _ _ _ _ _
   · exact .keep rfl
 
 theorem show1_mv {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, Moves c w (f o no evs w)) (p : Phase) (no : Option Path) (b : Bnd) (i : Nat) (w : W) :
@@ -179,7 +180,7 @@ theorem execP_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (
       · exact Moves.back (execP_mv hf p td P as _ _ _) h0
       · split
         · refine Moves.back (execP_mv hf p td P as _ _ _) ?_
-          exact Moves.back (catches_mv hf _ _ _ _ _ _) h0
+          exact Moves.back (catches_mv hf _ _ _ _ _ _ _) h0
         · split
           · exact Moves.back (execP_mv hf p td P as _ _ _) h0
           · exact h0
@@ -217,6 +218,14 @@ theorem finish_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) 
       · exact Moves.back (settle_mv _ _) (.keep rfl)
       · exact Moves.back (runTd_mv hf _ _ _) (.keep rfl)
 
+theorem create_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (P : Prg) (w : W) : Moves c w (w.create f p P) := by
+  unfold W.create; split
+  · exact .refl _
+  · dsimp only
+    split
+    · exact Moves.back (hf _ _ _) (.keep rfl)
+    · exact Moves.back (hf _ _ _) (.keep rfl)
+
 theorem runPrg_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (P : Prg) (s : Spec) (w : W) : Moves c w (runPrg f p P s w).1 := by
   have hb : ∀ nx, Moves c w (before f p P s nx w) := fun nx => by
     refine Moves.back (runTd_mv hf p _ P) (Moves.back (fold_mv (fun w i => ?_) _ _) (Moves.back (track_mv _ _ _ _ _) (cells_mv _ _ _ _)))
@@ -232,19 +241,28 @@ theorem runPrg_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) 
       · exact Moves.back (track_mv _ _ _ _ _) (cells_mv _ _ _ _)
       · exact .refl _
     have he := fun nx => Moves.back (execP_mv hf p false P P.code 0 0 { w := Pkg00Front26.before f p P s nx w }) (hb nx)
-    exact Moves.back (finish_mv hf _ _ _ _ _ _) (Moves.back (hc _ _ _) (he _))
+    have h1 := fun nx on on' err => Moves.back (finish_mv hf p P s on' err _) (Moves.back (hc nx on _) (he nx))
+    split
+    · exact Moves.back (create_mv hf p P _) (h1 _ _ _ _)
+    · exact h1 _ _ _ _
 
 theorem latch_mv (p : Phase) (w : W) (t : Tag) (v : Val) : Moves c w (latch p w t v) := .keep (by unfold latch; split <;> (try split) <;> rfl)
+
+theorem asks_mv (w : W) (t : Tag) (v : Val) : Moves c w (w.asks t v) := by
+  unfold W.asks; split
+  · exact push_mv _ _
+  · exact .refl _
 
 theorem deed_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (hy : Bool) (p : Phase) (o : Nd) (news : List Bnd) (w : W) (e : Ev) : Moves c w (deed f hy p o news w e) := by
   have ha : ∀ e, Moves c w (w.add e) := fun _ => .keep rfl
   unfold deed
   split
-  · split
+  · dsimp only
+    split
     · split
-      · exact runPrg_mv hf _ _ _ _
-      · exact .refl _
-    · exact ha _
+      · exact Moves.back (runPrg_mv hf _ _ _ _) (.keep rfl)
+      · exact .keep rfl
+    · exact .keep rfl
   · split
     · split
       · exact runTd_mv hf _ _ _
@@ -252,19 +270,17 @@ theorem deed_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (hy : Bool) (p
     · exact ha _
   · split
     · split
-      · have h1 := Moves.back (fold_mv (fun w P => runTd_mv hf p w P) ((prgs w.t).filter fun P => under ‹Bnd›.L P.t.1) (w.add [Ev.log (some ‹Tag›) ‹Nat› ‹Val›])) (ha _)
-        dsimp only
-        split
-        · exact h1
-        · exact Moves.back (takes_mv _ _ _ _) h1
+      · exact Moves.back (catches_mv hf _ _ _ _ _ _ _) (.keep rfl)
       · exact ha _
     split
     · exact Moves.back (hear_mv hf hy p _ _) (ha _)
     split
     · exact latch_mv _ _ _ _
     split
+    · exact asks_mv _ _ _
+    split
     · split
-      · exact catches_mv hf _ _ _ _ _ _
+      · exact catches_mv hf _ _ _ _ _ _ _
       · exact .refl _
     · exact ha _
   · exact ha _
@@ -284,20 +300,38 @@ theorem deeds_mv {g : W → Ev → W} (hg : ∀ w e, Moves c w (g w e)) (o : Nd)
     · exact Moves.back (deeds_mv hg o es none _) h3
     · exact Moves.back (deeds_mv hg o es _ _) (Moves.back (hg _ _) h3)
 
+theorem fall_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (w0 : W) (x : Tag × Val) (w : W) :
+    Moves c w (fall f p o no ex w0 x w) := by
+  have h2 : Moves c w (f w.t (W.newStops { w with ahead := x.1 :: w.ahead } o x.1.1) { w with ahead := x.1 :: w.ahead }) := Moves.back (hf _ _ _) (.keep rfl)
+  have h1 := Moves.same (d := w0.back _) h2 rfl
+  unfold fall; dsimp only
+  split
+  · exact Moves.back (raise_mv hf _ _ _ _ _ _ _) (.keep rfl)
+  · split
+    · exact h1
+    · exact Moves.back (raise_mv hf _ _ _ _ _ _ _) h1
+
+theorem close_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (o : Nd) (w0 w : W) : Moves c w (close f o w0 w) := by
+  unfold close; split
+  · exact .refl _
+  · split
+    · exact Moves.same (Moves.back (hf _ _ { w with halt := none }) (.keep rfl)) rfl
+    · exact .keep rfl
+
 /-- **What follows from side effects** starts runs of `{#await}` blocks and changes nothing else of `side`: no promise is settled, no callback runs, no commit action is recorded. -/
 theorem absorb_mv (hy : Bool) (p : Phase) : ∀ (k : Nat) (o : Nd) (no : Option Path) (evs : List Ev) (w : W), Moves c w (absorb hy p k o no evs w)
   | 0, _, _, _, _ => .keep rfl
   | k + 1, o, no, evs, w => by
     have hf : Quiet c (fun o evs w => absorb hy p k o none evs w) := fun o evs w => absorb_mv hy p k o none evs w
-    have h1 : ∀ (news : List Bnd) (xs : List Ev), Moves c w (deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o news) w.t none xs w) :=
-      fun news xs => deeds_mv (fun w e => deed_mv hf hy p o news w e) _ xs none w
     simp only [absorb]
+    generalize (if hy = true then w.early evs else evs) = evs
+    have h1 : ∀ (news : List Bnd) (xs : List Ev), Moves c w (deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o news) w.t none xs (w.start o evs)) :=
+      fun news xs => Moves.back (deeds_mv (fun w e => deed_mv hf hy p o news w e) _ xs none _) (.keep rfl)
     split
     · exact .keep rfl
-    · split
-      · split
-        · exact Moves.back (fold_mv (fun w P => runTd_mv hf p w P) _ _) (h1 _ _)
-        · exact Moves.back (raise_mv hf _ _ _ _ _ _ _) (Moves.back (fold_mv (fun w P => runTd_mv hf p w P) _ _) (h1 _ _))
+    · refine Moves.back (close_mv hf o w _) ?_
+      split
+      · exact Moves.back (fall_mv hf _ _ _ _ _ _ _) (h1 _ _)
       · exact h1 _ _
 
 theorem after_mv (hy : Bool) (p : Phase) : Quiet c (after hy p) := fun o evs w => absorb_mv hy p _ o none evs w
@@ -373,7 +407,7 @@ theorem tell_mv {f : Nd → List Ev → W → W} (hf : Quiet c f) (p : Phase) (s
       split
       · exact .keep rfl
       · split
-        · exact catches_mv hf _ _ _ _ _ _
+        · exact catches_mv hf _ _ _ _ _ _ _
         · exact .refl _
 
 theorem told_side (w : W) (S : Sto) (ws : List CE) (evs : List Ev) (m : M) : side (((w.saw S ws).add evs).at m) = side w := saw_side S ws w
@@ -435,6 +469,11 @@ theorem callE_mv (fn : List CAct) (w : W) : Moves c w (callE fn w).1 := by
   · exact .keep rfl
   · exact Moves.same (ensure_mv w) rfl
 
+theorem give_mv (w : W) (k : Pkg00Front25.Key) : Moves c w (w.give k) := by
+  unfold W.give; dsimp only; split
+  · exact .refl _
+  · exact .keep rfl
+
 theorem task_mv {f : W → W} (hf : ∀ w, Moves true w (f w)) (k : Nat) (w : W) (t : Task) : Moves true w (task f k w t) := by
   unfold task
   split
@@ -448,6 +487,7 @@ theorem task_mv {f : W → W} (hf : ∀ w, Moves true w (f w)) (k : Nat) (w : W)
       · exact Moves.back (hf _) (Moves.back (absorb_mv _ _ _ _ _ _ _) (Moves.same (ensure_mv w) rfl))
       · exact .refl _
     · exact .refl _
+  · exact give_mv _ _
   · split
     · exact show1_mv (absorb_mv _ _ _) _ _ _ _ _
     · exact .refl _
@@ -486,6 +526,8 @@ theorem sync_mv (k : Nat) : ∀ (n : Nat) (w : W), Moves true w (syncE k n w)
 theorem flushSync_mv (k : Nat) (w : W) : Moves true w (flushSync k w) :=
   Moves.same (Moves.back (sync_mv k k { w with sync := true }) (.keep rfl)) rfl
 
+theorem shows_mv (w : W) (b : Bnd) : Moves c w (w.shows b) := Moves.same (push_mv w (.show b.L (w.born b))) rfl
+
 theorem begin_mv (hy : Bool) (h : Src) (S : Sto) (n : Nd) (evs : List Ev) : Moves true { S := S, t := n } (begin hy h S n evs) := by
   have h1 : Moves true { S := S, t := n } (absorb hy .out deepest bare none evs ({ S := S, t := n : W }).ensure) := Moves.back (absorb_mv _ _ _ _ _ _ _) (ensure_mv _)
   unfold begin
@@ -493,7 +535,7 @@ theorem begin_mv (hy : Bool) (h : Src) (S : Sto) (n : Nd) (evs : List Ev) : Move
   split
   · refine Moves.back (fold_mv (fun w b => ?_) _ _) (Moves.same h1 rfl)
     split
-    · exact push_mv _ _
+    · exact shows_mv _ _
     · exact .refl _
   · exact h1
 

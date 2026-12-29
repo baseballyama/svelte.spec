@@ -14,7 +14,7 @@ open SvelteReactivity.Pkg04State06 (newRun)
 /-! ## The conditions on the host -/
 
 /-- A program without functions of its own. The host has one function: the number of its arguments. -/
-def C : Cx := { fns := fun _ => ⟨[], none, .undef, true⟩, cls := fun _ => ⟨[], [], none⟩, lib := fun _ => none, host := fun _ vs => M.pure (.prim (.nat vs.length)), base := none }
+def C : Cx := { fns := fun _ => ⟨[], none, .undef, true⟩, cls := fun _ => { fields := [], meths := [], ctor := none }, lib := fun _ => none, host := fun _ vs => M.pure (.prim (.nat vs.length)), base := none }
 
 theorem hostOk : HostOk C := fun _ _ _ _ => U.pure _
 
@@ -32,7 +32,7 @@ theorem hostSame : HostSame C := fun _ _ _ _ _ h => by
 /-! ## A start state -/
 
 /-- **The start state is one that the operations make** (`Wf`), for every program. -/
-theorem wf_start {C : Cx} (hH : HostOk C) {h : HH} (hh : Neat h) (v : Nat → SV Prim) : Wf (jsVals C hH) ⟨fun s => if s = 0 then .mem h else v s, fun _ => 0, fun _ => none, 0, [], false⟩ :=
+theorem wf_start {C : Cx} (hH : HostOk C) {h : HH} (hh : Neat h) (v : Nat → SV Prim) : Wf (jsVals C hH) ⟨fun s => if s = 0 then .mem h else v s, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩ :=
   ⟨⟨h, rfl, hh⟩, fun _ => Nat.le_refl _, fun _ _ e => by cases e⟩
 
 theorem neat0 : Neat mem0 := ⟨by simp [mem0], fun i r h => by simp [mem0] at h⟩
@@ -92,7 +92,7 @@ example : ∃ S r' rs' G', OutR T1 (VR T1) S (.ok (.prim (.nat 5))) r' ∧ Says 
   again_expr hostOk hostSame start1 says1 (fun _ _ => trivial) (fun e => by cases e)
 
 /-- The record of `a` in the template after its first run: all hypotheses of `rec_new` hold, and those of `rec_now` with them. -/
-def S1 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem h1 else .unset, fun _ => 0, fun _ => none, 0, [], false⟩
+def S1 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem h1 else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
 
 theorem rec1 : RcOk (jsVals C hostOk) (newRc (jsVals C hostOk) 1 (exprP C (.sig 0) ρ1) S1).1 (exprP C (.sig 0) ρ1) (newRc (jsVals C hostOk) 1 (exprP C (.sig 0) ρ1) S1).2 :=
   (rec_new (wf_start hostOk start1.neat _) ((jsVals C hostOk).eval_calm (.sig 0, ρ1) ⟨h1, rfl, start1.neat⟩) rfl).2
@@ -227,7 +227,7 @@ def tick : Cx := { C with host := fun _ _ => fun h => .ret (.ok (.prim (.nat h.w
 theorem tickOk : HostOk tick := fun _ _ _ _ _ hh _ => ⟨up_flags hh rfl rfl rfl rfl, fun _ => trivial⟩
 
 def K : Vals (SV Prim) := jsVals tick tickOk
-def S0 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem mem0 else .unset, fun _ => 0, fun _ => none, 0, [], false⟩
+def S0 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem mem0 else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
 
 def shown (e : Ex) (ρ : Scope) (S : Sto (SV Prim)) : Sto (SV Prim) × Option String × List Nat :=
   let r := run K 10 (tagP tick e ρ) S

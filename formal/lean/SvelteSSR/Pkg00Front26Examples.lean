@@ -88,7 +88,7 @@ example : (pv .empty ((Exp.var (0 + 1)).close [.lit .undef, .lit (.num 2)])).v =
 #guard (roundsE 8 { mountE false true app with t := (mountE false true app).t.map openM }).1.halt == none
 #guard allCalm (roundsE 8 { mountE false true app with t := (mountE false true app).t.map openM }).2 (mountE false true app)
 -- `scan_ok`: an exception that a new boundary takes, with what comes after it in the boundary and outside
-example : (scan bare [bnd [0] true] 3 [] [.log (some ([0, 1], 0)) guardL (.list [(Val.num 7).code]), .log (some ([0, 2], 0)) 5 .undef,
+example : (scan [bnd [0] true] 3 [] [.log (some ([0, 1], 0)) guardL (.list [(Val.num 7).code]), .log (some ([0, 2], 0)) 5 .undef,
     .log (some ([3], 0)) 6 .undef]).2.1.map (fun x => (x.1.L, x.2)) = [([0], .num 7)] := by decide
 
 /-- A component without exceptions, with a boundary that has a pending snippet and an `{#await}`. -/

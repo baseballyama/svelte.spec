@@ -8,8 +8,10 @@
 
   Input (JSON):
     { "fns": [{"ps": [[P, E?]...], "rest": x?, "body": E, "arrow": bool}...],
-      "cls": [{"fields": [[key, "plain" | "state" | "raw" | "der", slot, code, E]...], "meths": [[key, code]...], "ctor": code?}...],
-      "lib": {name: code}, "script": E, "watch": [kind...], "acts": [i...] }
+      "cls": [{"fields": [[key, "plain" | "state" | "raw" | "der", slot, code, E]...], "meths": [[key, code] | [key, getter?, setter?]...], "ctor": code?,
+               "parent": E?, "statics": as "meths", "sfields": as "fields", "name": x?}...],
+      "lib": {name: code}, "script": E, "watch": [kind...], "acts": [i...], "safe": bool?, "deep": n?, "loops": n? }
+  With "safe", every signal has SafeEquals, as in a component in legacy mode; "deep" and "loops" are the bounds of `Cx`.
   The value of the script is an array of functions: one for each entry of `watch`, then the event handlers.
     kind ::= "text" | "attr" | "key" | "each" | "keyed" | "effect"
     E ::= [constructor of `Ex`, argument...], P ::= [constructor of `Pt`, argument...]
@@ -69,6 +71,16 @@ partial def exOf (j : Json) : Ex :=
   | "letP" => .letP (ptOf a) (exOf b) (exOf c)
   | "asgC" => .asgC (natOf a) (exOf b)
   | "asgS" => .asgS (boolOf a) (natOf b) (exOf c)
+  | "asgD" => .asgD (natOf a) (exOf b)
+  | "letU" => .letU (natOf a) (exOf b)
+  | "iniC" => .iniC (natOf a) (exOf b)
+  | "acc" => .acc (optOf natOf a) (optOf natOf b)
+  | "sup" => .sup (exOf a)
+  | "supC" => .supC (argsOf a)
+  | "callT" => .callT (exOf a) (exOf b) (argsOf c)
+  | "lab" => .lab (natOf a) (exOf b)
+  | "brk" => .brk (natOf a)
+  | "fin" => .fin (exOf a) (exOf b)
   | "arr" => .arr (argsOf a)
   | "obj" => .obj ((arrOf a).map fun q => match arrOf q with | [k, v] => (optOf exOf k, exOf v) | _ => (none, .undef))
   | "get" => .get (exOf a) (exOf b)
@@ -112,19 +124,27 @@ partial def ptOf (j : Json) : Pt :=
   | "elem" => .elem (natOf a) (optOf exOf b) (ptOf c) (ptOf (l.getD 4 .null))
   | "restO" => .restO ((arrOf a).map pkeyOf) (ptOf b)
   | "restA" => .restA (natOf a) (ptOf b)
+  | "iter" => .iter (optOf natOf a) (ptOf b)
   | _ => .done
 end
 
 def fnOf (j : Json) : FnD :=
   ⟨(arrOf (field j "ps")).map fun q => match arrOf q with | [p, d] => (ptOf p, optOf exOf d) | _ => (.done, none), optOf natOf (field j "rest"), exOf (field j "body"), boolOf (field j "arrow")⟩
 
+def fieldsOf (j : Json) : List (PKey × FieldK × Ex) := (arrOf j).map fun q =>
+  let l := arrOf q
+  let slot := natOf (l.getD 2 .null)
+  (pkeyOf (l.getD 0 .null), (match strOf (l.getD 1 .null) with | "state" => .state false slot | "raw" => .state true slot | "der" => .der slot (natOf (l.getD 3 .null)) | _ => .plain),
+    exOf (l.getD 4 .null))
+
+def methsOf (j : Json) : List (PKey × MemK) := (arrOf j).map fun q => match arrOf q with
+  | [k, f] => (pkeyOf k, .meth (natOf f))
+  | [k, g, s] => (pkeyOf k, .acc (optOf natOf g) (optOf natOf s))
+  | _ => (symK 0, .acc none none)
+
 def clsOf (j : Json) : ClsD :=
-  ⟨(arrOf (field j "fields")).map fun q =>
-      let l := arrOf q
-      let slot := natOf (l.getD 2 .null)
-      (pkeyOf (l.getD 0 .null), (match strOf (l.getD 1 .null) with | "state" => .state false slot | "raw" => .state true slot | "der" => .der slot (natOf (l.getD 3 .null)) | _ => .plain),
-        exOf (l.getD 4 .null)),
-   (arrOf (field j "meths")).map fun q => match arrOf q with | [k, f] => (pkeyOf k, natOf f) | _ => (symK 0, 0), optOf natOf (field j "ctor")⟩
+  { fields := fieldsOf (field j "fields"), meths := methsOf (field j "meths"), ctor := optOf natOf (field j "ctor"), parent := optOf exOf (field j "parent"),
+    statics := methsOf (field j "statics"), sfields := fieldsOf (field j "sfields"), name := optOf natOf (field j "name") }
 
 /-! ## The host -/
 
@@ -139,10 +159,13 @@ def progOf (j : Json) : Cx :=
   let cls := ((arrOf (field j "cls")).map clsOf).toArray
   let lib := match field j "lib" with | .obj m => m.toList.map fun (q : String × Json) => (q.1, natOf q.2) | _ => []
   { fns := fun f => fns.getD f ⟨[], none, .undef, true⟩
-    cls := fun c => cls.getD c ⟨[], [], none⟩
-    lib := fun k => match k with | .str s => lib.lookup s | _ => none
+    cls := fun c => cls.getD c ⟨[], [], none, none, [], [], none⟩
+    lib := fun k => match k with | .str s => lib.lookup s | k => if k = iterK then lib.lookup "@@iterator" else none
     host := host
-    base := none }
+    base := none
+    deep := (optOf natOf (field j "deep")).getD 2000
+    loops := (optOf natOf (field j "loops")).getD 1000000
+    safe := fun _ => boolOf (field j "safe") }
 
 theorem host_ok (j : Json) : HostOk (progOf j) := by
   intro ro n f vs h hh hn
@@ -192,6 +215,13 @@ def callEx (f : XV) : Ex × Scope := (.call (.var 0) [], [(.idx 0, f)])
 def mark (B : Bench) (S : Sto (SV Prim)) (ws : List Nat) : Bench :=
   { B with S := S, ws := B.ws.map fun w => { w with marked := w.marked || (match w.deps with | some ds => ds.any fun d => hit S ws deep d.1 | none => true) } }
 
+/-- The memory of the bench, and its log. -/
+def memOf (S : Sto (SV Prim)) : HH := match S.world with | .mem h => h | _ => mem0
+
+/-- Whether a `{#key}` block that runs again keeps its content (key.equality, key.same; key.legacy-object: in legacy mode an object that is not callable is never
+    the same key). The flag of the memory cell, signal 0, tells the mode of the component. -/
+def keptKey (C : Cx) (h : HH) (u v : XV) : Bool := keyEq u v && !(C.safe 0 && typeofV h v == "object" && v != .prim .null)
+
 /-- One run of a watcher, with what it wrote. -/
 def visit (C : Cx) (w : Watch) (S : Sto (SV Prim)) : Except String (Sto (SV Prim) × Watch × List Nat) := do
   if w.kind = "effect" then
@@ -215,7 +245,7 @@ def visit (C : Cx) (w : Watch) (S : Sto (SV Prim)) : Except String (Sto (SV Prim
       let q := run K deep (attrP C v) r.1
       let s ← got q.2.1
       pure (q.1, { w.commit (r.2.2.1 ++ q.2.2.1) with vals := [v], out := match s with | some s => .str s | none => .null }, [])
-    | "key" => pure (r.1, { w.commit r.2.2.1 with vals := [v], out := .bool (w.out == .bool true || (match w.vals with | [u] => !keyEq u v | _ => true)) }, [])
+    | "key" => pure (r.1, { w.commit r.2.2.1 with vals := [v], out := .bool (w.out == .bool true || (match w.vals with | [u] => !keptKey C (memOf r.1) u v | _ => true)) }, [])
     | _ =>
       let q := run K deep (itemsP C v) r.1
       let vs ← got q.2.1
@@ -257,9 +287,6 @@ def settle (C : Cx) : Nat → Bench → Except String Bench
     let (B, c) ← pass K C 2 B
     if a || b || c then settle C n B else pure B
 
-/-- The memory of the bench, and its log. -/
-def memOf (S : Sto (SV Prim)) : HH := match S.world with | .mem h => h | _ => mem0
-
 /-- What a step shows; the log starts anew. A block with a key is new for one step only. -/
 def report (B : Bench) : Except String (Bench × Json) := do
   if B.S.stuck then throw "a derived reads itself"
@@ -274,7 +301,7 @@ def runJson (j : Json) : Except String Json := do
   let C := progOf j
   let K := jsVals C (host_ok j)
   let kinds := (arrOf (field j "watch")).map strOf
-  let S0 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem mem0 else .unset, fun _ => 0, fun _ => none, 0, [], false⟩
+  let S0 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem mem0 else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
   let r := run K deep (doP C (some .effect) (exOf (field j "script")) []) S0
   let v ← got r.2.1
   let fs := match v with

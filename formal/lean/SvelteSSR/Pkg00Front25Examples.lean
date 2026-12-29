@@ -97,7 +97,9 @@ example : srvL none [.element .html "textarea".toList [((propName .bound "value"
 
 -- the first run of the effect is not shown, the next one is, and one with the same value is not (use.update.comparison)
 #guard (seenEvs [] [.pre ([], 0) updateLabel, .log (some ([], 0)) 7 (.num 1)]).2.length == 0
-#guard logged (seenEvs [] [.stop ([], 0) updateLabel, .pre ([], 0) updateLabel, .log (some ([], 0)) 7 (.num 1)]).2 == [(7, .num 1)]
+#guard logged (seenEvs [] [.run ([], 1) startLabel [], .stop ([], 0) updateLabel, .pre ([], 0) updateLabel, .log (some ([], 0)) 7 (.num 1)]).2 == [(7, .num 1)]
+-- a change before the action is called is not shown either
+#guard (seenEvs [] [.stop ([], 0) updateLabel, .pre ([], 0) updateLabel, .log (some ([], 0)) 7 (.num 1)]).2.length == 0
 #guard (seenEvs [(([], 0), .num 1)] [.stop ([], 0) updateLabel, .pre ([], 0) updateLabel, .log (some ([], 0)) 7 (.num 1)]).2.length == 0
 
 /-! ## The source -/

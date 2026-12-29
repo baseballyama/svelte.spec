@@ -36,6 +36,8 @@ structure Sto (C : Type) where
   val : Nat → C
   ver : Nat → Nat
   dd : Nat → Option Deps
+  /-- The value of the derived was assigned (step 6 of sec-internalset), and its function has not run since. -/
+  over : Nat → Bool
   now : Nat
   busy : List Nat
   stuck : Bool
@@ -50,21 +52,25 @@ def Sto.move (S : Sto C) (w : C) : Sto C := { S with val := fun y => if y = 0 th
 def Sto.put (S : Sto C) (s : Nat) (v : C) : Sto C :=
   { S with val := fun y => if y = s then v else S.val y, ver := fun y => if y = s then S.now + 1 else S.ver y, now := S.now + 1 }
 
+/-- A write by a program: a new content that a program gave and no function (sec-assignderived; steps 5 and 6 of sec-internalset). -/
+def Sto.asg (S : Sto C) (s : Nat) (v : C) : Sto C := { S.put s v with over := fun y => if y = s then true else S.over y }
+
 variable (K : Vals C)
 
 /-- InternalSet (sec-internalset): an equal value is no change. The last component is whether the signal has a new version. -/
-def Sto.set (S : Sto C) (s : Nat) (v : C) : Sto C × Bool := if K.same (S.val s) v then (S, false) else (S.put s v, true)
+def Sto.set (S : Sto C) (s : Nat) (v : C) : Sto C × Bool := if K.same s (S.val s) v then (S, false) else (S.asg s v, true)
 
-/-- SetDerivedValue and CommitDependencies (sec-setderivedvalue, sec-commitdependencies): each dependency once. -/
+/-- SetDerivedValue and CommitDependencies (sec-setderivedvalue, sec-commitdependencies): each dependency once. The value is no assigned one any more. -/
 def commit (s : Nat) (r : Sto C × C × Deps) : Sto C :=
   let S := r.1
-  let S' := if (S.dd s).isSome && K.same (S.val s) r.2.1 then S else S.put s r.2.1
-  { S' with dd := fun y => if y = s then some r.2.2.eraseDups else S.dd y }
+  let S' := if (S.dd s).isSome && K.same s (S.val s) r.2.1 then S else S.put s r.2.1
+  { S' with dd := fun y => if y = s then some r.2.2.eraseDups else S.dd y, over := fun y => if y = s then false else S.over y }
 
 /-- What brings a signal up to date before it is read. -/
 abbrev Br (C : Type) := Nat → Sto C → Sto C
 
-/-- The run of a program: the state, the result, the dependencies (sec-get, sec-adddependency), and the signals that it wrote. -/
+/-- The run of a program: the state, the result, the dependencies (sec-get, sec-adddependency), and the signals that it wrote. A derived
+    is brought up to date before a program assigns it, so that its dependencies are those that end the assigned value (step 2 of sec-assignderived). -/
 def ev {α : Type} (br : Br C) : Prg C α → Sto C → Sto C × α × Deps × List Nat
   | .ret a, S => (S, a, [], [])
   | .get s k, S =>
@@ -74,7 +80,7 @@ def ev {α : Type} (br : Br C) : Prg C α → Sto C → Sto C × α × Deps × L
   | .peek s k, S => if s = 0 then ev br (k (S.val 0)) S else let S' := br s S; ev br (k (S'.val s)) S'
   | .set s v k, S =>
     if s = 0 then ev br k (S.move v) else
-      let q := S.set K s v
+      let q := (br s S).set K s v
       let r := ev br k q.1
       (r.1, r.2.1, r.2.2.1, if q.2 then s :: r.2.2.2 else r.2.2.2)
 
@@ -122,10 +128,10 @@ def Hit (S : Sto C) (ws : List Nat) (s : Nat) : Prop := ∃ w ∈ ws, Reach S w 
 def Vals.Next (K : Vals C) (a b : C) : Prop := K.later a b ∧ K.good b
 
 /-- **The last evaluation of a derived** (sec-executederived) with the program `p`: from some world `c0`, for values `σ` of the signals, it
-    read `ds`, gave a value that the signal holds up to [[Equals]], and left the world `c1`. A signal that still has the version that was
+    read `ds`, gave a value that the signal holds up to [[Equals]] (if no program has assigned another one), and left the world `c1`. A signal that still has the version that was
     read holds the value of `σ`. -/
 def Hist (K : Vals C) (S : Sto C) (p : Prg C C) (s : Nat) (ds : Deps) : Prop :=
-  ∃ (σ : Nat → C) (c0 c1 x : C) (rs : Reads), Says K.At σ p c0 rs x c1 ∧ (∀ y, y ∈ rs.tracked ↔ y ∈ ds.map (·.1)) ∧ K.Near (S.val s) x ∧ K.good c0 ∧
+  ∃ (σ : Nat → C) (c0 c1 x : C) (rs : Reads), Says K.At σ p c0 rs x c1 ∧ (∀ y, y ∈ rs.tracked ↔ y ∈ ds.map (·.1)) ∧ (S.over s = false → K.Near s (S.val s) x) ∧ K.good c0 ∧
     K.grow c1 S.world ∧ ∀ d ∈ ds, d.1 ≠ 0 ∧ K.known S.world d.1 ∧ d.2 ≤ S.ver d.1 ∧ (S.ver d.1 = d.2 → σ d.1 = S.val d.1)
 
 /-- The state is one that the operations make. -/
@@ -148,9 +154,10 @@ theorem Grow.trans {S S1 S2 : Sto C} (h : Grow K S S1) (k : Grow K S1 S2) : Grow
     have a := h.ver s; have b := k.ver s
     rw [k.val s h0 (by omega), h.val s h0 (by omega)], Nat.le_trans h.now k.now, K.grow_trans h.world k.world⟩
 
-theorem Hist.grow {S S' : Sto C} {p : Prg C C} {s : Nat} {ds : Deps} (h : Hist K S p s ds) (g : Grow K S S') (hv : S'.val s = S.val s) : Hist K S' p s ds := by
+theorem Hist.grow {S S' : Sto C} {p : Prg C C} {s : Nat} {ds : Deps} (h : Hist K S p s ds) (g : Grow K S S') (hv : S'.val s = S.val s) (ho : S'.over s = S.over s) :
+    Hist K S' p s ds := by
   obtain ⟨σ, c0, c1, x, rs, h1, h2, h3, h4, h5, h6⟩ := h
-  refine ⟨σ, c0, c1, x, rs, h1, h2, by rw [hv]; exact h3, h4, K.grow_trans h5 g.world, fun d hd => ?_⟩
+  refine ⟨σ, c0, c1, x, rs, h1, h2, by rw [hv, ho]; exact h3, h4, K.grow_trans h5 g.world, fun d hd => ?_⟩
   obtain ⟨a, b, c, e⟩ := h6 d hd
   have := g.ver d.1
   exact ⟨a, K.known_grow g.world b, by omega, fun hq => by rw [g.val _ a (by omega)]; exact e (by omega)⟩
@@ -208,15 +215,15 @@ theorem Fresh.move {S S' : Sto C} (hg : K.grow S.world S'.world) (hv : ∀ s, S'
   | der hk hn h1 h2 _ ih => exact .der (K.known_grow hg hk) (by rw [K.der_grow hg hk]; exact hn) (by rw [hd]; exact h1) (fun d hm => by rw [hv]; exact h2 d hm) ih
 
 theorem Wf.move' {S S' : Sto C} (hw : Wf K S) (hg : Grow K S S') (hw' : K.good S'.world) (hl : ∀ s, S'.ver s ≤ S'.now) (hd : ∀ s, S'.dd s = S.dd s)
-    (hv : ∀ s ds, S.dd s = some ds → S'.val s = S.val s) : Wf K S' := by
+    (ho : ∀ s, S'.over s = S.over s) (hv : ∀ s ds, S.dd s = some ds → S'.val s = S.val s) : Wf K S' := by
   refine ⟨hw', hl, fun s ds h => ?_⟩
   rw [hd] at h
   obtain ⟨h0, hk, p, hp, hh⟩ := hw.der s ds h
-  exact ⟨h0, K.known_grow hg.world hk, p, by rw [K.der_grow hg.world hk]; exact hp, hh.grow hg (hv s ds h)⟩
+  exact ⟨h0, K.known_grow hg.world hk, p, by rw [K.der_grow hg.world hk]; exact hp, hh.grow hg (hv s ds h) (ho s)⟩
 
 theorem move_step {S : Sto C} {w : C} (hg : K.grow S.world w) (hw : K.good w) : Step K [] S (S.move w) := by
   have g : Grow K S (S.move w) := ⟨fun _ => Nat.le_refl _, fun s h0 _ => by simp [Sto.move, h0], Nat.le_refl _, by simpa [Sto.move, Sto.world] using hg⟩
-  exact ⟨g, fun s hf _ => ⟨rfl, rfl, hf.move g.world (fun _ => rfl) fun _ => rfl⟩, fun h => h.move' g (by simpa [Sto.move, Sto.world] using hw) h.le (fun _ => rfl)
+  exact ⟨g, fun s hf _ => ⟨rfl, rfl, hf.move g.world (fun _ => rfl) fun _ => rfl⟩, fun h => h.move' g (by simpa [Sto.move, Sto.world] using hw) h.le (fun _ => rfl) (fun _ => rfl)
     fun s ds hd => by simp [Sto.move, (h.der s ds hd).1]⟩
 
 theorem put_grow {S : Sto C} (hw : ∀ s, S.ver s ≤ S.now) {s : Nat} (h0 : s ≠ 0) (v : C) : Grow K S (S.put s v) := by
@@ -229,33 +236,41 @@ theorem put_grow {S : Sto C} (hw : ∀ s, S.ver s ≤ S.now) {s : Nat} (h0 : s �
     · rename_i hy; simp [hy]
   · simp only [Sto.put, Sto.world, h0.symm, ite_false]; exact K.grow_refl _
 
-/-- A write of a source changes only what depends on it (sec-internalset, sec-markreactions). -/
-theorem put_step {S : Sto C} (hw : Wf K S) {s : Nat} (h0 : s ≠ 0) (hs : K.der S.world s = none) (v : C) : Step K [s] S (S.put s v) := by
-  have hg := put_grow (K := K) hw.le h0 v
-  have hwd : (S.put s v).world = S.world := by simp [Sto.put, Sto.world, h0.symm]
-  refine ⟨hg, fun y hf => ?_, fun _ => ?_⟩
+/-- A write changes only what depends on the signal (sec-internalset, sec-markreactions). The signal is a source, or a derived that is up to date. -/
+theorem put_step {S : Sto C} (hw : Wf K S) {s : Nat} (h0 : s ≠ 0) (v : C) : Step K [s] S (S.asg s v) := by
+  have hg : Grow K S (S.asg s v) := have g := put_grow (K := K) hw.le h0 v; ⟨g.ver, g.val, g.now, g.world⟩
+  have hwd : (S.asg s v).world = S.world := by simp [Sto.asg, Sto.put, Sto.world, h0.symm]
+  refine ⟨hg, fun y hf => ?_, fun _ => ⟨by rw [hwd]; exact hw.good, fun y => ?_, fun y ds hd => ?_⟩⟩
   · induction hf with
     | @src y hk hn =>
       intro hh
       have hy : y ≠ s := fun e => hh ⟨s, List.mem_singleton_self _, e ▸ .self⟩
-      exact ⟨by simp [Sto.put, hy], rfl, .src (by rw [hwd]; exact hk) (by rw [hwd]; exact hn)⟩
+      exact ⟨by simp [Sto.asg, Sto.put, hy], rfl, .src (by rw [hwd]; exact hk) (by rw [hwd]; exact hn)⟩
     | @der y p ds hk hn hd h1 h2 ih =>
       intro hh
-      have hy : y ≠ s := by rintro rfl; rw [hs] at hn; cases hn
+      have hy : y ≠ s := fun e => hh ⟨s, List.mem_singleton_self _, e ▸ .self⟩
       have hn' : ∀ d ∈ ds, ¬ Hit S [s] d.1 := fun d hm ⟨w, hw, hr⟩ => hh ⟨w, hw, .der hd hm hr⟩
-      exact ⟨by simp [Sto.put, hy], rfl, .der (by rw [hwd]; exact hk) (by rw [hwd]; exact hn) hd (fun d hm => (ih d hm (hn' d hm)).1.trans (h1 d hm))
+      exact ⟨by simp [Sto.asg, Sto.put, hy], rfl, .der (by rw [hwd]; exact hk) (by rw [hwd]; exact hn) hd (fun d hm => (ih d hm (hn' d hm)).1.trans (h1 d hm))
         fun d hm => (ih d hm (hn' d hm)).2.2⟩
-  · refine hw.move' hg (by rw [hwd]; exact hw.good) (fun y => ?_) (fun _ => rfl) fun y ds hd => ?_
-    · have := hw.le y; simp only [Sto.put]; split <;> omega
-    · have : y ≠ s := by rintro rfl; obtain ⟨-, -, p, hp, -⟩ := hw.der _ _ hd; rw [hs] at hp; cases hp
-      simp [Sto.put, this]
+  · have := hw.le y; simp only [Sto.asg, Sto.put]; split <;> omega
+  · obtain ⟨g0, hk, p, hp, hh⟩ := hw.der y ds hd
+    refine ⟨g0, by rw [hwd]; exact hk, p, by rw [hwd]; exact hp, ?_⟩
+    by_cases hy : y = s
+    · -- the assigned value is not that of the function
+      subst hy
+      obtain ⟨σ, c0, c1, x, rs, h1, h2, -, h4, h5, h6⟩ := hh
+      refine ⟨σ, c0, c1, x, rs, h1, h2, fun e => ?_, h4, by rw [hwd]; exact h5, fun d hm => ?_⟩
+      · simp [Sto.asg] at e
+      · obtain ⟨a, b, c, e⟩ := h6 d hm
+        have := hg.ver d.1
+        exact ⟨a, by rw [hwd]; exact b, by omega, fun hq => by rw [hg.val _ a (by omega)]; exact e (by omega)⟩
+    · exact hh.grow hg (by simp [Sto.asg, Sto.put, hy]) (by simp [Sto.asg, hy])
 
-theorem set_step {S : Sto C} (hw : Wf K S) {s : Nat} (h0 : s ≠ 0) (hs : K.der S.world s = none) (v : C) :
-    Step K (if (S.set K s v).2 then [s] else []) S (S.set K s v).1 := by
+theorem set_step {S : Sto C} (hw : Wf K S) {s : Nat} (h0 : s ≠ 0) (v : C) : Step K (if (S.set K s v).2 then [s] else []) S (S.set K s v).1 := by
   unfold Sto.set
   split
   · exact .refl S
-  · exact put_step hw h0 hs v
+  · exact put_step hw h0 v
 
 /-! ## Evaluations -/
 
@@ -289,7 +304,8 @@ theorem ev_stuck {α : Type} {br : Br C} (hb : BrOk K br) : ∀ {p : Prg C α} {
     split
     · exact ev_stuck hb (p := k) h
     · refine ev_stuck hb (p := k) ?_
-      unfold Sto.set; split <;> exact h
+      have := hb.stick s S h
+      unfold Sto.set; split <;> exact this
 
 /-- The dependencies are up to date and have the versions that were read. -/
 def Held (K : Vals C) (S : Sto C) (ds : Deps) : Prop := ∀ d ∈ ds, S.ver d.1 = d.2 ∧ Fresh K S d.1
@@ -355,7 +371,7 @@ theorem ev_ok {α : Type} {br : Br C} (hb : BrOk K br) {c0 : C} : ∀ {p : Prg C
       obtain ⟨rs, e1, e2⟩ := ih.says
       exact ⟨a1.trans hw ih.ev, ih.next, ih.held, ih.known, ⟨_, .look h0 a2 (by rw [b2 h0]; exact e1), by simp only [Reads.tracked] at e2 ⊢; simp [e2]⟩, ih.writes⟩
   | .set s v k, S, hc, hw, hs => by
-    obtain ⟨rfl, hg, hv, hc⟩ := hc
+    obtain ⟨rfl, hg, hv, -, hc⟩ := hc
     simp only [ev, ite_true] at hs ⊢
     have hm := move_step (S := S) hg hv
     have ih := ev_ok hb (p := k) (S := S.move v) (by simpa [Sto.move, Sto.world] using hc) (hm.wf hw) hs
@@ -366,7 +382,7 @@ theorem Calm.bring_world {S : Sto C} {b : List Nat} : ({ S with busy := b } : St
 
 theorem busy_step (S : Sto C) (b : List Nat) : Step K [] S { S with busy := b } := by
   have g : Grow K S { S with busy := b } := ⟨fun _ => Nat.le_refl _, fun _ _ _ => rfl, Nat.le_refl _, K.grow_refl _⟩
-  exact ⟨g, fun s hf _ => ⟨rfl, rfl, hf.move g.world (fun _ => rfl) fun _ => rfl⟩, fun h => h.move' g h.good h.le (fun _ => rfl) fun _ _ _ => rfl⟩
+  exact ⟨g, fun s hf _ => ⟨rfl, rfl, hf.move g.world (fun _ => rfl) fun _ => rfl⟩, fun h => h.move' g h.good h.le (fun _ => rfl) (fun _ => rfl) fun _ _ _ => rfl⟩
 
 theorem chk_stuck {br : Br C} (hb : BrOk K br) : ∀ (ds : Deps) {S : Sto C}, S.stuck = true → (chk br ds S).1.stuck = true
   | [], _, h => h
@@ -403,7 +419,7 @@ theorem chk_ok {br : Br C} (hb : BrOk K br) : ∀ {ds : Deps} {S : Sto C}, Wf K 
       exact ⟨a1, ⟨a2.1, a2.2.1⟩, by simp, fun _ => ⟨d, List.mem_cons_self, hv⟩⟩
 
 theorem commit_other {s : Nat} {r : Sto C × C × Deps} {y : Nat} (h : y ≠ s) :
-    (commit K s r).val y = r.1.val y ∧ (commit K s r).ver y = r.1.ver y ∧ (commit K s r).dd y = r.1.dd y := by
+    (commit K s r).val y = r.1.val y ∧ (commit K s r).ver y = r.1.ver y ∧ (commit K s r).dd y = r.1.dd y ∧ (commit K s r).over y = r.1.over y := by
   unfold commit; dsimp only; split <;> simp [Sto.put, h]
 
 /-- The derived that a run of its function commits. -/
@@ -413,10 +429,10 @@ theorem commit_ok {s : Nat} (h0 : s ≠ 0) {p : Prg C C} {S : Sto C} {c0 : C} {q
     S2.world = q.1.world ∧ S2.stuck = q.1.stuck ∧ S2.busy = q.1.busy ∧ Wf K S2 ∧ Grow K q.1 S2 ∧ Fresh K S2 s ∧
       ∀ y, Fresh K q.1 y → S2.ver y = q.1.ver y ∧ S2.dd y = q.1.dd y ∧ Fresh K S2 y := by
   intro S2
-  have co : ∀ {y}, y ≠ s → S2.val y = q.1.val y ∧ S2.ver y = q.1.ver y ∧ S2.dd y = q.1.dd y := fun h => commit_other h
+  have co : ∀ {y}, y ≠ s → S2.val y = q.1.val y ∧ S2.ver y = q.1.ver y ∧ S2.dd y = q.1.dd y := fun h => ⟨(commit_other h).1, (commit_other h).2.1, (commit_other h).2.2.1⟩
   have hdd : S2.dd s = some q.2.2.1.eraseDups := by simp [S2, commit]
   have hwd : S2.world = q.1.world := (co (y := 0) h0.symm).1
-  have hv : (S2.ver s = q.1.ver s ∧ S2.val s = q.1.val s ∧ K.same (q.1.val s) q.2.1 = true ∧ S2.now = q.1.now) ∨
+  have hv : (S2.ver s = q.1.ver s ∧ S2.val s = q.1.val s ∧ K.same s (q.1.val s) q.2.1 = true ∧ S2.now = q.1.now) ∨
       (S2.ver s = q.1.now + 1 ∧ S2.val s = q.2.1 ∧ S2.now = q.1.now + 1) := by
     simp only [S2, commit]
     split
@@ -457,7 +473,8 @@ theorem commit_ok {s : Nat} (h0 : s ≠ 0) {p : Prg C C} {S : Sto C} {c0 : C} {q
       refine ⟨h0, by rw [hwd]; exact hk, p, by rw [hwd]; exact hp, ?_⟩
       obtain ⟨rs, e1, e2⟩ := h.says
       refine ⟨q.1.val, S.world, q.1.world, q.2.1, rs, e1, fun y => by rw [e2]; simp [List.mem_eraseDups], ?_, by rw [hsw]; exact hS, by rw [hwd]; exact K.grow_refl _, fun d hm => ?_⟩
-      · rcases hv with ⟨-, a, b, -⟩ | ⟨-, a, -⟩
+      · refine fun _ => ?_
+        rcases hv with ⟨-, a, b, -⟩ | ⟨-, a, -⟩
         · rw [a]; exact .inr b
         · exact .inl a
       · have hm := hdup hm
@@ -466,7 +483,7 @@ theorem commit_ok {s : Nat} (h0 : s ≠ 0) {p : Prg C C} {S : Sto C} {c0 : C} {q
         exact ⟨h.known d hm, by rw [hwd]; exact b.known, by rw [this.2.1]; omega, fun _ => this.1.symm⟩
     · rw [(co hys).2.2] at hy
       obtain ⟨a, b, p', c, e⟩ := hw.der y ds hy
-      exact ⟨a, by rw [hwd]; exact b, p', by rw [hwd]; exact c, e.grow hg (co hys).1⟩
+      exact ⟨a, by rw [hwd]; exact b, p', by rw [hwd]; exact c, e.grow hg (co hys).1 (commit_other hys).2.2.2⟩
 
 /-- **A derived is brought up to date** (sec-updatederived), if this finishes: it is up to date afterwards, what was up to date stays as
     it is, and no object that existed changes. -/
@@ -588,12 +605,13 @@ theorem bring_ok : ∀ n, BrOk K (bring K n)
               obtain ⟨g1, g2⟩ := h.ev.kept y (by rw [b1.busy]; exact List.mem_cons_of_mem _ hy)
               obtain ⟨g3, g4⟩ := b1.kept y (List.mem_cons_of_mem _ hy)
               have := commit_other (K := K) (r := (r.1, r.2.1, r.2.2.1)) hne
-              exact ⟨this.2.2.trans (g1.trans g3), this.2.1.trans (g2.trans g4)⟩
+              exact ⟨this.2.2.1.trans (g1.trans g3), this.2.1.trans (g2.trans g4)⟩
 
 /-- **A derived has the value of its expression** (sec-updatederived): one that is up to date holds, up to [[Equals]], the result of an
-    evaluation of its function whose tracked reads have the values that the signals have now, and are up to date. -/
+    evaluation of its function whose tracked reads have the values that the signals have now, and are up to date. If a program has assigned its value, the evaluation is the one
+    before the assignment, and its reads are what the assigned value lasts for (step 2 of sec-isdirty). -/
 theorem derived_current {S : Sto C} (hw : Wf K S) {s : Nat} {p : Prg C C} (hp : K.der S.world s = some p) (hf : Fresh K S s) :
-    ∃ (σ : Nat → C) (c0 c1 x : C) (rs : Reads), Says K.At σ p c0 rs x c1 ∧ K.Near (S.val s) x ∧ K.good c0 ∧ K.grow c1 S.world ∧
+    ∃ (σ : Nat → C) (c0 c1 x : C) (rs : Reads), Says K.At σ p c0 rs x c1 ∧ (S.over s = false → K.Near s (S.val s) x) ∧ K.good c0 ∧ K.grow c1 S.world ∧
       ∀ r ∈ rs.tracked, σ r = S.val r ∧ Fresh K S r := by
   cases hf with
   | src _ h => rw [hp] at h; cases h
@@ -640,12 +658,12 @@ theorem run_ok {α : Type} {n : Nat} {p : Prg C α} {S : Sto C} (hc : Calm K.toW
 
 /-! ## Event handlers and effects -/
 
-/-- What an event handler and an effect do besides: they write sources (sec-set), never a derived, and change objects. -/
+/-- What an event handler and an effect do besides: they write sources and assign deriveds (sec-set), and change objects. -/
 def Acts {C α : Type} (W : Worlds C) : C → Prg C α → Prop
   | c, .ret _ => W.good c
   | c, .get s k => s ≠ 0 ∧ W.known c s ∧ ∀ v c', W.At s c c' → Acts W c' (k v)
   | c, .peek s k => (s = 0 → Acts W c (k c)) ∧ (s ≠ 0 → W.known c s ∧ ∀ v c', W.At s c c' → Acts W c' (k v))
-  | c, .set s v k => (s = 0 → W.grow c v ∧ W.good v ∧ Acts W v k) ∧ (s ≠ 0 → W.der c s = none ∧ Acts W c k)
+  | c, .set s v k => (s = 0 → W.grow c v ∧ W.good v ∧ Acts W v k) ∧ (s ≠ 0 → W.known c s ∧ ∀ c', W.At s c c' → Acts W c' k)
 
 /-- **A program that writes state invalidates nothing but what depends on its writes** (sec-set, sec-markreactions): the signals that it
     reports as written are all that MarkReactions needs, and the state stays one that the operations make. -/
@@ -684,16 +702,23 @@ theorem acts_ok {α : Type} {br : Br C} (hb : BrOk K br) : ∀ {p : Prg C α} {S
       have hm := move_step (S := S) hg hv
       have ih := acts_ok hb (p := k) (S := S.move v) (by simpa [Sto.move, Sto.world] using hc) (hm.wf hw) hs
       exact ⟨by simpa using hm.trans hw ih.1, ih.2⟩
-    · obtain ⟨hd, hc⟩ := hc.2 h0
+    · obtain ⟨hk, hc⟩ := hc.2 h0
       simp only [ev, h0, ite_false] at hs ⊢
-      have hm := set_step hw h0 hd v
-      have hwd : (S.set K s v).1.world = S.world := by
+      have hsk : ((br s S).set K s v).1.stuck = (br s S).stuck := by unfold Sto.set; split <;> rfl
+      have h1 : (br s S).stuck = false := by
+        cases h : (br s S).stuck with
+        | false => rfl
+        | true => rw [ev_stuck hb (hsk.trans h)] at hs; cases hs
+      obtain ⟨a1, a2, -⟩ := hb.ok s S hw hk h1
+      have hw1 := a1.step.wf hw
+      have hm := set_step hw1 h0 v
+      have hwd : ((br s S).set K s v).1.world = (br s S).world := by
         unfold Sto.set; split
         · rfl
-        · simp [Sto.put, Sto.world, Ne.symm h0]
-      have ih := acts_ok hb (p := k) (S := (S.set K s v).1) (by rw [hwd]; exact hc) (hm.wf hw) hs
-      refine ⟨?_, ih.2.trans (by unfold Sto.set; split <;> rfl)⟩
-      have := hm.trans hw ih.1
+        · simp [Sto.asg, Sto.put, Sto.world, Ne.symm h0]
+      have ih := acts_ok hb (p := k) (S := ((br s S).set K s v).1) (by rw [hwd]; exact hc _ a2) (hm.wf hw1) hs
+      refine ⟨?_, ih.2.trans ((show _ = (br s S).busy by unfold Sto.set; split <;> rfl).trans a1.busy)⟩
+      have := a1.step.trans hw (hm.trans hw1 ih.1)
       split
       · rename_i h; simpa [h] using this
       · rename_i h; simpa [h] using this

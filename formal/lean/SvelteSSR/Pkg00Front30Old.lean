@@ -89,7 +89,7 @@ theorem calm_bind {C α β : Type} {W : Worlds C} {c0 : C} {f : α → Prg C β}
   | .ret a, c, h => hf a c h.1 h.2
   | .get _ _, _, h => ⟨h.1, h.2.1, fun v c' k => calm_bind hf (h.2.2 v c' k)⟩
   | .peek _ _, _, h => ⟨fun e => calm_bind hf (h.1 e), fun e => ⟨(h.2 e).1, fun v c' k => calm_bind hf ((h.2 e).2 v c' k)⟩⟩
-  | .set _ _ _, _, h => ⟨h.1, h.2.1, h.2.2.1, calm_bind hf h.2.2.2⟩
+  | .set _ _ _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, calm_bind hf h.2.2.2.2⟩
 
 /-- A program that ends with a value. -/
 theorem calm_ret {C α β : Type} {W : Worlds C} {c0 : C} {g : α → β} (a : α) (c : C) (h : W.later c0 c) (k : W.good c) : Calm W c0 c (.ret (g a)) := ⟨h, k⟩
@@ -113,7 +113,7 @@ theorem oP_calm {ns : List CE} {c0 : V} : ∀ {e : CE} {c : V}, (∀ d ∈ leave
 theorem nameP_calm {ns : List CE} {c0 : V} (x : V) (c : V) (h : (oldWorlds ns).later c0 c) : Calm (oldWorlds ns) c0 c (nameP x) := by
   unfold nameP
   split
-  · exact ⟨fun _ => ⟨rfl, Nat.le_succ _, trivial, Nat.le_trans h (Nat.le_succ _), trivial⟩, fun e => absurd rfl e⟩
+  · exact ⟨fun _ => ⟨rfl, Nat.le_succ _, trivial, Nat.le_trans h (Nat.le_succ _), Nat.le_trans h (Nat.le_succ _), trivial⟩, fun e => absurd rfl e⟩
   · exact ⟨h, trivial⟩
 
 theorem same_v {a b : V} (h : a.same b = true) : a.v = b.v := by
@@ -127,7 +127,7 @@ def oldVals (ns : List CE) (hn : Closed ns) : Vals V where
   X := Empty
   Code := { e : CE // ∀ d ∈ leaves e, d ∈ ns }
   hold := id
-  same := V.same
+  same := fun _ => V.same
   truthy := fun x => x.v.truthy
   unchanged := V.same
   keyed := V.same
@@ -147,11 +147,11 @@ def oldVals (ns : List CE) (hn : Closed ns) : Vals V where
   text_calm := fun _ _ => ⟨Nat.le_refl _, trivial⟩
   attr_calm := fun _ _ => ⟨Nat.le_refl _, trivial⟩
   items_calm := fun _ _ => ⟨Nat.le_refl _, trivial⟩
-  near_truthy := fun a b h => by rw [same_v (a := a) (b := b) h]
-  near_text := fun a b h => by rw [same_v (a := a) (b := b) h]
-  near_attr := fun a b h => by rw [same_v (a := a) (b := b) h]
-  near_items := fun a b h => by rw [same_v (a := a) (b := b) h]
-  near_key := fun _ _ h => ⟨h, h⟩
+  near_truthy := fun _ a b h => by rw [same_v (a := a) (b := b) h]
+  near_text := fun _ a b h => by rw [same_v (a := a) (b := b) h]
+  near_attr := fun _ a b h => by rw [same_v (a := a) (b := b) h]
+  near_items := fun _ a b h => by rw [same_v (a := a) (b := b) h]
+  near_key := fun _ _ _ h => ⟨h, h⟩
 
 /-! ## `pv` and `sigs` -/
 

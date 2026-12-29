@@ -14,7 +14,7 @@
     blocks that select the fragment by it run (`focus`, the visits of `stp` with only these blocks marked);
   * `absorb`: what happens to the side effects of new content and of re-run effects if one of them threw. `scan` finds the first
     exception, the innermost new boundary around it that is able to handle errors (sec-invokeerrorboundary), drops what the
-    program did not do after the exception, and adds the teardowns of the effects that had run (`unwind`). `raise` passes an
+    program did not do after the exception, and adds the teardowns of the effects that had run (`outward`). `raise` passes an
     exception on to the boundaries that existed before, and `Halt.threw` is the outcome if none handles it: the exception leaves
     `mount`, `hydrate`, `flushSync()` or the microtask.
 
@@ -25,6 +25,7 @@
   Simplifications: see spec/93-annex-d-formal/07-ssr.md.
 -/
 import SvelteSSR.Pkg00Front26Lang
+import SvelteSSR.Pkg00Front25Run
 
 namespace SvelteSSR.Pkg00Front26
 
@@ -77,18 +78,19 @@ def Bnd.able (b : Bnd) : Bool := b.onerror.isSome || b.hasF
 
 /-- The mark of a `prog`: its place, its first cell, the number of its nested effects, its statements and those of its teardown function. The cells are: one that
     only its creation writes, one that is 1 while there is a teardown function, one for each nested effect, 1 while there is one, and one for each statement, 1 if the
-    last run has evaluated it. -/
+    last run has evaluated it. `staged`: the component creates something behind the effect (`Prg.stage`). -/
 structure Prg where
   t : Tag
   c : Src
   nk : Nat
   code : List CAct
   td : List CAct
+  staged : Bool := false
 deriving Repr, Inhabited
 
 /-- The mark of a `prog`. -/
 def toPrg (s : Spec) : Option Prg := if s.l = prgM then match s.fn with
-    | .set a _ :: .log nk _ :: .log n _ :: as => some ⟨s.t, a, nk, as.take n, as.drop n⟩
+    | .set a _ :: .log nk _ :: .log n e :: as => some ⟨s.t, a, nk, as.take n, as.drop n, match e with | .lit (.bool b) => b | _ => false⟩
     | _ => none
   else none
 
@@ -108,7 +110,10 @@ def Prg.site (P : Prg) (i : Nat) : Src := P.cell (2 + P.nk + i)
 def Prg.isKid (P : Prg) (s : Src) : Bool := decide (s.1 = P.c.1 ∧ P.c.2 + 2 ≤ s.2 ∧ s.2 < P.c.2 + 2 + P.nk)
 
 /-- The effect that reads what the last run read, which stands for the effect of the program in the tree. -/
-def Prg.reader (P : Prg) : Tag := (P.t.1 ++ [0], 0)
+def Prg.reader (P : Prg) : Tag := (P.t.1.dropLast ++ [0], 0)
+
+/-- The place of the effect: that of the instance with the cells. The mark is an instance in it. -/
+def Prg.L (P : Prg) : Path := P.t.1.dropLast
 
 /-- The place `P` is in the block at `L`. -/
 def under (L P : Path) : Bool := L.isPrefixOf P
@@ -192,50 +197,53 @@ def evPlace : Ev → Option Tag
   | .pre t _ | .stop t _ => some t
   | _ => none
 
-/-- The effects whose teardown function ran. -/
-def stopped (evs : List Ev) : List Tag := evs.filterMap fun
-  | .stop t _ => some t
-  | _ => none
-
-/-- **The teardowns when an exception of `t` leaves the content at `R`** (sec-createeffect, sec-destroyeffect): of the effects in it that had completed their run,
-    those of the innermost branch around `t` first, and in each branch in the order of the tree. `evs` are the side
-    effects of the creation up to the exception. -/
-def unwind (n : Nd) (R : Path) (t : Tag) (evs : List Ev) : List Ev :=
-  let done := (started evs).filter fun x => under R x.1 && x != t && !(stopped evs).contains x
-  let brs := brsN n
-  let level := fun (x : Tag) => (brs.filter fun b => under b t.1 && under b x.1).length
-  (List.range (brs.length + 1)).reverse.flatMap fun d => (done.filter fun x => level x = d).flatMap fun x =>
-    ((n.ends.find? fun y => y.spec.t = x && y.spec.td).map fun y => Ev.stop x y.spec.l).toList
-
-/-- **Exceptions while content is created** (sec-createboundary step 3, svelte-boundary.catch.render): `n` is the tree with the
-    new content, and `news` are its boundaries. Each exception goes to the innermost new boundary around it: what comes later in
-    this boundary did not happen, and what comes after the boundary did. The result has the side effects (with a note where a boundary
-    took an exception), the boundaries that took one, in order, and the exception that no new boundary took: creation ended there. -/
-def scan (n : Nd) (news : List Bnd) : Nat → List Ev → List Ev → List Ev × List (Bnd × Val) × Option (Tag × Val)
+/-- **Exceptions while content is created** (sec-createboundary step 3, svelte-boundary.catch.render): `news` are the boundaries of the new content. Each exception
+    goes to the innermost new boundary around it: what comes later in this boundary did not happen, and what comes after the boundary did. The result has the side
+    effects (with a note of the effect that threw where a boundary took an exception), the boundaries that took one, in order, and the exception that no new boundary
+    took: creation ended there. -/
+def scan (news : List Bnd) : Nat → List Ev → List Ev → List Ev × List (Bnd × Val) × Option (Tag × Val)
   | 0, a, evs => (a ++ evs, [], none)
   | k + 1, a, evs => match splitMark evs with
     | none => (a ++ evs, [], none)
     | some (b, (t, v), c) => match nearest none t.1 news with
-      | none => (a ++ b ++ unwind n [] t (a ++ b), [], some (t, v))
+      | none => (a ++ b, [], some (t, v))
       | some x =>
-        let r := scan n news k (a ++ b ++ [.log (some (x.L, 0)) tookL v] ++ unwind n x.L t (a ++ b)) (c.filter fun e => !((evPath e).elim false (under x.L)))
+        let r := scan news k (a ++ b ++ [.log (some t) tookL v]) (c.filter fun e => !((evPath e).elim false (under x.L)))
         (r.1, (x, v) :: r.2.1, r.2.2)
 
-/-- The teardowns when a boundary destroys its content (step 1 of sec-boundaryhandleerrornow), without the effects `ex`, whose
-    teardown has already run. -/
-def contentStops (n : Nd) (b : Bnd) (ex : List Tag) : List Ev :=
-  (n.ends.filter fun x => under b.L x.spec.t.1 && !ex.contains x.spec.t).flatMap ENd.stop
+/-- An effect or a branch that is being created: its place, and the place below it that is not its own (what a component creates after a `$effect.pre` is no child of that effect). -/
+abbrev Scope := Path × Option Path
+
+/-- The effect at `P` is in the scope. -/
+def Scope.has (s : Scope) (P : Path) : Bool := under s.1 P && !s.2.any (under · P)
+
+/-- The place of what a component creates after the first run of its `$effect.pre`. -/
+def Prg.rest (P : Prg) : Path := P.L ++ [2 + P.nk]
+
+/-- The branches and the effects with statements in a tree. The blocks for nested effects and for what comes after a `$effect.pre` are no branches of the program. -/
+def scopes (n : Nd) : List Scope :=
+  let ps := prgs n
+  ((brsN n).filter fun b => !ps.any fun P => b.length = P.L.length + 2 && under P.L b).map (·, none) ++ ps.map fun P => (P.L, some P.rest)
+
+/-- **The teardown functions that run when the effects `xs` are destroyed because of an exception** (sec-createeffect, sec-destroyeffect). For an exception of the place `P` the scopes `fs` around
+    it that are being created are destroyed first, from the inside out; in each of them, and for all others, it is the order of the tree. -/
+def outward (fs : List Scope) (P : Option Path) (xs : List ENd) : List Ev := match P with
+  | none => xs.flatMap ENd.stop
+  | some P =>
+    let level := fun (x : ENd) => (fs.filter fun s => s.has P && s.has x.spec.t.1).length
+    (List.range (fs.length + 1)).reverse.flatMap fun d => (xs.filter fun x => level x = d).flatMap ENd.stop
 
 /-! ## The state of the machine -/
 
 /-- A task of the runtime (sec-boundaryhandleerrornow, sec-createawaitblock step 8.c.vi): the flush of the batch, the pending
     fragment for a run of an `{#await}`, a boundary that took an exception, the content of a boundary whose pending snippet was
-    hydrated. `born` tells a boundary from one that was destroyed and had the same place (`W.born`). -/
+    hydrated, the focus for a new element with `autofocus`. `born` tells a boundary from one that was destroyed and had the same place (`W.born`). -/
 inductive Task where
   | flush
   | pend (L : Path) (run : Nat)
   | fail (L : Path) (born : Nat) (v : Val)
   | show (L : Path) (born : Nat)
+  | focus (k : Pkg00Front25.Key)
 deriving Repr
 
 /-- A microtask: the callback of a promise for a run of the `{#await}` at a place, the tasks of the runtime, if nothing ran them
@@ -291,6 +299,16 @@ structure W where
   wrote : Bool := false
   /-- the boundaries whose reset function has been called in the event that is being dispatched (`resetH` of package 00-front-27) -/
   used : List Src := []
+  /-- the effects of content that is being created whose first run is still to come, or was left by an exception: they have nothing to tear down -/
+  ahead : List Tag := []
+  /-- the branches and effects that are being created -/
+  fresh : List Scope := []
+  /-- the tree before the content that is being created -/
+  base : Option Nd := none
+  /-- the place of the exception that left everything -/
+  left : Path := []
+  /-- the element that `autofocus` has given the focus -/
+  focus : Option Pkg00Front25.Key := none
 
 /-- More side effects. -/
 def W.add (w : W) (evs : List Ev) : W := { w with evs := w.evs ++ evs }
@@ -402,21 +420,31 @@ def W.orphan (w : W) (v : Val) : Bool := (Val.notes 8 v).1.head?.any fun m => !(
     | [.log i _] => i = m
     | _ => false)
 
-/-- The boundary `b` of the tree `o` takes an exception: first the teardown functions of its content run (`f` is what follows from side effects). One of them can throw
-    too; the same boundary takes that exception (reactivity.error.teardown). -/
-def catches (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) (w : W) : W :=
+/-- The teardowns when a boundary destroys its content (step 1 of sec-boundaryhandleerrornow), because of an exception of the place `P`, or of a derived (`none`). `ex` are effects whose
+    teardown has already run. -/
+def W.contentStops (w : W) (n : Nd) (b : Bnd) (P : Option Path) (ex : List Tag) : List Ev :=
+  outward w.fresh P (n.ends.filter fun x => under b.L x.spec.t.1 && !ex.contains x.spec.t && !w.ahead.contains x.spec.t)
+
+/-- The teardowns of the content that is new in the tree, if an exception of the place `P` leaves all of it. `o` is the tree before. -/
+def W.newStops (w : W) (o : Nd) (P : Path) : List Ev :=
+  outward w.fresh (some P) (w.t.ends.filter fun x => !(o.ends.any fun y => y.spec.t = x.spec.t) && !w.ahead.contains x.spec.t)
+
+/-- The boundary `b` of the tree `o` takes an exception of the place `P`, or of a derived (`none`): first the teardown functions of its content run (`f` is what follows from side effects). One of
+    them can throw too; the same boundary takes that exception (reactivity.error.teardown). -/
+def catches (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (P : Option Path) (b : Bnd) (v : Val) (w : W) : W :=
   if w.dying.contains b.L then w.push (.fail b.L (w.born b) (plain v)) else
   if (w.S.val (.get b.mode)).v = gone then w else
-  let w1 := f o (contentStops o b ex) { w with dying := b.L :: w.dying }
+  let w1 := f o (w.contentStops o b P ex) { w with dying := b.L :: w.dying }
   let w2 := { w1 with dying := w.dying }
   if w2.halt.isSome then w2 else takes p b (plain v) w2
 
 /-- **InvokeErrorBoundary for the boundaries of the tree `o`** (sec-invokeerrorboundary): the boundary around the owner of the derived that threw (`W.owned`), or else the
     innermost one around `P` that is able to handle errors takes the exception, or it is the outcome. `ex` are the effects whose teardown has run. -/
 def raise (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) : W :=
-  match (w.owned o P v).or (nearest no P (w.holders o)) with
-  | none => { w with halt := some (.threw (plain v)) }
-  | some b => catches f p o ex b v w
+  match w.owned o P v, nearest no P (w.holders o) with
+  | some b, _ => catches f p o ex none b v w
+  | none, some b => catches f p o ex (some P) b v w
+  | none, none => { w with halt := some (.threw (plain v)), left := P }
 
 /-- An `{#await}` ran its function: the place and the value of its expression. -/
 def awaitOf : Ev → Option (Path × Val)
@@ -427,15 +455,15 @@ def awaitOf : Ev → Option (Path × Val)
     or it leaves the flush. -/
 def refuse (f : Nd → List Ev → W → W) (p : Phase) (P : Path) (y : Path × Val) (w : W) : W :=
   match (w.owned w.t P y.2).or (nearest none y.1 (w.holders w.t)) with
-  | some b => catches f p w.t [] b y.2 w
+  | some b => catches f p w.t [] none b y.2 w
   | none => { w with halt := some (.threw (plain y.2)) }
 
 /-- A side effect that starts something of a `prog`, or gives the function of a handler: its effect ran or it is destroyed, or the condition of a handler
-    was evaluated. -/
+    was evaluated, or an element with `autofocus` was created. -/
 def stirs : Ev → Bool
   | .pre _ l => l = readL
   | .stop _ l => l = prgM
-  | .log _ l _ => l = latchL
+  | .log _ l _ => l = latchL || l = focusL
   | _ => false
 
 /-- Side effects that need `absorb`. -/
@@ -537,7 +565,7 @@ def execP (f : Nd → List Ev → W → W) (p : Phase) (td : Bool) (P : Prg) : N
     if a.w.halt.isSome || a.err.isSome then a else
     if P.isKid s then
       let q := switch p [(s, .num 1)] s a.w.m
-      let q := if p = .user then (⟨q.1.S, q.1.t.map (laterM P.t.1)⟩, q.2) else q
+      let q := if p = .user then (⟨q.1.S, q.1.t.map (laterM (P.L ++ [1 + (s.2 - P.c.2 - 2)]))⟩, q.2) else q
       execP f p td P 0 (i + 1) as { a with w := f a.w.t q.2 (a.w.at q.1) }.caught
     else match (bnds a.w.t).find? (·.req = s) with
     | some b => execP f p td P 0 (i + 1) as { a with w := reset1 (fun o _ evs w => f o evs w) p b a.w }.caught
@@ -550,8 +578,8 @@ def execP (f : Nd → List Ev → W → W) (p : Phase) (td : Bool) (P : Prg) : N
     let a := { a with w := q.1, done := i :: a.done, rd := a.rd ++ q.2.2 }
     if l = guardL then match thrown q.2.1.v with
       | none => execP f p td P 0 (i + 1) as a
-      | some v => match a.w.owned a.w.t P.t.1 v with
-        | some b => execP f p td P 0 (i + 1) as { a with w := catches f p a.w.t [] b v a.w }
+      | some v => match a.w.owned a.w.t P.L v with
+        | some b => execP f p td P 0 (i + 1) as { a with w := catches f p a.w.t [] none b v a.w }
         | none => if a.w.orphan v then execP f p td P 0 (i + 1) as a else { a with err := some v }
     else match l % 8 with
       | 0 => execP f p td P 0 (i + 1) as { a with w := a.w.add [.log (some P.reader) (l / 8) q.2.1.v] }
@@ -566,7 +594,7 @@ def runTd (f : Nd → List Ev → W → W) (p : Phase) (w : W) (P : Prg) : W :=
     let a := execP f p true P 0 0 P.td { w := w.put (wr p (P.cell 1) .undef w.m) }
     match a.err with
     | none => a.w
-    | some v => raise f p a.w.t none [] P.t.1 v a.w
+    | some v => raise f p a.w.t none [] P.L v a.w
   else w
 
 /-- The effect of a `prog` reads what the run has read (`sites`), and has run. `nx` is the mark that the next batch had for it, and `own` whether the run has
@@ -603,9 +631,51 @@ def commitP (p : Phase) (P : Prg) (s : Spec) (nx : Option Stat) (on : Bool) (a :
 /-- Then the exception goes to the boundary around the effect, unless the effect is destroyed (reactivity.error.effect-destroyed); or there is a teardown function from now on, which runs
     at once if the effect is destroyed (step 8 of sec-runeffect). -/
 def finish (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : Spec) (on : Bool) (err : Option Val) (w : W) : W := match err with
-  | some v => if w.halt.isSome || !on then w else raise f p w.t none [s.t] P.t.1 v w
+  | some v => if w.halt.isSome || !on then w else raise f p w.t none [s.t] P.L v w
   | none => if P.td.isEmpty || w.halt.isSome then w else
     if on then (w.put (wr p (P.cell 1) (.num 1) w.m)).settle P else runTd f p (w.put (wr p (P.cell 1) (.num 1) w.m)) P
+
+mutual
+/-- The version of the branch or instance at the place `P`. -/
+def bornN (P : Path) : Nd → Option Nat
+  | .text _ => none
+  | .el _ _ _ kids => bornL P kids
+  | .blk _ _ _ _ _ _ items => bornL P items
+  | .item _ _ _ _ kids => bornL P kids
+  | .inst L born _ tpl _ => if L = P then some born else bornL P tpl
+
+/-- `bornN` in a list. -/
+def bornL (P : Path) : List Nd → Option Nat
+  | [] => none
+  | n :: ns => (bornN P n).or (bornL P ns)
+end
+
+mutual
+/-- What was created after the version `k` counts as created with the branch of the version `b`. -/
+def reborn (k b : Nat) : Nd → Nd
+  | .text r => .text r
+  | .el tag as click kids => .el tag as click (rebornL k b kids)
+  | .blk c L env born p r items => .blk c L env (if born > k then b else born) p r (rebornL k b items)
+  | .item i born s h kids => .item i (if born > k then b else born) s h (rebornL k b kids)
+  | .inst L born pres tpl lates => .inst L (if born > k then b else born) pres (rebornL k b tpl) lates
+
+/-- `reborn` of each node. -/
+def rebornL (k b : Nat) : List Nd → List Nd
+  | [] => []
+  | n :: ns => reborn k b n :: rebornL k b ns
+end
+
+/-- The cell that says whether what comes after a `$effect.pre` is there. -/
+def Prg.stage (P : Prg) : Src := P.site P.code.length
+
+/-- **What comes after a `$effect.pre` in its component is created when the function has had its first run** (effect.pre.init, effect.pre.immediate, sec-instantiatecomponent): the statements behind it and the
+    template then read what the function has written. When a component is hydrated, the content for the nodes of the server output is there already, for the values from before the run: it is
+    made again. Its own effects have not run (`W.early`), and so have nothing to tear down. It is created with the branch around it, before what comes after that branch, and has its version. -/
+def W.create (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (w : W) : W :=
+  if (w.S.val (.get P.stage)).v = .num 1 then w else
+  let w := if (w.S.val (.get P.stage)).v = .num 3 then w.at (switch p [(P.stage, .undef)] P.stage w.m).1 else w
+  let q := switch p [(P.stage, .num 1)] P.stage w.m
+  f w.t q.2 (w.at ⟨q.1.S, reborn w.S.now ((bornN P.L w.t).getD 0) q.1.t⟩)
 
 /-- **RunEffect for a `prog`** (sec-runeffect, sec-updatereaction), whose effect in the tree is `s`. The last component are the sources that it wrote. -/
 def runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : Spec) (w : W) : W × List CE :=
@@ -615,7 +685,8 @@ def runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : Spec) (w 
   if w.halt.isSome || !w.has P n then (w, []) else
   let a := execP f p false P 0 0 P.code { w := w }
   let on := a.w.has P n
-  (finish f p P s on a.err (commitP p P s nx on a), a.ws)
+  let w := finish f p P s on a.err (commitP p P s nx on a)
+  (if s.k = .pre && a.err.isNone && w.halt.isNone && w.has P n then w.create f p P else w, a.ws)
 
 /-- The function of a handler attribute next to a spread attribute is chosen when the attributes are updated: its variable gets the condition. -/
 def latch (p : Phase) (w : W) (t : Tag) (v : Val) : W := match w.t.ends.find? fun x => x.spec.t = t && x.spec.l = latchL with
@@ -624,10 +695,54 @@ def latch (p : Phase) (w : W) (t : Tag) (v : Val) : W := match w.t.ends.find? fu
     | _ => w
   | none => w
 
+/-- The elements of the target (`StY.rows` of package 00-front-25). -/
+def W.rows (w : W) : List (List Pkg00Front25.El) := if w.dead then [] else Pkg00Front25.inTarget (Pkg00Front25.Nd.rows [] 0 [] w.t)
+
+mutual
+/-- The names of the elements of the tree, also of those that are not in the document yet. -/
+def namesN (L : Path) (b : Nat) : Nd → List Pkg00Front25.Key
+  | .text _ => []
+  | .el _ _ _ kids => ((L, b), 0) :: namesL L 0 b kids
+  | .blk _ _ _ _ _ _ items => namesI L items
+  | .item _ born _ _ kids => namesL L 0 born kids
+  | .inst _ born _ tpl _ => namesL L 0 born tpl
+
+/-- `namesN` of a fragment from position `i`. -/
+def namesL (L : Path) (i b : Nat) : List Nd → List Pkg00Front25.Key
+  | [] => []
+  | n :: ns => namesN (L ++ [i]) b n ++ namesL L (i + 1) b ns
+
+/-- `namesN` of the branches of a block. -/
+def namesI (L : Path) : List Nd → List Pkg00Front25.Key
+  | [] => []
+  | n :: ns => namesN (L ++ [n.key]) 0 n ++ namesI L ns
+end
+
+/-- An element with `autofocus` was created, and the attribute has the value `v`: a task gives it the focus (attr.runtime.autofocus). `t` is an effect
+    in the node after the element. -/
+def W.asks (w : W) (t : Tag) (v : Val) : W :=
+  match if v.truthy then (namesN [] 0 w.t).find? fun k => under (t.1.dropLast ++ [(t.1.getLast?.getD 0) - 1]) k.1.1 else none with
+  | some k => w.push (.focus k)
+  | none => w
+
+/-- The element is disabled, or is in a `fieldset` that is, or it or an element around it is hidden: the host does not give it the focus. The first
+    entry is the element, the others are around it. -/
+def isOff (r : List Pkg00Front25.El) : Bool :=
+  (r.head?.any fun x => ["input", "select", "textarea", "button"].contains x.name.name && (Pkg00Front25.attrOf x.attrs "disabled").isSome) ||
+    (r.tail.any fun x => x.name.name = "fieldset" && (Pkg00Front25.attrOf x.attrs "disabled").isSome) ||
+    r.any fun x => ((Pkg00Front25.attrOf x.attrs "hidden").any fun v => v ≠ "until-found")
+
+/-- The task of an element with `autofocus`: it gets the focus if it is in the document and can have it, and no other element of the document has the focus (attr.runtime.autofocus). -/
+def W.give (w : W) (k : Pkg00Front25.Key) : W :=
+  let is := fun (k : Pkg00Front25.Key) (r : List Pkg00Front25.El) => r.head?.any (·.key = k)
+  if (w.focus.any fun k => w.rows.any (is k)) || !(w.rows.any fun r => is k r && !isOff r) then w else { w with focus := some k }
+
 /-- What the runtime does for a side effect, in their order. `o` is the tree before them. The function of a `$effect.pre` with statements, and a teardown function, run here; a boundary of
     `news` that took an exception destroys its content; an `{#await}` waits for its promise; an exception of a derived goes to the boundary around its owner. -/
 def deed (f : Nd → List Ev → W → W) (hy : Bool) (p : Phase) (o : Nd) (news : List Bnd) (w : W) (e : Ev) : W := match e with
-  | .pre t l => if l = readL then match (prgs w.t).find? (·.reader = t), w.t.ends.find? (·.spec.t = t) with
+  | .pre t l =>
+    let w := { w with ahead := w.ahead.filter (· != t) }
+    if l = readL then match (prgs w.t).find? (·.reader = t), w.t.ends.find? (·.spec.t = t) with
       | some P, some x => (runPrg f p P x.spec w).1
       | _, _ => w
     else w.add [e]
@@ -636,15 +751,14 @@ def deed (f : Nd → List Ev → W → W) (hy : Bool) (p : Phase) (o : Nd) (news
       | none => w
     else w.add [e]
   | .log (some t) l v =>
-    if l = tookL then match news.find? (·.L == t.1) with
-      | some b =>
-        let w := ((prgs w.t).filter fun P => under b.L P.t.1).foldl (runTd f p) (w.add [e])
-        if w.halt.isSome then w else takes p b (plain v) w
+    if l = tookL then match nearest none t.1 news with
+      | some b => catches f p w.t [] (some t.1) b v ({ w with ahead := t :: w.ahead }.add [e])
       | none => w.add [e]
     else if l = awaitL then hear f hy p (w.add [e]) (t.1, v)
     else if l = latchL then latch p w t v
+    else if l = focusL then w.asks t v
     else if l = ownM then match w.owned o t.1 v with
-      | some b => catches f p o [t] b v w
+      | some b => catches f p o [t] none b v w
       | none => w
     else w.add [e]
   | _ => w.add [e]
@@ -682,22 +796,50 @@ def W.ownEv (w : W) (o : Nd) (e : Ev) : Ev := match e, markOf e with
   | .log t _ _, some x => if (w.owned o x.1.1 x.2).isSome then .log t ownM x.2 else e
   | _, _ => e
 
+/-- The side effects without those of what a component creates after a `$effect.pre`, if that function has not run: hydration claims its nodes at once, and creates it when the function has run
+    (`W.create`). -/
+def W.early (w : W) (evs : List Ev) : List Ev :=
+  let ps := (prgs w.t).filter fun P => P.staged && (w.S.val (.get P.stage)).v = .num 3
+  evs.filter fun e => !((evPath e).elim false fun P => ps.any fun p => under p.rest P)
+
+/-- What was being created before is what is being created after. -/
+def W.back (w0 w : W) : W := { w with ahead := w0.ahead, fresh := w0.fresh, base := w0.base }
+
+/-- **The exception that no boundary of the new content has taken** (`x`: where, and its value). If a boundary around the new content takes it, first what is new is destroyed. `o` is the tree
+    before, and `no` a boundary that does not handle an exception that leaves the new content. -/
+def fall (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (w0 : W) (x : Tag × Val) (w : W) : W :=
+  let w := { w with ahead := x.1 :: w.ahead }
+  if (w.owned o x.1.1 x.2).isNone && (nearest no x.1.1 (w.holders o)).isNone then raise f p o no ex x.1.1 x.2 w else
+  let w := w0.back (f w.t (w.newStops o x.1.1) w)
+  if w.halt.isSome then w else raise f p o no ex x.1.1 x.2 w
+
+/-- **An exception that no boundary takes destroys everything that is being created** (sec-createeffect), from the inside out: what is new since the first of the steps that are in
+    progress (`base`). The later ones leave that to it. -/
+def close (f : Nd → List Ev → W → W) (o : Nd) (w0 w : W) : W :=
+  if w0.base.isSome && w.halt.isSome then w else match w.halt with
+    | some (.threw v) =>
+      let w' := f w.t (w.newStops o w.left) { w with halt := none }
+      w0.back { w' with halt := w'.halt.or (some (.threw v)) }
+    | _ => w0.back w
+
+/-- The state in which the consequences of side effects start. `o` is the tree before them. -/
+def W.start (w : W) (o : Nd) (evs : List Ev) : W :=
+  { w with base := some (w.base.getD o), ahead := started evs ++ w.ahead, fresh := ((scopes w.t).filter fun s => !(scopes o).contains s) ++ w.fresh }
+
 /-- **What follows from side effects** in which effects threw, an `{#await}` ran its function, or an effect with statements ran or was destroyed. `o` is the tree before them, and `no` a
     boundary that does not handle an exception that leaves the new content. The first argument bounds the nesting. -/
 def absorb (hy : Bool) (p : Phase) : Nat → Nd → Option Path → List Ev → W → W
   | 0, _, _, _, w => { w with halt := some .depth }
-  | k + 1, o, no, evs, w =>
+  | k + 1, o, no, evs0, w =>
+    let evs := if hy then w.early evs0 else evs0
     if !loud evs then w.add evs else
     let f := fun o evs w => absorb hy p k o none evs w
-    let old := bnds o
-    let news := (bnds w.t).filter fun b => !old.any (·.L == b.L)
-    let r := scan w.t news evs.length [] (evs.map (w.ownEv o))
-    let w := deeds (deed f hy p o news) w.t none r.1 w
-    match r.2.2, w.halt with
-    | some x, none =>
-      let w := ((prgs w.t).filter fun P => !(prgs o).any (·.t = P.t)).foldl (runTd f p) w
-      if w.halt.isSome then w else raise f p o no (started evs) x.1.1 x.2 w
-    | _, _ => w
+    let news := (w.holders w.t).filter fun b => !(bnds o).any (·.L == b.L)
+    let r := scan news evs.length [] (evs.map (w.ownEv o))
+    let w1 := deeds (deed f hy p o news) w.t none r.1 (w.start o evs)
+    close f o w (match r.2.2, w1.halt with
+      | some x, none => fall f p o no (started evs) w x w1
+      | _, _ => w1)
 
 /-- A bound of the nesting of `absorb`. -/
 def deepest : Nat := 64
@@ -709,14 +851,30 @@ def collected (c tags : List Spec) (t : Nd) : List Spec := c ++ t.ends.filterMap
   if !c.contains x.spec && (tags.contains x.spec || (!x.ran && !x.x.todo)) then some x.spec else none
 
 /-- The effects in the functions of effects wait for a visit if one of the effects around them does: the traversal passes only over branches in which nothing is scheduled
-    (reactivity.effect.traversal-skips-clean-branches), and a nested effect is in no branch of its own. `ps` are the places of the outermost effects that wait. -/
-def enterM (ps : List Path) : Mk :=
-  ⟨id, id, fun x => if x.spec.l = readL && ps.any (under · x.spec.t.1) then { x with x := { x.x with todo := true } } else x⟩
+    (reactivity.effect.traversal-skips-clean-branches), and a nested effect is in no branch of its own. `ps` are the effects that wait. -/
+def enterM (ps : List Scope) : Mk :=
+  ⟨id, id, fun x => if x.spec.l = readL && ps.any (·.has x.spec.t.1) then { x with x := { x.x with todo := true } } else x⟩
 
-/-- The start of a traversal (`resN` of package 00-front-22). -/
+mutual
+/-- ResolveRoots (sec-resolveroots, `resN` of package 00-front-22): `on` says that the traversal visits the effects of the branch around the node. `rest`: the node is the item of a block for
+    which `isRest` holds. -/
+def resE (on rest : Bool) : Nd → Nd
+  | .text r => .text ((todoM on).r r)
+  | .el tag as click kids => .el tag (as.map (todoM on).r) click (resEL on false kids)
+  | .blk b L env n p r items => .blk b L env n p ((todoM on).b r) (resEL on (isRest r.e) items)
+  | .item k n s h kids => .item k n s h (resEL (anyL (fun _ x => x.busy) kids || (on && rest)) false kids)
+  | .inst L n pres tpl lates => .inst L n (pres.map (todoM on).e) (resEL on false tpl) (lates.map (todoM on).e)
+
+/-- `resE` of each node. -/
+def resEL (on rest : Bool) : List Nd → List Nd
+  | [] => []
+  | n :: ns => resE on rest n :: resEL on rest ns
+end
+
+/-- The start of a traversal. -/
 def enter (t : Nd) : Nd :=
-  let t := resN (t.any fun _ x => x.busy) t
-  t.map (enterM (t.ends.filterMap fun x => if x.spec.l = readL && x.x.todo then some x.spec.t.1.dropLast else none))
+  let t := resE (t.any fun _ x => x.busy) false t
+  t.map (enterM ((prgs t).filterMap fun P => if t.ends.any fun x => x.spec.t = P.reader && x.x.todo then some (P.L, some P.rest) else none))
 
 /-- The visits of a round (`visits` of package 00-front-22). A write of the runtime schedules the effects that it reaches in this batch, which is then traversed again. One of the function
     of an effect does not: those that the traversal has visited already run in the next batch, after the user effects of this one (reactivity.effect.invalidated-during-traversal). -/
@@ -895,7 +1053,7 @@ def tell (f : Nd → List Ev → W → W) (p : Phase) (s : Spec) : Nat → List 
     | e :: es => if w.halt.isSome then w else tell f p s (i + 1) rs es (match markOf e with
       | none => w.add [e]
       | some x => match w.owned w.t s.t.1 x.2 with
-        | some b => catches f p w.t [s.t] b x.2 w
+        | some b => catches f p w.t [s.t] none b x.2 w
         | none => w)
 
 /-- The calls of reset functions in a function: how many side effects come before them, and the boundary. -/
@@ -1004,6 +1162,7 @@ def task (f : W → W) (k : Nat) (w : W) (t : Task) : W := if w.halt.isSome then
         f (absorb false .out deepest w.t none q.2 (w.ensure.at q.1))
       else w
     | _, _ => w
+  | .focus k => w.give k
   | .show L i => match w.same L i with
     | some b => reveal none b 0 w
     | none => w
@@ -1122,11 +1281,25 @@ def runE : List OpE → W → W × List (List Ev × List (DNode Unit) × Option 
 /-- A tree without anything. -/
 def bare : Nd := .inst [] 0 [] [] []
 
+
+/-- The place `P` comes after the content of `L`. -/
+def later : Path → Path → Bool
+  | a :: L, b :: P => a < b || (a == b && later L P)
+  | _, _ => false
+
+/-- The task that replaces the pending snippet that hydration has found (sec-createboundary): it is queued when the boundary is created, so the tasks for the focus of what comes after it run later. -/
+def W.shows (w : W) (b : Bnd) : W :=
+  let q := w.push (.show b.L (w.born b))
+  let old := fun t : Task => match t with
+    | .focus k => !later b.L k.1.1
+    | _ => true
+  { q with tasks := w.tasks.takeWhile old ++ .show b.L (w.born b) :: w.tasks.dropWhile old }
+
 /-- `mount` or `hydrate` after the content was created: the exceptions and the `{#await}` blocks in it. -/
 def begin (hy : Bool) (h : Src) (S : Sto) (n : Nd) (evs : List Ev) : W :=
   let w : W := ({ S := S, t := n : W }).ensure
   let w := absorb hy .out deepest bare none evs w
-  if hy then (bnds w.t).foldl (fun w b => if (w.S.val (.get b.mode)).v = .num 3 then w.push (.show b.L (w.born b)) else w) (w.at (wr .out h (.bool false) w.m)) else w
+  if hy then (bnds w.t).foldl (fun w b => if (w.S.val (.get b.mode)).v = .num 3 then w.shows b else w) (w.at (wr .out h (.bool false) w.m)) else w
 
 /-- `mount(component, { target, props })`: `hy` for the program that `hydrate` runs. -/
 def mountE (hy thr : Bool) (p : AppY) : W :=

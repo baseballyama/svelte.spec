@@ -155,9 +155,9 @@ def Part.hooks : Part → List Hook
     run it again, and the change waits for the traversal of the next batch. No program has a promise with this number. -/
 def managed : Stmt := .state (.lit (.prom 4294967295))
 
-/-- What a part puts after the content of the element. `seenEvs` shows which runs of the effect with `updateLabel` call `update`. -/
+/-- What a part puts after the content of the element. `seenEvs` shows which runs of the effect with `updateLabel` call `update`; the user effect with `startLabel` runs when the action does. -/
 def Part.inner : Part → List Sx
-  | .updated l e => [.comp [] [.eff .pre updateLabel [.log l e] true] []]
+  | .updated l e => [.comp [] [.eff .pre updateLabel [.log l e] true, .eff .user startLabel [] false] []]
   | .attachIf c a b => [.ifb c [.comp [] [a.stmt, managed] []] [.comp [] [b.stmt, managed] []]]
   | .attachKey e h => [.key e [.comp [] [h.stmt, managed] []]]
   | _ => []

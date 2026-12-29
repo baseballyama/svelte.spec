@@ -131,53 +131,52 @@ include hH hS
 theorem again_expr {e : Ex} {ρ : Scope} (h0 : Start T (ρ.map (·.2))) {rs : Reads} {r : Except (Option XV) XV} (hs : Says T.gr T.v1 (exprP C e ρ) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .error none) :
     ∃ S r' rs' G', OutR T (VR T) S r r' ∧ Says Still T.v2 (exprP C e ρ) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked :=
-  again_out (m := fun D => evalN D depth e ρ) h0 (evalN_twin hH hS depth _ e ρ ρ (start_scope h0 _)) hs hr hb
+  again_out (m := fun D => evalN D D.deep e ρ) h0 (evalN_twin hH hS C.deep _ e ρ ρ (start_scope h0 _)) hs hr hb
 
-theorem tj_text {S : St} {v w : XV} (hv : VR T S v w) : TJ T EqR S (textJ T.C1 depth (evalN T.C1 depth) v) (textJ T.C2 depth (evalN T.C2 depth) w) := by
+theorem tj_text {S : St} {v w : XV} (hv : VR T S v w) : TJ T EqR S (textJ T.C1 C.deep (evalN T.C1 C.deep) v) (textJ T.C2 C.deep (evalN T.C2 C.deep) w) := by
   unfold textJ
   rw [nullish_rel hv]
   split
   · exact .eq rfl
-  · exact tj_strV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) depth) (evalN_twin hH hS depth) depth hv
+  · exact tj_strV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) C.deep) (evalN_twin hH hS C.deep) C.deep hv
 
-theorem tj_attr {S : St} {v w : XV} (hv : VR T S v w) : TJ T EqR S (attrJ T.C1 depth (evalN T.C1 depth) v) (attrJ T.C2 depth (evalN T.C2 depth) w) := by
+theorem tj_attr {S : St} {v w : XV} (hv : VR T S v w) : TJ T EqR S (attrJ T.C1 C.deep (evalN T.C1 C.deep) v) (attrJ T.C2 C.deep (evalN T.C2 C.deep) w) := by
   unfold attrJ
   rw [nullish_rel hv]
   split
   · exact .eq rfl
   · exact .bindJ (fun _ => .ok _) (fun S1 l1 a b e => .eq (by rw [show a = b from e]))
-      (tj_strV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) depth) (evalN_twin hH hS depth) depth hv)
+      (tj_strV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) C.deep) (evalN_twin hH hS C.deep) C.deep hv)
 
 /-- **The text of an expression tag** (markup.expression-tag.stringify): the second evaluation gives the same String, or an exception as well. -/
 theorem again_tag {e : Ex} {ρ : Scope} (h0 : Start T (ρ.map (·.2))) {rs : Reads} {r : Except (Option XV) String} (hs : Says T.gr T.v1 (tagP C e ρ) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .error none) :
     ∃ S r' rs' G', OutR T EqR S r r' ∧ Says Still T.v2 (tagP C e ρ) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked :=
-  again_out (m := fun D => bindJ (evalN D depth e ρ) (textJ D depth (evalN D depth))) h0
-    (.bindJ (fun v => fine_text (mode1 T) (show HostOk T.C1 from hH) v) (fun _ _ _ _ hv => tj_text hH hS hv) (evalN_twin hH hS depth _ e ρ ρ (start_scope h0 _))) hs hr hb
+  again_out (m := fun D => bindJ (evalN D D.deep e ρ) (textJ D D.deep (evalN D D.deep))) h0
+    (.bindJ (fun v => fine_text (mode1 T) (show HostOk T.C1 from hH) v) (fun _ _ _ _ hv => tj_text hH hS hv) (evalN_twin hH hS C.deep _ e ρ ρ (start_scope h0 _))) hs hr hb
 
 /-- The text of a value that existed before (markup.expression-tag.stringify). -/
 theorem again_text {v : XV} (h0 : Start T [v]) {rs : Reads} {r : Except (Option XV) String} (hs : Says T.gr T.v1 (textP C v) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .error none) :
     ∃ S r' rs' G', OutR T EqR S r r' ∧ Says Still T.v2 (textP C v) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked :=
-  again_out (m := fun D => textJ D depth (evalN D depth) v) h0 (tj_text hH hS (start_vr h0 _ List.mem_cons_self)) hs hr hb
+  again_out (m := fun D => textJ D D.deep (evalN D D.deep) v) h0 (tj_text hH hS (start_vr h0 _ List.mem_cons_self)) hs hr hb
 
 /-- The value of an attribute (sec-attribute-runtime-client). -/
 theorem again_attr {v : XV} (h0 : Start T [v]) {rs : Reads} {r : Except (Option XV) (Option String)} (hs : Says T.gr T.v1 (attrP C v) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .error none) :
     ∃ S r' rs' G', OutR T EqR S r r' ∧ Says Still T.v2 (attrP C v) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked :=
-  again_out (m := fun D => attrJ D depth (evalN D depth) v) h0 (tj_attr hH hS (start_vr h0 _ List.mem_cons_self)) hs hr hb
+  again_out (m := fun D => attrJ D D.deep (evalN D D.deep) v) h0 (tj_attr hH hS (start_vr h0 _ List.mem_cons_self)) hs hr hb
 
-omit hH hS in
 /-- The items of an each block (sec-each-block). -/
 theorem again_items {v : XV} (h0 : Start T [v]) {rs : Reads} {r : Except (Option XV) (List XV)} (hs : Says T.gr T.v1 (itemsP C v) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .error none) :
     ∃ S r' rs' G', OutR T (Al (VR T)) S r r' ∧ Says Still T.v2 (itemsP C v) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked :=
-  again_out (m := fun D => itemsJ D depth v) h0 (by
+  again_out (m := fun D => itemsJ D (evalN D D.deep) v) h0 (by
     have hv := start_vr h0 .effect List.mem_cons_self
     unfold itemsJ
     split
     · exact .ok (A := Al (VR T)) trivial
-    · exact tj_itemsV depth hv) hs hr hb
+    · exact tj_itemsV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) C.deep) (evalN_twin hH hS C.deep) none hv) hs hr hb
 
 /-- Two contents of a derived. -/
 def HeldR (T : Two C) (S : St) (a b : SV Prim) : Prop := ∃ x y, VR T S x y ∧ ((a = .js x ∧ b = .js y) ∨ (a = thrown x ∧ b = thrown y))
@@ -187,8 +186,8 @@ def HeldR (T : Two C) (S : St) (a b : SV Prim) : Prop := ∃ x y, VR T S x y ∧
 theorem again_derived {a : Nat} (h0 : Start T [.ext a]) {rs : Reads} {r : SV Prim} (hs : Says T.gr T.v1 (derP C a) (.mem T.H) rs r (.mem T.F))
     (hr : ∀ q ∈ rs, T.R q.2) (hb : r ≠ .unset) :
     ∃ S r' rs' G', HeldR T S r r' ∧ Says Still T.v2 (derP C a) (.mem T.G) rs' r' G' ∧ rs'.tracked = rs.tracked := by
-  obtain ⟨S, x, y, rs', G', h1, rfl, h3, h4⟩ := again (m := fun D => callV D depth (evalN D depth) (.ext a) .undef []) h0
-    (tj_callV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) depth) (evalN_twin hH hS depth) depth (start_vr h0 .derived List.mem_cons_self)
+  obtain ⟨S, x, y, rs', G', h1, rfl, h3, h4⟩ := again (m := fun D => callV D D.deep (evalN D D.deep) (.ext a) .undef []) h0
+    (tj_callV (evalN_fine (mode1 T) (show HostOk T.C1 from hH) C.deep) (evalN_twin hH hS C.deep) C.deep (start_vr h0 .derived List.mem_cons_self)
       (show VR T (st0 T .derived) .undef .undef from trivial) (show Al (VR T) (st0 T .derived) [] [] from trivial)) hs hr hb
   refine ⟨S, _, rs', G', ?_, h3, h4⟩
   cases x with

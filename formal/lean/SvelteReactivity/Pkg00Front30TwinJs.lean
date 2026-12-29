@@ -30,6 +30,7 @@ def JR {α β : Type} (A : St → α → β → Prop) (S : St) : Except Ab α �
   | .ok a, .ok b => A S a b
   | .error (.thr v), .error (.thr w) => VR T S v w
   | .error (.ret v), .error (.ret w) => VR T S v w
+  | .error (.brk l), .error (.brk m) => l = m
   | .error .ban, .error .ban => True
   | _, _ => False
 
@@ -96,7 +97,7 @@ theorem Fi.rawEnd {C : Cx} {ro : Bool} {n : Nat} {h : HH} : ∀ {p : Prg (SV Pri
   | .ret (.err _ _), _, k => k
   | .get _ _, _, k => ⟨k.1, fun v c' hc => Fi.rawEnd (k.2 v c' hc)⟩
   | .peek _ _, _, k => ⟨fun e => Fi.rawEnd (k.1 e), fun e v c' hc => Fi.rawEnd (k.2 e v c' hc)⟩
-  | .set _ _ _, _, k => ⟨fun e => ⟨(k.1 e).1, Fi.rawEnd (k.1 e).2⟩, fun e => ⟨(k.2 e).1, (k.2 e).2.1, Fi.rawEnd (k.2 e).2.2⟩⟩
+  | .set _ _ _, _, k => ⟨fun e => ⟨(k.1 e).1, Fi.rawEnd (k.1 e).2⟩, fun e => ⟨(k.2 e).1, fun c' hc => Fi.rawEnd ((k.2 e).2 c' hc)⟩⟩
 
 /-- Two outcomes of an operation of the runtime. -/
 def ER (A : St → α → β → Prop) (S : St) : Except Err α → Except Err β → Prop

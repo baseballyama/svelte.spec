@@ -4,6 +4,7 @@
 -/
 import SvelteReactivity.Pkg05DerivedEffects05Command
 import SvelteReactivity.Pkg05DerivedEffects05Precise
+import SvelteReactivity.Pkg05DerivedEffects05Logical
 
 namespace SvelteReactivity.Pkg05DerivedEffects05.Examples
 
@@ -200,5 +201,23 @@ def eff : Nat → Code := fun _ => evalE F 9 (.var "a") [("a", .der 1)] .undef
 #guard let w := runOps eff W.init (ops0 ++ [.flush 1 9, write 0 9])
   (rounds eff 1 2 w).eruns 0 = (rounds eff 1 1 w).eruns 0 ∧ (rounds eff 1 1 w).eruns 0 ≠ w.eruns 0 ∧
     ((flush eff 1 9 w).edeps 0).map (·.val) = [.ok (.num 9)]
+
+/-! ### Logical assignments -/
+
+/-- `let d = $derived(v)`. -/
+def one (v : Val) : St := (exec upd .none ((Stmt.letDerived true (.id "d") (.lit v) 0).code F 9 ρ) st0 []).st
+/-- What the operator does: the value, whether `d` got another version by it, and the value of `d` after it. -/
+def did (op : LogOp) (v : Val) (right : Code) (m : Mode := .none) : Cmp × Bool × Cmp :=
+  let o := exec upd m (logical op 0 right) (one v) []
+  (o.res, o.st.d.dver 0 != (readSt 0 (one v)).d.dver 0, o.st.d.cur (.der 0))
+-- `logical_short`: the hypotheses hold; `NaN ??= …` notifies, `1 ||= …` and `0 &&= …` do not; the right operand would throw
+#guard (one .nan).lets 0 ∧ (one .nan).host.dlive 0 ∧ (readSt 0 (one .nan)).host.dlive 0 ∧ (readSt 0 (one .nan)).d.cur (.der 0) = .ok .nan
+#guard did .nullish .nan (.fail "right") = (.ok .nan, true, .ok .nan) ∧ did .or (.num 1) (.fail "right") = (.ok (.num 1), false, .ok (.num 1)) ∧
+  did .and (.num 0) (.fail "right") = (.ok (.num 0), false, .ok (.num 0))
+example : Inv st0 → Inv (readSt 0 st0) := fun h => (read_ok 0 h).2.1
+-- `logical_takes`: the right operand is evaluated, and assigned
+#guard did .or (.num 0) (.ret (.num 5)) = (.ok (.num 5), true, .ok (.num 5)) ∧ (did .or (.num 0) (.fail "right")).1 = .error (.err "right")
+-- `logical_unsafe`: in another derived the short-circuiting assignment throws too
+#guard did .or (.num 1) (.ret .undef) (.derived 1) = (.error (.err "state_unsafe_mutation"), false, .ok (.num 1))
 
 end SvelteReactivity.Pkg05DerivedEffects05.Examples

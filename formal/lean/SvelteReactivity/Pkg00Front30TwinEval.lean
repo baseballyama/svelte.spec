@@ -139,131 +139,123 @@ theorem TJ.eq {a b : α} (h : a = b) : TJ T EqR S (okJ a) (okJ b) := .ok (A := E
 theorem opt_undef {v w : Option XV} (h : OptR (VR T) S v w) : VR T S (v.getD .undef) (w.getD .undef) := by
   cases v <;> cases w <;> first | exact h.elim | exact h | trivial
 
-/-- [[Get]]. -/
-theorem tj_getV {v w : XV} (hv : VR T S v w) (k : PKey) : TJ T (VR T) S (getV T.C1 v k) (getV T.C2 w k) := by
-  have hF := @fine_getV T.C1 true T.H.objs.length v k
-  cases v <;> cases w <;> try exact hv.elim
-  case undef.undef => exact .typeErr
-  case prim.prim p q =>
-    cases (show p = q from hv)
-    cases p with
-    | null => exact .typeErr
-    | str s =>
-      refine TJ.ok (A := VR T) ?_
-      split
-      · split <;> trivial
-      · split <;> trivial
-    | _ => exact .ok (A := VR T) trivial
-  case prx.prx i j => exact TJ.lift (tm_vGet hv k)
-  case ho.ho i j => exact TJ.lift (tm_vGet hv k)
-  case ext.ext a b =>
-    have hund : ∀ S' : St, TJ T (VR T) S' (okJ .undef) (okJ .undef) := fun _ => .ok (A := VR T) trivial
-    unfold getV
-    refine TJ.withH hF fun S' l h2 q u => ?_
-    have h1 := rec_rel q u (Mono.up (A := VR T) (a := .ext a) (b := .ext b) l hv)
+/-- The property on the prototype chain. -/
+theorem findP_rel (q : See T S h2) (u : Rest T S.m) (k : PKey) : ∀ (n : Nat) {a b : Nat}, VR T S (.ext a) (.ext b) → OptR (VR T) S (findP S.m k n a) (findP h2 k n b)
+  | 0, _, _, _ => trivial
+  | n + 1, a, b, hv => by
+    have h1 := rec_rel q u hv
+    unfold findP
     revert h1
-    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
-    · exact hund _
+    cases recAt S.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+    · trivial
     rename_i r1 r2
-    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
-    obtain ⟨e1, e2, h1⟩ := h1
-    simp only at e1 e2 h1
-    subst e1 e2
-    cases kd <;> try exact hund _
     dsimp only
-    have h3 := propOf_rel h1 k
+    have h3 := propOf_rel h1.2.2 k
     revert h3
-    cases propOf els k <;> cases propOf els' k <;> intro h3 <;> try exact h3.elim
-    rotate_left
-    · exact .ok (A := VR T) h3
-    dsimp only
-    have h4 := propOf_rel h1 clsK
-    revert h4
-    cases propOf els clsK <;> cases propOf els' clsK <;> intro h4 <;> try exact h4.elim
-    · exact hund _
-    rename_i c c'
-    cases c <;> cases c' <;> try exact h4.elim
-    case ext.ext c c' =>
-      dsimp only
-      have h5 := rec_rel q u h4
-      revert h5
-      cases recAt S'.m c <;> cases recAt h2 c' <;> intro h5 <;> try exact h5.elim
-      · exact hund _
-      rename_i r1 r2
-      obtain ⟨kd, id, cels⟩ := r1; obtain ⟨kd', id', cels'⟩ := r2
-      obtain ⟨e1, e2, h5⟩ := h5
-      simp only at e1 e2 h5
-      subst e1 e2
-      cases kd <;> try exact hund _
-      dsimp only
-      show TJ T (VR T) S' (match (C.cls id).slot k with | some (.state _ slot) => _ | some (.der slot _) => _ | _ => _) (match (C.cls id).slot k with | some (.state _ slot) => _ | some (.der slot _) => _ | _ => _)
-      cases (C.cls id).slot k with
-      | none => exact .ok (A := VR T) (opt_undef (propOf_rel h5 k))
-      | some f => cases f with
-        | plain => exact .ok (A := VR T) (opt_undef (propOf_rel h5 k))
-        | state raw slot => exact TJ.withSig (propOf_rel h1 _) (fun s => .lift (u_getVar s)) fun S1 l1 s hs => TJ.lift (tm_getVar hs)
-        | der slot code => exact tj_withDer (propOf_rel h1 _)
-    all_goals exact hund _
+    cases propOf r1.els k <;> cases propOf r2.els k <;> intro h3 <;> try exact h3.elim
+    · dsimp only
+      have h4 := propOf_rel h1.2.2 clsK
+      revert h4
+      cases propOf r1.els clsK <;> cases propOf r2.els clsK <;> intro h4 <;> try exact h4.elim
+      · trivial
+      rename_i c c'
+      cases c <;> cases c' <;> first | exact h4.elim | exact findP_rel q u k n h4 | trivial
+    · exact h3
 
-/-- [[Set]]. -/
-theorem tj_setV {o o' : XV} (ho : VR T S o o') (k : PKey) {v w : XV} (hv : VR T S v w) : TJ T EqR S (setV T.C1 o k v) (setV T.C2 o' k w) := by
-  have hF := fine_setV (mode1 T) o k v
-  cases o <;> cases o' <;> try exact ho.elim
-  case undef.undef => exact .typeErr
-  case prim.prim p q => exact .typeErr
-  case prx.prx => exact .ban
-  case ho.ho a b => exact TJ.onto' (.inl rfl) ho (sets_objSet _ _ _) (sets_objSet _ _ _) fun S' l o1 o2 h => ordSet_rel (Mono.up l hv) h
+theorem onChain_rel (q : See T S h2) (u : Rest T S.m) {p p' : XV} (hp : VR T S p p') : ∀ (n : Nat) {v w : XV}, VR T S v w → onChain S.m p n v = onChain h2 p' n w
+  | 0, _, _, _ => rfl
+  | n + 1, v, w, hv => by
+    cases v <;> cases w <;> try exact hv.elim
+    case ext.ext a b =>
+      have h1 := rec_rel q u hv
+      unfold onChain
+      revert h1
+      cases recAt S.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+      · rfl
+      rename_i r1 r2
+      dsimp only
+      have h4 := propOf_rel h1.2.2 clsK
+      revert h4
+      cases propOf r1.els clsK <;> cases propOf r2.els clsK <;> intro h4 <;> try exact h4.elim
+      · rfl
+      · dsimp only
+        rw [onChain_rel q u hp n h4, decide_eq_decide.mpr (q.one u h4 hp)]
+    all_goals rfl
+
+theorem slotOf_rel (q : See T S h2) (u : Rest T S.m) {t t' : XV} (ht : VR T S t t') (s : Nat) : OptR (VR T) S (slotOf S.m t s) (slotOf h2 t' s) := by
+  cases t <;> cases t' <;> try exact ht.elim
   case ext.ext a b =>
-    unfold setV
-    refine TJ.withH hF fun S' l h2 q u => ?_
-    have ho := Mono.up (A := VR T) (a := .ext a) (b := .ext b) l ho
-    have hv := Mono.up l hv
-    have h1 := rec_rel q u ho
-    have own : TJ T EqR S' (T.C1.onto a (lift (setEls a fun els => putKey els k v))) (T.C2.onto b (lift (setEls b fun els => putKey els k w))) :=
-      TJ.onto' (.inr rfl) ho (sets_setEls _ _) (sets_setEls _ _) fun S1 l1 o1 o2 h => elsG_rel (fun ps qs h => putKey_rel h k (Mono.up l1 hv)) h
+    have h1 := rec_rel q u ht
+    unfold slotOf
+    dsimp only
     revert h1
-    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
-    · exact .ban
+    cases recAt S.m a <;> cases recAt h2 b <;> intro h1 <;> first | exact h1.elim | exact True.intro | exact propOf_rel h1.2.2 _
+  all_goals trivial
+
+theorem recP_rel (q : See T S h2) (u : Rest T S.m) {t t' : XV} (ht : VR T S t t') (k : PKey) : VR T S (recP S.m t k) (recP h2 t' k) := by
+  cases t <;> cases t' <;> try exact ht.elim
+  case ext.ext a b =>
+    have h1 := rec_rel q u ht
+    unfold recP
+    dsimp only
+    revert h1
+    cases recAt S.m a <;> cases recAt h2 b <;> intro h1 <;> first | exact h1.elim | exact True.intro | exact opt_undef (propOf_rel h1.2.2 _)
+  all_goals trivial
+
+theorem ownV_rel (q : See T S h2) (u : Rest T S.m) {a b : Nat} (ht : VR T S (.ho a) (.ho b)) (k : PKey) : VR T S (ownV S.m a k) (ownV h2 b k) := by
+  obtain ⟨o1, o2, e1, e2, e3⟩ := q.obj u (.inl rfl) ht
+  unfold ownV
+  rw [e1, e2]
+  cases o1 <;> cases o2 <;> first | exact e3.elim | exact opt_undef (propOf_rel e3.2.1 _) | trivial
+
+/-- Two classes with the scopes of their members. -/
+def CR (T : Two C) (S : St) (x y : Nat × List (PKey × XV) × Scope) : Prop := x.1 = y.1 ∧ PsR T S x.2.1 y.2.1 ∧ PsR T S x.2.2 y.2.2
+
+theorem clsAt_rel (q : See T S h2) (u : Rest T S.m) {t t' : XV} (ht : VR T S t t') : OptR (CR T) S (clsAt S.m t) (clsAt h2 t') := by
+  cases t <;> cases t' <;> try exact ht.elim
+  case ext.ext a b =>
+    have h1 := rec_rel q u ht
+    unfold clsAt
+    dsimp only
+    revert h1
+    cases recAt S.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+    · exact True.intro
     rename_i r1 r2
     obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
     obtain ⟨e1, e2, h1⟩ := h1
     simp only at e1 e2 h1
     subst e1 e2
-    cases kd <;> try exact .ban
+    cases kd <;> try exact True.intro
     dsimp only
-    have h3 := propOf_rel h1 k
-    revert h3
-    cases propOf els k <;> cases propOf els' k <;> intro h3 <;> try exact h3.elim
-    rotate_left
-    · exact own
-    dsimp only
-    have h4 := propOf_rel h1 clsK
+    have h4 := propOf_rel h1 ctorK
     revert h4
-    cases propOf els clsK <;> cases propOf els' clsK <;> intro h4 <;> try exact h4.elim
-    · exact own
+    cases propOf els ctorK <;> cases propOf els' ctorK <;> intro h4 <;> try exact h4.elim
+    · exact True.intro
     rename_i c c'
     cases c <;> cases c' <;> try exact h4.elim
     case ext.ext c c' =>
       dsimp only
       have h5 := rec_rel q u h4
       revert h5
-      cases recAt S'.m c <;> cases recAt h2 c' <;> intro h5 <;> try exact h5.elim
-      · exact own
-      rename_i r1 r2
-      obtain ⟨kd, id, cels⟩ := r1; obtain ⟨kd', id', cels'⟩ := r2
-      obtain ⟨e1, e2, h5⟩ := h5
-      simp only at e1 e2 h5
-      subst e1 e2
-      cases kd <;> try exact own
-      dsimp only
-      show TJ T EqR S' (match (C.cls id).slot k with | some (.state raw slot) => _ | some (.der _ _) => _ | _ => _) (match (C.cls id).slot k with | some (.state raw slot) => _ | some (.der _ _) => _ | _ => _)
-      cases (C.cls id).slot k with
-      | none => exact own
-      | some f => cases f with
-        | plain => exact own
-        | state raw slot => exact TJ.withSig (propOf_rel h1 _) (fun s => .ban) fun S1 l1 s hs => .ban
-        | der slot code => exact .ban
-    all_goals exact own
+      cases recAt S.m c <;> cases recAt h2 c' <;> intro h5 <;> first | exact h5.elim | exact True.intro | exact ⟨rfl, h1, h5.2.2⟩
+    all_goals exact True.intro
+  all_goals exact True.intro
+
+theorem TJ.withCell {v w : Option XV} (h : OptR (VR T) S v w) {f1 : Nat → Option XV → J γ} {f2 : Nat → Option XV → J δ} (hF : ∀ a x, F1 T (f1 a x))
+    (hf : ∀ S', S ≤ S' → ∀ a b x y, VR T S' (.ho a) (.ho b) → OptR (VR T) S' x y → TJ T B S' (f1 a x) (f2 b y)) : TJ T B S (withCell v f1) (withCell w f2) := by
+  cases v <;> cases w <;> try exact h.elim
+  · exact .ban
+  rename_i v w
+  cases v <;> cases w <;> try exact h.elim
+  case ho.ho a b =>
+    unfold Pkg00Front30.withCell
+    refine TJ.withH (.withH fun _ => hF _ _) fun S1 l1 h2 q u => ?_
+    have h := Mono.up (A := VR T) (a := .ho a) (b := .ho b) l1 h
+    refine hf S1 l1 a b _ _ h ?_
+    obtain ⟨o1, o2, e1, e2, e3⟩ := q.obj u (.inl rfl) h
+    rw [e1, e2]
+    cases o1 <;> cases o2 <;> first | exact e3.elim | exact propOf_rel e3.2.1 _ | trivial
+  all_goals exact .ban
 
 /-- [[Delete]]. -/
 theorem tj_delV {o o' : XV} (ho : VR T S o o') (k : PKey) : TJ T EqR S (delV T.C1 o k) (delV T.C2 o' k) := by
@@ -281,7 +273,7 @@ theorem optSome_rel {ps qs : List (PKey × XV)} (h : PsR T S ps qs) (k : PKey) :
   cases propOf ps k <;> cases propOf qs k <;> intro h <;> first | exact h.elim | rfl
 
 /-- [[HasProperty]]. -/
-theorem tj_hasV {o o' : XV} (ho : VR T S o o') (k : PKey) : TJ T EqR S (hasV o k) (hasV o' k) := by
+theorem tj_hasV {o o' : XV} (ho : VR T S o o') (k : PKey) : TJ T EqR S (hasV T.C1 o k) (hasV T.C2 o' k) := by
   have hF := @fine_hasV T.C1 true T.H.objs.length o k
   cases o <;> cases o' <;> try exact ho.elim
   case undef.undef => exact .typeErr
@@ -291,11 +283,10 @@ theorem tj_hasV {o o' : XV} (ho : VR T S o o') (k : PKey) : TJ T EqR S (hasV o k
   case ext.ext a b =>
     unfold hasV
     refine TJ.withH hF fun S' l h2 q u => .eq ?_
-    have h1 := rec_rel q u (Mono.up (A := VR T) (a := .ext a) (b := .ext b) l ho)
+    have h1 := findP_rel q u k C.loops (Mono.up (A := VR T) (a := .ext a) (b := .ext b) l ho)
     revert h1
-    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
-    · rfl
-    · exact optSome_rel h1.2.2 k
+    show OptR (VR T) S' (findP S'.m k C.loops a) (findP h2 k C.loops b) → (findP S'.m k C.loops a).isSome = (findP h2 k C.loops b).isSome
+    cases findP S'.m k C.loops a <;> cases findP h2 k C.loops b <;> intro h <;> first | exact h.elim | rfl
 
 /-- The own enumerable String keys. -/
 theorem tj_keysV {o o' : XV} (ho : VR T S o o') : TJ T EqR S (keysV o) (keysV o') := by
@@ -375,50 +366,12 @@ theorem strictV_rel (q : See T S h2) (u : Rest T S.m) {v w v' w' : XV} (hv : VR 
     | (cases (show _ = _ from hv); cases (show _ = _ from hv'); rfl)
     | (simp only [strictV, xjEq]; simp only [XJ.ext.injEq, XJ.prx.injEq, XJ.ho.injEq] at h1; exact decide_eq_decide.mpr h1)
 
-theorem tj_readAll {o o' : XV} : ∀ (ks : List PKey) {S : St}, VR T S o o' → TJ T (PsR T) S (readAll T.C1 o ks) (readAll T.C2 o' ks)
-  | [], _, _ => .ok (A := PsR T) trivial
-  | k :: ks, S, ho => by
-    have := @fine_readAll T.C1 true T.H.objs.length o ks
-    unfold readAll
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (tj_getV ho k)
-    exact .bindJ (fun _ => .ok _) (fun S2 l2 a b h => .ok (A := PsR T) ⟨⟨rfl, by up⟩, h⟩) (tj_readAll ks (by up))
-
-theorem tj_lenV {o o' : XV} (ho : VR T S o o') : TJ T EqR S (lenV T.C1 o) (lenV T.C2 o') :=
-  .bindJ (fun _ => .ok _) (fun S1 l1 v w hv => .eq (by cases v <;> cases w <;> first | exact hv.elim | rfl | (cases (show _ = _ from hv); rfl))) (tj_getV ho _)
-
-theorem tj_itemsA {o o' : XV} : ∀ (f i : Nat) {S : St}, VR T S o o' → TJ T (Al (VR T)) S (itemsA T.C1 o f i) (itemsA T.C2 o' f i)
-  | 0, _, _, _ => .ban
-  | f + 1, i, S, ho => by
-    have := @fine_itemsA T.C1 true T.H.objs.length o f (i + 1); have := @fine_getV T.C1 true T.H.objs.length o
-    unfold itemsA
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_lenV ho)
-    cases (show a = b from e)
-    split
-    · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 v w hv => ?_) (tj_getV (by up) _)
-      exact .bindJ (fun _ => .ok _) (fun S3 l3 a b h => .ok (A := Al (VR T)) ⟨by up, h⟩) (tj_itemsA f (i + 1) (by up))
-    · exact .ok (A := Al (VR T)) trivial
-
 theorem al_self {l : List XV} (h : ∀ v ∈ l, ∃ p, v = .prim p) : Al (VR T) S l l := by
   induction l with
   | nil => trivial
   | cons v l ih =>
     obtain ⟨p, rfl⟩ := h v List.mem_cons_self
     exact ⟨rfl, ih fun v hv => h v (List.mem_cons_of_mem _ hv)⟩
-
-theorem tj_itemsV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T (Al (VR T)) S (itemsV T.C1 f v) (itemsV T.C2 f w) := by
-  have := @fine_itemsA T.C1 true T.H.objs.length
-  have gen : TJ T (Al (VR T)) S (bindJ (isArr v) fun b => if b then itemsA T.C1 v f 0 else typeErr) (bindJ (isArr w) fun b => if b then itemsA T.C2 w f 0 else typeErr) := by
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_isArr hv)
-    cases (show a = b from e)
-    split
-    · exact tj_itemsA f 0 (by up)
-    · exact .typeErr
-  cases v <;> cases w <;> try exact hv.elim
-  case prim.prim p q =>
-    cases (show p = q from hv)
-    cases p <;> try exact gen
-    exact .ok (A := Al (VR T)) (al_self fun v hv => by obtain ⟨c, -, rfl⟩ := List.mem_map.mp hv; exact ⟨_, rfl⟩)
-  all_goals exact gen
 
 theorem al_len {l m : List XV} (h : Al (VR T) S l m) : l.length = m.length := by
   induction l generalizing m with
@@ -447,6 +400,8 @@ theorem tj_fn {k : Kind} {n : Nat} {ps qs : List (PKey × XV)} (h : PsR T S ps q
 
 /-! ## Evaluation -/
 
+theorem consR0 {x : PKey} {v w : XV} (hv : VR T S v w) {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') : PsR T S ((x, v) :: ρ) ((x, w) :: ρ') := ⟨⟨rfl, hv⟩, hρ⟩
+
 theorem tj_declC (x : Nat) {v w : XV} (hv : VR T S v w) {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') : TJ T (PsR T) S (declC x v ρ) (declC x w ρ') :=
   .bindJ (fun _ => .ok _) (fun S1 l1 a b h => .ok (A := PsR T) ⟨⟨rfl, h⟩, by up⟩) (tj_obj ⟨⟨rfl, hv⟩, trivial⟩)
 
@@ -455,6 +410,248 @@ def EvT (T : Two C) (ev1 ev2 : Run) : Prop := ∀ (S : St) (e : Ex) (ρ ρ' : Sc
 
 variable {ev1 ev2 : Run} (hf : ∀ e ρ, F1 T (ev1 e ρ)) (hev : EvT T ev1 ev2)
 include hf hev
+
+omit hf in
+theorem tj_appE {f f' t t' : XV} (hg : VR T S f f') (ht : VR T S t t') {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (appE ev1 f t vs) (appE ev2 f' t' ws) := by
+  refine hev S _ _ _ ⟨⟨rfl, ht⟩, ⟨rfl, hg⟩, ?_⟩
+  clear hev hg ht
+  induction vs generalizing ws with
+  | nil => cases ws with | nil => trivial | cons => exact hv.elim
+  | cons v vs ih => cases ws with
+    | nil => exact hv.elim
+    | cons w ws => exact ⟨⟨rfl, hv.1⟩, ih hv.2⟩
+
+/-- The value of a property for a receiver. -/
+theorem tj_useG {t t' v w : XV} (ht : VR T S t t') (hv : VR T S v w) : TJ T (VR T) S (useG ev1 t v) (useG ev2 t' w) := by
+  have hF := fine_useG hf t v
+  cases v <;> cases w <;> try exact hv.elim
+  case ext.ext a b =>
+    unfold useG
+    refine TJ.withH hF fun S' l h2 q u => ?_
+    have ht := Mono.up l ht
+    have hv := Mono.up (A := VR T) (a := .ext a) (b := .ext b) l hv
+    have h1 := rec_rel q u hv
+    revert h1
+    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+    · exact .ok (A := VR T) hv
+    rename_i r1 r2
+    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
+    obtain ⟨e1, e2, h1⟩ := h1
+    simp only at e1 e2 h1
+    subst e1 e2
+    cases kd <;> try exact .ok (A := VR T) hv
+    · dsimp only
+      have h3 := propOf_rel h1 getK
+      revert h3
+      cases propOf els getK <;> cases propOf els' getK <;> intro h3 <;> try exact h3.elim
+      · exact .ok (A := VR T) trivial
+      · exact tj_appE hev h3 ht trivial
+    · exact TJ.withSig (slotOf_rel q u ht _) (fun s => .lift (u_getVar s)) fun S1 l1 s hs => TJ.lift (tm_getVar hs)
+    · exact TJ.withSig (slotOf_rel q u ht _) (fun s => .lift (u_getVar s)) fun S1 l1 s hs => TJ.lift (tm_getVar hs)
+    · exact tj_withDer (slotOf_rel q u ht _)
+  all_goals exact .ok (A := VR T) hv
+
+/-- [[Get]]. -/
+theorem tj_getV {v w : XV} (hv : VR T S v w) (k : PKey) : TJ T (VR T) S (getV T.C1 ev1 v k) (getV T.C2 ev2 w k) := by
+  have hF := fine_getV (C := T.C1) hf v k
+  cases v <;> cases w <;> try exact hv.elim
+  case undef.undef => exact .typeErr
+  case prim.prim p q =>
+    cases (show p = q from hv)
+    cases p with
+    | null => exact .typeErr
+    | str s =>
+      refine TJ.ok (A := VR T) ?_
+      split
+      · split <;> trivial
+      · split <;> trivial
+    | _ => exact .ok (A := VR T) trivial
+  case prx.prx i j => exact .bindJ (fun _ => fine_useG hf _ _) (fun S1 l1 a b h => tj_useG hf hev (Mono.up l1 hv) h) (TJ.lift (tm_vGet hv k))
+  case ho.ho i j => exact .bindJ (fun _ => fine_useG hf _ _) (fun S1 l1 a b h => tj_useG hf hev (Mono.up l1 hv) h) (TJ.lift (tm_vGet hv k))
+  case ext.ext a b =>
+    unfold getV
+    refine TJ.withH hF fun S' l h2 q u => ?_
+    have hv := Mono.up (A := VR T) (a := .ext a) (b := .ext b) l hv
+    have h1 := findP_rel q u k C.loops hv
+    show TJ T (VR T) S' (match findP S'.m k C.loops a with | some v => _ | none => _) (match findP h2 k C.loops b with | some v => _ | none => _)
+    revert h1
+    cases findP S'.m k C.loops a <;> cases findP h2 k C.loops b <;> intro h1 <;> try exact h1.elim
+    · exact .ok (A := VR T) trivial
+    · exact tj_useG hf hev hv h1
+
+/-- A write to a property. -/
+theorem tj_useS {t t' v w x y : XV} (ht : VR T S t t') (hw : VR T S v w) (hv : VR T S x y) {m1 m2 : J Unit} (ho : ∀ S', S ≤ S' → TJ T EqR S' m1 m2) :
+    TJ T EqR S (useS T.C1 ev1 t v x m1) (useS T.C2 ev2 t' w y m2) := by
+  have hF := fine_useS (mode1 T) hf t v x (ho S (St.refl S)).fine
+  cases v <;> cases w <;> try exact hw.elim
+  case ext.ext a b =>
+    unfold useS
+    refine TJ.withH hF fun S' l h2 q u => ?_
+    have h1 := rec_rel q u (Mono.up (A := VR T) (a := .ext a) (b := .ext b) l hw)
+    revert h1
+    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+    · exact ho S' l
+    rename_i r1 r2
+    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
+    obtain ⟨e1, e2, h1⟩ := h1
+    simp only at e1 e2 h1
+    subst e1 e2
+    cases kd <;> try exact ho S' l
+    · dsimp only
+      have h3 := propOf_rel h1 setK
+      revert h3
+      cases propOf els setK <;> cases propOf els' setK <;> intro h3 <;> try exact h3.elim
+      · exact .typeErr
+      · exact .bindJ (fun _ => .ok _) (fun _ _ _ _ _ => .eq rfl) (tj_appE hev h3 (by up) ⟨by up, trivial⟩)
+    · exact TJ.withSig (slotOf_rel q u (by up) _) (fun s => .ban) fun S1 l1 s hs => .ban
+    · exact TJ.withSig (slotOf_rel q u (by up) _) (fun s => .ban) fun S1 l1 s hs => .ban
+    · exact .ban
+  all_goals exact ho S (St.refl S)
+
+/-- [[Set]]. -/
+theorem tj_setV {o o' : XV} (ho : VR T S o o') (k : PKey) {v w : XV} (hv : VR T S v w) : TJ T EqR S (setV T.C1 ev1 o k v) (setV T.C2 ev2 o' k w) := by
+  have hF := fine_setV (mode1 T) hf o k v
+  cases o <;> cases o' <;> try exact ho.elim
+  case undef.undef => exact .typeErr
+  case prim.prim p q => exact .typeErr
+  case prx.prx => exact .ban
+  case ho.ho a b =>
+    unfold setV
+    refine TJ.withH hF fun S' l h2 q u => ?_
+    have ho := Mono.up (A := VR T) (a := .ho a) (b := .ho b) l ho
+    exact tj_useS hf hev ho (ownV_rel q u ho k) (Mono.up l hv) fun S1 l1 => TJ.onto' (.inl rfl) (Mono.up (A := VR T) (a := .ho a) (b := .ho b) l1 ho)
+      (sets_objSet _ _ _) (sets_objSet _ _ _) fun S2 l2 o1 o2 h => ordSet_rel (Mono.up (St.trans l (St.trans l1 l2)) hv) h
+  case ext.ext a b =>
+    unfold setV
+    refine TJ.withH hF fun S' l h2 q u => ?_
+    have ho := Mono.up (A := VR T) (a := .ext a) (b := .ext b) l ho
+    have hv := Mono.up l hv
+    have h1 := rec_rel q u ho
+    have gen : TJ T EqR S' (useS T.C1 ev1 (.ext a) ((findP S'.m k C.loops a).getD .undef) v (T.C1.onto a (lift (setEls a fun els => putKey els k v))))
+        (useS T.C2 ev2 (.ext b) ((findP h2 k C.loops b).getD .undef) w (T.C2.onto b (lift (setEls b fun els => putKey els k w)))) :=
+      tj_useS hf hev ho (opt_undef (findP_rel q u k _ ho)) hv fun S1 l1 => TJ.onto' (.inr rfl) (Mono.up (A := VR T) (a := .ext a) (b := .ext b) l1 ho)
+        (sets_setEls _ _) (sets_setEls _ _) fun S2 l2 o1 o2 h => elsG_rel (fun ps qs h => putKey_rel h k (Mono.up (St.trans l1 l2) hv)) h
+    revert h1
+    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
+    · exact gen
+    rename_i r1 r2
+    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
+    obtain ⟨e1, e2, h1⟩ := h1
+    simp only at e1 e2 h1
+    subst e1 e2
+    cases kd <;> first | exact .ban | exact gen
+
+/-- `super[k]`. -/
+theorem tj_supV {o o' t t' : XV} (ho : VR T S o o') (ht : VR T S t t') (k : PKey) : TJ T (VR T) S (supV T.C1 ev1 o t k) (supV T.C2 ev2 o' t' k) := by
+  refine TJ.withH (fine_supV hf o t k) fun S' l h2 q u => ?_
+  have h1 := recP_rel q u (Mono.up l ho) clsK
+  revert h1
+  cases recP S'.m o clsK <;> cases recP h2 o' clsK <;> intro h1 <;> try exact h1.elim
+  case ext.ext a b =>
+    have h1 := findP_rel q u k C.loops h1
+    show TJ T (VR T) S' (match findP S'.m k C.loops a with | some v => _ | none => _) (match findP h2 k C.loops b with | some v => _ | none => _)
+    revert h1
+    cases findP S'.m k C.loops a <;> cases findP h2 k C.loops b <;> intro h1 <;> try exact h1.elim
+    · exact .ok (A := VR T) trivial
+    · exact tj_useG hf hev (Mono.up l ht) h1
+  all_goals exact .ok (A := VR T) trivial
+
+theorem tj_readAll {o o' : XV} : ∀ (ks : List PKey) {S : St}, VR T S o o' → TJ T (PsR T) S (readAll T.C1 ev1 o ks) (readAll T.C2 ev2 o' ks)
+  | [], _, _ => .ok (A := PsR T) trivial
+  | k :: ks, S, ho => by
+    have := fine_readAll (C := T.C1) hf o ks
+    unfold readAll
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (tj_getV hf hev ho k)
+    exact .bindJ (fun _ => .ok _) (fun S2 l2 a b h => .ok (A := PsR T) ⟨⟨rfl, by up⟩, h⟩) (tj_readAll ks (by up))
+
+theorem tj_lenV {o o' : XV} (ho : VR T S o o') : TJ T EqR S (lenV T.C1 ev1 o) (lenV T.C2 ev2 o') :=
+  .bindJ (fun _ => .ok _) (fun S1 l1 v w hv => .eq (by cases v <;> cases w <;> first | exact hv.elim | rfl | (cases (show _ = _ from hv); rfl))) (tj_getV hf hev ho _)
+
+theorem tj_itemsA {o o' : XV} : ∀ (f i : Nat) {S : St}, VR T S o o' → TJ T (Al (VR T)) S (itemsA T.C1 ev1 o f i) (itemsA T.C2 ev2 o' f i)
+  | 0, _, _, _ => .ban
+  | f + 1, i, S, ho => by
+    have := fine_itemsA (C := T.C1) hf o f (i + 1); have := fine_getV (C := T.C1) hf o
+    unfold itemsA
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_lenV hf hev ho)
+    cases (show a = b from e)
+    split
+    · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 v w hv => ?_) (tj_getV hf hev (by up) _)
+      exact .bindJ (fun _ => .ok _) (fun S3 l3 a b h => .ok (A := Al (VR T)) ⟨by up, h⟩) (tj_itemsA f (i + 1) (by up))
+    · exact .ok (A := Al (VR T)) trivial
+
+omit hf hev in
+theorem isStrV_rel {v w : XV} (hv : VR T S v w) : isStrV v = isStrV w := by
+  cases v <;> cases w <;> first | exact hv.elim | rfl | (cases (show _ = _ from hv); rfl)
+
+omit hf hev in
+theorem isObj_rel {v w : XV} (hv : VR T S v w) : isObj v = isObj w := by
+  cases v <;> cases w <;> first | exact hv.elim | rfl
+
+/-- The values that an iterator gives. -/
+theorem tj_drain {it it' nx nx' : XV} : ∀ (f : Nat) (m : Option Nat) {S : St}, VR T S it it' → VR T S nx nx' →
+    TJ T (Al (VR T)) S (drain T.C1 ev1 it nx f m) (drain T.C2 ev2 it' nx' f m)
+  | 0, _, _, _, _ => .ban
+  | f + 1, m, S, h1, h2 => by
+    have g1 := fine_drain (C := T.C1) hf it nx f; have g2 := fine_getV (C := T.C1) hf; have g3 := fine_appE (C := T.C1) hf
+    have step : ∀ m' : Option Nat, TJ T (Al (VR T)) S (bindJ (appE ev1 nx it []) fun r => if isObj r then
+          bindJ (getV T.C1 ev1 r (.str "done")) fun d => if truthyV d then okJ [] else
+            bindJ (getV T.C1 ev1 r (.str "value")) fun v => bindJ (drain T.C1 ev1 it nx f m') fun vs => okJ (v :: vs)
+        else typeErr) (bindJ (appE ev2 nx' it' []) fun r => if isObj r then
+          bindJ (getV T.C2 ev2 r (.str "done")) fun d => if truthyV d then okJ [] else
+            bindJ (getV T.C2 ev2 r (.str "value")) fun v => bindJ (drain T.C2 ev2 it' nx' f m') fun vs => okJ (v :: vs)
+        else typeErr) := by
+      intro m'
+      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 r r' hr => ?_) (tj_appE hev h2 h1 trivial)
+      rw [isObj_rel hr]
+      split
+      · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 d d' hd => ?_) (tj_getV hf hev hr _)
+        rw [truthyV_rel hd]
+        split
+        · exact .ok (A := Al (VR T)) trivial
+        · refine .bindJ (fun _ => by fine_auto) (fun S3 l3 v w hv => ?_) (tj_getV hf hev (by up) _)
+          exact .bindJ (fun _ => .ok _) (fun S4 l4 a b h => .ok (A := Al (VR T)) ⟨by up, h⟩) (tj_drain f m' (by up) (by up))
+      · exact .typeErr
+    rcases m with _ | _ | m
+    · exact step none
+    · simp only [drain]
+      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 r r' hr => ?_) (tj_getV hf hev h1 _)
+      rw [nullish_rel hr]
+      split
+      · exact .ok (A := Al (VR T)) trivial
+      · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h => ?_) (tj_appE hev hr (by up) trivial)
+        rw [isObj_rel h]
+        split
+        · exact .ok (A := Al (VR T)) trivial
+        · exact .typeErr
+    · exact step (some m)
+
+theorem tj_itemsV (m : Option Nat) {v w : XV} (hv : VR T S v w) : TJ T (Al (VR T)) S (itemsV T.C1 ev1 m v) (itemsV T.C2 ev2 m w) := by
+  have g1 := fine_itemsA (C := T.C1) hf; have g2 := fine_drain (C := T.C1) hf; have g3 := fine_getV (C := T.C1) hf; have g4 := fine_appE (C := T.C1) hf
+  have g5 := @fine_isArr T.C1 true T.H.objs.length
+  have gen : TJ T (Al (VR T)) S (bindJ (getV T.C1 ev1 v iterK) fun f => if nullish f then bindJ (isArr v) fun b => if b then itemsA T.C1 ev1 v C.loops 0 else typeErr
+        else bindJ (appE ev1 f v []) fun it => if isObj it then bindJ (getV T.C1 ev1 it (.str "next")) fun nx => drain T.C1 ev1 it nx C.loops m else typeErr)
+      (bindJ (getV T.C2 ev2 w iterK) fun f => if nullish f then bindJ (isArr w) fun b => if b then itemsA T.C2 ev2 w C.loops 0 else typeErr
+        else bindJ (appE ev2 f w []) fun it => if isObj it then bindJ (getV T.C2 ev2 it (.str "next")) fun nx => drain T.C2 ev2 it nx C.loops m else typeErr) := by
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_getV hf hev hv _)
+    rw [nullish_rel h]
+    split
+    · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b e => ?_) (tj_isArr (by up))
+      cases (show a = b from e)
+      split
+      · exact tj_itemsA hf hev _ 0 (by up)
+      · exact .typeErr
+    · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h' => ?_) (tj_appE hev h (by up) trivial)
+      rw [isObj_rel h']
+      split
+      · exact .bindJ (fun _ => by fine_auto) (fun S3 l3 _ _ hn => tj_drain hf hev _ m (by up) hn) (tj_getV hf hev h' _)
+      · exact .typeErr
+  cases v <;> cases w <;> try exact hv.elim
+  case undef.undef => exact .typeErr
+  case prim.prim p q =>
+    cases (show p = q from hv)
+    cases p <;> try exact .typeErr
+    exact .ok (A := Al (VR T)) (al_self fun v hv => by obtain ⟨c, -, rfl⟩ := List.mem_map.mp hv; exact ⟨_, rfl⟩)
+  all_goals exact gen
 
 omit hf in
 theorem tj_dflt (d : Option Ex) {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') {v w : XV} (hv : VR T S v w) : TJ T (VR T) S (dflt ev1 d ρ v) (dflt ev2 d ρ' w) := by
@@ -472,34 +669,43 @@ theorem tj_matchP (f : Nat) : ∀ (p : Pt) {S : St} {v w : XV} {ρ ρ' : Scope},
   | .prop k d p q, S, v, w, ρ, ρ', hv, hρ => by
     have := fine_matchP (mode1 T) hf f p; have := fine_matchP (mode1 T) hf f q; have := fine_dflt hf
     simp only [matchP]
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h1 => ?_) (tj_getV hv k)
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h1 => ?_) (tj_getV hf hev hv k)
     refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h2 => ?_) (tj_dflt hev d (by up) h1)
     refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h3 => ?_) (tj_matchP f p h2 (by up))
     exact tj_matchP f q (by up) h3
   | .elem i d p q, S, v, w, ρ, ρ', hv, hρ => by
-    have := fine_matchP (mode1 T) hf f p; have := fine_matchP (mode1 T) hf f q; have := fine_dflt hf; have := @fine_getV T.C1 true T.H.objs.length v
+    have := fine_matchP (mode1 T) hf f p; have := fine_matchP (mode1 T) hf f q; have := fine_dflt hf; have := fine_getV (C := T.C1) hf v
     simp only [matchP]
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_lenV hv)
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_lenV hf hev hv)
     cases (show a = b from e)
     refine .bindJ (A := VR T) (fun _ => by fine_auto) (fun S2 l2 x y h1 => ?_) (by
       split
-      · exact tj_getV (by up) _
+      · exact tj_getV hf hev (by up) _
       · exact .ok (A := VR T) trivial)
     refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h2 => ?_) (tj_dflt hev d (by up) h1)
     refine .bindJ (fun _ => by fine_auto) (fun S4 l4 a b h3 => ?_) (tj_matchP f p h2 (by up))
     exact tj_matchP f q (by up) h3
   | .restO used p, S, v, w, ρ, ρ', hv, hρ => by
-    have := fine_matchP (mode1 T) hf f p; have := @fine_readAll T.C1 true T.H.objs.length v
+    have := fine_matchP (mode1 T) hf f p; have := fine_readAll (C := T.C1) hf v
     simp only [matchP]
     refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_keysV hv)
     cases (show a = b from e)
-    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h1 => ?_) (tj_readAll _ (by up))
+    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h1 => ?_) (tj_readAll hf hev _ (by up))
     exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h2 => tj_matchP f p h2 (by up)) (tj_obj h1)
   | .restA i p, S, v, w, ρ, ρ', hv, hρ => by
     have := fine_matchP (mode1 T) hf f p; have := @fine_arrJ T.C1 true T.H.objs.length
     simp only [matchP]
-    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h1 => ?_) (tj_itemsA f i hv)
+    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h1 => ?_) (tj_itemsA hf hev _ i hv)
     exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h2 => tj_matchP f p h2 (by up)) (tj_arrJ h1)
+  | .iter m p, S, v, w, ρ, ρ', hv, hρ => by
+    have := fine_matchP (mode1 T) hf f p; have := @fine_arrJ T.C1 true T.H.objs.length; have := fine_itemsV (C := T.C1) hf m v
+    simp only [matchP]
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_isArr hv)
+    cases (show a = b from e)
+    split
+    · exact tj_matchP f p (by up) (by up)
+    · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h1 => ?_) (tj_itemsV hf hev m (by up))
+      exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h2 => tj_matchP f p h2 (by up)) (tj_arrJ h1)
 
 omit hf hev in
 theorem al_head {l m : List XV} (h : Al (VR T) S l m) : VR T S (l.headD .undef) (m.headD .undef) ∧ Al (VR T) S l.tail m.tail := by
@@ -519,22 +725,62 @@ theorem tj_bindArgs (f : Nat) : ∀ (ps : List (Pt × Option Ex)) (r : Option Na
 
 omit hf hev in
 theorem tj_fnEnd {m1 m2 : J XV} (h : TJ T (VR T) S m1 m2) : TJ T (VR T) S (fnEnd m1) (fnEnd m2) :=
-  Twin.bind (fun r => by rcases r with (_ | _ | _) | a <;> exact .pure _) (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => by
-    rcases a with (_ | _ | _) | a <;> rcases b with (_ | _ | _) | b <;> try exact hab.elim
+  Twin.bind (fun r => by rcases r with (_ | _ | _ | _) | a <;> exact .pure _) (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => by
+    rcases a with (_ | _ | _ | _) | a <;> rcases b with (_ | _ | _ | _) | b <;> try exact hab.elim
     · exact TJ.end_ hab
     · exact TJ.ok (A := VR T) hab
+    · exact TJ.end_ hab
     · exact TJ.ban
     · exact TJ.ok (A := VR T) trivial) h
 
 omit hf hev in
 theorem tj_tryJ {m1 m2 : J XV} {f1 f2 : XV → J XV} (hF : ∀ v, F1 T (f1 v)) (h : TJ T (VR T) S m1 m2) (hf : ∀ S', S ≤ S' → ∀ a b, VR T S' a b → TJ T (VR T) S' (f1 a) (f2 b)) :
     TJ T (VR T) S (tryJ m1 f1) (tryJ m2 f2) :=
-  Twin.bind (fun r => by rcases r with (_ | _ | _) | a <;> first | exact hF _ | exact .pure _) (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => by
-    rcases a with (_ | _ | _) | a <;> rcases b with (_ | _ | _) | b <;> try exact hab.elim
+  Twin.bind (fun r => by rcases r with (_ | _ | _ | _) | a <;> first | exact hF _ | exact .pure _) (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => by
+    rcases a with (_ | _ | _ | _) | a <;> rcases b with (_ | _ | _ | _) | b <;> try exact hab.elim
     · exact hf S' l _ _ hab
+    · exact TJ.end_ hab
     · exact TJ.end_ hab
     · exact TJ.ban
     · exact TJ.ok (A := VR T) hab) h
+
+omit hf hev in
+theorem tj_labJ {l : Nat} {m1 m2 : J XV} (h : TJ T (VR T) S m1 m2) : TJ T (VR T) S (labJ l m1) (labJ l m2) :=
+  Twin.bind (fun r => by rcases r with (_ | _ | _ | _) | a <;> dsimp only <;> first | exact .fin _ | exact .ok _ | (split <;> first | exact .ok _ | exact .fin _)) (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => by
+    rcases a with (_ | _ | _ | _) | a <;> rcases b with (_ | _ | _ | _) | b <;> try exact hab.elim
+    · exact TJ.end_ hab
+    · exact TJ.end_ hab
+    · cases (show _ = _ from hab)
+      dsimp only
+      split
+      · exact TJ.ok (A := VR T) trivial
+      · exact TJ.end_ (A := VR T) rfl
+    · exact TJ.ban
+    · exact TJ.ok (A := VR T) hab) h
+
+omit hf hev in
+theorem tj_finJ {m1 m2 b1 b2 : J XV} (h : TJ T (VR T) S m1 m2) (hb : ∀ S', S ≤ S' → TJ T (VR T) S' b1 b2) : TJ T (VR T) S (finJ m1 b1) (finJ m2 b2) := by
+  have hF := (hb S (St.refl S)).fine
+  refine Twin.bind (fun r => by rcases r with (_ | _ | _ | _) | a <;> dsimp only <;> first | exact .ban | exact .bindJ (fun _ => .fin _) hF | exact .bindJ (fun _ => .ok _) hF)
+    (fun r e h => by cases e; exact ⟨_, rfl, rfl⟩) (fun S' l a b hab => ?_) h
+  rcases a with (_ | _ | _ | _) | a <;> rcases b with (_ | _ | _ | _) | b <;> try exact hab.elim
+  · exact TJ.bindJ (A := VR T) (fun _ => .fin _) (fun S1 l1 _ _ _ => TJ.end_ (Mono.up (A := VR T) l1 hab)) (hb S' l)
+  · exact TJ.bindJ (A := VR T) (fun _ => .fin _) (fun S1 l1 _ _ _ => TJ.end_ (Mono.up (A := VR T) l1 hab)) (hb S' l)
+  · exact TJ.bindJ (A := VR T) (fun _ => .fin _) (fun S1 l1 _ _ _ => TJ.end_ hab) (hb S' l)
+  · exact TJ.ban
+  · exact TJ.bindJ (A := VR T) (fun _ => .ok _) (fun S1 l1 _ _ _ => TJ.ok (A := VR T) (Mono.up (A := VR T) l1 hab)) (hb S' l)
+
+omit hf hev in
+theorem tj_loopJ {c1 c2 b1 b2 : J XV} : ∀ (n : Nat) {S : St}, (∀ S', S ≤ S' → TJ T (VR T) S' c1 c2) → (∀ S', S ≤ S' → TJ T (VR T) S' b1 b2) → TJ T (VR T) S (loopJ c1 b1 n) (loopJ c2 b2 n)
+  | 0, _, _, _ => .ban
+  | n + 1, S, hc, hb => by
+    have f1 := (hc S (St.refl S)).fine; have f2 := (hb S (St.refl S)).fine; have f3 := Fine.loopJ f1 f2 n
+    unfold loopJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hc S (St.refl S))
+    rw [truthyV_rel hv]
+    split
+    · exact .bindJ (fun _ => f3) (fun S2 l2 _ _ _ => tj_loopJ n (fun S' l => hc S' (St.trans l1 (St.trans l2 l))) fun S' l => hb S' (St.trans l1 (St.trans l2 l))) (hb S1 l1)
+    · exact .ok (A := VR T) trivial
 
 theorem tj_callF (f c : Nat) {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') {t t' : XV} (ht : VR T S t t') {vs ws : List XV} (hv : Al (VR T) S vs ws) :
     TJ T (VR T) S (callF T.C1 f ev1 c ρ t vs) (callF T.C2 f ev2 c ρ' t' ws) := by
@@ -567,68 +813,140 @@ theorem tj_callV (f : Nat) {g g' : XV} (hg : VR T S g g') {t t' : XV} (ht : VR T
   all_goals exact .typeErr
 
 omit hf hev in
-theorem tj_prim (p : Prim) : TJ T EqR S (strV.prim p) (strV.prim p) := by
-  unfold strV.prim
-  split
-  · exact .eq rfl
-  · exact .typeErr
-
-omit hf hev in
-theorem tj_ofRes {m1 m2 : J XV} (h : TJ T (VR T) S m1 m2) : TJ T EqR S (strV.ofRes m1) (strV.ofRes m2) := by
-  have hp : ∀ p, F1 T (strV.prim p) := fun p => by unfold strV.prim; fine_auto
-  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) h
-  cases a <;> cases b <;> try exact h.elim
+theorem tj_onlyP {v w : XV} (hv : VR T S v w) : TJ T EqR S (onlyP v) (onlyP w) := by
+  cases v <;> cases w <;> try exact hv.elim
   case undef.undef => exact .eq rfl
-  case prim.prim p q => cases (show p = q from h); exact tj_prim p
+  case prim.prim p q => cases (show p = q from hv); exact .eq rfl
   all_goals exact .typeErr
 
-/-- ToString. -/
-theorem tj_strV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (strV T.C1 f ev1 v) (strV T.C2 f ev2 w) := by
-  have h1 : ∀ p, F1 T (strV.prim p) := fun p => by unfold strV.prim; fine_auto
-  have h3 : ∀ m : J XV, F1 T m → F1 T (strV.ofRes m) := fun m hm => by unfold strV.ofRes; fine_auto
-  have h4 := fine_callF (mode1 T) hf f; have h5 := fine_callV (mode1 T) hf f
+omit hf hev in
+theorem tj_primS (p : Option Prim) : TJ T EqR S (primS p) (primS p) := by
+  cases p with
+  | none => exact .eq rfl
+  | some p => unfold primS; dsimp only; split <;> first | exact .eq rfl | exact .typeErr
+
+theorem tj_stdStr (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (stdStr T.C1 f ev1 v) (stdStr T.C2 f ev2 w) := by
+  refine TJ.withH (fine_stdStr (mode1 T) hf f v) fun S2 l2 h2 q u => ?_
+  replace hv := Mono.up l2 hv
+  have e1 := isFn_rel q u hv; have e2 := typeofV_rel q u hv; have e3 := vIsArray_rel q u hv
   have hlib : T.C2.lib (.str "join") = T.C1.lib (.str "join") := rfl
+  rw [hlib]
   cases v <;> cases w <;> try exact hv.elim
-  case undef.undef => exact .eq rfl
-  case prim.prim p q => cases (show p = q from hv); exact tj_prim p
+  case ext.ext a b => dsimp only; rw [e1, e2]; exact .eq rfl
   all_goals
-    unfold strV
-    dsimp only
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_getV hv _)
-    refine TJ.withH (by fine_auto) fun S2 l2 h2 q u => ?_
-    have hv := Mono.up (St.trans l1 l2) hv
-    have ha := Mono.up l2 h
-    rw [isFn_rel q u ha, isFn_rel q u hv]
-    try rw [hlib]
+    cases T.C1.lib (.str "join") with
+    | none => exact .eq rfl
+    | some j =>
+      dsimp only
+      rw [e3]
+      split
+      · exact .bindJ (fun _ => fine_onlyP _) (fun S1 l1 a b h => tj_onlyP h) (tj_callF hf hev f j (ρ := []) (ρ' := []) (vs := []) (ws := []) trivial hv trivial)
+      · exact .eq rfl
+
+theorem tj_tryP {v w : XV} (hv : VR T S v w) (k : PKey) {a1 a2 b1 b2 : J (Option Prim)} (ha : ∀ S', S ≤ S' → TJ T EqR S' a1 a2) (hb : ∀ S', S ≤ S' → TJ T EqR S' b1 b2) :
+    TJ T EqR S (tryP T.C1 ev1 v k a1 b1) (tryP T.C2 ev2 w k a2 b2) := by
+  have f1 := (ha S (St.refl S)).fine; have f2 := (hb S (St.refl S)).fine
+  have f3 := fine_appE (C := T.C1) hf; have f4 := @fine_onlyP T.C1 true T.H.objs.length
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_getV hf hev hv k)
+  refine TJ.withH (by fine_auto) fun S2 l2 h2 q u => ?_
+  have h := Mono.up l2 h
+  have l := St.trans l1 l2
+  rw [isFn_rel q u h, nullish_rel h]
+  split
+  · refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h => ?_) (tj_appE hev h (Mono.up l hv) trivial)
+    rw [isObj_rel h]
     split
-    · exact tj_ofRes (tj_callV hf hev f ha hv trivial)
-    · first
-        | exact .eq rfl
-        | (cases T.C1.lib (.str "join") with
-           | none => exact .eq rfl
-           | some j =>
-             dsimp only
-             rw [vIsArray_rel q u hv]
-             split
-             · exact tj_ofRes (tj_callF hf hev f j (ρ := []) (ρ' := []) (vs := []) (ws := []) trivial hv trivial)
-             · exact .eq rfl)
+    · exact hb S3 (St.trans l l3)
+    · exact tj_onlyP h
+  · split
+    · exact ha S2 l
+    · exact hb S2 l
 
-theorem tj_keyV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (keyV T.C1 f ev1 v) (keyV T.C2 f ev2 w) := by
-  have gen : TJ T EqR S (bindJ (strV T.C1 f ev1 v) fun s => okJ (keyOf s)) (bindJ (strV T.C2 f ev2 w) fun s => okJ (keyOf s)) :=
-    .bindJ (fun _ => .ok _) (fun S1 l1 a b e => .eq (by rw [show a = b from e])) (tj_strV hf hev f hv)
-  cases v <;> cases w <;> try exact hv.elim
-  case prim.prim p q =>
-    cases (show p = q from hv)
-    cases p <;> first | exact .eq rfl | exact gen
-  all_goals exact gen
-
-theorem tj_primV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (primV T.C1 f ev1 v) (primV T.C2 f ev2 w) := by
-  have gen : TJ T EqR S (bindJ (strV T.C1 f ev1 v) fun s => okJ (some (.str s) : Option Prim)) (bindJ (strV T.C2 f ev2 w) fun s => okJ (some (.str s) : Option Prim)) :=
-    .bindJ (fun _ => .ok _) (fun S1 l1 a b e => .eq (by rw [show a = b from e])) (tj_strV hf hev f hv)
+/-- ToPrimitive. -/
+theorem tj_primV (f : Nat) (hint : String) {v w : XV} (hv : VR T S v w) : TJ T EqR S (primV T.C1 f ev1 hint v) (primV T.C2 f ev2 hint w) := by
+  have gen : TJ T EqR S (bindJ (getV T.C1 ev1 v primK) fun f' => if nullish f' then
+        (if hint = "string" then tryP T.C1 ev1 v (.str "toString") (stdStr T.C1 f ev1 v) (tryP T.C1 ev1 v (.str "valueOf") typeErr typeErr)
+         else tryP T.C1 ev1 v (.str "valueOf") (tryP T.C1 ev1 v (.str "toString") (stdStr T.C1 f ev1 v) typeErr) (tryP T.C1 ev1 v (.str "toString") (stdStr T.C1 f ev1 v) typeErr))
+        else bindJ (appE ev1 f' v [.prim (.str hint)]) onlyP)
+      (bindJ (getV T.C2 ev2 w primK) fun f' => if nullish f' then
+        (if hint = "string" then tryP T.C2 ev2 w (.str "toString") (stdStr T.C2 f ev2 w) (tryP T.C2 ev2 w (.str "valueOf") typeErr typeErr)
+         else tryP T.C2 ev2 w (.str "valueOf") (tryP T.C2 ev2 w (.str "toString") (stdStr T.C2 f ev2 w) typeErr) (tryP T.C2 ev2 w (.str "toString") (stdStr T.C2 f ev2 w) typeErr))
+        else bindJ (appE ev2 f' w [.prim (.str hint)]) onlyP) := by
+    have std : ∀ S', S ≤ S' → TJ T EqR S' (stdStr T.C1 f ev1 v) (stdStr T.C2 f ev2 w) := fun S' l => tj_stdStr hf hev f (Mono.up l hv)
+    have err : ∀ S', S ≤ S' → TJ T EqR S' (typeErr : J (Option Prim)) (typeErr : J (Option Prim)) := fun _ _ => .typeErr
+    have a : ∀ S', S ≤ S' → _ := fun S' l => tj_tryP (S := S') hf hev (Mono.up l hv) (.str "valueOf") (fun S1 l1 => err S1 (St.trans l l1)) fun S1 l1 => err S1 (St.trans l l1)
+    have b : ∀ S', S ≤ S' → _ := fun S' l => tj_tryP (S := S') hf hev (Mono.up l hv) (.str "toString") (fun S1 l1 => std S1 (St.trans l l1)) fun S1 l1 => err S1 (St.trans l l1)
+    have c : ∀ S', S ≤ S' → _ := fun S' l => tj_tryP (S := S') hf hev (Mono.up l hv) (.str "toString") (fun S1 l1 => std S1 (St.trans l l1)) fun S1 l1 => a S1 (St.trans l l1)
+    have d : ∀ S', S ≤ S' → _ := fun S' l => tj_tryP (S := S') hf hev (Mono.up l hv) (.str "valueOf") (fun S1 l1 => b S1 (St.trans l l1)) fun S1 l1 => b S1 (St.trans l l1)
+    refine .bindJ (fun x => ?_) (fun S1 l1 x y h => ?_) (tj_getV hf hev hv _)
+    · split
+      · split
+        · exact (c S (St.refl S)).fine
+        · exact (d S (St.refl S)).fine
+      · exact .bindJ (fun _ => fine_onlyP _) (fine_appE hf _ _ _)
+    · rw [nullish_rel h]
+      split
+      · split
+        · exact c S1 l1
+        · exact d S1 l1
+      · exact .bindJ (fun _ => fine_onlyP _) (fun S2 l2 a b h => tj_onlyP h) (tj_appE hev h (by up) ⟨rfl, trivial⟩)
   cases v <;> cases w <;> try exact hv.elim
   case undef.undef => exact .eq rfl
   case prim.prim p q => cases (show p = q from hv); exact .eq rfl
   all_goals exact gen
+
+/-- ToString. -/
+theorem tj_strV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (strV T.C1 f ev1 v) (strV T.C2 f ev2 w) :=
+  .bindJ (fun _ => fine_primS _) (fun _ _ a b e => (show a = b from e) ▸ tj_primS a) (tj_primV hf hev f _ hv)
+
+theorem tj_keyV (f : Nat) {v w : XV} (hv : VR T S v w) : TJ T EqR S (keyV T.C1 f ev1 v) (keyV T.C2 f ev2 w) := by
+  have := @fine_primS T.C1 true T.H.objs.length
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b e => ?_) (tj_primV hf hev f _ hv)
+  cases (show a = b from e)
+  split
+  · exact .eq rfl
+  · exact .bindJ (fun _ => .ok _) (fun _ _ a b e => .eq (by rw [show a = b from e])) (tj_primS _)
+
+theorem tj_looseV (f : Nat) {a a' b b' : XV} (ha : VR T S a a') (hb : VR T S b b') : TJ T EqR S (looseV T.C1 f ev1 a b) (looseV T.C2 f ev2 a' b') := by
+  have := fine_primV (mode1 T) hf f
+  unfold looseV
+  rw [nullish_rel ha, nullish_rel hb, isObj_rel ha, isObj_rel hb]
+  split
+  · exact .eq rfl
+  split
+  · refine Twin.pureI fun S' l h2 q u => ?_
+    have h := strictV_rel q u (Mono.up l ha) (Mono.up l hb)
+    revert h
+    cases a <;> cases a' <;> try exact ha.elim
+    all_goals cases b <;> cases b' <;> try exact hb.elim
+    all_goals first
+      | exact fun h => h
+      | (intro _; cases (show _ = _ from ha); cases (show _ = _ from hb); exact rfl)
+  · refine .bindJ (fun _ => by fine_auto) (fun S1 l1 p p' e => ?_) (tj_primV hf hev f _ ha)
+    cases (show p = p' from e)
+    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 q q' e => ?_) (tj_primV hf hev f _ (by up))
+    cases (show q = q' from e)
+    exact .eq rfl
+
+omit hf hev in
+theorem tj_instV {a a' b b' : XV} (ha : VR T S a a') (hb : VR T S b b') : TJ T (VR T) S (instV T.C1 a b) (instV T.C2 a' b') := by
+  refine TJ.withH (fine_instV a b) fun S' l h2 q u => ?_
+  replace hb := Mono.up l hb
+  cases b <;> cases b' <;> try exact hb.elim
+  case ext.ext b b' =>
+    have h1 := rec_rel q u hb
+    dsimp only
+    revert h1
+    cases recAt S'.m b <;> cases recAt h2 b' <;> intro h1 <;> try exact h1.elim
+    · exact .typeErr
+    rename_i r1 r2
+    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
+    obtain ⟨e1, e2, h1⟩ := h1
+    simp only at e1 e2 h1
+    subst e1 e2
+    cases kd <;> try exact .typeErr
+    exact .ok (A := VR T) (congrArg (fun x : Bool => Prim.bool x) (onChain_rel q u (opt_undef (propOf_rel h1 protoK)) C.loops (Mono.up l ha)))
+  all_goals exact .typeErr
 
 theorem tj_binV (f : Nat) (op : String) {a a' b b' : XV} (ha : VR T S a a') (hb : VR T S b b') : TJ T (VR T) S (binV T.C1 f ev1 op a b) (binV T.C2 f ev2 op a' b') := by
   have := fine_primV (mode1 T) hf f
@@ -637,9 +955,16 @@ theorem tj_binV (f : Nat) (op : String) {a a' b b' : XV} (ha : VR T S a a') (hb 
   · exact Twin.pureI fun S' l h2 q u => (congrArg (fun x : Bool => Prim.bool x) (strictV_rel q u (Mono.up l ha) (Mono.up l hb)) : Prim.bool (strictV a b) = .bool (strictV a' b'))
   split
   · exact Twin.pureI fun S' l h2 q u => (congrArg (fun x : Bool => Prim.bool !x) (strictV_rel q u (Mono.up l ha) (Mono.up l hb)) : Prim.bool (!strictV a b) = .bool (!strictV a' b'))
-  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 p p' e => ?_) (tj_primV hf hev f ha)
+  split
+  · exact .bindJ (fun _ => .ok _) (fun S1 l1 a b e => .ok (A := VR T) (by rw [show a = b from e]; exact rfl)) (tj_looseV hf hev f ha hb)
+  split
+  · exact .bindJ (fun _ => .ok _) (fun S1 l1 a b e => .ok (A := VR T) (by rw [show a = b from e]; exact rfl)) (tj_looseV hf hev f ha hb)
+  split
+  · exact tj_instV ha hb
+  dsimp only
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 p p' e => ?_) (tj_primV hf hev f _ ha)
   cases (show p = p' from e)
-  refine .bindJ (fun _ => by fine_auto) (fun S2 l2 q q' e => ?_) (tj_primV hf hev f (by up))
+  refine .bindJ (fun _ => by fine_auto) (fun S2 l2 q q' e => ?_) (tj_primV hf hev f _ (by up))
   cases (show q = q' from e)
   split
   · exact .ok (A := VR T) rfl
@@ -653,12 +978,14 @@ theorem tj_unV (f : Nat) (op : String) {v w : XV} (hv : VR T S v w) : TJ T (VR T
   · exact TJ.withH (by fine_auto) fun S1 l1 h2 q u => .ok (A := VR T) (by rw [typeofV_rel q u (Mono.up l1 hv)]; exact rfl)
   split
   · exact .ok (A := VR T) trivial
-  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 p p' e => ?_) (tj_primV hf hev f hv)
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 p p' e => ?_) (tj_primV hf hev f _ hv)
   cases (show p = p' from e)
   split
   · split
     · exact .ok (A := VR T) rfl
-    · exact .typeErr
+    · split
+      · exact .ok (A := VR T) rfl
+      · exact .typeErr
   · split
     · exact .ok (A := VR T) rfl
     · exact .typeErr
@@ -667,12 +994,12 @@ theorem tj_unV (f : Nat) (op : String) {v w : XV} (hv : VR T S v w) : TJ T (VR T
 theorem tj_listV (f : Nat) : ∀ (es : List (Bool × Ex)) {S : St} {ρ ρ' : Scope}, PsR T S ρ ρ' → TJ T (Al (VR T)) S (listV T.C1 f ev1 ρ es) (listV T.C2 f ev2 ρ' es)
   | [], _, _, _, _ => .ok (A := Al (VR T)) trivial
   | (sp, e) :: es, S, ρ, ρ', hρ => by
-    have := fine_listV hf f ρ es; have := @fine_itemsV T.C1 true T.H.objs.length f
+    have := fine_listV hf f ρ es; have := fine_itemsV (C := T.C1) hf
     unfold listV
     refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
     refine .bindJ (A := Al (VR T)) (fun _ => by fine_auto) (fun S2 l2 a b h2 => ?_) (by
       split
-      · exact tj_itemsV f hv
+      · exact tj_itemsV hf hev none hv
       · exact .ok (A := Al (VR T)) ⟨hv, trivial⟩)
     exact .bindJ (fun _ => .ok _) (fun S3 l3 a b h3 => .ok (A := Al (VR T)) (append_rel (by up) h3)) (tj_listV f es (by up))
 
@@ -701,7 +1028,7 @@ theorem tj_propsV (f : Nat) : ∀ (kvs : List (Option Ex × Ex)) {S : St} {ρ ρ
     refine .bindJ (fun _ => by fine_auto) (fun S3 l3 v w hv => ?_) (hev S2 e _ _ (by up))
     exact tj_propsV f r (by up) (putKey_rel (by up) a hv)
   | (none, e) :: r, S, ρ, ρ', ps, qs, hρ, h => by
-    have := fine_propsV (mode1 T) hf f ρ r; have := @fine_keysV T.C1 true T.H.objs.length; have := @fine_readAll T.C1 true T.H.objs.length
+    have := fine_propsV (mode1 T) hf f ρ r; have := @fine_keysV T.C1 true T.H.objs.length; have := fine_readAll (C := T.C1) hf
     unfold propsV
     refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
     rw [nullish_rel hv]
@@ -709,17 +1036,49 @@ theorem tj_propsV (f : Nat) : ∀ (kvs : List (Option Ex × Ex)) {S : St} {ρ ρ
     · exact tj_propsV f r (by up) (by up)
     · refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b e' => ?_) (tj_keysV hv)
       cases (show a = b from e')
-      refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h3 => ?_) (tj_readAll _ (by up))
+      refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h3 => ?_) (tj_readAll hf hev _ (by up))
       exact tj_propsV f r (by up) (foldl_rel h3 (by up))
 
 omit hf hev in
-theorem tj_methsJ : ∀ (ms : List (PKey × Nat)) {S : St} {ρ ρ' : Scope}, PsR T S ρ ρ' → TJ T (PsR T) S (methsJ ρ ms) (methsJ ρ' ms)
+theorem tj_halfJ {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') (k : PKey) (f : Option Nat) : TJ T (PsR T) S (halfJ ρ k f) (halfJ ρ' k f) := by
+  cases f with
+  | none => exact .ok (A := PsR T) trivial
+  | some f => exact .bindJ (fun _ => .ok _) (fun S1 l1 a b h => .ok (A := PsR T) ⟨⟨rfl, h⟩, trivial⟩) (tj_fn hρ)
+
+omit hf hev in
+theorem tj_memJ {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') (m : MemK) : TJ T (VR T) S (memJ ρ m) (memJ ρ' m) := by
+  have := @fine_halfJ T.C1 true T.H.objs.length
+  cases m with
+  | meth f => exact .bindJ (fun _ => .ok _) (fun S1 l1 a b h => .ok (A := VR T) h) (tj_fn hρ)
+  | acc g s =>
+    unfold memJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_halfJ hρ _ g)
+    refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h' => ?_) (tj_halfJ (by up) _ s)
+    exact .bindJ (fun _ => .ok _) (fun S1 l1 a b h => .ok (A := VR T) h) (tj_fn (append_rel (by up) h'))
+
+omit hf hev in
+theorem tj_memsJ : ∀ (ms : List (PKey × MemK)) {S : St} {ρ ρ' : Scope}, PsR T S ρ ρ' → TJ T (PsR T) S (memsJ ρ ms) (memsJ ρ' ms)
   | [], _, _, _, _ => .ok (A := PsR T) trivial
   | (k, f) :: ms, S, ρ, ρ', hρ => by
-    have := @fine_methsJ T.C1 true T.H.objs.length ρ ms
-    unfold methsJ
-    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_fn hρ)
-    exact .bindJ (fun _ => .ok _) (fun S2 l2 x y h' => .ok (A := PsR T) ⟨⟨rfl, Mono.up (A := VR T) l2 h⟩, h'⟩) (tj_methsJ ms (by up))
+    have := @fine_memsJ T.C1 true T.H.objs.length ρ ms
+    unfold memsJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_memJ hρ f)
+    exact .bindJ (fun _ => .ok _) (fun S2 l2 x y h' => .ok (A := PsR T) ⟨⟨rfl, Mono.up l2 h⟩, h'⟩) (tj_memsJ ms (by up))
+
+omit hf hev in
+theorem tj_sigsJ : ∀ (fs : List (PKey × FieldK × Ex)) {S : St}, TJ T (PsR T) S (sigsJ fs) (sigsJ fs)
+  | [], _ => .ok (A := PsR T) trivial
+  | (_, .plain, _) :: fs, _ => tj_sigsJ fs
+  | (k, .state _ _, _) :: fs, S => by
+    have := @fine_sigsJ T.C1 true T.H.objs.length fs
+    unfold sigsJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_fn (ps := []) (qs := []) trivial)
+    exact .bindJ (fun _ => .ok _) (fun S2 l2 x y h' => .ok (A := PsR T) ⟨⟨rfl, Mono.up (A := VR T) l2 h⟩, h'⟩) (tj_sigsJ fs)
+  | (k, .der _ _, _) :: fs, S => by
+    have := @fine_sigsJ T.C1 true T.H.objs.length fs
+    unfold sigsJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_fn (ps := []) (qs := []) trivial)
+    exact .bindJ (fun _ => .ok _) (fun S2 l2 x y h' => .ok (A := PsR T) ⟨⟨rfl, Mono.up (A := VR T) l2 h⟩, h'⟩) (tj_sigsJ fs)
 
 theorem tj_fieldsJ {a b : Nat} : ∀ (fs : List (PKey × FieldK × Ex)) {S : St} {ρ ρ' : Scope}, VR T S (.ext a) (.ext b) → PsR T S ρ ρ' →
     TJ T EqR S (fieldsJ T.C1 ev1 a ρ fs) (fieldsJ T.C2 ev2 b ρ' fs)
@@ -741,56 +1100,153 @@ theorem tj_fieldsJ {a b : Nat} : ∀ (fs : List (PKey × FieldK × Ex)) {S : St}
     unfold fieldsJ
     exact .bindJ (A := EqR) (fun _ => h0) (fun S2 l2 _ _ _ => tj_fieldsJ fs (by up) (by up)) .ban
 
-theorem tj_newV (f : Nat) {c c' : XV} (hc : VR T S c c') {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (newV T.C1 f ev1 c vs) (newV T.C2 f ev2 c' ws) := by
-  have h7 := fine_fieldsJ (mode1 T) hf; have h8 := fine_callF (mode1 T) hf f
-  refine TJ.withH (fine_newV (mode1 T) hf f c vs) fun S' l h2 q u => ?_
-  replace hc := Mono.up l hc
-  cases c <;> cases c' <;> try exact hc.elim
-  case ext.ext a b =>
-    have h1 := rec_rel q u hc
-    dsimp only
-    revert h1
-    cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
-    · exact .typeErr
-    rename_i r1 r2
-    obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
-    obtain ⟨e1, e2, h1⟩ := h1
-    simp only at e1 e2 h1
-    subst e1 e2
-    cases kd <;> try exact .typeErr
-    dsimp only
-    have h4 := propOf_rel h1 ctorK
-    revert h4
-    cases propOf els ctorK <;> cases propOf els' ctorK <;> intro h4 <;> try exact h4.elim
-    · exact .typeErr
-    rename_i c c'
-    cases c <;> cases c' <;> try exact h4.elim
-    case ext.ext c c' =>
+omit hf hev in
+theorem linkL_rel {v w : XV} (hv : VR T S v w) : PsR T S (linkL v) (linkL w) := by
+  cases v <;> cases w <;> first | exact hv.elim | exact ⟨⟨rfl, hv⟩, trivial⟩ | trivial
+
+/-- Two pairs of values. -/
+def PR2 (T : Two C) (S : St) (x y : XV × XV) : Prop := VR T S x.1 y.1 ∧ VR T S x.2 y.2
+
+omit hf hev in
+instance : Mono (PR2 T) := ⟨fun h k => ⟨Mono.up h k.1, Mono.up h k.2⟩⟩
+
+omit hf in
+theorem tj_parentJ {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') (e : Option Ex) : TJ T (PR2 T) S (parentJ ev1 ρ e) (parentJ ev2 ρ' e) := by
+  cases e with
+  | none => exact .ok (A := PR2 T) ⟨trivial, trivial⟩
+  | some e =>
+    unfold parentJ
+    refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
+    refine TJ.withH (by fine_auto) fun S' l h2 q u => ?_
+    replace hv := Mono.up l hv
+    cases v <;> cases w <;> try exact hv.elim
+    case ext.ext a b =>
+      have h1 := rec_rel q u hv
       dsimp only
-      have h5 := rec_rel q u h4
-      revert h5
-      cases recAt S'.m c <;> cases recAt h2 c' <;> intro h5 <;> try exact h5.elim
+      revert h1
+      cases recAt S'.m a <;> cases recAt h2 b <;> intro h1 <;> try exact h1.elim
       · exact .typeErr
       rename_i r1 r2
-      obtain ⟨kd, id', cels⟩ := r1; obtain ⟨kd', id'', cels'⟩ := r2
-      obtain ⟨-, -, h5⟩ := h5
-      simp only at h5
-      dsimp only
-      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 x y hx => ?_) (tj_fn ⟨⟨rfl, hc⟩, trivial⟩)
-      have hthis : PsR T S1 ((.str "this", .ext x) :: cels) ((.str "this", .ext y) :: cels') := ⟨⟨rfl, hx⟩, by up⟩
-      refine .bindJ (fun _ => by fine_auto) (fun S2 l2 _ _ _ => ?_) (tj_fieldsJ hf hev (C.cls id).fields hx hthis)
-      refine .bindJ (A := VR T) (fun _ => .ok _) (fun S3 l3 _ _ _ => .ok (A := VR T) (Mono.up (A := VR T) (St.trans l2 l3) hx)) ?_
-      show TJ T (VR T) S2 (match (C.cls id).ctor with | some f' => _ | none => _) (match (C.cls id).ctor with | some f' => _ | none => _)
-      cases (C.cls id).ctor with
-      | none => exact .ok (A := VR T) trivial
-      | some g => exact tj_callF hf hev f g (by up) (Mono.up (A := VR T) l2 hx) (Mono.up (St.trans l (St.trans l1 l2)) hv)
+      obtain ⟨kd, id, els⟩ := r1; obtain ⟨kd', id', els'⟩ := r2
+      obtain ⟨e1, e2, h1⟩ := h1
+      simp only at e1 e2 h1
+      subst e1 e2
+      cases kd <;> try exact .typeErr
+      exact .ok (A := PR2 T) ⟨hv, opt_undef (propOf_rel h1 protoK)⟩
     all_goals exact .typeErr
+
+omit hf hev in
+theorem tj_addEls {a b : Nat} (ha : VR T S (.ext a) (.ext b)) {ps qs : List (PKey × XV)} (h : PsR T S ps qs) :
+    TJ T EqR S (T.C1.onto a (lift (setEls a fun els => els ++ ps))) (T.C2.onto b (lift (setEls b fun els => els ++ qs))) :=
+  TJ.onto' (.inr rfl) ha (sets_setEls _ _) (sets_setEls _ _) fun _ l1 _ _ ho => elsG_rel (fun _ _ h' => append_rel h' (Mono.up l1 h)) ho
+
+/-- The evaluation of a class. -/
+theorem tj_clsJ (c : Nat) {ρ ρ' : Scope} (hρ : PsR T S ρ ρ') : TJ T (VR T) S (clsJ T.C1 ev1 c ρ) (clsJ T.C2 ev2 c ρ') := by
+  have f1 := fine_parentJ (C := T.C1) hf; have f2 := @fine_memsJ T.C1 true T.H.objs.length; have f3 := @fine_sigsJ T.C1 true T.H.objs.length
+  have f4 := fine_fieldsJ (mode1 T) hf; have hm := mode1 T
+  unfold clsJ
+  dsimp only
+  show TJ T (VR T) S (bindJ (parentJ ev1 ρ (C.cls c).parent) _) (bindJ (parentJ ev2 ρ' (C.cls c).parent) _)
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 q q' hq => ?_) (tj_parentJ hev hρ _)
+  refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a a' ha => ?_) (tj_fn (linkL_rel hq.1))
+  refine .bindJ (fun _ => by fine_auto) (fun S3 l3 p p' hp => ?_) (tj_fn (consR0 ha (linkL_rel (Mono.up l2 hq.2))))
+  have h0 : PsR T S3 (match (C.cls c).name with | some x => (.idx x, .ext a) :: ρ | none => ρ) (match (C.cls c).name with | some x => (.idx x, .ext a') :: ρ' | none => ρ') := by
+    have h1 : PsR T S3 ρ ρ' := by up
+    split
+    · exact ⟨⟨rfl, Mono.up (A := VR T) l3 ha⟩, h1⟩
+    · exact h1
+  have ha3 := Mono.up (A := VR T) l3 ha
+  have hP : PsR T S3 ((homeK, .ext p) :: _) ((homeK, .ext p') :: _) := ⟨⟨rfl, hp⟩, h0⟩
+  have hS : PsR T S3 ((homeK, .ext a) :: _) ((homeK, .ext a') :: _) := ⟨⟨rfl, ha3⟩, h0⟩
+  refine .bindJ (fun _ => by fine_auto) (fun S4 l4 ms ms' hms => ?_) (tj_memsJ (C.cls c).meths hP)
+  refine .bindJ (fun _ => by fine_auto) (fun S5 l5 fs fs' hfs => ?_) (tj_sigsJ (C.cls c).fields)
+  refine .bindJ (fun _ => by fine_auto) (fun S6 l6 _ _ _ => ?_) (tj_addEls (Mono.up (A := VR T) (St.trans l4 l5) hp) (append_rel (Mono.up l5 hms) hfs))
+  have l36 := St.trans l4 (St.trans l5 l6)
+  refine .bindJ (fun _ => by fine_auto) (fun S7 l7 e e' he => ?_) (tj_fn (Mono.up l36 hP))
+  have l37 := St.trans l36 l7
+  refine .bindJ (fun _ => by fine_auto) (fun S8 l8 ss ss' hss => ?_) (tj_memsJ (C.cls c).statics (Mono.up l37 hS))
+  refine .bindJ (fun _ => by fine_auto) (fun S9 l9 sf sf' hsf => ?_) (tj_sigsJ (C.cls c).sfields)
+  have l39 := St.trans l37 (St.trans l8 l9)
+  have ha9 := Mono.up (A := VR T) l39 ha3
+  refine .bindJ (fun _ => by fine_auto) (fun S10 l10 _ _ _ => ?_) (tj_addEls ha9
+    ⟨⟨rfl, Mono.up (A := VR T) (St.trans l8 l9) he⟩, ⟨rfl, Mono.up (A := VR T) l39 hp⟩, append_rel (Mono.up l9 hss) hsf⟩)
+  have ha10 := Mono.up (A := VR T) l10 ha9
+  exact .bindJ (fun _ => .ok _) (fun S11 l11 _ _ _ => .ok (A := VR T) (Mono.up (A := VR T) l11 ha10))
+    (tj_fieldsJ hf hev (C.cls c).sfields ha10 ⟨⟨rfl, ha10⟩, Mono.up (St.trans l39 l10) hS⟩)
+
+theorem tj_ownF {c c' t t' : XV} (hc : VR T S c c') (ht : VR T S t t') : TJ T EqR S (ownF T.C1 ev1 c t) (ownF T.C2 ev2 c' t') := by
+  refine TJ.withH (fine_ownF (mode1 T) hf c t) fun S' l h2 q u => ?_
+  have h1 := clsAt_rel q u (Mono.up l hc)
+  replace ht := Mono.up l ht
+  revert h1
+  cases clsAt S'.m c <;> cases clsAt h2 c' <;> intro h1 <;> try exact h1.elim
+  · cases t <;> cases t' <;> first | exact ht.elim | exact .typeErr
+  rename_i x y
+  obtain ⟨id, els, ρ⟩ := x; obtain ⟨id', els', ρ'⟩ := y
+  obtain ⟨e, -, h1⟩ := h1
+  simp only at e h1
+  subst e
+  cases t <;> cases t' <;> try exact ht.elim
+  case ext.ext a b => exact tj_fieldsJ hf hev (C.cls id).fields ht ⟨⟨rfl, ht⟩, h1⟩
   all_goals exact .typeErr
+
+/-- [[Construct]]. -/
+theorem tj_constrJ (f : Nat) {t t' : XV} {vs ws : List XV} : ∀ (m : Nat) {S : St} {c c' : XV}, VR T S c c' → VR T S t t' → Al (VR T) S vs ws →
+    TJ T EqR S (constrJ T.C1 f ev1 m c t vs) (constrJ T.C2 f ev2 m c' t' ws)
+  | 0, _, _, _, _, _, _ => .ban
+  | m + 1, S, c, c', hc, ht, hv => by
+    have f1 := fine_ownF (mode1 T) hf; have f2 := fine_callF (mode1 T) hf f; have f3 := fine_constrJ (mode1 T) hf f t vs
+    refine TJ.withH (fine_constrJ (mode1 T) hf f t vs (m + 1) c) fun S' l h2 q u => ?_
+    have h1 := clsAt_rel q u (Mono.up l hc)
+    have hc := Mono.up l hc; have ht := Mono.up l ht; have hv := Mono.up l hv
+    revert h1
+    cases clsAt S'.m c <;> cases clsAt h2 c' <;> intro h1 <;> try exact h1.elim
+    · exact .typeErr
+    rename_i x y
+    obtain ⟨id, els, ρ⟩ := x; obtain ⟨id', els', ρ'⟩ := y
+    obtain ⟨e, h1, h3⟩ := h1
+    simp only at e h1 h3
+    subst e
+    have h4 := propOf_rel h1 clsK
+    show TJ T EqR S' (match (C.cls id).ctor, propOf els clsK with | some f', none => _ | some f', some _ => _ | none, none => _ | none, some p => _)
+      (match (C.cls id).ctor, propOf els' clsK with | some f', none => _ | some f', some _ => _ | none, none => _ | none, some p => _)
+    revert h4
+    cases propOf els clsK <;> cases propOf els' clsK <;> intro h4 <;> try exact h4.elim
+    · cases (C.cls id).ctor with
+      | none => exact tj_ownF hf hev hc ht
+      | some g =>
+        exact .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ _ => .bindJ (fun _ => .ok _) (fun _ _ _ _ _ => .eq rfl) (tj_callF hf hev f g (by up) (by up) (by up))) (tj_ownF hf hev hc ht)
+    · cases (C.cls id).ctor with
+      | none => exact .bindJ (fun _ => f1 _ _) (fun S1 l1 _ _ _ => tj_ownF hf hev (by up) (by up)) (tj_constrJ f m h4 ht hv)
+      | some g => exact .bindJ (fun _ => .ok _) (fun _ _ _ _ _ => .eq rfl) (tj_callF hf hev f g h3 ht hv)
+
+theorem tj_newV (f : Nat) {c c' : XV} (hc : VR T S c c') {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (newV T.C1 f ev1 c vs) (newV T.C2 f ev2 c' ws) := by
+  have f3 := fine_constrJ (mode1 T) hf f
+  refine TJ.withH (fine_newV (mode1 T) hf f c vs) fun S' l h2 q u => ?_
+  have h1 := clsAt_rel q u (Mono.up l hc)
+  revert h1
+  cases clsAt S'.m c <;> cases clsAt h2 c' <;> intro h1 <;> try exact h1.elim
+  · exact .typeErr
+  rename_i x y
+  obtain ⟨id, els, ρ⟩ := x; obtain ⟨id', els', ρ'⟩ := y
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_fn (linkL_rel (opt_undef (propOf_rel h1.2.1 protoK))))
+  exact .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) (Mono.up (A := VR T) l2 h)) (tj_constrJ hf hev f _ (Mono.up (St.trans l l1) hc) h (Mono.up (St.trans l l1) hv))
+
+theorem tj_supC (f : Nat) {o o' t t' : XV} (ho : VR T S o o') (ht : VR T S t t') {vs ws : List XV} (hv : Al (VR T) S vs ws) :
+    TJ T (VR T) S (supC T.C1 f ev1 o t vs) (supC T.C2 f ev2 o' t' ws) := by
+  have f3 := fine_constrJ (mode1 T) hf f; have f1 := fine_ownF (mode1 T) hf
+  refine TJ.withH (fine_supC (mode1 T) hf f o t vs) fun S' l h2 q u => ?_
+  have h1 := recP_rel q u (Mono.up l ho) conK
+  have h3 := recP_rel q u h1 clsK
+  have ht := Mono.up l ht
+  dsimp only
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ _ => ?_) (tj_constrJ hf hev f _ h3 ht (Mono.up l hv))
+  exact .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) trivial) (tj_ownF hf hev (Mono.up l1 h1) (Mono.up l1 ht))
 
 theorem tj_callM (f : Nat) {o o' : XV} (ho : VR T S o o') (k : PKey) {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (callM T.C1 f ev1 o k vs) (callM T.C2 f ev2 o' k ws) := by
   have h4 := fine_callF (mode1 T) hf f; have h5 := fine_callV (mode1 T) hf f
   have hlib : T.C2.lib k = T.C1.lib k := rfl
-  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_getV ho k)
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_getV hf hev ho k)
   refine TJ.withH (by fine_auto) fun S2 l2 h2 q u => ?_
   have ho := Mono.up (St.trans l1 l2) ho
   have hv := Mono.up (St.trans l1 l2) hv
@@ -802,7 +1258,7 @@ theorem tj_callM (f : Nat) {o o' : XV} (ho : VR T S o o') (k : PKey) {vs ws : Li
     | none => exact gen
     | some j =>
       dsimp only
-      rw [vIsArray_rel q u ho]
+      rw [vIsArray_rel q u ho, isStrV_rel ho]
       split
       · exact tj_callF hf hev f j (ρ := []) (ρ' := []) trivial ho hv
       · exact .typeErr
@@ -829,16 +1285,19 @@ theorem consR {x : PKey} {v w : XV} (hv : VR T S v w) {ρ ρ' : Scope} (hρ : Ps
 /-- **A second evaluation with unchanged signals does the same** (sec-get, sec-updatereaction, reactivity.derived.memo): for every expression, every
     bound, and every two related scopes. Its hypotheses are those of `Two`, and that the functions of the host do so (`HostSame`). -/
 theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN T.C1 f) (evalN T.C2 f)
-  | 0, _, _, _, _, _ => .ban
+  | 0, _, _, _, _, _ => .throwN _ _
   | f + 1, S, e, ρ, ρ', hρ => by
     have ih := evalN_fine (mode1 T) (show HostOk T.C1 from hH) f
     have hev := evalN_twin hH hS f
     have hvar : ∀ x, OptR (VR T) S (propOf ρ (.idx x)) (propOf ρ' (.idx x)) := fun x => propOf_rel hρ _
-    have f1 := @fine_getV T.C1 true T.H.objs.length; have f2 := fine_setV (mode1 T); have f3 := fine_delV (mode1 T); have f4 := @fine_hasV T.C1 true T.H.objs.length
+    have f1 := fine_getV (C := T.C1) ih; have f2 := fine_setV (mode1 T) ih; have f3 := fine_delV (mode1 T); have f4 := @fine_hasV T.C1 true T.H.objs.length
     have f5 := @fine_keysV T.C1 true T.H.objs.length; have f6 := @fine_declC T.C1 true T.H.objs.length; have f8 := fine_matchP (mode1 T) ih f
     have f9 := @fine_arrJ T.C1 true T.H.objs.length; have f10 := fine_listV ih f ρ; have f11 := fine_propsV (mode1 T) ih f ρ; have f12 := fine_keyV (mode1 T) ih f
     have f13 := fine_callV (mode1 T) ih f; have f14 := fine_callM (mode1 T) ih f; have f15 := fine_newV (mode1 T) ih f; have f16 := fine_unV (mode1 T) ih f
     have f17 := fine_binV (mode1 T) ih f; have f18 := fine_strV (mode1 T) ih f
+    have g1 := fine_clsJ (mode1 T) ih; have g2 := @fine_memJ T.C1 true T.H.objs.length ρ; have g3 := fine_supV (C := T.C1) ih; have g4 := fine_supC (mode1 T) ih f
+    have hthis : VR T S ((propOf ρ (.str "this")).getD .undef) ((propOf ρ' (.str "this")).getD .undef) := opt_undef (propOf_rel hρ _)
+    have hhome : VR T S ((propOf ρ homeK).getD .undef) ((propOf ρ' homeK).getD .undef) := opt_undef (propOf_rel hρ _)
     have f19 : ∀ g vs, F1 T (lift (C.host g vs)) := fun g vs => .lift (hH true _ g vs)
     cases e with
     | undef => exact .ok (A := VR T) trivial
@@ -850,19 +1309,9 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
       revert this
       cases propOf ρ (.idx x) <;> cases propOf ρ' (.idx x) <;> intro h <;> first | exact h.elim | exact .ban | exact .ok (A := VR T) h
     | cell x =>
-      have := hvar x
       simp only [evalN]
-      revert this
-      cases propOf ρ (.idx x) <;> cases propOf ρ' (.idx x) <;> intro h <;> try exact h.elim
-      · exact .ban
-      rename_i v w
-      cases v <;> cases w <;> try exact h.elim
-      case ho.ho a b =>
-        refine TJ.withH (by fine_auto) fun S1 l1 h2 q u => .ok (A := VR T) ?_
-        obtain ⟨o1, o2, e1, e2, e3⟩ := q.obj u (.inl rfl) (Mono.up (A := VR T) (a := .ho a) (b := .ho b) l1 h)
-        rw [e1, e2]
-        cases o1 <;> cases o2 <;> first | exact e3.elim | exact opt_undef (propOf_rel e3.2.1 _) | trivial
-      all_goals exact .ban
+      refine TJ.withCell (hvar x) (fun a w => by fine_auto) fun S1 l1 a b v w _ h => ?_
+      cases v <;> cases w <;> first | exact h.elim | exact .throwN _ _ | exact .ok (A := VR T) h
     | sig x => exact TJ.withSig (hvar x) (fun s => .lift (u_getVar s)) fun S1 l1 s hs => TJ.lift (tm_getVar hs)
     | der x => exact tj_withDer (hvar x)
     | letv x e b => exact .bindJ (fun _ => ih _ _) (fun S1 l1 v w hv => hev S1 b _ _ (consR hv (by up))) (hev S e _ _ hρ)
@@ -876,17 +1325,19 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
       exact .bindJ (fun _ => ih _ _) (fun S2 l2 a b h => hev S2 _ _ _ h) (tj_matchP ih hev f p hv (by up))
     | asgC x e =>
       have hm := mode1 T
-      refine .bindJ (fun _ => by dsimp only; fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
-      have h := Mono.up l1 (hvar x)
-      dsimp only
-      revert h
-      cases propOf ρ (.idx x) <;> cases propOf ρ' (.idx x) <;> intro h <;> try exact h.elim
-      · exact .ban
-      rename_i v' w'
-      cases v' <;> cases w' <;> try exact h.elim
-      case ho.ho a b =>
-        exact TJ.onto (.inl rfl) h (sets_objSet _ _ _) (sets_objSet _ _ _) (fun S2 l2 o1 o2 h => ordSet_rel (Mono.up l2 hv) h) (fun _ => .ok _) fun S2 l2 => .ok (A := VR T) (by up)
-      all_goals exact .ban
+      simp only [evalN]
+      refine .bindJ (fun _ => .withCell fun a w => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
+      refine TJ.withCell (Mono.up l1 (hvar x)) (fun a w => by fine_auto) fun S2 l2 a b v' w' h h' => ?_
+      cases v' <;> cases w' <;> try exact h'.elim
+      · exact .throwN _ _
+      · exact TJ.onto (.inl rfl) h (sets_objSet _ _ _) (sets_objSet _ _ _) (fun S3 l3 o1 o2 h => ordSet_rel (Mono.up (St.trans l2 l3) hv) h) (fun _ => .ok _) fun S3 l3 => .ok (A := VR T) (by up)
+    | letU x b => exact .bindJ (fun _ => ih _ _) (fun S1 l1 v w hv => hev S1 b _ _ (consR hv (by up))) (tj_obj (ps := []) (qs := []) trivial)
+    | iniC x e =>
+      have hm := mode1 T
+      refine .bindJ (fun _ => .withCell fun a w => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S e _ _ hρ)
+      refine TJ.withCell (Mono.up l1 (hvar x)) (fun a w => by fine_auto) fun S2 l2 a b v' w' h _ => ?_
+      exact TJ.onto (.inl rfl) h (sets_objSet _ _ _) (sets_objSet _ _ _) (fun S3 l3 o1 o2 h => ordSet_rel (Mono.up (St.trans l2 l3) hv) h) (fun _ => .ok _) fun S3 l3 => .ok (A := VR T) (by up)
+    | asgD x e => exact .bindJ (fun _ => .ban) (fun S1 l1 v w hv => .ban) (hev S e _ _ hρ)
     | asgS raw x e =>
       exact .bindJ (fun _ => .withSig fun _ => .ban) (fun S1 l1 v w hv => TJ.withSig (Mono.up l1 (hvar x)) (fun _ => .ban) fun _ _ _ _ => .ban) (hev S e _ _ hρ)
     | arr es => exact .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => tj_arrJ h) (tj_listV ih hev f es hρ)
@@ -894,7 +1345,7 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
     | get o k =>
       refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S o _ _ hρ)
       refine .bindJ (fun _ => by fine_auto) (fun S2 l2 v w hv => ?_) (hev S1 k _ _ (by up))
-      exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b e => (show a = b from e) ▸ tj_getV (by up) a) (tj_keyV ih hev f hv)
+      exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b e => (show a = b from e) ▸ tj_getV ih hev (by up) a) (tj_keyV ih hev f hv)
     | opt o x b =>
       refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S o _ _ hρ)
       rw [nullish_rel hv]
@@ -907,7 +1358,7 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
       refine .bindJ (fun _ => by fine_auto) (fun S3 l3 a b e' => ?_) (tj_keyV ih hev f hv)
       cases (show a = b from e')
       refine .bindJ (fun _ => by fine_auto) (fun S4 l4 v w hv => ?_) (hev S3 e _ _ (by up))
-      exact .bindJ (fun _ => .ok _) (fun S5 l5 _ _ _ => .ok (A := VR T) (by up)) (tj_setV (by up) a hv)
+      exact .bindJ (fun _ => .ok _) (fun S5 l5 _ _ _ => .ok (A := VR T) (by up)) (tj_setV ih hev (by up) a hv)
     | del o k =>
       refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S o _ _ hρ)
       refine .bindJ (fun _ => by fine_auto) (fun S2 l2 v w hv => ?_) (hev S1 k _ _ (by up))
@@ -926,10 +1377,29 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
       cases (show a = b from e')
       exact tj_arrJ (al_self fun v hv => by obtain ⟨c, -, rfl⟩ := List.mem_map.mp hv; exact ⟨_, rfl⟩)
     | fn g => exact .bindJ (fun _ => .ok _) (fun S1 l1 a b h => .ok (A := VR T) h) (tj_fn hρ)
-    | cls c =>
-      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 ms ms' h => ?_) (tj_methsJ _ hρ)
-      refine .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h' => ?_) (tj_fn (k := .fn) (n := 0) (show PsR T S1 ρ ρ' by up))
-      exact .bindJ (fun _ => .ok _) (fun S3 l3 a b h => .ok (A := VR T) h) (tj_fn (consR h' (by up)))
+    | cls c => exact tj_clsJ ih hev c hρ
+    | acc g s => simp only [evalN]; exact tj_memJ hρ (.acc g s)
+    | sup k =>
+      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S k _ _ hρ)
+      exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b e => (show a = b from e) ▸ tj_supV ih hev (by up) (by up) a) (tj_keyV ih hev f hv)
+    | supC as => exact .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => tj_supC ih hev f (by up) (by up) h) (tj_listV ih hev f as hρ)
+    | app =>
+      refine tj_callV ih hev f (opt_undef (hvar 0)) hthis ?_
+      have h2 : PsR T S (ρ.drop 2) (ρ'.drop 2) := by
+        rcases ρ with _ | ⟨_, _ | ⟨_, ρ⟩⟩ <;> rcases ρ' with _ | ⟨_, _ | ⟨_, ρ'⟩⟩ <;> first | exact hρ.elim | exact hρ.2.elim | trivial | exact hρ.2.2
+      revert h2
+      generalize ρ.drop 2 = l
+      generalize ρ'.drop 2 = l'
+      intro h2
+      induction l generalizing l' with
+      | nil => cases l' with | nil => trivial | cons => exact h2.elim
+      | cons x l ihl => cases l' with
+        | nil => exact h2.elim
+        | cons y l' => exact ⟨h2.1.2, ihl _ h2.2⟩
+    | callT g t as =>
+      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S g _ _ hρ)
+      refine .bindJ (fun _ => by fine_auto) (fun S2 l2 v w hv => ?_) (hev S1 t _ _ (by up))
+      exact .bindJ (fun _ => by fine_auto) (fun S3 l3 a b h => tj_callV ih hev f (by up) (by up) h) (tj_listV ih hev f as (by up))
     | call g as =>
       refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S g _ _ hρ)
       exact .bindJ (fun _ => by fine_auto) (fun S2 l2 a b h => tj_callV ih hev f (by up) (show VR T S2 .undef .undef from trivial) h) (tj_listV ih hev f as (by up))
@@ -977,14 +1447,12 @@ theorem evalN_twin (hH : HostOk C) (hS : HostSame C) : ∀ f : Nat, EvT T (evalN
     | thr e => exact .bindJ (fun _ => .fin _) (fun S1 l1 v w hv => .end_ hv) (hev S e _ _ hρ)
     | try_ a x b => exact tj_tryJ (fun _ => ih _ _) (hev S a _ _ hρ) fun S1 l1 v w hv => hev S1 b _ _ (consR hv (by up))
     | ret e => exact .bindJ (fun _ => .fin _) (fun S1 l1 v w hv => .end_ hv) (hev S e _ _ hρ)
-    | whl c b =>
-      refine .bindJ (fun _ => by fine_auto) (fun S1 l1 v w hv => ?_) (hev S c _ _ hρ)
-      rw [truthyV_rel hv]
-      split
-      · exact .bindJ (fun _ => ih _ _) (fun S2 l2 _ _ _ => hev S2 _ _ _ (by up)) (hev S1 b _ _ (by up))
-      · exact .ok (A := VR T) trivial
+    | whl c b => exact tj_loopJ _ (fun S1 l1 => hev S1 c _ _ (by up)) fun S1 l1 => hev S1 b _ _ (by up)
+    | lab l e => exact tj_labJ (hev S e _ _ hρ)
+    | brk l => exact .end_ (A := VR T) rfl
+    | fin a b => exact tj_finJ (hev S a _ _ hρ) fun S1 l1 => hev S1 b _ _ (by up)
     | untrack e => exact .untrack (hev S e _ _ hρ)
-    | snap e => exact .bindJ (fun _ => .lift (u_snapshot _ _ _)) (fun S1 l1 v w hv => TJ.lift (tm_snapshot 64 true hv)) (hev S e _ _ hρ)
+    | snap e => exact .bindJ (fun _ => .lift (u_snapshot _ _ _)) (fun S1 l1 v w hv => TJ.lift (tm_snapshot C.loops true hv)) (hev S e _ _ hρ)
     | eager e => exact hev S e _ _ hρ
     | host g as => exact .bindJ (fun _ => f19 _ _) (fun S1 l1 a b h => TJ.lift (hS T S1 g a b h)) (tj_listV ih hev f as hρ)
     | print l e => exact .bindJ (fun _ => fine_log _) (fun S1 l1 v w hv => tj_log l v w) (hev S e _ _ hρ)

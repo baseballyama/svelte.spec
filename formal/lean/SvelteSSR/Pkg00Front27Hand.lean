@@ -308,7 +308,7 @@ theorem stations_from {rows : List (List El)} (h : ∀ r ∈ rows, FromE P r) (e
     · rename_i i _ x up hx
       have hr : FromE P (x :: up) := h _ (List.mem_filter.mp (List.mem_of_getElem? hx)).1
       have hl : ∀ (cap deleg : Bool) (l : List El), (∀ y ∈ l, y ∈ x :: up) →
-          ∀ st ∈ l.map (fun y => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg⟩ : Station)), ∀ g ∈ st.fns, SrcOf P g := by
+          ∀ st ∈ l.map (fun y => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg, cap⟩ : Station)), ∀ g ∈ st.fns, SrcOf P g := by
         intro cap deleg l hl st hst
         obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hst
         exact fns_from (hr y (hl y hy)) _ _ _
@@ -386,7 +386,8 @@ mutual
 def handE : Pkg00Front26.Yx → Prop
   | .el _ _ click _ kids | .dyn _ _ _ click _ kids => FromH IsE click ∧ handEL kids
   | .ifb _ a b | .snippet _ a b | .srec _ a b => handEL a ∧ handEL b
-  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b | .prog _ _ _ b => handEL b
+  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b => handEL b
+  | .prog _ _ _ b c => handEL b ∧ handEL c
   | .await _ a b c _ => handEL a ∧ handEL b ∧ handEL c
   | .boundary k _ _ f _ q => handEL k ∧ handEL f ∧ handEL q
   | _ => True
@@ -403,9 +404,9 @@ theorem handEL_append : ∀ a b : List Pkg00Front26.Yx, handEL (a ++ b) ↔ hand
 
 mutual
 theorem inner_handE : ∀ t : Sx, handEL (innerE t)
-  | .comp _ _ b => ⟨inner_handEL b, trivial⟩
+  | .comp _ _ b => ⟨by simp only [handE]; exact inner_handEL b, trivial⟩
   | .ifb _ a b => ⟨⟨inner_handEL a, inner_handEL b⟩, trivial⟩
-  | .key _ b => ⟨inner_handEL b, trivial⟩
+  | .key _ b => ⟨by simp only [handE]; exact inner_handEL b, trivial⟩
   | .text _ | .html .. | .el .. | .dyn .. | .each .. | .const .. | .snippet .. | .srec .. | .render .. | .boundary _ => trivial
 
 theorem inner_handEL : ∀ ts : List Sx, handEL (innerL ts)
@@ -416,7 +417,7 @@ end
 mutual
 theorem kids_hand (n : Nat) : ∀ x : Fx, handEL (x.kids n)
   | .ite _ a b => by rw [Fx.kids, handEL_append]; exact ⟨kidsL_hand n a, kidsL_hand n b⟩
-  | .eff _ fn _ => ⟨kidsL_hand n fn, trivial⟩
+  | .eff _ fn _ => ⟨by simp only [handE]; exact ⟨kidsL_hand n fn, trivial⟩, trivial⟩
   | .log .. | .set .. | .fail _ | .tracking _ => trivial
 
 theorem kidsL_hand (n : Nat) : ∀ xs : List Fx, handEL (kidsL n xs)
@@ -432,12 +433,12 @@ theorem lateE_hand (n : Nat) : ∀ ss : List StmtZ, handEL (lateE n ss)
     refine ⟨?_, lateE_hand n ss⟩
     dsimp only
     split
-    · exact ⟨kidsL_hand n _, trivial⟩
-    all_goals trivial
+    · exact ⟨by simp only [progE, handE]; exact ⟨kidsL_hand n _, trivial⟩, trivial⟩
+    all_goals simp [handEL, handE]
 
 theorem frontE_hand {b : List Pkg00Front26.Yx} (h : handEL b) : ∀ (ss : List StmtZ) (n : Nat), handEL (frontE n ss b).2
   | [], _ => h
-  | .prog true fn td :: ss, n => ⟨kidsL_hand n fn, by simp only [handE]; exact frontE_hand h ss n, trivial⟩
+  | .prog true fn td :: ss, n => ⟨by simp only [progE, handE]; exact ⟨kidsL_hand n fn, by simp only [handEL, handE, and_true]; exact frontE_hand h ss n⟩, trivial⟩
   | .prog false _ _ :: ss, n => frontE_hand h ss n
   | .old (.eff .pre _ _ _) :: ss, n | .old (.eff .user _ _ _) :: ss, n | .old (.eff .mount _ _ _) :: ss, n | .old (.eff .destroy _ _ _) :: ss, n => by
     simp only [frontE]; exact frontE_hand h ss n
@@ -446,7 +447,7 @@ theorem frontE_hand {b : List Pkg00Front26.Yx} (h : handEL b) : ∀ (ss : List S
 /-- The effects of a script bring no handlers. -/
 theorem scriptE_hand {b : List Pkg00Front26.Yx} (n : Nat) (ss : List StmtZ) (h : handEL b) : handEL (scriptE n ss b).2 := by
   unfold scriptE; split
-  · exact frontE_hand (b := .comp [] [] b :: lateE (n + declsZ ss) ss) ⟨h, lateE_hand _ ss⟩ ss n
+  · exact frontE_hand (b := .comp [] [] b :: lateE (n + declsZ ss) ss) ⟨by simp only [handE]; exact h, lateE_hand _ ss⟩ ss n
   · exact h
 
 theorem hnds_isE (tag : String) {ps : List Part} (h : ps.all smallP = true) : FromH IsE ((ordered ps).flatMap (Part.hnds tag)) := by
@@ -457,18 +458,31 @@ theorem hnds_isE (tag : String) {ps : List Part} (h : ps.all smallP = true) : Fr
   have hs := List.all_eq_true.mp h p hp'
   cases p <;> simp only [Part.hnds, List.mem_singleton, List.not_mem_nil] at hx <;> (subst hx; exact ⟨_, hs, rfl⟩)
 
+theorem focusE_hand (ps : List Part) : handEL (focusE ps) := by
+  unfold focusE
+  induction ps.flatMap Part.attrs with
+  | nil => trivial
+  | cons a as ih =>
+    rw [List.filterMap_cons]
+    split
+    · exact ih
+    · refine ⟨?_, ih⟩
+      rename_i y hy
+      cases a <;> simp only [Option.ite_none_right_eq_some, reduceCtorEq] at hy
+      all_goals (obtain ⟨_, hy⟩ := hy; cases hy; simp only [handE]; trivial)
+
 mutual
 theorem toE_hand : ∀ (t : Yz) (m : Nat), smallY t = true → handEL (t.toE m)
-  | .text _, _, _ | .html _, _, _ | .render .., _, _ | .renderTwo .., _, _ | .pick .., _, _ => by simp [Yz.toE, handEL, handE]
+  | .text _, _, _ | .html _, _, _ | .render .., _, _ | .renderTwo .., _, _ | .pick .., _, _ => by simp only [Yz.toE, handEL, handE, and_true]
   | .title _, _, _ => by simp [Yz.toE, handEL, handE, FromH]
   | .el tag ps kids, m, h => by
     simp only [smallY, Bool.and_eq_true] at h
     simp only [Yz.toE, handEL, handE, handEL_append, and_true]
-    exact ⟨hnds_isE _ h.1, toEL_hand kids m h.2, inner_handEL _⟩
+    exact ⟨⟨hnds_isE _ h.1, toEL_hand kids m h.2, inner_handEL _⟩, focusE_hand ps⟩
   | .dyn e ps kids, m, h => by
     simp only [smallY, Bool.and_eq_true] at h
     simp only [Yz.toE, handEL, handE, handEL_append, and_true]
-    exact ⟨hnds_isE _ h.1, toEL_hand kids _ h.2, inner_handEL _⟩
+    exact ⟨⟨hnds_isE _ h.1, toEL_hand kids _ h.2, inner_handEL _⟩, focusE_hand ps⟩
   | .ifb _ a b, m, h | .snippet _ a b, m, h | .srec _ a b, m, h => by
     simp only [smallY, Bool.and_eq_true] at h
     simp only [Yz.toE, handEL, handE, and_true]; exact ⟨toEL_hand a _ h.1, toEL_hand b _ h.2⟩
@@ -514,6 +528,11 @@ theorem hnds_low {r : Rho} {hs : List (Hnd (List Act))} (h : FromH IsE hs) : Fro
 
 theorem and_withT {a : List Sx} {es : List Exp} (h : handL P a) : handL P (a ++ withT es) := (handL_append _ _).mpr ⟨h, withT_hand es⟩
 
+theorem prgRest_hand (c : Nat) {rest : List Sx} (h : handL P rest) : handL P (Pkg00Front26.prgRest c rest) := by
+  unfold Pkg00Front26.prgRest; split
+  · trivial
+  · exact ⟨⟨h, trivial⟩, trivial⟩
+
 mutual
 theorem low_hand (c : Cx) : ∀ (t : Pkg00Front26.Yx) (r : Rho) (m : Nat), handE t → handN IsL (low c r m t).1
   | .text e, r, m, _ => by
@@ -522,10 +541,11 @@ theorem low_hand (c : Cx) : ∀ (t : Pkg00Front26.Yx) (r : Rho) (m : Nat), handE
     · trivial
   | .html _ _, _, _, _ => withB_hand trivial
   | .el tag as click hooks kids, r, m, h => by
-    have h' : handN IsL (.el tag (as.map (Pkg00Front26.atMap (Pkg00Front26.vl r))) (lowHnds r click) (Pkg00Front26.lowHooks r hooks) (lowL c r m kids).1) := ⟨hnds_low h.1, lowL_hand c kids r m h.2⟩
+    have h' : ∀ b : Bool, handN IsL (.el tag (as.map (Pkg00Front26.atMap (Pkg00Front26.vl r))) (lowHnds r click) (Pkg00Front26.lowHooks r hooks)
+        (if b = true then ((lowL c r m kids).1, []) else lowL c r m kids).1) := fun b => ⟨hnds_low h.1, by split <;> exact lowL_hand c kids r m h.2⟩
     simp only [low]; split
-    · exact withB_hand h'
-    · exact h'
+    · exact withB_hand (h' _)
+    · exact h' _
   | .dyn _ _ _ _ _ kids, r, m, h => by
     simp only [low]
     refine withB_hand ⟨hnds_low h.1, ?_⟩
@@ -560,7 +580,10 @@ theorem low_hand (c : Cx) : ∀ (t : Pkg00Front26.Yx) (r : Rho) (m : Nat), handE
   | .boundary a _ _ b _ d, r, m, h => by
     simp only [low, handN, Pkg00Front26.bndBody, handL, and_true]
     exact ⟨and_withT (lowL_hand c a _ _ h.1), and_withT (lowL_hand c b _ _ h.2.1), and_withT (lowL_hand c d _ _ h.2.2)⟩
-  | .prog _ _ _ kids, r, m, h => ⟨trivial, prgKids_hand _ _ (lowL_hand c kids _ _ h)⟩
+  | .prog _ _ _ kids rest, r, m, h => by
+    simp only [handE] at h
+    simp only [low, handN, Pkg00Front26.prgBody, handL, handL_append, Pkg00Front26.prgMark]
+    exact ⟨trivial, prgKids_hand _ _ (lowL_hand c kids _ _ h.1), trivial, prgRest_hand _ (and_withT (lowL_hand c rest _ _ h.2))⟩
 
 theorem lowL_hand (c : Cx) : ∀ (ts : List Pkg00Front26.Yx) (r : Rho) (m : Nat), handEL ts → handL IsL (lowL c r m ts).1
   | [], _, _, _ => trivial
@@ -584,12 +607,22 @@ def saysZ (F : Bool → Nat → Val) (pas : Bool) : List FnZ → Evt → W → W
     let y := saysZ F pas fs r.q r.w
     (y.1, y.2.1, (r.evs, r.err) :: y.2.2)
 
-/-- What the stations do one after the other: after `stopPropagation` none is reached. -/
-def saysAllZ (pas : Bool) : List ((Bool → Nat → Val) × List FnZ) → Evt → W → W × Evt × List (List Ev × Option Val)
+/-- What the listeners of the window, the document or the body do, as `saysZ`: `live` are the functions of the source that are there in a state of the machine. One that
+    is no longer there when its turn comes is not called. -/
+def saysGZ (F : Bool → Nat → Val) (pas : Bool) (live : W → List (Key × FnZ)) : List (Key × FnZ) → Evt → W → W × Evt × List (List Ev × Option Val)
+  | [], q, w => (w, q, [])
+  | f :: fs, q, w => if q.now || w.halt.isSome then (w, q, []) else if !(live w).any (·.1 = f.1) then saysGZ F pas live fs q w else
+    let r := exZL f.2.env f.2.r F pas f.2.hs q w
+    let y := saysGZ F pas live fs r.q r.w
+    (y.1, y.2.1, (r.evs, r.err) :: y.2.2)
+
+/-- What the stations do one after the other: after `stopPropagation` none is reached. An element has the functions `fns`, and the window, the document and the
+    body have those of `live` in the state in which the event reaches them. -/
+def saysAllZ (F : Fields) (pas : Bool) (fns : Station → List FnZ) (live : Station → W → List (Key × FnZ)) : List Station → Evt → W → W × Evt × List (List Ev × Option Val)
   | [], q, w => (w, q, [])
   | st :: sts, q, w => if q.stop then (w, q, []) else
-    let r := saysZ st.1 pas st.2 q w
-    let y := saysAllZ pas sts r.2.1 r.1
+    let r := if st.key.isNone then saysGZ (F st) pas (live st) (live st w) q w else saysZ (F st) pas (fns st) q w
+    let y := saysAllZ F pas fns live sts r.2.1 r.1
     (y.1, y.2.1, r.2.2 ++ y.2.2)
 
 /-- The side effects and the exception of each call. -/
@@ -615,22 +648,60 @@ theorem runHsZ_source (F : Fields) (pas : Bool) (st : Station) : ∀ (fs : List 
       refine ⟨g1, g2, g3.trans ?_⟩
       simp only [AccZ.said, List.map_append, List.map_cons, List.map_nil, h3, h4, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem runStsZ_source (F : Fields) (pas : Bool) : ∀ (sts : List (Station × List FnZ)) (a : AccZ),
-    (∀ x ∈ sts, x.1.fns = x.2.map FnZ.mach ∧ ∀ f ∈ x.2, smallL f.hs = true) →
-    let x := runStsZ F pas (sts.map (·.1)) a
-    let y := saysAllZ pas (sts.map fun x => (F x.1, x.2)) a.q a.w
+/-- The functions `live` of the source are the listeners of the machine in each state that can be reached (`tm` is the program). -/
+def LiveSrc (tm : Tm) (ty : String) (st : Station) (live : W → List (Key × FnZ)) : Prop :=
+  ∀ w, WOk true tm w → liveFns ty st w = (live w).map (fun x => (x.1, x.2.mach)) ∧ ∀ x ∈ live w, smallL x.2.hs = true
+
+theorem runGsZ_source {tm : Tm} {ty : String} {st : Station} {live : W → List (Key × FnZ)} (hl : LiveSrc tm ty st live) (F : Fields) (pas : Bool) :
+    ∀ (fs : List (Key × FnZ)) (a : AccZ), WOk true tm a.w → (∀ f ∈ fs, smallL f.2.hs = true) →
+    let x := runGsZ F pas ty st (fs.map fun x => (x.1, x.2.mach)) a
+    let y := saysGZ (F st) pas live fs a.q a.w
     x.w = y.1 ∧ x.q = y.2.1 ∧ x.said = a.said ++ y.2.2
-  | [], a, _ => ⟨rfl, rfl, (List.append_nil _).symm⟩
-  | x :: sts, a, h => by
-    simp only [List.map_cons, runStsZ, saysAllZ]
+  | [], a, _, _ => ⟨rfl, rfl, (List.append_nil _).symm⟩
+  | f :: fs, a, hw, h => by
+    have ha : ((liveFns ty st a.w).any fun x => decide (x.1 = f.1)) = (live a.w).any fun x => decide (x.1 = f.1) := by
+      rw [(hl a.w hw).1, List.any_map]; rfl
+    simp only [List.map_cons, runGsZ, saysGZ, ha]
     split
     · exact ⟨rfl, rfl, (List.append_nil _).symm⟩
-    · obtain ⟨h0, hs⟩ := h x List.mem_cons_self
-      obtain ⟨h1, h2, h3⟩ := runHsZ_source F pas x.1 x.2 a hs
-      rw [← h0] at h1 h2 h3
-      obtain ⟨g1, g2, g3⟩ := runStsZ_source F pas sts (runHsZ F pas x.1 x.1.fns a) fun y hy => h y (List.mem_cons_of_mem _ hy)
-      rw [h1, h2] at g1 g2 g3
-      exact ⟨g1, g2, by rw [g3, h3, List.append_assoc]⟩
+    · rename_i hq
+      split
+      · exact runGsZ_source hl F pas fs a hw fun g hg => h g (List.mem_cons_of_mem _ hg)
+      · simp only [Bool.or_eq_true, not_or, Option.not_isSome_iff_eq_none] at hq
+        obtain ⟨h1, h2, h3, h4⟩ := low_enc_ok (env := f.2.env) (r := f.2.r) (F := F st) (pas := pas) f.2.hs a.q a.w (h f List.mem_cons_self) hq.2
+        obtain ⟨g1, g2, g3⟩ := runGsZ_source hl F pas fs ⟨(execZ (F st) pas 0 f.2.mach a.q a.w).w, (execZ (F st) pas 0 f.2.mach a.q a.w).q,
+          a.parts ++ [⟨(execZ (F st) pas 0 f.2.mach a.q a.w).done, (execZ (F st) pas 0 f.2.mach a.q a.w).evs, (execZ (F st) pas 0 f.2.mach a.q a.w).err, st.deleg⟩]⟩
+          (execZ_kept kept_ok _ _ _ 0 _ _ hw) fun g hg => h g (List.mem_cons_of_mem _ hg)
+        simp only [FnZ.mach] at g1 g2 g3 ⊢
+        rw [h1, h2] at g1 g2 g3 ⊢
+        refine ⟨g1, g2, g3.trans ?_⟩
+        simp only [AccZ.said, List.map_append, List.map_cons, List.map_nil, h3, h4, List.append_assoc, List.cons_append, List.nil_append]
+
+theorem runStsZ_source {tm : Tm} {ty : String} (F : Fields) (pas : Bool) (fns : Station → List FnZ) (live : Station → W → List (Key × FnZ)) :
+    ∀ (sts : List Station) (a : AccZ), WOk true tm a.w → (∀ st ∈ sts, st.fns = (fns st).map FnZ.mach ∧ ∀ f ∈ fns st, smallL f.hs = true) →
+    (∀ st ∈ sts, LiveSrc tm ty st (live st)) →
+    let x := runStsZ F pas ty sts a
+    let y := saysAllZ F pas fns live sts a.q a.w
+    x.w = y.1 ∧ x.q = y.2.1 ∧ x.said = a.said ++ y.2.2
+  | [], a, _, _, _ => ⟨rfl, rfl, (List.append_nil _).symm⟩
+  | st :: sts, a, hw, h, hl => by
+    have ih := fun a' hw' => runStsZ_source F pas fns live sts a' hw' (fun y hy => h y (List.mem_cons_of_mem _ hy)) fun y hy => hl y (List.mem_cons_of_mem _ hy)
+    simp only [runStsZ, saysAllZ]
+    split
+    · exact ⟨rfl, rfl, (List.append_nil _).symm⟩
+    · split
+      · have hs := hl st List.mem_cons_self
+        obtain ⟨h1, h2, h3⟩ := runGsZ_source hs F pas (live st a.w) a hw (hs a.w hw).2
+        rw [← (hs a.w hw).1] at h1 h2 h3
+        obtain ⟨g1, g2, g3⟩ := ih _ (runGsZ_kept kept_ok F pas ty st (liveFns ty st a.w) a hw)
+        rw [h1, h2] at g1 g2 g3
+        exact ⟨g1, g2, by rw [g3, h3, List.append_assoc]⟩
+      · obtain ⟨h0, hs⟩ := h st List.mem_cons_self
+        obtain ⟨h1, h2, h3⟩ := runHsZ_source F pas st (fns st) a hs
+        rw [← h0] at h1 h2 h3
+        obtain ⟨g1, g2, g3⟩ := ih _ (runHsZ_kept kept_ok F pas st st.fns a hw)
+        rw [h1, h2] at g1 g2 g3
+        exact ⟨g1, g2, by rw [g3, h3, List.append_assoc]⟩
 
 theorem pick_fns : ∀ gs : List (List CAct), (∀ g ∈ gs, SrcOf IsL g) → ∃ fs : List FnZ, gs = fs.map FnZ.mach ∧ ∀ f ∈ fs, smallL f.hs = true
   | [], _ => ⟨[], rfl, fun _ h => by cases h⟩
@@ -642,33 +713,63 @@ theorem pick_fns : ∀ gs : List (List CAct), (∀ g ∈ gs, SrcOf IsL g) → �
     · exact h1
     · exact h2 f hf
 
-theorem pick_src : ∀ sts : List Station, (∀ st ∈ sts, ∀ g ∈ st.fns, SrcOf IsL g) →
-    ∃ src : List (Station × List FnZ), src.map (·.1) = sts ∧ ∀ x ∈ src, x.1.fns = x.2.map FnZ.mach ∧ ∀ f ∈ x.2, smallL f.hs = true
+theorem pick_live : ∀ gs : List (Key × List CAct), (∀ g ∈ gs, SrcOf IsL g.2) → ∃ fs : List (Key × FnZ), gs = fs.map (fun x => (x.1, x.2.mach)) ∧ ∀ f ∈ fs, smallL f.2.hs = true
   | [], _ => ⟨[], rfl, fun _ h => by cases h⟩
-  | st :: sts, h => by
-    obtain ⟨fs, hf⟩ := pick_fns st.fns (h st List.mem_cons_self)
-    obtain ⟨src, h1, h2⟩ := pick_src sts fun s hs => h s (List.mem_cons_of_mem _ hs)
-    refine ⟨(st, fs) :: src, by simp only [List.map_cons, h1], fun x hx => ?_⟩
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact hf
-    · exact h2 x hx
+  | g :: gs, h => by
+    obtain ⟨env, _, ⟨r, hs, h1, rfl⟩, h3⟩ := h g List.mem_cons_self
+    obtain ⟨fs, rfl, h2⟩ := pick_live gs fun g hg => h g (List.mem_cons_of_mem _ hg)
+    refine ⟨(g.1, ⟨env, r, hs⟩) :: fs, by rw [List.map_cons]; exact congrArg (· :: _) (Prod.ext rfl h3), fun f hf => ?_⟩
+    rcases List.mem_cons.mp hf with rfl | hf
+    · exact h1
+    · exact h2 f hf
+
+/-- The listeners of the window, the document and the body are functions of the source in every state. -/
+theorem live_from {tm : Tm} (ht : handT IsL tm) (ty : String) (st : Station) {w : W} (hw : WOk true tm w) : ∀ g ∈ liveFns ty st w, SrcOf IsL g.2 := by
+  intro g hg
+  unfold liveFns at hg
+  split at hg
+  · cases hg
+  · obtain ⟨x, hx, hg⟩ := List.mem_flatMap.mp hg
+    obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hg
+    have hx := (globals_ok st.name _).1.mem_iff.mp hx
+    obtain ⟨r, hr, he⟩ := List.mem_filterMap.mp hx
+    have hr := rows_hand w.t [] 0 [] (good_hand _ _ _ _ ht hw.good) (fun _ h => by cases h) r hr
+    refine fns_from ?_ _ _ _ f hf
+    cases r with
+    | nil => cases he
+    | cons y up =>
+      simp only at he
+      split at he
+      · cases he; exact hr _ List.mem_cons_self
+      · cases he
 
 /-- **An event on any component, by the meaning of its handlers** (conformance.runtime.client, sec-event-attributes-client, event.delegate.path-order, event.delegate.stop,
-    event.delegate.errors, svelte-boundary.reset): in every state that a component of the joined language reaches, the functions of the
-    stations of an event are functions `src` of its source, and the machine after the event, and the side effects and the exception of each call, are those of
+    event.delegate.errors, svelte-window.event, svelte-boundary.reset): in every state that a component of the joined language reaches, the functions of the
+    elements on the way of an event are functions `fns` of its source, those of the window, the document and the body are functions `live` of its source in every state `w`
+    of the machine during the dispatch, and the machine after the event, and the side effects and the exception of each call, are those of
     `saysAllZ`, which runs the statements of the source one after the other (`exZ`) and mentions neither guards nor jumps. -/
 theorem client_event_source_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr p z) (hs : smallYL p.body = true) (hd : z.w.dead = false)
     (hn : z.w.halt = none) (e : Event) :
-    ∃ src : List (Station × List FnZ), src.map (·.1) = stations e z.y.rows ∧ (∀ x ∈ src, x.1.fns = x.2.map FnZ.mach) ∧
-      let y := saysAllZ (passiveTypes.contains e.type) (src.map fun x => (fieldsOf z.y e x.1, x.2)) {} { z.w with used := [] }
+    ∃ (fns : Station → List FnZ) (live : Station → W → List (Key × FnZ)),
+      (∀ st ∈ stations e z.y.rows, st.fns = (fns st).map FnZ.mach) ∧
+      (∀ st w, WOk true (p.prog hy thr).lower.tm w → liveFns e.type st w = (live st w).map fun x => (x.1, x.2.mach)) ∧
+      let y := saysAllZ (fieldsOf z.y e) (passiveTypes.contains e.type) fns live (stations e z.y.rows) {} { z.w with used := [] }
       (opZ (.event e) z).1.w = y.1 ∧ (fireZ z e).said = y.2.2 := by
+  have ht := app_hand hy thr p hs
+  have hw := (reachedZ_ok h).1
   have hr : ∀ r ∈ z.y.rows, FromE IsL r := by
     rw [rows_at z hd]
-    exact rows_hand z.w.t [] 0 [] (good_hand _ _ _ _ (app_hand hy thr p hs) (reachedZ_ok h).1.good) fun _ h => by cases h
-  obtain ⟨src, h1, h2⟩ := pick_src _ (stations_from hr e)
-  have := runStsZ_source (fieldsOf z.y e) (passiveTypes.contains e.type) src ⟨{ z.w with used := [] }, {}, []⟩ h2
-  rw [h1] at this
+    exact rows_hand z.w.t [] 0 [] (good_hand _ _ _ _ ht hw.good) fun _ h => by cases h
+  have hf : ∀ st : Station, ∃ fs : List FnZ, st ∈ stations e z.y.rows → st.fns = fs.map FnZ.mach ∧ ∀ f ∈ fs, smallL f.hs = true := fun st =>
+    (Classical.em (st ∈ stations e z.y.rows)).elim (fun hm => let ⟨fs, h⟩ := pick_fns st.fns (stations_from hr e st hm); ⟨fs, fun _ => h⟩) fun hm => ⟨[], fun h => absurd h hm⟩
+  have hl : ∀ (st : Station) (w : W), ∃ fs : List (Key × FnZ), WOk true (p.prog hy thr).lower.tm w →
+      liveFns e.type st w = fs.map (fun x => (x.1, x.2.mach)) ∧ ∀ f ∈ fs, smallL f.2.hs = true := fun st w =>
+    (Classical.em (WOk true (p.prog hy thr).lower.tm w)).elim (fun hm => let ⟨fs, h⟩ := pick_live _ (live_from ht e.type st hm); ⟨fs, fun _ => h⟩) fun hm => ⟨[], fun h => absurd h hm⟩
+  obtain ⟨fns, hf⟩ := Classical.axiomOfChoice hf
+  obtain ⟨live, hl⟩ := Classical.axiomOfChoice fun st => Classical.axiomOfChoice (hl st)
+  have := runStsZ_source (fieldsOf z.y e) (passiveTypes.contains e.type) fns live (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩ (tm := (p.prog hy thr).lower.tm) hw hf
+    fun st _ => hl st
   rw [(client_event_z h hd hn e).1]
-  exact ⟨src, h1, fun x hx => (h2 x hx).1, this.1, by simpa [AccZ.said, fireZ] using this.2.2⟩
+  exact ⟨fns, live, fun st hm => (hf st hm).1, fun st w hw => (hl st w hw).1, this.1, by simpa [AccZ.said, fireZ] using this.2.2⟩
 
 end SvelteSSR.Pkg00Front27

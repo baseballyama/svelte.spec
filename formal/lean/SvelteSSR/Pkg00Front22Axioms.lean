@@ -854,3 +854,6 @@ import SvelteSSR.Pkg00Front22Examples
 
 /-- info: 'SvelteSSR.Pkg00Front22.hydTag_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front22.hydTag_ok
+
+/-- info: 'SvelteSSR.Pkg00Front22.sync_fast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front22.sync_fast

@@ -270,6 +270,7 @@ import SvelteReactivity.Pkg05DerivedEffects05Derived
 import SvelteReactivity.Pkg05DerivedEffects05Pattern
 import SvelteReactivity.Pkg05DerivedEffects05Destructure
 import SvelteReactivity.Pkg05DerivedEffects05Fields
+import SvelteReactivity.Pkg05DerivedEffects05Logical
 import SvelteReactivity.Pkg05DerivedEffects05Precise
 import SvelteReactivity.Pkg05DerivedEffects05Command
 import SvelteReactivity.Pkg05DerivedEffects05Examples
@@ -557,3 +558,6 @@ import SvelteReactivity.Pkg00Front30Again
 import SvelteReactivity.Pkg00Front30Rec
 import SvelteReactivity.Pkg00Front30Examples
 import SvelteReactivity.Pkg00Front30Axioms
+import SvelteReactivity.Pkg00Front33Mean
+import SvelteReactivity.Pkg00Front33Examples
+import SvelteReactivity.Pkg00Front33Axioms

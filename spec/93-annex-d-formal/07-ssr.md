@@ -1719,7 +1719,7 @@ Files `SvelteSSR/Pkg91AnnexBLegacy15*.lean`; namespace `SvelteSSR.Pkg91AnnexBLeg
 
 - `Yx` and `AppY` are the language. `throw` is an expression, and a promise is a value (`Val.prom`). `AppY.lower` translates a component to `AppX`: an expression becomes its value (`vl`) and what it throws (`er`); a guard, a `$effect.pre`, logs what a block or the texts and attributes of a fragment throw (that of a `{#key}` has another label, since the server does not evaluate the expression, [[ref:key.server.no-evaluation]]); an `{#await}` and a boundary become an `{#if}` on a hidden `$state` variable, with a mark that says where their variables are.
 - `W` is the machine: the signals and the tree of package 00-front-22 with a batch flag, the tasks of the runtime, the microtasks, the last run of each `{#await}` and how each promise was settled. `visitsE`, `roundsE`, `turnE`, `eagerE`, `batchE` and `flushE` are the traversal and the flush with exceptions, on the same `stp` and `markM`, with the same lists of [[Reactions]] and order of eager blocks (`W.at`, `nextB`). An `{#await}` that a user effect marks is one of the blocks of RunEagerBlocks ([[ref:sec-runeagerblocks]]; `W.woken`), and the commit tears branches down in the order in which their blocks recorded their commit actions (`comEvs`, [[ref:sec-processbatch]]). `flushSync`, `microE` and `settled` are `flushSync()`, the microtasks and the callback of a promise.
-- `switch` changes the branch of an `{#await}` or a boundary at once ([[ref:sec-updatebranchslot]]). `nearest` and `raise` are [[ref:sec-invokeerrorboundary]]; `scan` applies it to the side effects of new content, and `unwind` adds the teardowns ([[ref:sec-createboundary]]). `task` has [[ref:sec-boundaryfail]], and `reset` the reset function.
+- `switch` changes the branch of an `{#await}` or a boundary at once ([[ref:sec-updatebranchslot]]). `nearest` and `raise` are [[ref:sec-invokeerrorboundary]]; `scan` applies it to the side effects of new content, and `outward` gives the order of the teardowns ([[ref:sec-createboundary]]). `task` has [[ref:sec-boundaryfail]], and `reset` the reset function.
 - `Halt` is the outcome of an operation that does not end: an exception that no boundary handles, or the bound of a flush.
 - `mountE`, `hydrateE` and `renderE` are `mount`, `hydrate` and `render`. `evE` evaluates an expression as JavaScript does, with exceptions.
 
@@ -1762,7 +1762,7 @@ Packages [[ref:sec-annex-d-ssr-pkg-front-19]] to [[ref:sec-annex-d-ssr-pkg-front
 - `Yz`, `AppZ`: the language. `of25` and `of26` embed the languages of [[ref:sec-annex-d-ssr-pkg-front-25]] and [[ref:sec-annex-d-ssr-pkg-front-26]]. `Yz.toE` translates the parts of a start tag, titles, render tags with a choice and pairs of snippets into the language of package 00-front-26, whose translation (`AppZ.prog`) adds the guards for exceptions.
 - `StZ`: the machine `W` of package 00-front-26 (signals, tree, batches, tasks, microtasks, promises) with the document of package 00-front-25 around it: what the user gave to the elements, `document.title`, the focus and the calls of `update`. `OpZ`: events, inputs of the user, writes, `flushSync()`, promises that settle, microtasks and `unmount`.
 - `execZ`, `runHsZ`, `runStsZ`, `fireZ`: a dispatch. The functions of an element and then those of the next one run on the machine; an exception ends a function and is reported to the window, in a microtask if other handlers of the same delegated dispatch have thrown before, and does not go to a boundary. `reset()` of a boundary acts at once, in the middle of the function.
-- `resyncF`, `refocusZ`: which inputs of the user and which focus stay after an operation. An element that is disabled or hidden gets no focus.
+- `resyncF`: which inputs of the user stay after an operation. `W.asks`, `W.give`: the focus of an element with `autofocus` ([[ref:sec-annex-d-ssr-pkg-front-32]]). An element that is disabled or hidden gets no focus.
 - `saysAllZ`, `exZ`: what the handlers of the source text do, statement by statement, without the translation.
 - `renderZ`, `runHydrateZ`, `ReadBackZ`: the two strings of `render` or its exception, and `hydrate` on the nodes that a parser makes of them.
 
@@ -1784,10 +1784,9 @@ For this package the machine of package 00-front-26 follows the document in thre
 - The hydration theorems need that the parser reads the output of `render` back (`ReadBackZ`); the command checks it for each component. [[ref:sec-annex-d-ssr-pkg-front-28]] has a condition on the source for the components of [[ref:sec-annex-d-ssr-pkg-front-25]], and [[ref:sec-annex-d-ssr-pkg-front-31]] for this language.
 - That the same operations after `hydrate` and after `mount` lead to the same values, the hypothesis `agree` of `hydrate_agrees_z`, is not proved. The command computes it after each flush and the generator requires it for every test; without a pending clause the generator requires equal runs.
 - What the source means is the meaning of its translation (`AppZ.prog`). Only the handlers have a meaning of their own (`exZ`).
-- If an element with `autofocus` is removed by the flush that created it, the focus goes to the next one; in the reference the removed element can take it first.
 - The labels of the source are below 536870910 (`smallYL`), since the translation uses the numbers above.
 - The state after an exception that leaves the runtime is that of the machine where it stopped. The tests compare the exception and the log.
-- [[ref:sec-annex-d-ssr-pkg-front-29]] extends the machine and lists what it still simplifies.
+- [[ref:sec-annex-d-ssr-pkg-front-29]] and [[ref:sec-annex-d-ssr-pkg-front-32]] extend the machine, and the second one lists what it still simplifies.
 - The other simplifications of package 00-front-26 stay: no `transformError`, the order of tasks and of the side effects of a traversal is only in the definitions, and `client_all_z` takes the state of an `{#await}` and of a boundary as current values.
 
 **The constructs of the grammar.** This table says for each construct of [[ref:sec-annex-a]] and of the runes whether the language has it, or which operation the machine still needs. It is the plan for the next steps.
@@ -1801,27 +1800,27 @@ For this package the machine of package 00-front-26 follows the document in thre
 | `bind:value`, `checked`, `group`, `open`, `muted`, `bind:this`, function bindings | covered; `bind:this` gives a name for the element; needs: elements as values |
 | other bindings: media, dimensions, `files`, `innerHTML`, `textContent`, `indeterminate`, of `svelte:window` and `svelte:document` | needs: an operation in which the host changes a property and sends the event, as `OpZ.user` does for the form controls |
 | event attributes, delegated or not, capture, with a condition, in a spread attribute | covered |
-| `use:` | covered without a destroy function that throws |
+| `use:` | covered without a destroy function that throws and without arguments that throw |
 | `{@attach}` | covered for functions of the script, a choice of two, and one function for each value |
 | `transition:`, `in:`, `out:`, `animate:` | needs: a state between shown and destroyed for a branch, an operation for time, and the events of the transition in the order of the commit |
 | `{#if}`, `{:else if}`, `{:else}`, `{#key}` | covered |
 | `{#each}` | covered with and without keys, for arrays of numbers whose key is the item; `{:else}` can be written as an `{#if}` around it; arrays, patterns and keys as values are in [[ref:sec-annex-d-lean-pkg-00-front-30]]; needs: these values in the machine, an index variable, and the error for duplicate keys |
-| `{#await}` with `{:then}`, `{:catch}` | covered for one variable; needs: the patterns of [[ref:sec-annex-d-lean-pkg-00-front-30]] in the machine |
+| `{#await}` with `{:then}`, `{:catch}` | covered for one variable; that a component behaves after `hydrate` as after `mount` is a theorem unless the block is created during hydration with a thenable ([[ref:sec-annex-d-ssr-pkg-front-34]]); needs: the patterns of [[ref:sec-annex-d-lean-pkg-00-front-30]] in the machine |
 | `{#snippet}`, `{@render}` | covered: parameters, recursion, two mutually recursive snippets, a choice of two; needs: snippets as values (props, `children`, exports) and optional calls |
 | `{@const}` | covered for one variable; needs: the patterns of [[ref:sec-annex-d-lean-pkg-00-front-30]] in the machine |
 | declaration tags, `{@debug}` | needs: `$state` in a fragment, which is the script of a component without props; `{@debug}` is an effect that logs |
 | components | covered for a fixed component with props and `bind:`; needs: components as values, spread and rest props, `children`, defaults that are evaluated lazily, event and `$$props` of legacy mode |
 | `svelte:head`, `title`, `svelte:window`, `svelte:document`, `svelte:body` | covered |
 | `svelte:element` | covered, also with `null` and with a namespace |
-| `svelte:boundary` | covered: `onerror`, `failed`, `pending`, and `reset()` in handlers, effects of attachments and `onerror`, also hydrated from the parsed output; needs: attributes that are functions of the script, and for `transformError` a boundary whose first mode is given |
+| `svelte:boundary` | covered: `onerror`, `failed`, `pending`, and `reset()` in handlers, effects of attachments and `onerror`, also hydrated from the parsed output, where it behaves as after `mount` if no `pending` snippet is hydrated ([[ref:sec-annex-d-ssr-pkg-front-34]]); needs: attributes that are functions of the script, and for `transformError` a boundary whose first mode is given |
 | `svelte:options` | runes mode only; needs: `customElement` output |
 | `svelte:component`, `svelte:self`, `svelte:fragment`, slots, `on:`, `let:` | needs: legacy mode, below |
 | `<style>` | the scoping of classes is a function of the source (`SvelteStyle`); needs: the scope class as an item of `class` in `attrsY`, then `AppZ.reads` covers it |
 | `$state` with values and with `raw` | covered for primitive values and arrays that are replaced; the other values are in [[ref:sec-annex-d-lean-pkg-00-front-30]]; needs: these values in the machine |
-| `$state` proxies, `$state.snapshot`, `$state.eager`, class fields | evaluated by [[ref:sec-annex-d-lean-pkg-00-front-30]] on the store of the signals; needs: this evaluation in the machine, and the effect of `$state.eager` |
-| `$derived`, `$derived.by`, assignments to a derived | expressions are covered; functions with statements are in [[ref:sec-annex-d-lean-pkg-00-front-30]]; needs: these in the machine, and a derived that is a source until its dependencies change |
+| `$state` proxies, `$state.snapshot`, `$state.eager`, class fields | evaluated by [[ref:sec-annex-d-lean-pkg-00-front-30]] on the store of the signals, with the subclasses and accessors of [[ref:sec-annex-d-lean-pkg-00-front-33]]; needs: this evaluation in the machine, and the effect of `$state.eager` |
+| `$derived`, `$derived.by`, assignments to a derived | expressions are covered; functions with statements are in [[ref:sec-annex-d-lean-pkg-00-front-30]]; assignments to a derived are in [[ref:sec-annex-d-lean-pkg-00-front-33]]; needs: both in the machine |
 | `$effect` | covered: logs, assignments, conditions, exceptions, nested effects, and a teardown function with the same statements |
-| `$effect.pre` | covered with the same statements, except for what its first run writes; needs: the creation of the content of a component after the first run of its `$effect.pre` functions ([[ref:effect.pre.init]]) |
+| `$effect.pre` | covered with the same statements; what comes after it in its component is created after its first run ([[ref:effect.pre.init]]); needs: the same for the siblings of the component |
 | nested effects, `$effect.root`, `$effect.tracking`, `$effect.pending` | nested effects and `$effect.tracking` are covered; `$effect.root` needs: roots outside of the tree of the component; `$effect.pending` needs: async |
 | `$props`, `$bindable`, `$props.id` | covered for names and `bind:`; needs: defaults, rest props, ids |
 | `$inspect`, `$inspect.trace`, `$host` | needs: effects of development mode; the host element of a custom element |
@@ -1829,7 +1828,7 @@ For this package the machine of package 00-front-26 follows the document in thre
 | context (`setContext`, `getContext`, `createContext`) | needs: a map for each instance, which `inst` hands to the instances below; no operation of the scheduler |
 | `onMount`, `onDestroy`, `untrack`, `flushSync`, `tick`, `settled` | the first three, and `flushSync()` from outside and in handlers, are covered; needs: `flushSync()` inside an effect, which is a flush inside of a flush |
 | async: `await` in the script, the template and deriveds, `fork`, `hydratable` | needs: several batches at once, each with its own values of the sources, and blockers for the effects |
-| legacy mode: `let`, `$:`, `beforeUpdate`, `afterUpdate`, `$on` | needs: the pre-effects of `$:` with writes, invalidation by identity, and the slots of [[ref:sec-annex-d-legacy-model]] |
+| legacy mode: `let`, `$:`, `beforeUpdate`, `afterUpdate`, `$on` | the values and the equality of signals ([[ref:sec-safeequals]]) are in [[ref:sec-annex-d-lean-pkg-00-front-33]]; needs: the pre-effects of `$:` with writes, invalidation by identity, and the slots of [[ref:sec-annex-d-legacy-model]] |
 
 **Values as a parameter.** [[ref:sec-annex-d-lean-pkg-00-front-30]] has the structure of the values (`Vals`), an instance with all kinds of values, and the proof that `Val` and `pv` are another one. It removes the three obstacles: a signal has a number, not a closed expression; an exception is a separate result of an evaluation; and the store counts the identities of objects. The machine still runs with `Val` and `pv`. The section lists the declarations that have to change, and has the store and the records of effects for any values.
 
@@ -1913,16 +1912,12 @@ This package extends the machine of [[ref:sec-annex-d-ssr-pkg-front-27]] and pro
 
 **Simplifications.** The two requirements stay open. The other simplifications of [[ref:sec-annex-d-ssr-pkg-front-27]] stay, but for those that its text no longer has.
 
+- [[ref:sec-annex-d-ssr-pkg-front-32]] has removed five simplifications that were listed here: the first run of a `$effect.pre`, `autofocus`, the first `update` of an action, the listeners of the window, the document and the body during a dispatch, and exceptions of a `<title>`.
 - `flushSync()` in an effect and `$effect.root` are not in the language.
 - If an exception leaves a `flushSync()` in a handler, the effects that it prevented wait for the next flush. The document drops the batch, and they run only when they are scheduled again ([[ref:sec-flushbatch]]). A generated test ends there.
 - The visits of a traversal have the order of the nodes, not that of the effect tree, in which the template effect of a fragment comes after its blocks, and the effect of a spread attribute is one of its own. This shows only in which of two exceptions comes first and in what an exception that leaves the flush has changed before.
-- The first run of a `$effect.pre` with statements comes after the creation of the content of its component, and not before it ([[ref:effect.pre.init]]). If it writes a variable that a block reads, the machine first creates the content for the old value, with its side effects, and replaces it in the next flush. The content for the old value never exists in the reference. An action whose parameter reads such a variable has a call of `update` that the reference does not make.
 - An exception that passes several deriveds before it reaches a handler or an effect gives `undefined` for the whole expression. In the reference only the inner derived is `undefined`, or the outer one keeps its old value because its owner is destroyed.
-- If a `reset()` in a handler creates `use:action={x}` after `x` was changed, the next flush calls `update`; the reference does not.
 - `heldBy` does not ask where the handler is. Exceptions in the arguments of `use:` and of an attachment with a key are left out.
-- The listeners of the window, the document and the body are those from the start of the dispatch. In the host a listener that a `reset()` or a `flushSync()` in a handler adds to the body is called when the event gets there, and one that they remove is not.
-- The focus goes once for each flush to the first new element with `autofocus` in the document, also if this element is in a pending clause that a task has created after another such element.
-- An exception of the expression of a `<title>` leaves the creation of the content. In the reference the title is set by an effect, so the content is there until the next flush.
 - The generator avoids two defects of the reference with effects that write what they read or whose teardown functions run twice ([[ref:sec-annex-f-self-invalidation-dropped]] and the entries next to it), and deriveds that can throw in tables of classes and spread attributes, whose items JavaScript evaluates all.
 - Two runs of a component make different arrays for a `{#key}` with an array literal, so `agree` is false for them; the generator accepts this only for such components.
 
@@ -1969,3 +1964,75 @@ This package extends the machine of [[ref:sec-annex-d-ssr-pkg-front-27]] and pro
 **Commands.** `read-joined` takes a component of the joined language and operations, and gives both traces, the parsed output, `reads`, and whether `BackZ` holds. `hydrate-run` takes a component of package 00-front-25 and operations, and optionally the component with the values of the server, other HTML, HTML before the end marker, edits of the target, and `recover`. It gives `steady`, what the attempt did, the warnings, the error, the document with the elements that are kept, and the steps after it.
 
 **Generated tests.** Chosen components: attachments and actions on elements without content; `{@html}`, element names and `textarea` contents that depend on state, in blocks and boundaries; strings for the rules of the parser, once for all three modes and once for the client; `hydrate` on the server output, with trailing nodes, on other HTML and on an empty target, with and without `recover`; the order of the warnings of an attempt that is given up, in development mode; and over the output for other props. 8 random components of the joined language and 3 random components that are each hydrated with four sets of props over the output for one of them.
+
+## Whole components: the first run of `$effect.pre`, exceptions during a creation, and the focus (package 00-front-32) {#sec-annex-d-ssr-pkg-front-32}
+
+This package corrects the machine of [[ref:sec-annex-d-ssr-pkg-front-27]] and [[ref:sec-annex-d-ssr-pkg-front-29]] in five points in which it did not follow the document. The changes are in the modules of packages 00-front-22 to 00-front-29, whose theorems all hold for the changed machine. `SvelteSSR/Pkg00Front32.lean` has the new theorems. The language and the commands stay as they are.
+
+**What changed.**
+
+- `Yx.prog` with a rest, `prgRest`, `frontE`: what a component has after a `$effect.pre` with statements - the statements behind it and the template - is in a block that a cell of the effect selects. The cell is empty when the component is created, so nothing of this part exists before the function has run.
+- `W.create`: after the first run of the function the cell is set, and the part is created with the values that the function has written ([[ref:effect.pre.init]], [[ref:sec-instantiatecomponent]]). It gets the version of the branch around the component (`reborn`), so that its listeners and its head content stand before those of what follows. In the program of a hydration the part is there from the start, for the nodes of the server; it is made again, and its effects from before do not run (`W.early`). The mark of the effect says whether there is such a part (`Prg.staged`); without one the program does not ask whether it is hydrated.
+- `W.contentStops`, `W.newStops`, `outward`, `fall`, `close`: an exception during a creation destroys the effects that are being created from the inside out ([[ref:sec-createeffect]]), first those within the branch or the component in which it was thrown. If no boundary takes it, all that is new is destroyed (`W.base`), and an effect whose function has not run has no teardown function (`W.ahead`).
+- `W.asks`, `W.give`, `Task.focus`: a new element with a truthy `autofocus` queues a task, which gives it the focus if it is in the document, can have it, and no element of the document has it ([[ref:attr.runtime.autofocus]]).
+- `W.shows`: the task that replaces a pending snippet found by hydration runs before those for the focus of what comes after the boundary, in the order of the creation.
+- `liveFns`, `runGsZ`: when an event reaches the window, the document or the body, it calls the listeners that are there then, and not one that a function before it has removed.
+- `seenEvs` with `startLabel`: a change of the parameter of an action calls `update` only after the action was called ([[ref:use.update]]).
+- `Yz.title`: the expression of a `<title>` has no guard in the creation; an effect evaluates it, and its exception is one of this effect ([[ref:svelte-head.title.client]]).
+- `Sto.syncFast` with the theorem `sync_fast` (`@[csimp]`): the lists of [[Reactions]] are computed with a hash table. The definition in the theorems is the old one.
+
+**Theorems** ([[ref:conformance.runtime.client]]).
+
+- `rest_waits`: for the program that the translation makes of any part behind a `$effect.pre`, at every place and in every state, if the variable of the first run is `undefined`, the creation has no side effect, writes nothing and gives no node. `create_once`: when the variable is set, a later run of the function creates nothing of this part. `rest_shown`: what the source shows of this part is nothing before the first run and all of it afterwards; with `client_all_z` this is the document after each flush.
+- `outward_once`, `outward_inside`: the teardown functions that an exception runs are those of all destroyed effects, each once, and for every `d` those of the effects within at least `d` of the scopes that the exception leaves come before the others.
+- `give_focus`: the task moves the focus exactly if no element of the document has it and the element can have it. `give_first`: of several elements the first one that can have the focus keeps it, whatever tasks follow. `asks_waits`: the creation itself does not move the focus.
+- `title_later`: on the client the translation of a `<title>` has no expression that can throw in the creation; on the server its text has the guard. `title_run`: if the exception ends the function of the effect, the function has set no title; otherwise it sets the title to the text of its value. `title_unset`: if no boundary around the element is able to handle errors, the run of the effect ends with the exception, which leaves the flush, and `document.title` is unchanged ([[ref:svelte-head.title.client]]). These two are in `SvelteSSR/Pkg00Front32Title.lean`.
+- `client_event_source_z` (`SvelteSSR/Pkg00Front27Hand.lean`) now says for the window, the document and the body that in every state of the machine their listeners are functions of the source (`live_from`), and that the dispatch calls those of the state in which the event arrives.
+
+`SvelteSSR/Pkg00Front32Examples.lean` shows that the hypotheses can hold and runs a component for each point.
+
+**Simplifications.** The two requirements stay open. The simplifications of [[ref:sec-annex-d-ssr-pkg-front-29]] stay, but for those that its text no longer has.
+
+- The part that waits for a `$effect.pre` is that of its own component. What a parent has after the component is created before the function runs; it shows the new value after the next flush.
+- If a `$effect.pre` changes what the server has rendered, hydration has a mismatch in the document ([[ref:sec-hydration-mismatch]]). The machine makes the content again and has none. A generated test for this case does not hydrate.
+- RunEagerBlocks runs an `{#await}` that a user effect has marked before the other blocks.
+- A write by the teardown function of a nested effect during the traversal is in the document that an attachment of the same flush sees; in the reference it is there after the next batch.
+- `Exp.cat` gives the empty String for `undefined`, also where JavaScript evaluates a template literal with other text.
+- That the function of a `$effect.pre` has run once before `W.create` creates the part behind it, and that `update` is not called before the action, are in the definitions and the tests; no theorem states them.
+- When an error boundary handles the exception of the expression of a title, the model does not set `document.title`. The document allows this, and that the title is set with the empty String for the expression ([[ref:svelte-head.title.client]], Annex E). The generated test does not compare the title after such an exception.
+
+**Generated tests.** `tools/lean-packages/00-front-32.js` writes `90-formal-pkg-00-front-32`: 10 chosen components for the points above and 24 random ones, on the server, after `mount` and after hydration, compared as in [[ref:sec-annex-d-ssr-pkg-front-29]]. The driver compares the whole log of each step; the case in which a shorter log was accepted is gone. A longer search (`FUZZ`, `SEED`) compared 1500 more random components with the changed machine, on the server, after `mount` and after hydration. It found eight differences: four are hydrations after a `$effect.pre` that changes what the server has rendered, two are cases of which of two exceptions of one creation comes first (the order of template effects, [[ref:sec-annex-d-ssr-pkg-front-29]]), one is an exception of a derived that only the condition of an attachment reads, which the server does not evaluate and the machine does, and one was an error of the order of tasks after hydration, which is corrected (`W.shows`). After this correction 200 further random components gave no difference.
+
+## Whole components: hydration is mount (package 00-front-34) {#sec-annex-d-ssr-pkg-front-34}
+
+The modules `SvelteSSR.Pkg00Front34*` compare a hydrated component of the joined language ([[ref:sec-annex-d-ssr-pkg-front-27]]) with the mounted one ([[ref:conformance.profile.hydration]]). The earlier theorems compare it with a program that starts with its pending clauses, or need that the expressions have the same values in both (`agree`).
+
+**Definitions.**
+
+- `hydrateH`, `beginH`: `hydrate` on the nodes of the server output. The flag of hydration is on while the content is claimed and what follows from its side effects is done, and is then switched off without a write ([[ref:sec-hydrateroot]]). `Pkg00Front26.begin` writes the variable of the model that holds the flag; this gives all later signals other versions than after `mount`, although no document can show it.
+- `runH`: `hydrateH` on what the HTML parser of [[ref:sec-annex-d-ssr-pkg-front-28]] makes of two strings, then the operations.
+- `AppZ.free`: the source has no `{#await}`, no boundary with a `pending` snippet, and no `$effect.pre` with statements before other content of its component ([[ref:sec-annex-d-ssr-pkg-front-32]]). `AppZ.calm`: the source may have them, but the creation of the component for its props reaches no such `$effect.pre`, no boundary with a `pending` snippet and no `{#await}` with a thenable, throws nothing, and runs no effect with statements at once. An `{#await}` whose value is no thenable may be reached (`seeE`, `hush`). `AppZ.alike` is one of the two.
+- `W.off`, `Rel`: two machines that are equal but for the value of the flag, with a tree that does not name it.
+
+**Theorems.**
+
+- `hydrate_is_mount`: if the parser reads the output of `render` back (`BackZ`) and `AppZ.alike` holds, `hydrate` succeeds, and for all operations the states and the traces are those of `mount`: side effects in order, from the script on, nodes, properties, head, title, focus and exceptions ([[ref:conformance.profile.hydration]]).
+- `hydrate_is_mount_source`: the same with conditions on the source only, `AppZ.reads` and `AppZ.free`.
+- `hydrated_mount`: the machine after `hydrate` equals the machine after `mount`. `hydrated_eq`: `hydrate` succeeds for every component of the language.
+- `inst_off`, `inst_see`, `stp_off`: the creation of content, and a visit of an effect, do not depend on the flag, if the template does not name it, or if no expression that is evaluated names it.
+- `absorb_rel`: neither does what follows from side effects: exceptions, boundaries, nested effects. `absorb_still`: the same if the tree names the flag, but the side effects are only logs and the first runs of `{#await}` blocks with values that are no thenables.
+
+**Where the two differ.** A component that creates an `{#await}` with a thenable, or a boundary with a `pending` snippet, while it is hydrated has another start by [[ref:await.hydrate.pending]] and [[ref:svelte-boundary.hydrate.pending]]: the pending content is in the document at once, and its effects run, while `mount` shows the clause at the next `flushSync()` or in a microtask, and never creates the snippet of a boundary whose content waits for nothing. `Pkg00Front34Examples.lean` has one component for each, for which the conclusion of the theorem is false. This is the exception that [[ref:conformance.profile.hydration]] itself makes for these requirements. For all other components no difference is allowed.
+
+**Simplifications.** The theorems do not close the requirement.
+
+- `AppZ.alike` refuses a component whose creation reaches a `$effect.pre` with statements that has other content of the component behind it. The program that hydration runs claims this content first and makes it again after the function has run (`W.create`), so the machine after `hydrate` is not equal to the one after `mount`: the signals have other versions. No difference is allowed for such a component; the tests compare each of the two runs with the reference, and `Pkg00Front34Examples.lean` has one for which both show the same. To make this a theorem, the relation between the two machines has to say that they agree up to the versions, as `agree` does ([[ref:sec-annex-d-ssr-pkg-front-27]]).
+- `AppZ.alike` refuses some components for which no difference is allowed: an exception, or an effect with statements that runs at once, while a component is created whose source has an `{#await}` or a `pending` snippet, but which reaches no thenable and no such snippet. The generated tests compare each of the two runs of such a component with the reference, and do not decide whether a difference between them is one of those above.
+- The theorems compare what a document shows and logs. That `hydrate` keeps the nodes of the target ([[ref:api.hydrate.interactive]]) is not in them, and the generated tests do not check it.
+- `beginH` shows the content of boundaries later only if the component is not `free`; a component that is `free` has no boundary with a `pending` snippet.
+- The target has the nodes of the server output for the same props. Other targets are in [[ref:sec-annex-d-ssr-pkg-front-31]], for a smaller language.
+- The language is that of [[ref:sec-annex-d-ssr-pkg-front-27]], with its table of what is missing.
+
+**Command.** `hydrate-joined` takes a component and operations and gives the traces after `mount` and after `hydrate` (`runH`), the server output, and whether `reads`, `same` (`BackZ`), `free` and `alike` hold.
+
+**Generated tests.** `tools/lean-packages/00-front-34.js` writes `90-formal-pkg-00-front-34`: a component with exceptions, writes of effects and bindings that creates `{#await}` and `pending` content only after hydration, one that hydrates such content, one that hydrates `{#await}` blocks with values that are no thenables and later gives them promises, and 6 random ones. If `alike` holds, a test has one trace for `mount` and `hydrate`. A longer search (`FUZZ`, `SEED`) compared 1200 more random components with `svelte@5.59.2` and found no difference between `mount` and `hydrate` that the model does not have, and three between the machine and the reference: two where a `reset()` in a handler adds or removes a listener of the body or the window, and one in which element with `autofocus` gets the focus. [[ref:sec-annex-d-ssr-pkg-front-32]] corrects both. A second search with other seeds compared 150 components and found no difference. Both searches used the machine from before [[ref:sec-annex-d-ssr-pkg-front-32]]. With the present one 200 further components gave no difference.

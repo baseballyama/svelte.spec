@@ -413,7 +413,7 @@ theorem syncH_mv (w : W) : Moves true w (syncH w) := by
 
 theorem fire_mv (z : StZ) (e : Event) : Moves true z.w (fireZ z e).w :=
   fireZ_kept (P := fun w => Moves true z.w w) ⟨fun a w h => .back (act_mv a w) h, fun _ h => .same h rfl, fun b v w h =>
-    .back (alone_mv (fun w' => .back (ensure_mv _) (catches_mv (after_mv false .out) .out w.t [] b v w')) w) h, fun w h => .back (alone_mv syncH_mv w) h⟩ z e (.keep rfl)
+    .back (alone_mv (fun w' => .back (ensure_mv _) (catches_mv (after_mv false .out) .out w.t [] none b v w')) w) h, fun w h => .back (alone_mv syncH_mv w) h⟩ z e (.keep rfl)
 
 /-- A promise is settled: its callbacks are queued, in the order in which they were registered. The first outcome stays. -/
 theorem settle_ok (n : Nat) (ok : Bool) (v : Val) {w : W} (h : Prom w) (hn : w.halt = none) :

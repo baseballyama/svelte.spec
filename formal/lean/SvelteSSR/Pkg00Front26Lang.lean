@@ -51,7 +51,8 @@ abbrev throwE (e : Exp) : Exp := .un .throw e
       variables; a call of the reset function is an assignment to it;
     * `prog pre code td kids`: `$effect` or `$effect.pre` (`pre`), without a node. `code` are the statements of its function, `td` those of the function that
       it returns, with the jumps of handlers (`encL` of package 00-front-25); an assignment to the variable number `i` after those of the
-      scope creates the nested effect `kids[i]`. -/
+      scope creates the nested effect `kids[i]`. `rest` is what the component creates after a `$effect.pre`: the statements behind it and the
+      template. It is created when the function has had its first run (effect.pre.init). -/
 inductive Yx where
   | text (e : Exp)
   | html (ns : Ns) (e : Exp)
@@ -67,7 +68,7 @@ inductive Yx where
   | comp (props : List (Exp × Bool)) (script : List Stmt) (body : List Yx)
   | await (e : Exp) (pend tn ct : List Yx) (has : Bool)
   | boundary (kids : List Yx) (onerror : Option (List Act)) (hasF : Bool) (failed : List Yx) (hasP : Bool) (pending : List Yx)
-  | prog (pre : Bool) (code td : List Act) (kids : List Yx)
+  | prog (pre : Bool) (code td : List Act) (kids rest : List Yx)
 deriving Repr, Inhabited
 
 /-- A component as it is given to `mount`, `render` and `hydrate`. -/
@@ -106,6 +107,11 @@ def readL : Nat := 4294967290
 def ownM : Nat := 4294967291
 /-- The effect that evaluates the condition of a handler next to a spread attribute, and the label of what it logs. -/
 def latchL : Nat := 4294967292
+/-- An element with `autofocus` was created: its value. -/
+def focusL : Nat := 4294967297
+
+/-- The name of a `<title>` in `<svelte:head>` (`titleTag` of package 00-front-25). -/
+def lateTag : String := " title"
 
 /-! ## Expressions -/
 
@@ -312,10 +318,14 @@ def bndScript (h m : Nat) (onerror : Option (List Act)) (hasF hasP : Bool) : Lis
 def bndBody (m : Nat) (k f p : List Sx) : List Sx := [.ifb (isN m 0) k [.ifb (isN m 2) f [.ifb (isN m 3) p []]]]
 
 /-- The script of a `prog` with `nk` nested effects in a scope with `m` variables: the cells (one that nothing writes, one that says whether there is a
-    teardown function, one for each nested effect, one for each statement), and the mark with the statements. -/
-def prgScript (m nk : Nat) (code td : List Act) : List Stmt :=
-  List.replicate (2 + nk + code.length) (.state (.lit .undef)) ++
-    [.eff .destroy prgM (.set m (.lit .undef) :: .log nk (.lit .undef) :: .log code.length (.lit .undef) :: (code ++ td)) false]
+    teardown function, one for each nested effect, one for each statement, one that says whether `rest` is there: `undefined` until the first run is over, then 1; 3 for the
+    content that hydration found, `h` says that the program is hydrated). Only if there is something behind the effect (`staged`) does the program ask whether it is hydrated. -/
+def prgScript (h nk : Nat) (code : List Act) (staged : Bool) : List Stmt :=
+  List.replicate (2 + nk + code.length) (.state (.lit .undef)) ++ [.state (if staged then .cond (.var h) (.lit (.num 3)) (.lit .undef) else .lit .undef)]
+
+/-- The mark of a `prog` with the statements, an instance of its own: its teardown function runs after the nested effects are destroyed and before what the component has created later. -/
+def prgMark (m nk : Nat) (code td : List Act) (staged : Bool) : Sx :=
+  .comp [] [.eff .destroy prgM (.set m (.lit .undef) :: .log nk (.lit .undef) :: .log code.length (.lit (if staged then .bool true else .undef)) :: (code ++ td)) false] []
 
 /-- What the effect of a `prog` reads: the expressions of the statements that its last run evaluated, whose cells are from the variable `c` on. The value of an
     assignment is read in `untrack`. -/
@@ -329,9 +339,13 @@ def prgKids (c : Nat) : List Sx → List Sx
   | [] => []
   | k :: ks => .ifb (isN c 1) [k] [] :: prgKids (c + 1) ks
 
+/-- What a component creates after the `$effect.pre`, in a block that is there if the cell `c` is not `undefined`. -/
+def prgRest (c : Nat) (rest : List Sx) : List Sx := if rest.isEmpty then [] else [.ifb (.eq (.var c) (.cond (.var c) (.var c) (.lit (.prom Pkg00Front22.restP)))) rest []]
+
 /-- The content of a `prog`. -/
-def prgBody (m : Nat) (pre : Bool) (code : List Act) (kids : List Sx) : List Sx :=
-  .comp [] [.eff (if pre then .pre else .user) readL (prgReads (m + 2 + kids.length) code) false] [] :: prgKids (m + 2) kids
+def prgBody (m : Nat) (pre : Bool) (code td : List Act) (kids rest : List Sx) : List Sx :=
+  .comp [] [.eff (if pre then .pre else .user) readL (prgReads (m + 2 + kids.length) code) false] [] ::
+    (prgKids (m + 2) kids ++ prgMark m kids.length code td (!rest.isEmpty) :: prgRest (m + 2 + kids.length + code.length) rest)
 
 /-- The value that marks the variable of a `{#key}` whose expression makes a new array. -/
 def freshP : Nat := 4294967290
@@ -349,6 +363,8 @@ def low (c : Cx) (r : Rho) (m : Nat) : Yx → Sx × List Exp
   | .html ns e => (withB (er r e).toList (.html ns (vl r e)), [])
   | .el tag as click hooks kids =>
     let k := lowL c r m kids
+    -- the text of a `<title>` is set in an effect, which has a guard of its own (svelte-head.title.client)
+    let k := if tag.name = lateTag && !c.srv then (k.1, []) else k
     let n : Sx := .el tag (as.map (atMap (vl r))) (lowHnds r click) (lowHooks r hooks) k.1
     if c.srv then (withB (atErs r as) n, k.2) else (n, atErs r as ++ k.2)
   | .dyn ns e as click hooks kids =>
@@ -403,11 +419,12 @@ def low (c : Cx) (r : Rho) (m : Nat) : Yx → Sx × List Exp
     let p := lowL c r (m + 3) pending
     (.comp [] (bndScript c.h m (onerror.map (lowFn (r ++ [⟨m + 1, none⟩, ⟨m + 2, none⟩]))) hasF hasP)
       (bndBody m (k.1 ++ withT k.2) (f.1 ++ withT f.2) (p.1 ++ withT p.2)), [])
-  | .prog pre code td kids =>
+  | .prog pre code td kids rest =>
     let r' := r ++ (List.range kids.length).map fun i => ⟨m + 2 + i, none⟩
     let code := lowFn r' code
-    let k := lowL c r (m + 2 + kids.length + code.length) kids
-    (.comp [] (prgScript m kids.length code (lowFn r' td)) (prgBody m pre code k.1), [])
+    let k := lowL c r (m + 3 + kids.length + code.length) kids
+    let x := lowL c r (m + 3 + kids.length + code.length) rest
+    (.comp [] (prgScript c.h kids.length code !(x.1 ++ withT x.2).isEmpty) (prgBody m pre code (lowFn r' td) k.1 (x.1 ++ withT x.2)), [])
 
 /-- `low` of the nodes of a fragment. -/
 def lowL (c : Cx) (r : Rho) (m : Nat) : List Yx → List Sx × List Exp

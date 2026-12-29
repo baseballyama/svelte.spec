@@ -663,3 +663,18 @@ import SvelteReactivity.Pkg05DerivedEffects05Examples
 
 /-- info: 'SvelteReactivity.Pkg05DerivedEffects05.field_init_is_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.field_init_is_lazy
+
+/-- info: 'SvelteReactivity.Pkg05DerivedEffects05.var_read' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.var_read
+
+/-- info: 'SvelteReactivity.Pkg05DerivedEffects05.var_write' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.var_write
+
+/-- info: 'SvelteReactivity.Pkg05DerivedEffects05.logical_short' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.logical_short
+
+/-- info: 'SvelteReactivity.Pkg05DerivedEffects05.logical_takes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.logical_takes
+
+/-- info: 'SvelteReactivity.Pkg05DerivedEffects05.logical_unsafe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg05DerivedEffects05.logical_unsafe

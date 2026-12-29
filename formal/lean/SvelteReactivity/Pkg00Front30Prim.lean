@@ -5,8 +5,8 @@
   and `NaN` is the same as `NaN`. `===` is `Prim.strictEq`. The arithmetic is that of the `Float` of Lean, and no theorem says more
   about it than that it is a function.
 
-  Simplifications: a String is a list of Unicode scalar values, so there are no lone surrogates and `length` counts scalar values. Numbers in
-  Strings are decimal (no hexadecimal, no exponent). `%` is exact when the quotient is below 2^53. No bitwise operators.
+  Simplifications: a String is a list of Unicode scalar values, so there are no lone surrogates and `length` counts scalar values. `%` is exact when the
+  quotient is below 2^53.
 
   Clause references: sec-reactivity-equality, sec-strictequals.
 -/
@@ -51,11 +51,13 @@ def Num.trunc (n : Num) : Nat :=
   let (m, e) := n.parts
   if e ≥ 0 then m * 2 ^ e.toNat else m / 2 ^ (-e).toNat
 
-/-- `p` digits of `m * 2 ^ e` (rounded) and the position of the point, when `10 ^ (k - 1) ≤ m * 2 ^ e < 10 ^ k`. -/
+/-- `p` digits of `m * 2 ^ e` (rounded, and to the even digit if both are as close, as ECMA-262 recommends) and the position of the point, when `10 ^ (k - 1) ≤ m * 2 ^ e < 10 ^ k`. -/
 def digits (m : Nat) (e k : Int) (p : Nat) : Nat :=
   let num := m * 2 ^ e.toNat * 10 ^ ((p : Int) - k).toNat
   let den := 2 ^ (-e).toNat * 10 ^ (k - (p : Int)).toNat
-  (2 * num + den) / (2 * den)
+  let d := num / den
+  let r := 2 * (num % den)
+  if r < den ∨ (r = den ∧ d % 2 = 0) then d else d + 1
 
 /-- The least `k` from `k0` with `m * 2 ^ e < 10 ^ k`. -/
 def pointFrom (m : Nat) (e : Int) : Nat → Int → Int
@@ -127,19 +129,48 @@ def Prim.toStr : Prim → Option String
   | .str s => some s
   | .sym _ => none
 
-/-- StringToNumber (ECMA-262 7.1.4.1.1) for decimal numbers. -/
+/-- WhiteSpace and LineTerminator (ECMA-262 12.2, 12.3), which StringToNumber skips at both ends. -/
+def isWs (c : Char) : Bool :=
+  let n := c.toNat
+  (9 ≤ n && n ≤ 13) || n = 32 || n = 0xA0 || n = 0x1680 || (0x2000 ≤ n && n ≤ 0x200A) || n = 0x2028 || n = 0x2029 || n = 0x202F || n = 0x205F || n = 0x3000 || n = 0xFEFF
+
+/-- The value of digits in a base, `none` if one is not of the base or there is none. -/
+def natIn (base : Nat) (cs : List Char) : Option Nat :=
+  if cs.isEmpty then none else cs.foldl (fun acc c => acc.bind fun n =>
+    let d := if c.isDigit then c.toNat - 48 else if 'a' ≤ c ∧ c ≤ 'f' then c.toNat - 87 else if 'A' ≤ c ∧ c ≤ 'F' then c.toNat - 55 else 99
+    if d < base then some (base * n + d) else none) (some 0)
+
+/-- StrUnsignedDecimalLiteral: digits, a fraction, and an exponent, or `Infinity`. -/
+def decNum (cs : List Char) : Option Float :=
+  if cs = "Infinity".toList then some (1.0 / 0.0) else
+    let i := cs.takeWhile (·.isDigit)
+    let r := cs.dropWhile (·.isDigit)
+    let (f, r) := match r with | '.' :: r => (r.takeWhile (·.isDigit), r.dropWhile (·.isDigit)) | r => ([], r)
+    let ex : Option Int := match r with
+      | [] => some 0
+      | e :: r => if e ≠ 'e' ∧ e ≠ 'E' then none else match r with
+        | '-' :: r => (natIn 10 r).map fun n => -(n : Int)
+        | '+' :: r => (natIn 10 r).map fun n => (n : Int)
+        | r => (natIn 10 r).map fun n => (n : Int)
+    match natIn 10 (i ++ f), ex with
+    -- beyond these exponents the value is 0 or Infinity, whatever the digits are
+    | some m, some x =>
+      let x := x - (f.length : Int)
+      if m = 0 then some 0 else if x > 400 then some (1.0 / 0.0) else if x + (i ++ f).length < -400 then some 0 else some (Float.ofScientific m (x < 0) x.natAbs)
+    | _, _ => none
+
+/-- StringToNumber (ECMA-262 7.1.4.1.1): every StringNumericLiteral. -/
 def strNum (s : String) : Num :=
-  let t := s.trimAscii.toString
-  let (neg, u) := match t.toList with | '-' :: r => (true, r) | '+' :: r => (false, r) | r => (false, r)
-  let i := u.takeWhile (·.isDigit)
-  let r := u.dropWhile (·.isDigit)
-  let val := fun (cs : List Char) => cs.foldl (fun n c => 10 * n + (c.toNat - 48)) 0
-  if t.isEmpty then .of 0 else
-    let abs := match r with
-      | [] => if i.isEmpty then none else some (Float.ofScientific (val i) false 0)
-      | '.' :: f => if f.all (·.isDigit) && !(i.isEmpty && f.isEmpty) then some (Float.ofScientific (val (i ++ f)) true f.length) else none
-      | _ => none
-    match abs with
+  let t := ((s.toList.dropWhile isWs).reverse.dropWhile isWs).reverse
+  let whole := fun (b : Nat) (r : List Char) => match natIn b r with | some n => .of (Float.ofNat n) | none => ⟨nanBits⟩
+  match t with
+  | [] => .of 0
+  | '0' :: 'x' :: r | '0' :: 'X' :: r => whole 16 r
+  | '0' :: 'o' :: r | '0' :: 'O' :: r => whole 8 r
+  | '0' :: 'b' :: r | '0' :: 'B' :: r => whole 2 r
+  | t =>
+    let (neg, u) := match t with | '-' :: r => (true, r) | '+' :: r => (false, r) | r => (false, r)
+    match decNum u with
     | some x => .of (if neg then -x else x)
     | none => ⟨nanBits⟩
 
@@ -177,6 +208,48 @@ def fmod (a b : Num) : Num :=
     let x := (Float.ofNat r) * Float.pow 2 (Float.ofInt g)
     .of (if a.neg then -x else x)
 
+/-- ToInt32 of a Number that is already converted to 32 bits. -/
+def i32 (n : Nat) : Int := if n < 2147483648 then n else (n : Int) - 4294967296
+
+/-- The bitwise operators on Numbers (ECMA-262 6.1.6.1.9 to 6.1.6.1.19), on 32 bits. -/
+def bitN (op : String) (m n : Num) : Option Num :=
+  let a := (Prim.num m).toU32
+  let b := (Prim.num n).toU32
+  let k := b % 32
+  let int := fun (x : Int) => some (Num.of (Float.ofInt x))
+  match op with
+  | "&" => int (i32 (a &&& b))
+  | "|" => int (i32 (a ||| b))
+  | "^" => int (i32 (a ^^^ b))
+  | "<<" => int (i32 (a * 2 ^ k % 4294967296))
+  | ">>" => int ((i32 a) / (2 ^ k : Nat))
+  | ">>>" => int ((a / 2 ^ k : Nat) : Int)
+  | _ => none
+
+/-- Number::exponentiate (ECMA-262 6.1.6.1.3): not that of C for an infinite exponent of 1 and -1. -/
+def powN (m n : Num) : Num :=
+  if n.isNaN then ⟨nanBits⟩ else if n.isZero then .of 1 else if n.isInf && (m.fl == 1 || m.fl == -1) then ⟨nanBits⟩ else .of (Float.pow m.fl n.fl)
+
+/-- The number of binary digits. -/
+def bitsOf (n : Nat) : Nat := if n = 0 then 0 else n.log2 + 1
+
+/-- The bitwise operators, the shifts and `**` on BigInts (ECMA-262 6.1.6.2), with as many bits as both operands need. A String for a RangeError. -/
+def bitB (op : String) (m n : Int) : Option (Except String Int) :=
+  let w := max (bitsOf m.natAbs) (bitsOf n.natAbs) + 1
+  let two := (2 ^ w : Nat)
+  let lift := fun (f : Nat → Nat → Nat) =>
+    let r := f (m % (two : Int)).toNat (n % (two : Int)).toNat
+    some (.ok (if r < 2 ^ (w - 1) then (r : Int) else (r : Int) - two))
+  let shl := fun (k : Int) => if k ≥ 0 then m * (2 ^ k.toNat : Nat) else m / (2 ^ (-k).toNat : Nat)
+  match op with
+  | "&" => lift (· &&& ·)
+  | "|" => lift (· ||| ·)
+  | "^" => lift (· ^^^ ·)
+  | "<<" => some (.ok (shl n))
+  | ">>" => some (.ok (shl (-n)))
+  | "**" => some (if n < 0 then .error "Exponent must be non-negative" else .ok (m ^ n.toNat))
+  | _ => none
+
 /-- The binary operators on primitives (ECMA-262 13.15.3) except `===`: a String for a TypeError. -/
 def binP (op : String) (a b : Prim) : Except String Prim :=
   let cmp := fun (lt eq : Bool) (nan : Bool) => match op with
@@ -198,9 +271,11 @@ def binP (op : String) (a b : Prim) : Except String Prim :=
     | "*" => pure (.big (m * n))
     | "/" => if n = 0 then .error "Division by zero" else pure (.big (m.tdiv n))
     | "%" => if n = 0 then .error "Division by zero" else pure (.big (m.tmod n))
-    | _ => match cmp (m < n) (m == n) false with
-      | some r => pure (.bool r)
-      | none => .error "operator"
+    | _ => match bitB op m n with
+      | some r => r.map .big
+      | none => match cmp (m < n) (m == n) false with
+        | some r => pure (.bool r)
+        | none => .error "operator"
   | _, a, b => match op, a, b with
     | _, .big m, b => match b.toNum with
       | some n => let r := bigCmp m n; match cmp r.1 r.2 n.isNaN with
@@ -225,7 +300,22 @@ where
     | "*" => pure (.num (.of (m.fl * n.fl)))
     | "/" => pure (.num (.of (m.fl / n.fl)))
     | "%" => pure (.num (fmod m n))
-    | _ => .error "operator"
+    | "**" => pure (.num (powN m n))
+    | _ => match bitN op m n with
+      | some r => pure (.num r)
+      | none => .error "operator"
+
+/-- IsLooselyEqual of primitives other than `null` (ECMA-262 7.2.14). -/
+def Prim.looseEq : Prim → Prim → Bool
+  | .null, .null => true
+  | .null, _ | _, .null => false
+  | .sym a, .sym b => a == b
+  | .sym _, _ | _, .sym _ => false
+  | .str a, .str b => a == b
+  | .big a, .big b => a == b
+  | .big a, b => match b.toNum with | some n => (bigCmp a n).2 | none => false
+  | a, .big b => match a.toNum with | some n => (bigCmp b n).2 | none => false
+  | a, b => match a.toNum, b.toNum with | some m, some n => m.fl == n.fl | _, _ => false
 
 /-- The primitives as the oracle of the model of state proxies (`StateExtCore.lean`). -/
 def O : POracle Prim where

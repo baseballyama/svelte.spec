@@ -123,17 +123,17 @@ structure Worlds (C : Type) where
 /-- How the world can change at a read of `s`: by evaluations of deriveds, and not at all if `s` is a source. -/
 def Worlds.At {C : Type} (W : Worlds C) (s : Nat) (a b : C) : Prop := W.later a b ∧ W.good b ∧ (W.der a s = none → b = a)
 
-/-- The program writes nothing but the world, which grows; it reads signals that exist; and at its end no object that was there at the
-    start (`c0`) has changed. This is what a derived and an expression of a template do (sec-checkmutation), whatever values the signals have. -/
+/-- The program writes nothing but the world, which grows; it reads signals that exist; and no object that was there at the
+    start (`c0`) has changed, neither in a world that it writes nor at its end. This is what a derived and an expression of a template do (sec-checkmutation), whatever values the signals have. -/
 def Calm {C α : Type} (W : Worlds C) (c0 : C) : C → Prg C α → Prop
   | c, .ret _ => W.later c0 c ∧ W.good c
   | c, .get s k => s ≠ 0 ∧ W.known c s ∧ ∀ v c', W.At s c c' → Calm W c0 c' (k v)
   | c, .peek s k => (s = 0 → Calm W c0 c (k c)) ∧ (s ≠ 0 → W.known c s ∧ ∀ v c', W.At s c c' → Calm W c0 c' (k v))
-  | c, .set s v k => s = 0 ∧ W.grow c v ∧ W.good v ∧ Calm W c0 v k
+  | c, .set s v k => s = 0 ∧ W.grow c v ∧ W.good v ∧ W.later c0 v ∧ Calm W c0 v k
 
 /-- What a machine for components needs of the values (sec-reactivity-equality).
     * `C` is what a signal holds, `V` a value of an expression, `X` an exception; `hold` is the content of a signal with a value;
-    * `same` is [[Equals]] of a signal (sec-strictequals; for a signal with another equality sec-safeequals);
+    * `same s` is [[Equals]] of the signal `s` (sec-strictequals, sec-safeequals): each signal has its own;
     * `unchanged` tells whether a block with one content keeps it (`{#key}`, key.change), and `keyed` whether two keys of an each
       block are the same (each.key.duplicate: SameValueZero, as in a `Map`);
     * `eval` evaluates a closed expression; `text`, `attr` and `items` are the conversions for an expression tag
@@ -145,7 +145,8 @@ structure Vals (C : Type) extends Worlds C where
   X : Type
   Code : Type
   hold : V → C
-  same : C → C → Bool
+  /-- The equality of the signal: StrictEquals, SafeEquals in legacy mode, or that of a declaration. -/
+  same : Nat → C → C → Bool
   truthy : V → Bool
   unchanged : V → V → Bool
   keyed : V → V → Bool
@@ -158,14 +159,14 @@ structure Vals (C : Type) extends Worlds C where
   text_calm : ∀ {c} v, good c → Calm toWorlds c c (text v)
   attr_calm : ∀ {c} v, good c → Calm toWorlds c c (attr v)
   items_calm : ∀ {c} v, good c → Calm toWorlds c c (items v)
-  near_truthy : ∀ a b, same (hold a) (hold b) = true → truthy a = truthy b
-  near_text : ∀ a b, same (hold a) (hold b) = true → text a = text b
-  near_attr : ∀ a b, same (hold a) (hold b) = true → attr a = attr b
-  near_items : ∀ a b, same (hold a) (hold b) = true → items a = items b
-  near_key : ∀ a b, same (hold a) (hold b) = true → unchanged a b = true ∧ keyed a b = true
+  near_truthy : ∀ s a b, same s (hold a) (hold b) = true → truthy a = truthy b
+  near_text : ∀ s a b, same s (hold a) (hold b) = true → text a = text b
+  near_attr : ∀ s a b, same s (hold a) (hold b) = true → attr a = attr b
+  near_items : ∀ s a b, same s (hold a) (hold b) = true → items a = items b
+  near_key : ∀ s a b, same s (hold a) (hold b) = true → unchanged a b = true ∧ keyed a b = true
 
 /-- The contents are the same, or [[Equals]] says so. -/
-def Vals.Near {C : Type} (K : Vals C) (a b : C) : Prop := a = b ∨ K.same a b = true
+def Vals.Near {C : Type} (K : Vals C) (s : Nat) (a b : C) : Prop := a = b ∨ K.same s a b = true
 
 theorem Calm.said {C α : Type} {W : Worlds C} {val : Nat → C} {c0 : C} {p : Prg C α} {c c' : C} {rs : Reads} {a : α}
     (h : Says W.At val p c rs a c') : Calm W c0 c p → W.later c0 c' ∧ W.good c' ∧ ∀ r ∈ rs, r.2 ≠ 0 := by
@@ -174,6 +175,6 @@ theorem Calm.said {C α : Type} {W : Worlds C} {val : Nat → C} {c0 : C} {p : P
   | get h0 hg _ ih => intro h; obtain ⟨a, b, d⟩ := ih (h.2.2 _ _ hg); exact ⟨a, b, fun r hr => (List.mem_cons.mp hr).elim (fun e => e ▸ h0) (d r)⟩
   | look h0 hg _ ih => intro h; obtain ⟨a, b, d⟩ := ih ((h.2 h0).2 _ _ hg); exact ⟨a, b, fun r hr => (List.mem_cons.mp hr).elim (fun e => e ▸ h0) (d r)⟩
   | world _ ih => exact fun h => ih (h.1 rfl)
-  | put _ ih => exact fun h => ih h.2.2.2
+  | put _ ih => exact fun h => ih h.2.2.2.2
 
 end SvelteReactivity.Pkg00Front30

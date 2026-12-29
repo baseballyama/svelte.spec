@@ -110,6 +110,22 @@ def innerL : List Sx → List Pkg00Front26.Yx
   | n :: ns => innerE n ++ innerL ns
 end
 
+/-- The property of the object of a spread attribute. -/
+def objGet (n : String) : Obj → Exp
+  | .lit ps => ((ps.reverse.find? (·.1 = n)).map (·.2)).getD (.lit .undef)
+  | .cond c a b => .cond c (objGet n a) (objGet n b)
+
+/-- The object of a spread attribute can have the property. -/
+def objHas (n : String) : Obj → Bool
+  | .lit ps => ps.any (·.1 = n)
+  | .cond _ a b => objHas n a || objHas n b
+
+/-- An element with `autofocus` asks for the focus when it is created (attr.runtime.autofocus): the node after it. -/
+def focusE (ps : List Part) : List Pkg00Front26.Yx := (ps.flatMap Part.attrs).filterMap fun
+  | .attr n e => if n = "autofocus" then some (.comp [] [.eff .pre Pkg00Front26.focusL [.log Pkg00Front26.focusL e] false] []) else none
+  | .spread o => if objHas "autofocus" o then some (.comp [] [.eff .pre Pkg00Front26.focusL [.log Pkg00Front26.focusL (objGet "autofocus" o)] false] []) else none
+  | _ => none
+
 /-- The nodes that the parts put after the content. -/
 def innersE (ps : List Part) : List Pkg00Front26.Yx := innerL (ps.flatMap Part.inner)
 
@@ -149,7 +165,7 @@ mutual
 /-- The nested effects that a statement creates itself, in their order. -/
 def Fx.kids (n : Nat) : Fx → List Pkg00Front26.Yx
   | .ite _ a b => kidsL n a ++ kidsL n b
-  | .eff pre fn td => [.prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn)]
+  | .eff pre fn td => [.prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn) []]
   | _ => []
 
 /-- `Fx.kids` of a function. -/
@@ -158,8 +174,8 @@ def kidsL (n : Nat) : List Fx → List Pkg00Front26.Yx
   | x :: xs => x.kids n ++ kidsL n xs
 end
 
-/-- An effect with statements in a scope with `n` variables. -/
-def progE (n : Nat) (pre : Bool) (fn td : List Fx) : Pkg00Front26.Yx := .prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn)
+/-- An effect with statements in a scope with `n` variables, and what the component creates after its first run. -/
+def progE (n : Nat) (pre : Bool) (fn td : List Fx) (rest : List Pkg00Front26.Yx := []) : Pkg00Front26.Yx := .prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn) rest
 
 /-- The variables that a script declares. -/
 def declsZ : List StmtZ → Nat
@@ -181,11 +197,11 @@ def lateE (n : Nat) (ss : List StmtZ) : List Pkg00Front26.Yx := ss.flatMap fun
   | .old (.eff .destroy l fn td) => [.comp [] [.eff .destroy l fn td] []]
   | _ => []
 
-/-- The other statements of a script in a scope with `n` variables, with the content `b`. What comes after a `$effect.pre` with statements is an instance of its own: its place in the
-    effect tree is behind the effect and its nested effects. -/
+/-- The other statements of a script in a scope with `n` variables, with the content `b`. What comes after a `$effect.pre` with statements is an instance of its own that is created
+    after the first run of the effect (effect.pre.init): its place in the effect tree is behind the effect and its nested effects. -/
 def frontE : Nat → List StmtZ → List Pkg00Front26.Yx → List Stmt × List Pkg00Front26.Yx
   | _, [], b => ([], b)
-  | n, .prog true fn td :: ss, b => let r := frontE n ss b; ([], [progE n true fn td, .comp [] r.1 r.2])
+  | n, .prog true fn td :: ss, b => let r := frontE n ss b; ([], [progE n true fn td [.comp [] r.1 r.2]])
   | n, .prog false _ _ :: ss, b => frontE n ss b
   | n, .old (.eff .pre l fn td) :: ss, b => let r := frontE n ss b; (.eff .pre l fn td :: r.1, r.2)
   | n, .old (.eff _ _ _ _) :: ss, b => frontE n ss b
@@ -201,9 +217,9 @@ def Yz.toE (m : Nat) : Yz → List Pkg00Front26.Yx
   | .text e => [.text e]
   | .html e => [.html .html e]
   | .el tag ps kids =>
-    [.el tag (attrsY tag (onlyHtmlZ kids) ps) ((ordered ps).flatMap (Part.hnds tag)) (ps.flatMap Part.hooks) (toEL m kids ++ innersE ps)]
+    [.el tag (attrsY tag (onlyHtmlZ kids) ps) ((ordered ps).flatMap (Part.hnds tag)) (ps.flatMap Part.hooks) (toEL m kids ++ innersE ps)] ++ focusE ps
   | .dyn e ps kids =>
-    [.dyn .html e (attrsY "" false ps) ((ordered ps).flatMap (Part.hnds "")) (ps.flatMap Part.hooks) (toEL (m + 1) kids ++ innersE ps)]
+    [.dyn .html e (attrsY "" false ps) ((ordered ps).flatMap (Part.hnds "")) (ps.flatMap Part.hooks) (toEL (m + 1) kids ++ innersE ps)] ++ focusE ps
   | .ifb c a b => [.ifb c (toEL m a) (toEL m b)]
   | .each keyed e body => [.each keyed e (toEL (m + 1) body)]
   | .key e body => [.key e (toEL (m + 1) body)]

@@ -2,7 +2,7 @@
   Annex D.1, package 00-front-30: the values of ECMAScript are an instance of `Vals`, so all of `Pkg00Front30Store.lean` holds for them.
 
   * `inCell_calm`: a derived, an expression of the template and a conversion only evaluate; `inCell_acts`: an event handler and an effect
-    write nothing but sources and objects.
+    write nothing but signals and objects.
   * `jsVals`: the instance. Its laws `near_*` say that `0` and `-0`, the only values that StrictEquals identifies and `Object.is` does not,
     cannot be told apart in a document.
   * `js_reads`, `js_tag`, `js_act`: the theorems of the store for these programs.
@@ -44,14 +44,16 @@ theorem fi_calm {C : Cx} {α β : Type} {h h0 : HH} {fin : Except Ab α → β} 
     have hb := up_back (ro := true) (n := h0.objs.length) (h := h0) h1.2.1
     have ho := (hu.trans h1).trans hb
     have key : ∀ b : β, Calm (worlds C) (.mem h0) (.mem w) (Prg.set cell (.mem (backTo h0 r.mem)) (.ret b)) := fun b =>
-      ⟨rfl, fun a e => by cases e; exact ⟨_, rfl, h4.trans hb.1.toLow⟩, ⟨_, rfl, hb.2.1⟩, fun a e => by cases e; exact ⟨_, rfl, ho.1, (ho.2.2 rfl).same (Nat.le_refl _)⟩, ⟨_, rfl, hb.2.1⟩⟩
+      ⟨rfl, fun a e => by cases e; exact ⟨_, rfl, h4.trans hb.1.toLow⟩, ⟨_, rfl, hb.2.1⟩, fun a e => by cases e; exact ⟨_, rfl, ho.1, (ho.2.2 rfl).same (Nat.le_refl _)⟩,
+        fun a e => by cases e; exact ⟨_, rfl, ho.1, (ho.2.2 rfl).same (Nat.le_refl _)⟩, ⟨_, rfl, hb.2.1⟩⟩
     cases r <;> exact key _
   | .get s k, _, hk => ⟨hk.1, hk.1, fun v c' hc => fi_calm hu (hk.2 v c' hc)⟩
   | .peek s k, _, hk => ⟨fun e => fi_calm hu (hk.1 e), fun e => ⟨e, fun v c' hc => fi_calm hu (hk.2 e v c' hc)⟩⟩
   | .set s v k, c, hk => by
     by_cases e : s = 0
     · obtain ⟨⟨h1, rfl, a, ⟨w, rfl, b1, b2, b3⟩⟩, hk'⟩ := hk.1 e
-      exact ⟨e, fun a e => by cases e; exact ⟨_, rfl, b3⟩, ⟨_, rfl, a.2.1⟩, fi_calm hu hk'⟩
+      exact ⟨e, fun a e => by cases e; exact ⟨_, rfl, b3⟩, ⟨_, rfl, a.2.1⟩,
+        fun b e => by cases e; exact ⟨_, rfl, (hu.trans a).1, ((hu.trans a).2.2 rfl).same (Nat.le_refl _)⟩, fi_calm hu hk'⟩
     · obtain ⟨a, -⟩ := hk.2 e; cases a
 
 /-- A program that is `Fine` writes sources only (`Acts`). -/
@@ -66,7 +68,7 @@ theorem fi_acts {C : Cx} {α β : Type} {n : Nat} {h h0 : HH} {fin : Except Ab �
   | .get s k, _, hk => ⟨hk.1, hk.1, fun v c' hc => fi_acts (hk.2 v c' hc)⟩
   | .peek s k, _, hk => ⟨fun e => fi_acts (hk.1 e), fun e => ⟨e, fun v c' hc => fi_acts (hk.2 e v c' hc)⟩⟩
   | .set s v k, c, hk => by
-    refine ⟨fun e => ?_, fun e => ⟨(hk.2 e).2.1, fi_acts (hk.2 e).2.2⟩⟩
+    refine ⟨fun e => ?_, fun e => ⟨e, fun c' hc => fi_acts ((hk.2 e).2 c' hc)⟩⟩
     obtain ⟨⟨h1, rfl, a, ⟨w, rfl, b1, b2, b3⟩⟩, hk'⟩ := hk.1 e
     exact ⟨fun a e => by cases e; exact ⟨_, rfl, b3⟩, ⟨_, rfl, a.2.1⟩, fi_acts hk'⟩
 
@@ -78,7 +80,7 @@ theorem inCell_calm {C : Cx} {α β : Type} {k : HH → HH} (hk : Flags k) {m : 
   have hu : Up true h.objs.length h (k h) := up_flags hh a b d e
   exact ⟨fun _ => fi_calm hu (hm h _ _ hu.2.1 ⟨h, rfl, hh, Nat.le_refl _, hu.1.toLow⟩), fun e => absurd rfl e⟩
 
-/-- **An event handler and an effect write nothing but sources, and only make the memory grow** (sec-set, sec-checkmutation). -/
+/-- **An event handler and an effect write nothing but signals, and only make the memory grow** (sec-set, sec-checkmutation). -/
 theorem inCell_acts {C : Cx} {α β : Type} {k : HH → HH} (hk : Flags k) {m : HH → J α} (fin : Except Ab α → β) (hm : ∀ h, Fine C false 0 (m h)) {c : SV Prim}
     (hc : (worlds C).good c) : Acts (worlds C) c (inCell k m fin) := by
   obtain ⟨h, rfl, hh⟩ := hc
@@ -98,12 +100,12 @@ theorem Fi.base {C : Cx} {b : Option Nat} {ro : Bool} {n : Nat} {α : Type} {h :
   | .ret _, _, k => k
   | .get _ _, _, k => ⟨k.1, fun v c' hc => Fi.base (k.2 v c' hc)⟩
   | .peek _ _, _, k => ⟨fun e => Fi.base (k.1 e), fun e v c' hc => Fi.base (k.2 e v c' hc)⟩
-  | .set _ _ _, _, k => ⟨fun e => ⟨(k.1 e).1, Fi.base (k.1 e).2⟩, fun e => ⟨(k.2 e).1, (k.2 e).2.1, Fi.base (k.2 e).2.2⟩⟩
+  | .set _ _ _, _, k => ⟨fun e => ⟨(k.1 e).1, Fi.base (k.1 e).2⟩, fun e => ⟨(k.2 e).1, fun c' hc => Fi.base ((k.2 e).2 c' hc)⟩⟩
 
 theorem Fine.base {C : Cx} {b : Option Nat} {ro : Bool} {n : Nat} {α : Type} {m : MM α} (h : Fine { C with base := b } ro n m) : Fine C ro n m :=
   fun a c h1 h2 => (h a c h1 h2).base
 
-theorem near_itemsJ {C : Cx} {f : Nat} {m n : Num} : itemsJ C f (.prim (.num m)) = itemsJ C f (.prim (.num n)) := rfl
+theorem near_itemsJ {C : Cx} {ev : Run} {m n : Num} : itemsJ C ev (.prim (.num m)) = itemsJ C ev (.prim (.num n)) := rfl
 
 theorem fine_reads {C : Cx} (hH : HostOk C) {α : Type} {m : Cx → J α} (hm : ∀ (D : Cx) ro n, Mode D ro n → HostOk D → Fine D ro n (m D)) (h : HH) :
     Fine C true h.objs.length (m (C.reads h)) := (hm (C.reads h) true h.objs.length rfl (hH.mode _)).base
@@ -112,17 +114,16 @@ section
 variable {C : Cx} {ro : Bool} {n : Nat} (hC : Mode C ro n) (hH : HostOk C)
 include hC hH
 
-theorem fine_text (v : XV) : Fine C ro n (textJ C depth (evalN C depth) v) := by
-  have := fine_strV hC (evalN_fine hC hH depth) depth
+theorem fine_text (v : XV) : Fine C ro n (textJ C C.deep (evalN C C.deep) v) := by
+  have := fine_strV hC (evalN_fine hC hH C.deep) C.deep
   unfold textJ; fine_auto
 
-theorem fine_attr (v : XV) : Fine C ro n (attrJ C depth (evalN C depth) v) := by
-  have := fine_strV hC (evalN_fine hC hH depth) depth
+theorem fine_attr (v : XV) : Fine C ro n (attrJ C C.deep (evalN C C.deep) v) := by
+  have := fine_strV hC (evalN_fine hC hH C.deep) C.deep
   unfold attrJ; fine_auto
 
-omit hC hH in
-theorem fine_items (v : XV) : Fine C ro n (itemsJ C depth v) := by
-  have := @fine_itemsV C ro n depth
+theorem fine_items (v : XV) : Fine C ro n (itemsJ C (evalN C C.deep) v) := by
+  have := fine_itemsV (evalN_fine hC hH C.deep)
   unfold itemsJ; fine_auto
 
 end
@@ -145,9 +146,28 @@ theorem strictEq_num {p q : Prim} (h : p.strictEq q = true) : p = q ∨ ∃ m n,
   · exact .inl e
   · exact .inr ⟨m, n, a, b⟩
 
+theorem near_toStr' {p q : Prim} (h : p.strictEq q = true) : bindJ (okJ (some p)) primS = bindJ (okJ (some q)) primS := by
+  show primS (some p) = primS (some q)
+  simp only [primS, near_toStr h]
+
+/-- [[Equals]] of the signal `s`. -/
+def eqOf (C : Cx) (s : Nat) : SV Prim → SV Prim → Bool := if C.safe s then svSafe else svEq O
+
+/-- Two values that one of the equalities identifies are the same value, or two zeros. -/
+theorem eqOf_iff {C : Cx} {s : Nat} {a b : XV} (h : eqOf C s (.js a) (.js b) = true) : a = b ∨ ∃ p q, a = .prim p ∧ b = .prim q ∧ p.strictEq q = true := by
+  unfold eqOf at h
+  split at h
+  · cases a <;> cases b <;> simp only [svSafe, safeV, Bool.or_eq_true, decide_eq_true_eq, Bool.false_eq_true] at h
+    · exact .inl rfl
+    · rcases h with rfl | h
+      · exact .inl rfl
+      · exact .inr ⟨_, _, rfl, rfl, h⟩
+  · exact strictV_iff h
+
 /-- Two such values cannot be told apart by a conversion. -/
 theorem near_strV {C : Cx} {f : Nat} {ev : Run} {p q : Prim} (h : p.strictEq q = true) : strV C f ev (.prim p) = strV C f ev (.prim q) := by
-  simp only [strV, strV.prim, near_toStr h]
+  simp only [strV, primV]
+  exact near_toStr' h
 
 theorem near_nullish {p q : Prim} (h : p.strictEq q = true) : nullish (.prim p) = nullish (.prim q) := by
   rcases strictEq_num h with rfl | ⟨m, n, rfl, rfl⟩ <;> rfl
@@ -160,7 +180,7 @@ def jsVals (C : Cx) (hH : HostOk C) : Vals (SV Prim) where
   X := Option XV
   Code := Ex × Scope
   hold := .js
-  same := svEq O
+  same := eqOf C
   truthy := truthyV
   unchanged := keyEq
   keyed := keyEq
@@ -172,48 +192,49 @@ def jsVals (C : Cx) (hH : HostOk C) : Vals (SV Prim) where
     simp only [worlds, derOf] at hp
     split at hp
     · cases hp
-      exact inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => callV D depth (evalN D depth) (.ext (s / 2)) .undef [])
-        (fun D ro n hD hG => fine_callV hD (evalN_fine hD hG depth) depth _ _ _) h) hc
+      exact inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => callV D D.deep (evalN D D.deep) (.ext (s / 2)) .undef [])
+        (fun D ro n hD hG => fine_callV hD (evalN_fine hD hG D.deep) D.deep _ _ _) h) hc
     · cases hp
-  eval_calm := fun e hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => evalN D depth e.1 e.2) (fun D ro n hD hG => evalN_fine hD hG depth _ _) h) hc
-  text_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => textJ D depth (evalN D depth) v) (fun D ro n hD hG => fine_text hD hG v) h) hc
-  attr_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => attrJ D depth (evalN D depth) v) (fun D ro n hD hG => fine_attr hD hG v) h) hc
-  items_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => itemsJ D depth v) (fun D ro n _ _ => fine_items v) h) hc
-  near_truthy := fun a b h => by
-    rcases strictV_iff h with rfl | ⟨p, q, rfl, rfl, h⟩
+  eval_calm := fun e hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => evalN D D.deep e.1 e.2) (fun D ro n hD hG => evalN_fine hD hG D.deep _ _) h) hc
+  text_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => textJ D D.deep (evalN D D.deep) v) (fun D ro n hD hG => fine_text hD hG v) h) hc
+  attr_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => attrJ D D.deep (evalN D D.deep) v) (fun D ro n hD hG => fine_attr hD hG v) h) hc
+  items_calm := fun v hc => inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => itemsJ D (evalN D D.deep) v) (fun D ro n hD hG => fine_items hD hG v) h) hc
+  near_truthy := fun s a b h => by
+    replace h := eqOf_iff h; rcases h with rfl | ⟨p, q, rfl, rfl, h⟩
     · rfl
     · exact near_truthy h
-  near_text := fun a b h => by
-    rcases strictV_iff h with rfl | ⟨p, q, rfl, rfl, h⟩
+  near_text := fun s a b h => by
+    replace h := eqOf_iff h; rcases h with rfl | ⟨p, q, rfl, rfl, h⟩
     · rfl
     · simp only [textP, textJ, near_nullish h, near_strV h]
-  near_attr := fun a b h => by
-    rcases strictV_iff h with rfl | ⟨p, q, rfl, rfl, h⟩
+  near_attr := fun s a b h => by
+    replace h := eqOf_iff h; rcases h with rfl | ⟨p, q, rfl, rfl, h⟩
     · rfl
     · simp only [attrP, attrJ, near_nullish h, near_strV h]
-  near_items := fun a b h => by
-    rcases strictV_iff h with rfl | ⟨p, q, rfl, rfl, h⟩
+  near_items := fun s a b h => by
+    replace h := eqOf_iff h; rcases h with rfl | ⟨p, q, rfl, rfl, h⟩
     · rfl
     · rcases strictEq_num h with rfl | ⟨m, n, rfl, rfl⟩
       · rfl
       · simp only [itemsP, near_itemsJ (m := m) (n := n)]
-  near_key := fun a b h => by
-    have h : strictV a b = true := h
-    simp [keyEq, h]
+  near_key := fun s a b h => by
+    replace h := eqOf_iff h; rcases h with rfl | ⟨p, q, rfl, rfl, h⟩
+    · simp [keyEq]
+    · simp [keyEq, show strictV (.prim p) (.prim q) = true from h]
 
 /-- An expression tag only evaluates (markup.expression-tag.stringify, sec-checkmutation). -/
 theorem tagP_calm {C : Cx} (hH : HostOk C) (e : Ex) (ρ : Scope) {c : SV Prim} (hc : (worlds C).good c) : Calm (worlds C) c c (tagP C e ρ) :=
-  inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => bindJ (evalN D depth e ρ) (textJ D depth (evalN D depth)))
+  inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => bindJ (evalN D D.deep e ρ) (textJ D D.deep (evalN D D.deep)))
     (fun D ro n hD hG => by
-      have h1 := evalN_fine hD hG depth e ρ
+      have h1 := evalN_fine hD hG D.deep e ρ
       have h2 := fine_text hD hG
       fine_auto) h) hc
 
 /-- An event handler or an effect of kind `k` that evaluates `e`. -/
-def doP (C : Cx) (k : Option RK) (e : Ex) (ρ : Scope) : Prg (SV Prim) (Except (Option XV) XV) := actP C k fun D => evalN D depth e ρ
+def doP (C : Cx) (k : Option RK) (e : Ex) (ρ : Scope) : Prg (SV Prim) (Except (Option XV) XV) := actP C k fun D => evalN D D.deep e ρ
 
 theorem doP_acts {C : Cx} (hH : HostOk C) (k : Option RK) (e : Ex) (ρ : Scope) {c : SV Prim} (hc : (worlds C).good c) : Acts (worlds C) c (doP C k e ρ) :=
-  inCell_acts (by cases k with | none => exact flags_end | some k => exact flags_begin k) _ (fun _ => (evalN_fine (C := { C with base := none }) (ro := false) (n := 0) rfl (hH.mode _) depth e ρ).base) hc
+  inCell_acts (by cases k with | none => exact flags_end | some k => exact flags_begin k) _ (fun _ => (evalN_fine (C := { C with base := none }) (ro := false) (n := 0) rfl (hH.mode _) C.deep e ρ).base) hc
 
 /-! ## The store with these values -/
 

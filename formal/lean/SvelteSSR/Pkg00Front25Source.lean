@@ -598,7 +598,7 @@ theorem stations_from {rows : List (List El)} (h : ∀ r ∈ rows, FromE r) (e :
     · rename_i i _ x up hx
       have hr : FromE (x :: up) := h _ (List.mem_filter.mp (List.mem_of_getElem? hx)).1
       have hl : ∀ (cap deleg : Bool) (l : List El), (∀ y ∈ l, y ∈ x :: up) →
-          ∀ st ∈ l.map (fun y => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg⟩ : Station)), ∀ g ∈ st.fns, ∃ f : Fn, g = f.mach := by
+          ∀ st ∈ l.map (fun y => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg, cap⟩ : Station)), ∀ g ∈ st.fns, ∃ f : Fn, g = f.mach := by
         intro cap deleg l hl st hst
         obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hst
         exact fns_from (hr y (hl y hy)) _ _ _

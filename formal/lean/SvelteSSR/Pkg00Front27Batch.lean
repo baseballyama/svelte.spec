@@ -32,13 +32,7 @@ theorem seen_split : ∀ {evs b c : List Ev} {x : Tag × Val}, splitMark evs = s
   obtain ⟨_, e, _, rfl⟩ := split_some h
   exact ⟨seen_sub (fun e he => List.mem_append_left _ he) hs, seen_sub (fun e he => List.mem_append_right _ (List.mem_cons_of_mem _ he)) hs⟩
 
-theorem seen_unwind (n : Nd) (R : Path) (t : Tag) (evs : List Ev) : seen (unwind n R t evs) = [] := by
-  refine seen_nil.mpr fun e he => ?_
-  simp only [unwind, List.mem_flatMap, Option.mem_toList, Option.map_eq_some_iff] at he
-  obtain ⟨_, _, _, _, _, _, rfl⟩ := he
-  rfl
-
-theorem seen_scan (n : Nd) (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), seen a = [] → seen evs = [] → seen (scan n news k a evs).1 = []
+theorem seen_scan (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), seen a = [] → seen evs = [] → seen (scan news k a evs).1 = []
   | 0, a, evs, ha, he => by simp only [scan, seen_append, ha, he, List.nil_append]
   | k + 1, a, evs, ha, he => by
     simp only [scan]
@@ -47,9 +41,15 @@ theorem seen_scan (n : Nd) (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), 
     · rename_i b t v c hs
       obtain ⟨hb, hc⟩ := seen_split hs he
       split
-      · simp only [seen_append, ha, hb, seen_unwind, List.nil_append]
-      · refine seen_scan n news k _ _ ?_ (seen_sub (fun e h => (List.mem_filter.mp h).1) hc)
-        simp only [seen_append, ha, hb, seen_unwind, List.nil_append]; rfl
+      · simp only [seen_append, ha, hb, List.nil_append]
+      · refine seen_scan news k _ _ ?_ (seen_sub (fun e h => (List.mem_filter.mp h).1) hc)
+        simp only [seen_append, ha, hb, List.nil_append]; rfl
+
+/-- The teardowns because of an exception are no runs. -/
+theorem seen_outward (fs : List Scope) (P : Option Path) (xs : List ENd) : seen (outward fs P xs) = [] := by
+  cases P with
+  | none => exact seen_flat seen_stop _
+  | some P => exact seen_flat (fun _ => seen_flat seen_stop _) _
 
 theorem seen_go (p : Phase) : ∀ (n : Nat) (m : M), seen (go p n m).2 = []
   | 0, _ => rfl
@@ -91,14 +91,14 @@ theorem seen_add {w : W} {xs : List Ev} (h : seen xs = []) : seen (w.add xs).evs
 
 theorem seen_ensure (w : W) : seen w.ensure.evs = seen w.evs := by rw [(ensure_keeps w).2.1]
 
-theorem seen_catches {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) (w : W) :
-    seen (catches f p o ex b v w).evs = seen w.evs := by
+theorem seen_catches {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (o : Nd) (ex : List Tag) (P : Option Path) (b : Bnd) (v : Val) (w : W) :
+    seen (catches f p o ex P b v w).evs = seen w.evs := by
   unfold catches
   split
   · rfl
   split
   · rfl
-  have h1 := hf o (contentStops o b ex) { w with dying := b.L :: w.dying } (by rw [contentStops, seen_flat seen_stop])
+  have h1 := hf o (w.contentStops o b P ex) { w with dying := b.L :: w.dying } (seen_outward _ _ _)
   dsimp only
   split
   · exact h1
@@ -107,12 +107,13 @@ theorem seen_catches {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) 
 theorem seen_raise {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
     seen (raise f p o no ex P v w).evs = seen w.evs := by
   unfold raise; split
+  · exact seen_catches hf _ _ _ _ _ _ _
+  · exact seen_catches hf _ _ _ _ _ _ _
   · rfl
-  · exact seen_catches hf _ _ _ _ _ _
 
 theorem seen_refuse {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (P : Path) (y : Path × Val) (w : W) : seen (refuse f p P y w).evs = seen w.evs := by
   unfold refuse; split
-  · exact seen_catches hf _ _ _ _ _ _
+  · exact seen_catches hf _ _ _ _ _ _ _
   · rfl
 
 theorem seen_reset1 {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, seen evs = [] → seen (f o no evs w).evs = seen w.evs) (p : Phase) (b : Bnd) (w : W) :
@@ -174,7 +175,7 @@ theorem seen_execP {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (t
       · exact (seen_execP hf p td P as _ _ _).trans (by rw [look_evs])
       · split
         · refine (seen_execP hf p td P as _ _ _).trans ?_
-          exact (seen_catches hf _ _ _ _ _ _).trans (by rw [look_evs])
+          exact (seen_catches hf _ _ _ _ _ _ _).trans (by rw [look_evs])
         split
         · exact (seen_execP hf p td P as _ _ _).trans (by rw [look_evs])
         · show seen (a.w.look td e).1.evs = _; rw [look_evs]
@@ -214,6 +215,12 @@ theorem seen_finish {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (
       · rw [settle_evs]; rfl
       · exact seen_runTd hf _ _ _
 
+theorem seen_create {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (P : Prg) (w : W) : seen (w.create f p P).evs = seen w.evs := by
+  unfold W.create; split
+  · rfl
+  · dsimp only
+    split <;> exact hf _ _ _ (seen_switch _ _ _ _)
+
 /-- Nothing that a program does inside of its turn is a run of another user effect. -/
 theorem seen_runPrg {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (P : Prg) (s : Spec) (w : W) : seen (runPrg f p P s w).1.evs = seen w.evs := by
   have hb : ∀ nx, seen (before f p P s nx w).evs = seen w.evs := fun nx => by
@@ -230,7 +237,10 @@ theorem seen_runPrg {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (
       · rw [track_evs, cells_evs]
       · rfl
     have he := fun nx => (seen_execP hf p false P P.code 0 0 { w := Pkg00Front26.before f p P s nx w }).trans (hb nx)
-    exact (seen_finish hf _ _ _ _ _ _).trans ((hc _ _ _).trans (he _))
+    have h1 := fun nx on on' err => (seen_finish hf p P s on' err _).trans ((hc nx on _).trans (he nx))
+    split
+    · exact (seen_create hf p P _).trans (h1 _ _ _ _)
+    · exact h1 _ _ _ _
 
 theorem latch_evs (p : Phase) (w : W) (t : Tag) (v : Val) : (latch p w t v).evs = w.evs := by unfold latch; split <;> (try split) <;> rfl
 
@@ -238,7 +248,8 @@ theorem seen_deed {f : Nd → List Ev → W → W} (hf : Hush f) (hy : Bool) (p 
     seen (deed f hy p o news w e).evs = seen w.evs := by
   unfold deed
   split
-  · split
+  · dsimp only
+    split
     · split
       · exact seen_runPrg hf _ _ _ _
       · rfl
@@ -250,19 +261,17 @@ theorem seen_deed {f : Nd → List Ev → W → W} (hf : Hush f) (hy : Bool) (p 
     · exact seen_add rfl
   · split
     · split
-      · have h1 := (fold_seen (fun w P => seen_runTd hf p w P) ((prgs w.t).filter fun P => under ‹Bnd›.L P.t.1) (w.add [_])).trans (seen_add (w := w) he)
-        dsimp only
-        split
-        · exact h1
-        · exact h1
+      · exact (seen_catches hf _ _ _ _ _ _ _).trans (seen_add (w := { w with ahead := _ :: w.ahead }) he)
       · exact seen_add rfl
     split
     · exact (seen_hear hf hy p _ _).trans (seen_add rfl)
     split
     · rw [latch_evs]
     split
+    · unfold W.asks; split <;> rfl
+    split
     · split
-      · exact seen_catches hf _ _ _ _ _ _
+      · exact seen_catches hf _ _ _ _ _ _ _
       · rfl
     · exact seen_add rfl
   · exact seen_add he
@@ -307,21 +316,43 @@ theorem seen_own (w : W) (o : Nd) (evs : List Ev) (h : seen evs = []) : seen (ev
     · exact this
   · exact this
 
+theorem seen_fall {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (w0 : W) (x : Tag × Val) (w : W) :
+    seen (fall f p o no ex w0 x w).evs = seen w.evs := by
+  unfold fall; dsimp only
+  have h1 : seen (w0.back (f w.t (W.newStops { w with ahead := x.1 :: w.ahead } o x.1.1) { w with ahead := x.1 :: w.ahead })).evs = seen w.evs := hf _ _ _ (seen_outward _ _ _)
+  split
+  · exact seen_raise hf _ _ _ _ _ _ _
+  · split
+    · exact h1
+    · exact (seen_raise hf _ _ _ _ _ _ _).trans h1
+
+theorem seen_close {f : Nd → List Ev → W → W} (hf : Hush f) (o : Nd) (w0 w : W) : seen (close f o w0 w).evs = seen w.evs := by
+  unfold close; split
+  · rfl
+  · split
+    · exact hf _ _ { w with halt := none } (seen_outward _ _ _)
+    · rfl
+
 theorem seen_absorb (hy : Bool) (p : Phase) : ∀ (k : Nat) (o : Nd) (no : Option Path) (evs : List Ev) (w : W), seen evs = [] →
     seen (absorb hy p k o no evs w).evs = seen w.evs
   | 0, _, _, _, _, _ => rfl
   | k + 1, o, no, evs, w, he => by
     have hf : Hush (fun o evs w => absorb hy p k o none evs w) := fun o evs w h => seen_absorb hy p k o none evs w h
-    have h1 : ∀ (news : List Bnd) (xs : List Ev), seen xs = [] → seen (deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o news) w.t none xs w).evs = seen w.evs :=
-      fun news xs h => seen_deeds (fun w e he => seen_deed hf hy p o news w he) _ xs none w h
+    have h1 : ∀ (news : List Bnd) (evs xs : List Ev), seen xs = [] → seen (deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o news) w.t none xs (w.start o evs)).evs = seen w.evs :=
+      fun news evs xs h => seen_deeds (fun w e he => seen_deed hf hy p o news w he) _ xs none _ h
     simp only [absorb]
+    have hq : seen (if hy = true then w.early evs else evs) = [] := by
+      split
+      · exact seen_sub (fun e h => (List.mem_filter.mp h).1) he
+      · exact he
+    generalize (if hy = true then w.early evs else evs) = evs at hq
     split
-    · exact seen_add he
-    · split
-      · split
-        · exact (fold_seen (fun w P => seen_runTd hf p w P) _ _).trans (h1 _ _ (seen_scan _ _ _ _ _ rfl (seen_own w o evs he)))
-        · exact (seen_raise hf _ _ _ _ _ _ _).trans ((fold_seen (fun w P => seen_runTd hf p w P) _ _).trans (h1 _ _ (seen_scan _ _ _ _ _ rfl (seen_own w o evs he))))
-      · exact h1 _ _ (seen_scan _ _ _ _ _ rfl (seen_own w o evs he))
+    · exact seen_add hq
+    · refine (seen_close hf o w _).trans ?_
+      have h2 := fun news => h1 news evs _ (seen_scan ((w.holders w.t).filter fun b => !(bnds o).any (·.L == b.L)) evs.length [] _ rfl (seen_own w o evs hq))
+      split
+      · exact (seen_fall hf p _ _ _ _ _ _).trans (h2 _)
+      · exact h2 _
 
 theorem hush_after (hy : Bool) (p : Phase) : Hush (after hy p) := fun o evs w h => seen_absorb hy p _ o none evs w h
 
@@ -397,7 +428,7 @@ theorem seen_tell {f : Nd → List Ev → W → W} (hf : Hush f) (p : Phase) (s 
       split
       · exact seen_add (h' e List.mem_cons_self)
       · split
-        · exact seen_catches hf _ _ _ _ _ _
+        · exact seen_catches hf _ _ _ _ _ _ _
         · rfl
 
 /-- **The turn of a user effect** runs this effect and no other, at most once. -/

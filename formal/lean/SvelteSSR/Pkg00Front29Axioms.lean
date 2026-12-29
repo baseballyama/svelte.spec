@@ -287,3 +287,21 @@ import SvelteSSR.Pkg00Front29Examples
 
 /-- info: 'SvelteSSR.Pkg00Front29.waits_settled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.waits_settled
+
+/-- info: 'SvelteSSR.Pkg00Front29.asks_mv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.asks_mv
+
+/-- info: 'SvelteSSR.Pkg00Front29.close_mv' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.close_mv
+
+/-- info: 'SvelteSSR.Pkg00Front29.create_mv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.create_mv
+
+/-- info: 'SvelteSSR.Pkg00Front29.fall_mv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.fall_mv
+
+/-- info: 'SvelteSSR.Pkg00Front29.give_mv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.give_mv
+
+/-- info: 'SvelteSSR.Pkg00Front29.shows_mv' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg00Front29.shows_mv

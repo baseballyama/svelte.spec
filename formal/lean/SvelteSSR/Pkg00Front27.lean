@@ -63,7 +63,7 @@ def heldBy (w : W) (v : Val) : Option Bnd := (Pkg00Front26.Val.notes 8 v).1.find
 
 /-- The boundary `b` takes the exception `v` during a handler. The batch is only for the changes that this makes. -/
 def hold (b : Bnd) (v : Val) (w : W) : W × List Ev :=
-  alone (fun w' => (Pkg00Front26.catches (Pkg00Front26.after false .out) .out w.t [] b v w').ensure) w
+  alone (fun w' => (Pkg00Front26.catches (Pkg00Front26.after false .out) .out w.t [] none b v w').ensure) w
 
 /-- The label of the statement `flushSync()` of a handler, which is a log for the packages before this one. -/
 def syncL : Nat := 536870912
@@ -161,10 +161,24 @@ def runHsZ (F : Fields) (pas : Bool) (st : Station) : List (List CAct) → AccZ 
     let o := execZ (F st) pas 0 f a.q a.w
     runHsZ F pas st fs ⟨o.w, o.q, a.parts ++ [⟨o.done, o.evs, o.err, st.deleg⟩]⟩
 
-/-- The stations one after the other, until a function calls `stopPropagation`. -/
-def runStsZ (F : Fields) (pas : Bool) : List Station → AccZ → AccZ
+/-- The listeners that the window, the document or the body has now, each with the special element that it belongs to (`globalAt` of package 00-front-25). -/
+def liveFns (ty : String) (st : Station) (w : W) : List (Key × List CAct) :=
+  if w.dead then [] else (Pkg00Front25.globals st.name (Pkg00Front25.Nd.rows [] 0 [] w.t)).flatMap fun x => (x.fns ty st.cap false).map (x.key, ·)
+
+/-- The listeners `ls` of the window, the document or the body: those that were there when the event reached it. One that a function before it has removed is not called
+    (https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke). -/
+def runGsZ (F : Fields) (pas : Bool) (ty : String) (st : Station) : List (Key × List CAct) → AccZ → AccZ
   | [], a => a
-  | st :: sts, a => if a.q.stop then a else runStsZ F pas sts (runHsZ F pas st st.fns a)
+  | f :: fs, a => if a.q.now || a.w.halt.isSome then a else if !(liveFns ty st a.w).any (·.1 = f.1) then runGsZ F pas ty st fs a else
+    let o := execZ (F st) pas 0 f.2 a.q a.w
+    runGsZ F pas ty st fs ⟨o.w, o.q, a.parts ++ [⟨o.done, o.evs, o.err, st.deleg⟩]⟩
+
+/-- The stations one after the other, until a function calls `stopPropagation`. The way of the event is fixed when it is dispatched, and an element has its functions as long as it exists; the
+    window, the document and the body have those of the special elements that are there when the event reaches them (svelte-window.event): a function can have added and removed some. -/
+def runStsZ (F : Fields) (pas : Bool) (ty : String) : List Station → AccZ → AccZ
+  | [], a => a
+  | st :: sts, a => if a.q.stop then a else
+    runStsZ F pas ty sts (if st.key.isNone then runGsZ F pas ty st (liveFns ty st a.w) a else runHsZ F pas st st.fns a)
 
 /-- The statements that the functions ran. -/
 def AccZ.done (a : AccZ) : List CAct := a.parts.flatMap (·.done)
@@ -196,9 +210,6 @@ structure StZ where
   ups : Ups := []
   /-- the number of warnings of calls of `reset()` that do nothing (svelte-boundary.reset) -/
   noops : Nat := 0
-  /-- the elements that were there when the focus was last given: an element with `autofocus` gets it in a task of the runtime
-      (attr.runtime.autofocus), so not before the next `flushSync()` or microtask -/
-  known : List Key := []
 
 /-- The state as one of package 00-front-25: all its views of the document read the tree and what the user gave. -/
 def StZ.y (z : StZ) : StY :=
@@ -224,21 +235,7 @@ deriving DecidableEq, Repr
 
 /-- The label is one of the translation of package 00-front-26, whose side effects the program does not have. -/
 def inner26 : Ev → Bool
-  | .log _ l _ | .pre _ l | .run _ l _ | .stop _ l => guardL ≤ l && l ≤ latchL
-
-/-- The element is disabled, or is in a `fieldset` that is, or it or an element around it is hidden: the host does not give it the focus. The first
-    entry is the element, the others are around it. -/
-def isOff (r : List Pkg00Front25.El) : Bool :=
-  (r.head?.any fun x => ["input", "select", "textarea", "button"].contains x.name.name && (attrOf x.attrs "disabled").isSome) ||
-    (r.tail.any fun x => x.name.name = "fieldset" && (attrOf x.attrs "disabled").isSome) ||
-    r.any fun x => ((attrOf x.attrs "hidden").any fun v => v ≠ "until-found")
-
-/-- The focus after new elements were created (`refocus` of package 00-front-25), where an element that is disabled gets none. -/
-def refocusZ (s : StY) (old : List Key) : Option Key :=
-  let rows := Pkg00Front25.inTarget s.rows
-  let kept := s.focus.filter fun k => rows.any fun r => r.head?.any (·.key = k)
-  kept.or ((rows.find? fun r => !isOff r && r.head?.any fun x => !old.contains x.key && (attrOf x.attrs "autofocus").isSome).bind fun r =>
-    r.head?.map (·.key))
+  | .log _ l _ | .pre _ l | .run _ l _ | .stop _ l => (guardL ≤ l && l ≤ latchL) || l = Pkg00Front26.focusL
 
 /-- **The document after an operation** with the side effects `evs` that led to the machine `w`: the title of the last title effect, the
     overrides, the focus and the calls of `update`. -/
@@ -250,8 +247,7 @@ def StZ.next (z : StZ) (how : Sync) (w : W) (evs : List Ev) : StZ × List Ev :=
     | .flush => resyncF z.y z1.y
     | .micro => resync z.y z1.y
     | .drop => [] }
-  let focus := if how = .keep then z.focus.filter (z2.y.keys.contains ·) else if w.dead then none else refocusZ z2.y z.known
-  ({ z2 with focus := focus, known := if how = .keep then z.known else z2.y.keys }, e.2)
+  ({ z2 with focus := if w.dead then none else w.focus.filter (z2.y.keys.contains ·) }, e.2)
 
 /-! ## Operations -/
 
@@ -269,7 +265,7 @@ deriving Repr
 
 /-- The dispatch of an event: no reset function has been called in it. -/
 def fireZ (z : StZ) (e : Event) : AccZ :=
-  runStsZ (fieldsOf z.y e) (passiveTypes.contains e.type) (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩
+  runStsZ (fieldsOf z.y e) (passiveTypes.contains e.type) e.type (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩
 
 /-- What an event does to the overrides: if one of the functions called `flushSync()`, that is what a flush does. -/
 def AccZ.how (a : AccZ) : Sync := if a.done.any flushes then .flush else .keep

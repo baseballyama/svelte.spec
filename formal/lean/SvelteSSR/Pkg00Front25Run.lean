@@ -94,12 +94,13 @@ def globals (n : String) (rows : List (List El)) : List El :=
 
 /-! ## The way of an event -/
 
-/-- A node on the way of an event with the functions that are called there. -/
+/-- A node on the way of an event with the functions that are called there (`cap`: in the capture phase). -/
 structure Station where
   name : String
   key : Option Key
   deleg : Bool
   fns : List (List CAct)
+  cap : Bool
 deriving Repr
 
 /-- The functions of an element for a type and a phase that are attached to the node (`deleg = false`), or that the mount target calls. A type
@@ -118,7 +119,7 @@ def El.disabled (x : El) : Bool :=
 
 /-- The station of the window, the document or the body: the functions of all special elements for it. -/
 def globalAt (rows : List (List El)) (type : String) (cap : Bool) (n : String) : Station :=
-  ⟨n, none, false, (globals n rows).flatMap fun x => x.fns type cap false⟩
+  ⟨n, none, false, (globals n rows).flatMap fun x => x.fns type cap false, cap⟩
 
 /-- **The way of an event** (https://dom.spec.whatwg.org/#concept-event-dispatch, sec-dispatching-delegated-handlers): the capture
     listeners from the window to the target; the other listeners from the target outwards to the mount target; there the handlers of a
@@ -129,7 +130,7 @@ def stations (e : Event) (rows : List (List El)) : List Station :=
   match e.on with
   | .el i => match (inTarget rows)[i]? with
     | some (x :: up) =>
-      let at' := fun (cap deleg : Bool) (y : El) => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg⟩ : Station)
+      let at' := fun (cap deleg : Bool) (y : El) => (⟨y.name.name, some y.key, deleg, y.fns e.type cap deleg, cap⟩ : Station)
       out.reverse.map (globalAt rows e.type true) ++ (x :: up).reverse.map (at' true false) ++
         (if e.bubbles then (x :: up).map (at' false false) ++ (x :: up.filter fun y => !y.disabled).map (at' false true) ++ out.map (globalAt rows e.type false)
          else [at' false false x])
@@ -194,6 +195,9 @@ def titleLabel : Nat := 4294967294
 
 /-- The label of a `$effect.pre` that stands for the effect that calls the `update` of an action. -/
 def updateLabel : Nat := 4294967293
+
+/-- The label of the effect that says when the action with an argument has run. -/
+def startLabel : Nat := 4294967296
 
 /-- For each action with an `update` function, the value of its last call (use.update.comparison). -/
 abbrev Ups := List (Tag × Val)
@@ -348,24 +352,24 @@ def titleIn (evs : List Ev) : Option String := (evs.filterMap fun e => match e w
   | _ => none).getLast?
 
 /-- The side effects that the user sees: an effect sees the nodes of the client; those that stand for the title are left out. Of an
-    effect that stands for `update`, only the call is shown: not when the effect is created, and later if it was not called yet or the
-    value is not that of the last call (use.update, use.update.comparison). -/
+    effect that stands for `update`, only the call is shown: not when the effect is created, nor before the effect has run in which the action is called (`startLabel`: `update` is known only
+    then), and later if it was not called yet or the value is not that of the last call (use.update, use.update.comparison). -/
 def seenEvs (us : Ups) : List Ev → Ups × List Ev
   | .stop t l :: .pre t' l' :: .log o n v :: es =>
     if l = updateLabel ∧ t = t' ∧ l' = updateLabel then
-      if (t, v) ∈ us then seenEvs us es
+      if (t, v) ∈ us ∨ ¬ us.any (·.1 = (t.1, startLabel)) then seenEvs us es
       else let r := seenEvs ((t, v) :: us.filter (·.1 ≠ t)) es; (r.1, .log o n v :: r.2)
     else if l = updateLabel then seenEvs us (.pre t' l' :: .log o n v :: es)
     else let r := seenEvs us (.pre t' l' :: .log o n v :: es); (r.1, .stop t l :: r.2)
   | .pre t l :: .log o n v :: es =>
-    if l = updateLabel then seenEvs (us.filter (·.1 ≠ t)) es else let r := seenEvs us (.log o n v :: es); (r.1, .pre t l :: r.2)
-  | .run t l d :: es => let r := seenEvs us es; if hides (.run t l d) then r else (r.1, .run t l (cliL (liveL true d)) :: r.2)
+    if l = updateLabel then seenEvs (us.filter (·.1.1 ≠ t.1)) es else let r := seenEvs us (.log o n v :: es); (r.1, .pre t l :: r.2)
+  | .run t l d :: es => let r := seenEvs (if l = startLabel then ((t.1, startLabel), .undef) :: us else us) es; if hides (.run t l d) then r else (r.1, .run t l (cliL (liveL true d)) :: r.2)
   | e :: es => let r := seenEvs us es; if hides e then r else (r.1, e :: r.2)
   | [] => (us, [])
 where
   /-- An event of an effect that the source does not have. -/
   hides : Ev → Bool
-    | .log _ l _ | .run _ l _ | .stop _ l | .pre _ l => l = titleLabel || l = updateLabel
+    | .log _ l _ | .run _ l _ | .stop _ l | .pre _ l => l = titleLabel || l = updateLabel || l = startLabel
 
 /-- The override after a flush, for the element with these attributes and this content. A binding of `value` has written the property if the value
     that the user gave is not the bound one (bind.value.resync), or for a number, not the same number (bind.value.number-same); other
@@ -542,13 +546,13 @@ theorem fire_way (s : StY) (e : Event) :
 theorem disabled_skip {e : Event} {rows : List (List El)} {i : Nat} {x : El} {up : List El} (hi : e.on = .el i)
     (hx : (inTarget rows)[i]? = some (x :: up)) (hb : e.bubbles = true) :
     (stations e rows).filter (·.deleg) = (x :: up.filter fun y => !y.disabled).map fun y =>
-      (⟨y.name.name, some y.key, true, y.fns e.type false true⟩ : Station) := by
+      (⟨y.name.name, some y.key, true, y.fns e.type false true, false⟩ : Station) := by
   have h1 : ∀ (cap : Bool) (l : List String), (l.map (globalAt rows e.type cap)).filter (·.deleg) = [] := fun cap l =>
     List.filter_eq_nil_iff.mpr fun s hs => by obtain ⟨n, _, rfl⟩ := List.mem_map.mp hs; simp [globalAt]
-  have h2 : ∀ (cap : Bool) (l : List El), (l.map fun y => (⟨y.name.name, some y.key, false, y.fns e.type cap false⟩ : Station)).filter (·.deleg) = [] :=
+  have h2 : ∀ (cap : Bool) (l : List El), (l.map fun y => (⟨y.name.name, some y.key, false, y.fns e.type cap false, cap⟩ : Station)).filter (·.deleg) = [] :=
     fun cap l => List.filter_eq_nil_iff.mpr fun s hs => by obtain ⟨n, _, rfl⟩ := List.mem_map.mp hs; simp
-  have h3 : ∀ l : List El, (l.map fun y => (⟨y.name.name, some y.key, true, y.fns e.type false true⟩ : Station)).filter (·.deleg) =
-      l.map fun y => (⟨y.name.name, some y.key, true, y.fns e.type false true⟩ : Station) :=
+  have h3 : ∀ l : List El, (l.map fun y => (⟨y.name.name, some y.key, true, y.fns e.type false true, false⟩ : Station)).filter (·.deleg) =
+      l.map fun y => (⟨y.name.name, some y.key, true, y.fns e.type false true, false⟩ : Station) :=
     fun l => List.filter_eq_self.mpr fun s hs => by obtain ⟨n, _, rfl⟩ := List.mem_map.mp hs; rfl
   unfold stations
   simp only [hi, hx, hb, ite_true]

@@ -81,10 +81,10 @@ structure Kept (P : W → Prop) : Prop where
   sync : ∀ w, P w → P (alone syncH w).1
 
 theorem kept_ok : Kept (WOk true t) := ⟨fun a _ h => act_ok a h, fun _ h => h, fun b v w h =>
-  Pkg00Front26.ens_ok (catches_ok (t := t) (by simp) (after_ok false (by simp)) w.t [] b v (w := { w with evs := [] }) h), fun w h => syncH_ok (w := { w with evs := [] }) h⟩
+  Pkg00Front26.ens_ok (catches_ok (t := t) (by simp) (after_ok false (by simp)) w.t [] none b v (w := { w with evs := [] }) h), fun w h => syncH_ok (w := { w with evs := [] }) h⟩
 
 theorem kept_busy : Kept (fun w => WOk true t w ∧ Busy w) := ⟨fun a w h => ⟨act_ok a h.1, act_busy a h.2⟩, fun _ h => h, fun b v w h => ⟨kept_ok.hold b v w h.1, .inl (by
-  show (catches (after false .out) .out w.t [] b v { w with evs := [] }).ensure.batch = true
+  show (catches (after false .out) .out w.t [] none b v { w with evs := [] }).ensure.batch = true
   simp)⟩, fun w h => ⟨kept_ok.sync w h.1, syncH_busy (w := { w with evs := [] }) h.1 h.2⟩⟩
 
 theorem caught_kept {P : W → Prop} (hP : Kept P) {o : OutZ} (h : P o.w) : P o.caught.w := by
@@ -133,14 +133,27 @@ theorem runHsZ_kept {P : W → Prop} (hP : Kept P) (F : Fields) (pas : Bool) (st
     · exact h
     · exact runHsZ_kept hP F pas st fs _ (execZ_kept hP _ _ f 0 _ _ h)
 
-theorem runStsZ_kept {P : W → Prop} (hP : Kept P) (F : Fields) (pas : Bool) : ∀ (sts : List Station) (a : AccZ), P a.w → P (runStsZ F pas sts a).w
+theorem runGsZ_kept {P : W → Prop} (hP : Kept P) (F : Fields) (pas : Bool) (ty : String) (st : Station) : ∀ (fs : List (Key × List CAct)) (a : AccZ), P a.w →
+    P (runGsZ F pas ty st fs a).w
+  | [], _, h => h
+  | f :: fs, a, h => by
+    simp only [runGsZ]; split
+    · exact h
+    · split
+      · exact runGsZ_kept hP F pas ty st fs _ h
+      · exact runGsZ_kept hP F pas ty st fs _ (execZ_kept hP _ _ f.2 0 _ _ h)
+
+theorem runStsZ_kept {P : W → Prop} (hP : Kept P) (F : Fields) (pas : Bool) (ty : String) : ∀ (sts : List Station) (a : AccZ), P a.w → P (runStsZ F pas ty sts a).w
   | [], _, h => h
   | st :: sts, a, h => by
     simp only [runStsZ]; split
     · exact h
-    · exact runStsZ_kept hP F pas sts _ (runHsZ_kept hP F pas st _ _ h)
+    · refine runStsZ_kept hP F pas ty sts _ ?_
+      split
+      · exact runGsZ_kept hP F pas ty st _ _ h
+      · exact runHsZ_kept hP F pas st _ _ h
 
-theorem fireZ_kept {P : W → Prop} (hP : Kept P) (z : StZ) (e : Event) (h : P { z.w with used := [] }) : P (fireZ z e).w := runStsZ_kept hP _ _ _ _ h
+theorem fireZ_kept {P : W → Prop} (hP : Kept P) (z : StZ) (e : Event) (h : P { z.w with used := [] }) : P (fireZ z e).w := runStsZ_kept hP _ _ _ _ _ h
 
 /-! ## Operations -/
 
@@ -284,7 +297,7 @@ theorem client_mount_z (thr : Bool) (p : AppZ) (hq : Pkg00Front26.loud (Pkg00Fro
   cases h1
   have key : ∀ w : W, Pkg00Front26.absorb false .out Pkg00Front26.deepest Pkg00Front26.bare none
       (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).evs w = w.add (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).evs :=
-    Pkg00Front26.absorb_quiet false .out 63 _ _ hq
+    Pkg00Front26.absorb_quiet .out 63 _ _ hq
   have hw : z.w = { ({ S := (Pkg00Front22.mountApp (p.prog false thr).lower).1.S, t := (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).n : W }).ensure with evs := [] } := by
     show ({ p.mount false thr with evs := [] } : W) = _
     simp only [AppZ.mount, mountW, Pkg00Front26.begin, key, Bool.false_eq_true, ite_false]
@@ -349,7 +362,7 @@ theorem client_unmount_logs_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ
     (opZ .unmount (opZ (.flush k) z).1).2 =
       (seenEvs (opZ (.flush k) z).1.ups ((Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA (opZ (.flush k) z).1.w.S)).effs).filter (!inner26 ·))).2 := by
   rw [(client_unmount_z h k hd hn).1]
-  have := fun w : W => Pkg00Front26.absorb_quiet false .out 63 (opZ (.flush k) z).1.w.t none hq w
+  have := fun w : W => Pkg00Front26.absorb_quiet .out 63 (opZ (.flush k) z).1.w.t none hq w
   exact congrArg (fun w : W => (seenEvs (opZ (.flush k) z).1.ups (w.evs.filter (!inner26 ·))).2) (this _)
 
 /-! ## What a dispatch does -/
@@ -566,14 +579,31 @@ theorem runHsZ_did (F : Fields) (pas : Bool) (st : Station) (w0 : W) : ∀ (fs :
       simp only [AccZ.done, AccZ.evs, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
       exact did_append hd g1
 
-theorem runStsZ_did (F : Fields) (pas : Bool) (w0 : W) : ∀ (sts : List Station) (a : AccZ), WOk true t a.w → Calm a.w →
-    Did w0 a.done a.evs a.w → Did w0 (runStsZ F pas sts a).done (runStsZ F pas sts a).evs (runStsZ F pas sts a).w ∧ Calm (runStsZ F pas sts a).w
+theorem runGsZ_did (F : Fields) (pas : Bool) (ty : String) (st : Station) (w0 : W) : ∀ (fs : List (Key × List CAct)) (a : AccZ), WOk true t a.w → Calm a.w →
+    Did w0 a.done a.evs a.w → Did w0 (runGsZ F pas ty st fs a).done (runGsZ F pas ty st fs a).evs (runGsZ F pas ty st fs a).w ∧
+      Calm (runGsZ F pas ty st fs a).w ∧ WOk true t (runGsZ F pas ty st fs a).w
+  | [], a, h, hc, hd => ⟨hd, hc, h⟩
+  | f :: fs, a, h, hc, hd => by
+    simp only [runGsZ]; split
+    · exact ⟨hd, hc, h⟩
+    · split
+      · exact runGsZ_did F pas ty st w0 fs _ h hc hd
+      · obtain ⟨g1, g2⟩ := execZ_did (F st) pas f.2 0 a.q a.w h hc
+        refine runGsZ_did F pas ty st w0 fs _ (execZ_kept kept_ok _ _ f.2 0 _ _ h) g2 ?_
+        simp only [AccZ.done, AccZ.evs, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+        exact did_append hd g1
+
+theorem runStsZ_did (F : Fields) (pas : Bool) (ty : String) (w0 : W) : ∀ (sts : List Station) (a : AccZ), WOk true t a.w → Calm a.w →
+    Did w0 a.done a.evs a.w → Did w0 (runStsZ F pas ty sts a).done (runStsZ F pas ty sts a).evs (runStsZ F pas ty sts a).w ∧ Calm (runStsZ F pas ty sts a).w
   | [], a, _, hc, hd => ⟨hd, hc⟩
   | st :: sts, a, h, hc, hd => by
     simp only [runStsZ]; split
     · exact ⟨hd, hc⟩
-    · obtain ⟨g1, g2, g3⟩ := runHsZ_did F pas st w0 st.fns a h hc hd
-      exact runStsZ_did F pas w0 sts _ g3 g2 g1
+    · split
+      · obtain ⟨g1, g2, g3⟩ := runGsZ_did F pas ty st w0 (liveFns ty st a.w) a h hc hd
+        exact runStsZ_did F pas ty w0 sts _ g3 g2 g1
+      · obtain ⟨g1, g2, g3⟩ := runHsZ_did F pas st w0 st.fns a h hc hd
+        exact runStsZ_did F pas ty w0 sts _ g3 g2 g1
 
 /-! ## Exceptions of handlers -/
 
@@ -610,7 +640,7 @@ theorem client_event_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr
   intro a
   have he : opZ (.event e) z = z.next a.how a.w (seenZ a.parts) := by
     unfold opZ; simp only [hn, hd, Option.isSome_none, Bool.false_eq_true, ite_false]; rfl
-  obtain ⟨g1, g2⟩ := runStsZ_did (fieldsOf z.y e) (passiveTypes.contains e.type) { z.w with used := [] } (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩ (reachedZ_ok h).1
+  obtain ⟨g1, g2⟩ := runStsZ_did (fieldsOf z.y e) (passiveTypes.contains e.type) e.type { z.w with used := [] } (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩ (reachedZ_ok h).1
     (fun v => by simp [hn]) .nil
   rw [he]
   exact ⟨rfl, g1, g2, fun c hc v hv => seenZ_errs hc hv⟩

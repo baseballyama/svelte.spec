@@ -58,7 +58,10 @@ theorem Fine.dbm {C : Cx} {ro : Bool} {n : Nat} {α : Type} {m : MM α} (hm : U 
     refine ⟨fun e => absurd e (src_ne s), fun _ => ?_⟩
     cases ro with
     | true => exact (h2 rfl).elim
-    | false => exact ⟨rfl, derOf_src C s, ih c hl h1 fun e => by cases e⟩
+    | false =>
+      refine ⟨rfl, fun c' hc => ?_⟩
+      rw [hc.2.2 (derOf_src C s)]
+      exact ih c hl h1 fun e => by cases e
 
 section
 variable {C : Cx} (T : Two C)

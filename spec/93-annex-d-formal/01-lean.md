@@ -1163,6 +1163,7 @@ The modules `SvelteReactivity/Pkg05DerivedEffects05*.lean` prove the requirement
 - `elem_evaluated`, `prop_evaluated`: the exact completion of a variable with any default value; `nullish_throws`; `iterated_binds`, `tail_value`: all variables of an iterated value; `override_siblings`: other variables with assigned values; `changed_value_new_version`, `flush_settled`: effects after a flush.
 - `field_init_is_lazy`, `instance_fields`, `field_read`, `class_field` ([[ref:derived.class-field]]); `field_write`, `class_field_override` ([[ref:derived.class-field.override]]).
 - `declaration_is_lazy`, `expression_at_first_read`, `expression_at_read`, `callee_evaluated`, `callee_at_read`, `derived_is_arrow` ([[ref:derived.lazy.expression]]).
+- `logical_takes`, `logical_short`, `logical_unsafe` (`Pkg05DerivedEffects05Logical.lean`, [[ref:derived.override]]): `&&=`, `||=` and `??=` on a derived variable. If the operator evaluates its right operand, the value is assigned as by `=`. If it short-circuits, nothing of the right operand happens, AssignDerived gets the current value, and the derived changes exactly if this value is `NaN`; inside another derived the assignment throws `state_unsafe_mutation`.
 
 **Simplifications.**
 
@@ -1788,12 +1789,70 @@ An object that an expression makes is a new one in each evaluation, so the resul
 
 **Simplifications.**
 
-- A String is a list of Unicode scalar values. Numbers in Strings are decimal, without an exponent; there are no bitwise operators and no `**`. The arithmetic is that of the `Float` of Lean, and no theorem says more about it than that it is a function.
-- Classes have no `extends`, accessors, static members or private methods ([[ref:sec-annex-d-lean-pkg-04-state-10]] has subclasses). Object literals have no accessors. The conversion of an object uses `toString` and not `valueOf` or `Symbol.toPrimitive`. Only arrays and Strings can be iterated. A name is resolved before the evaluation, so there is no temporal dead zone. No assignment to a derived.
+- A String is a list of Unicode scalar values. The arithmetic is that of the `Float` of Lean, and no theorem says more about it than that it is a function.
+- What [[ref:sec-annex-d-lean-pkg-00-front-33]] adds to the language: subclasses, accessors, conversions by the program, iterators, declarations that are not initialized yet, and assignments to deriveds.
 - `$state.snapshot` of an instance of a class is the instance. `$state.eager` is a tracked read, without an effect of its own ([[ref:sec-evaluateeager]]).
-- A derived that throws while [[ref:sec-isdirty]] brings it up to date throws at the next read, not at the check.
-- The depth of an evaluation is bounded: 2000 expressions, calls, iterations of a loop and elements of an iterator, and 200 deriveds. At the bound an evaluation ends with `ban`, which `try` does not catch, or the store is `stuck`; the theorems are about evaluations that stay below the bounds. The RangeError of an endless recursion is not modelled. A snapshot has at most 64 levels of nesting.
-- All signals have the same [[Equals]]. Legacy mode needs another one for some signals ([[ref:sec-safeequals]]).
+- A derived that throws while [[ref:sec-isdirty]] brings it up to date has the exception as its value ([[ref:reactivity.derived.error-value]]). The model throws it at the next read; step 4.a.i of [[ref:sec-isdirty]] ends the check with it, so the model gives another result than [[ref:derived.read.current]] if the function of the reader catches the exception.
+- The nesting of calls and expressions is bounded (2000, `Cx.deep`), as the stack of an engine is: at the bound a RangeError is thrown, which `try` catches. The number of iterations of one loop or iterator is bounded by `Cx.loops` (1000000), and the depth of deriveds by 200; at these bounds an evaluation ends with `ban`, or the store is `stuck`, and the theorems are about evaluations that stay below them.
+- Each signal has its own [[Equals]] ([[ref:sec-safeequals]], [[ref:sec-annex-d-lean-pkg-00-front-33]]).
 - That a second evaluation is equal is a statement about two evaluations and their memories, not yet an invariant of a run: a machine has to show `Two` for its effects, and that no reference of the memory leads nowhere (`Firm`), which `Wf` does not include.
 
 **Command and generated tests.** `js-values` runs a script, texts, attributes, keys, items and effects with these values on the store; it is a bench for values and no machine for components. `tools/lean-packages/00-front-30.js` writes `90-formal-pkg-00-front-30` from it: 13 chosen components and 16 random ones, on the server, after `mount` and after hydration, with the whole log after each handler and after `unmount`. A longer search (`FUZZ`, `SEED`) found no difference that is new. One random component differed because a user effect had written state: the reference then evaluated a derived again for a signal that it no longer reads, as [[ref:sec-annex-f-model-retained]] describes; this cause was not isolated further. The random components therefore have no effect that writes state; a chosen one has.
+
+## Package 00-front-33: more of ECMAScript, and the meaning of a template for any values {#sec-annex-d-lean-pkg-00-front-33}
+
+Library: `formal/lean/SvelteReactivity`, modules `Pkg00Front33{Mean,Examples,Axioms}`, and `formal/lean/SvelteSSR`, modules `Pkg00Front33{See,Examples,Axioms}`. The package also extends the modules of [[ref:sec-annex-d-lean-pkg-00-front-30]]. It does not change the machine for whole components, so it closes neither [[ref:conformance.runtime.client]] nor [[ref:conformance.profile.hydration]].
+
+**Extensions of the values.** The theorems of [[ref:sec-annex-d-lean-pkg-00-front-30]] (`js_reads`, `js_act`, `again_*`, `derived_current`) hold for the larger language.
+
+- Classes have `extends`, `super`, accessors, static members, private fields, methods and accessors, and a constructor that calls the one of the parent. Object literals have accessors. A property is found on the prototype chain.
+- A conversion calls `Symbol.toPrimitive`, `valueOf` and `toString` of the program with the hint of ECMA-262. A `for`-`of`, a spread, an array pattern and an `{#each}` use the iterator protocol, with `return`. There are labels, `break`, `continue` and `finally`.
+- The operators include the bitwise ones and `**`, and Strings are converted with all numeric literals. A name that is read before its declaration throws a ReferenceError.
+- An assignment to a derived ([[ref:sec-assignderived]]) brings the derived up to date, compares, and sets the value, which lasts until a dependency changes. The store has the mark `over` for it, and `derived_current` says for such a derived that its dependencies are those of the evaluation before the assignment.
+- Each signal has its own [[Equals]] (`Vals.same`). In a component in legacy mode it is SafeEquals ([[ref:sec-safeequals]]), and a `{#key}` block follows [[ref:key.legacy-object]].
+- Only the nesting of calls and expressions is bounded as a stack is; at the bound a RangeError is thrown, which the program can catch. Loops, iterators and snapshots have a separate bound (`Cx.loops`).
+
+**Definitions.**
+
+- `Right K S s`: the signal `s` has the value that it should have for the values of the sources: a derived has, up to [[Equals]], the result of its function for right values of the signals that the function reads. `Means K S p a`: some evaluation of `p` for right values gives `a`. This is a relation, because an evaluation can make objects.
+- `Vals.from K B`: the same values for a component whose objects are those of the memory `B`, for example the memory after its script: a memory is good only if all objects of `B` are there and unchanged. `Means K` alone is too weak for a statement about a component, because it also allows an evaluation from a memory in which an object that the expression names does not exist: for `{o[a]}` it has the empty text beside the right one.
+- `Can`, `Kept`, `twoOf`: `Two` ([[ref:sec-annex-d-lean-pkg-00-front-30]]) from an evaluation and the present state of the store. `Can` is what the program can reach. `Kept` has the conditions that a program can break, and three about the sources that an evaluation makes. `Ran` is the record of an effect with these conditions.
+- `AlgK`, `seeK` (SvelteSSR): the constructs of [[ref:sec-annex-d-ssr-pkg-front-22]] with the expressions of any `Vals`, and which nodes, effects and handlers an instance can show in a state. An item of an `{#each}` is a value with an index, and keys are compared by `Vals.keyed`. `bothK` is the meaning in two states together.
+
+**Theorems.**
+
+- `right_ok`, `means_new`, `means_ok` ([[ref:reactivity.derived.pull]], [[ref:reactivity.inv.no-lost-updates]]): a signal that is up to date is right; a run of the store gives a value that the program means; and an effect that nothing marked still holds one.
+- `calm_from`, `Means.weaken`, `Right.weaken`: `Vals.from K B` satisfies all laws of `Vals`, so every theorem about any `Vals` holds for it, and its meanings are meanings of `K`. The examples `weak` and `strong` show the difference: with the objects of the component, `{o[a]}` for `const o = { [a]: 'x' }` has the text `x` and no other. An object that is made after `B` is not covered.
+- `ran_expr`, `ran_tag`, `ran_attr`: if the versions of the dependencies are those that were read, a new evaluation of the expression in the present state reads the same signals and gives the same text or attribute, or a related value. `ran_mark` keeps the record through any later change of the store that respects `Kept`. `firm_end`, `ran_firm`: an evaluation leaves no reference that leads nowhere.
+- `hit_away`, `mark_away` ([[ref:sec-markreactions]]): a write does not mark what depends on other signals only.
+- `bind_means`, `cond_means`, `throw_means`: the value of a program in parts. The branch that is not selected is not evaluated, and an exception ends the evaluation.
+- `text_shows`, `attrs_show`, `el_shows`, `if_shows`, `each_shows`: what effects that nothing marked show is what the template shows for the present state. `each_congr`, `if_congr`, `el_congr`: only the branches and items that are shown count. `Both.same`: two states in which the expressions that are shown mean the same show the same documents.
+- `old_means`, `old_text`, `old_attr`, `old_ifb`, `old_each`, `attrs_old`: with the values of the present machine, what `seeA` gives is one of the documents that `seeK` allows.
+
+**Old and new names.** For the step that gives the machine a `Vals`:
+
+| in the machine | for any values |
+| --- | --- |
+| `Means`, `means_ok`, `VarsOk` (22See) | `Means`, `means_ok`, `Right`, `right_ok`; an item is a value, so `VarsOk` is not needed |
+| `ri_now` (22See) | `rec_now` with `means_ok`; `ran_expr` for the value itself |
+| `See`, `seeA`, `Shows` (22See) | `Shown`, `seeK` |
+| `attrs_now`, `see_blk`, the cases of `see_ok` (22See) | `attrs_show`, `el_shows`, `if_shows`, `each_shows`, `text_shows` |
+| `hitT_away`, `mark_away` (22Mount) | `hit_away`, `mark_away` |
+| `sameS_el`, `sameS_ifb`, `sameS_each` (24Page) | `el_congr`, `if_congr`, `each_congr` |
+| `pv_cond`, and with it `sem_isN`, `await_shown`, `boundary_shown` (26Mean) | `cond_means` |
+| `Tidy`, `either_ok`, `throws_ok`, `undef_tidy`, `tidy_true`, `thOf`, `evE` (26Mean) | `throw_means`: an exception is a result of the evaluation, not a value with a code |
+| `sameV`, `sameV_eq`, `Both`, `bothA` (27Same) | `SameP`, `Both`, `bothK`, `Both.same` |
+| `value_ok` (27Source) | `means_new` |
+| `newest_le`, `key_eq` (24Reactions) | not needed: a signal and an object have numbers |
+
+`agree` of 27Same is a function that a test can compute; `Both.ok` is a proposition. No generic counterpart exists yet for `dec`, `touchE`, `freshT`, `selfNx`, `alarm`, `sigs_way`, `eager_mem` and `con_ed`, whose statements are about the edges and the schedule of the machine, nor for components, functions and snippets as values of a template.
+
+**Simplifications.**
+
+- An exception of a derived that is evaluated by a check ([[ref:sec-isdirty]], step 4.a.i) does not end the check: the derived holds it, and the next read throws it. This is wrong for a derived whose function catches the exception: [[ref:derived.read.current]] requires that the first read throws, and the model gives the value of the function. An exception that leaves the flush in the same way ([[ref:reactivity.error.effect-no-boundary-ends-flush]]) is not modelled either. The generated tests have no such program.
+- `Map` and `Set` are programs of the test generator in the language itself. Regular expressions, `Date`, generators and `async` functions are not in the language. `$state.eager` is a tracked read without an effect of its own ([[ref:sec-evaluateeager]]).
+- An accessor that is deleted from a state proxy runs its readers again. The use of a private name on an object without it gives undefined, and `this` can be read before `super()`. A constructor cannot return another object.
+- An expression that has no call shares an effect with other expressions of its fragment in the reference, so what a getter reads in `untrack` can be shown again earlier than in the model.
+- `Kept` is a condition of `ran_*`. That a machine keeps it, and that deriveds which run at a read meet `grF`, is proved for evaluations without a derived (`gr_src`) and as a consequence of one evaluation (`ran_firm`), not as an invariant of a run.
+
+**Command and generated tests.** `js-values` has the new expressions, `safe` for a component in legacy mode, and the two bounds. `tools/lean-packages/00-front-33.js` writes `90-formal-pkg-00-front-33` from it: 10 chosen components and 12 random ones, on the server, after `mount` and after hydration, with the whole log after each handler and after `unmount`. A longer search (`FUZZ`, `SEED`) compared about 3700 more random components with `svelte@5.59.2`; it left out the programs that throw while they are mounted, about one in ten. The differences were these errors, which are corrected: the last digit of a Number that is as close to two decimal numbers; the variable of a `for`-`of` in the expression that it iterates; a logical assignment that short-circuits ([[ref:state.decl.logical-assignment]]; a chosen test also has it for a derived, as [[ref:derived.override]] requires, and for state fields, which it does not write, [[ref:state.field.logical-assignment]]); and `slice` beyond the end and `-0` in a `Set`, which are programs of the generator. The shared effects of the simplification above gave one more, and the generator avoids them. The last 1000 components had no difference. No defect of the reference was found by the search.

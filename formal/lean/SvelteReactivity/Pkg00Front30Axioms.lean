@@ -119,6 +119,21 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.acts_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.acts_ok
 
+/-- info: 'SvelteReactivity.Pkg00Front30.rec_new' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_new
+
+/-- info: 'SvelteReactivity.Pkg00Front30.rec_grow' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_grow
+
+/-- info: 'SvelteReactivity.Pkg00Front30.rec_step' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_step
+
+/-- info: 'SvelteReactivity.Pkg00Front30.rec_mark' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_mark
+
+/-- info: 'SvelteReactivity.Pkg00Front30.rec_now' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_now
+
 /-- info: 'SvelteReactivity.Pkg00Front30.strictEq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.strictEq_iff
 
@@ -467,6 +482,9 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.Fine.readD' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.readD
 
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.writeD' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.writeD
+
 /-- info: 'SvelteReactivity.Pkg00Front30.prg_ret' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.prg_ret
 
@@ -485,23 +503,89 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.Fine.withDer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.withDer
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_getV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_getV
+/-- info: 'SvelteReactivity.Pkg00Front30.u_setSafe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.u_setSafe
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_setV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_setV
+/-- info: 'SvelteReactivity.Pkg00Front30.u_asgVar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.u_asgVar
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_delV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_delV
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.setDer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.setDer
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_hasV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_hasV
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.withCell' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.withCell
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.loopJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.loopJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.labJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.labJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Fine.finJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fine.finJ
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_keysV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_keysV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_isArr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_isArr
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_arrJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_arrJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_newDer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_newDer
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_hasV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_hasV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_declC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_declC
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_instV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_instV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_onlyP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_onlyP
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_primS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_primS
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_delV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_delV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_declS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_declS
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_halfJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_halfJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_memJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_memJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_memsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_memsJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_sigsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_sigsJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_appE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_appE
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_useG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_useG
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_getV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_getV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_useS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_useS
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_setV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_setV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_supV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_supV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_readAll' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_readAll
@@ -512,23 +596,14 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_itemsA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_itemsA
 
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_drain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_drain
+
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_itemsV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_itemsV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_arrJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_arrJ
-
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_newDer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_newDer
-
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_dflt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_dflt
-
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_declC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_declC
-
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_declS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_declS
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_matchP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_matchP
@@ -542,14 +617,23 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_callV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_callV
 
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_stdStr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_stdStr
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_tryP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_tryP
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_primV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_primV
+
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_strV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_strV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_keyV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_keyV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_primV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_primV
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_looseV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_looseV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_binV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_binV
@@ -563,14 +647,26 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_propsV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_propsV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.fine_methsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_methsJ
-
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_fieldsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_fieldsJ
 
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_parentJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_parentJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_clsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_clsJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_ownF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_ownF
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_constrJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_constrJ
+
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_newV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_newV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.fine_supC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_supC
 
 /-- info: 'SvelteReactivity.Pkg00Front30.fine_callM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.fine_callM
@@ -638,6 +734,12 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.strictEq_num' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.strictEq_num
 
+/-- info: 'SvelteReactivity.Pkg00Front30.near_toStr'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.near_toStr'
+
+/-- info: 'SvelteReactivity.Pkg00Front30.eqOf_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.eqOf_iff
+
 /-- info: 'SvelteReactivity.Pkg00Front30.near_strV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.near_strV
 
@@ -658,9 +760,6 @@ import SvelteReactivity.Pkg00Front30Examples
 
 /-- info: 'SvelteReactivity.Pkg00Front30.js_act' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.js_act
-
-/-- info: 'SvelteReactivity.Pkg00Front30.Cmd.host_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Cmd.host_ok
 
 /-- info: 'SvelteReactivity.Pkg00Front30.St.refl' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.St.refl
@@ -1106,11 +1205,26 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.opt_undef' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.opt_undef
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_getV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_getV
+/-- info: 'SvelteReactivity.Pkg00Front30.findP_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.findP_rel
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_setV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_setV
+/-- info: 'SvelteReactivity.Pkg00Front30.onChain_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.onChain_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.slotOf_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.slotOf_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.recP_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.recP_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.ownV_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.ownV_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.clsAt_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.clsAt_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.TJ.withCell' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.TJ.withCell
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_delV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_delV
@@ -1142,20 +1256,8 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.strictV_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.strictV_rel
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_readAll' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_readAll
-
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_lenV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_lenV
-
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_itemsA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_itemsA
-
 /-- info: 'SvelteReactivity.Pkg00Front30.al_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.al_self
-
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_itemsV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_itemsV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.al_len' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.al_len
@@ -1169,8 +1271,50 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_fn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_fn
 
+/-- info: 'SvelteReactivity.Pkg00Front30.consR0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.consR0
+
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_declC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_declC
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_appE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_appE
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_useG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_useG
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_getV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_getV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_useS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_useS
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_setV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_setV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_supV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_supV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_readAll' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_readAll
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_lenV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_lenV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_itemsA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_itemsA
+
+/-- info: 'SvelteReactivity.Pkg00Front30.isStrV_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.isStrV_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.isObj_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.isObj_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_drain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_drain
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_itemsV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_itemsV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_dflt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_dflt
@@ -1190,17 +1334,35 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_tryJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_tryJ
 
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_labJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_labJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_finJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_finJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_loopJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_loopJ
+
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_callF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_callF
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_callV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_callV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_prim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_prim
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_onlyP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_onlyP
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_ofRes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_ofRes
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_primS' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_primS
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_stdStr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_stdStr
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_tryP' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_tryP
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_primV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_primV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_strV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_strV
@@ -1208,8 +1370,11 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_keyV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_keyV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_primV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_primV
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_looseV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_looseV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_instV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_instV
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_binV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_binV
@@ -1226,14 +1391,44 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_propsV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_propsV
 
-/-- info: 'SvelteReactivity.Pkg00Front30.tj_methsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_methsJ
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_halfJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_halfJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_memJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_memJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_memsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_memsJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_sigsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_sigsJ
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_fieldsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_fieldsJ
 
+/-- info: 'SvelteReactivity.Pkg00Front30.linkL_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.linkL_rel
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_parentJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_parentJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_addEls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_addEls
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_clsJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_clsJ
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_ownF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_ownF
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_constrJ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_constrJ
+
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_newV' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_newV
+
+/-- info: 'SvelteReactivity.Pkg00Front30.tj_supC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_supC
 
 /-- info: 'SvelteReactivity.Pkg00Front30.tj_callM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.tj_callM
@@ -1289,17 +1484,50 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.again_derived' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.again_derived
 
-/-- info: 'SvelteReactivity.Pkg00Front30.rec_new' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_new
+/-- info: 'SvelteReactivity.Pkg00Front30.Cmd.host_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Cmd.host_ok
 
-/-- info: 'SvelteReactivity.Pkg00Front30.rec_grow' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_grow
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.hostOk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.hostOk
 
-/-- info: 'SvelteReactivity.Pkg00Front30.rec_step' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_step
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.al_len' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.al_len
 
-/-- info: 'SvelteReactivity.Pkg00Front30.rec_mark' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_mark
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.hostSame' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.hostSame
 
-/-- info: 'SvelteReactivity.Pkg00Front30.rec_now' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.rec_now
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.wf_start' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.wf_start
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.neat0' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.neat0
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.start1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.start1
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.at1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.at1
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.says1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.says1
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.rec1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.rec1
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.reach_ho' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.reach_ho
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.start2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.start2
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.at2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.at2
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.says2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.says2
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.again2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.again2
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Examples.tickOk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Examples.tickOk

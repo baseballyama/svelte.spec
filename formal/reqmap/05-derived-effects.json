@@ -126,9 +126,12 @@
 			"SvelteReactivity.XM.assign_get_strict",
 			"SvelteReactivity.XM.assign_notifies",
 			"SvelteReactivity.XM.asgE_keep",
-			"SvelteReactivity.XM.assign_cases"
+			"SvelteReactivity.XM.assign_cases",
+			"SvelteReactivity.Pkg05DerivedEffects05.logical_takes",
+			"SvelteReactivity.Pkg05DerivedEffects05.logical_short",
+			"SvelteReactivity.Pkg05DerivedEffects05.logical_unsafe"
 		],
-		"note": "assign_get_strict: a read after the assignment returns the assigned value, or the up-to-date value strictly equal to it. assign_cases: if the assigned value is strictly equal to the up-to-date value the state is that of the evaluation alone, so no version changes; otherwise there is a new version. The second alternative of assign_notifies has no such condition, so that theorem alone would allow a notification for an equal value. asgE_keep: a live effect that becomes dirty is scheduled. A derived field is the same signal; the class syntax is not modelled."
+		"note": "assign_get_strict: a read after the assignment returns the assigned value, or the up-to-date value strictly equal to it. assign_cases: if the assigned value is strictly equal to the up-to-date value the state is that of the evaluation alone, so no version changes; otherwise there is a new version. The second alternative of assign_notifies has no such condition, so that theorem alone would allow a notification for an equal value. asgE_keep: a live effect that becomes dirty is scheduled. A derived field is the same signal; the class syntax is not modelled. Logical assignments (`SvelteReactivity.Pkg05DerivedEffects05.logical`), for any right operand of that package. logical_takes: if the operator evaluates its right operand, its value is assigned as by `=`. logical_short: if the operator short-circuits, nothing of the right operand happens, AssignDerived gets the current value, and the derived changes exactly if that value is `NaN`. logical_unsafe: inside another derived the short-circuiting assignment throws `state_unsafe_mutation`. Tests: 05-derived-effects/derived-override-logical, 05-derived-effects/derived-unsafe-mutation-logical-short-circuit, 90-formal-pkg-00-front-33/override."
 	},
 	"derived.override.reset": {
 		"kind": "proved",

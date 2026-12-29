@@ -23,6 +23,7 @@
   Simplifications: see spec/93-annex-d-formal/07-ssr.md.
 -/
 import SvelteSSR.Pkg00Front22Store
+import Std.Data.HashSet.Lemmas
 
 namespace SvelteSSR.Pkg00Front22
 
@@ -57,6 +58,14 @@ structure Rec where
   x : Eff
   v : V
 deriving Repr, Inhabited
+
+/-- The promise in the expression of the block for what a component creates after a `$effect.pre` (package 00-front-26). No program has it. -/
+def restP : Nat := 4294967291
+
+/-- The block for what a component creates after a `$effect.pre`. It is no block of the program: its content is in the branch around it, and is created with that. -/
+def isRest : CE → Bool
+  | .eq _ (.cond _ _ (.lit (.prom n))) => n = restP
+  | _ => false
 
 /-- Another effect. A user effect that has not run is `dirty`. -/
 structure ENd where
@@ -231,6 +240,42 @@ def Sto.sync (S : Sto) (n : Nd) : Sto :=
   let new := (w.filter (!kept.contains ·)).eraseDups
   let old : CE × Rn → Bool := fun e => match e.2 with | .der d => S.ed.any (·.1 == d) | _ => false
   { S with ed := kept ++ (new.filter old ++ new.filter (!old ·)) }
+
+/-- A hash of an expression, for the sets of `Sto.syncFast`. Most expressions are sources. -/
+def hashCE : CE → UInt64
+  | .get s => mixHash (hash s) 3
+  | .memo s _ => mixHash (hash s) 5
+  | .prop e => mixHash (hashCE e) 7
+  | .nth e i => mixHash (hashCE e) (hash i)
+  | .un _ e => mixHash (hashCE e) 11
+  | .add a b => mixHash (hashCE a) (hashCE b)
+  | .cat a b => mixHash (hashCE a) (hashCE b)
+  | .eq a b => mixHash (hashCE a) (hashCE b)
+  | .cond c a b => mixHash (hashCE c) (mixHash (hashCE a) (hashCE b))
+  | .lit _ => 13
+
+/-- A hash of a pair of a list of [[Reactions]]. -/
+def hashEd (e : CE × Rn) : UInt64 := mixHash (hashCE e.1) (match e.2 with
+  | .eff L b j => mixHash (hash L) (mixHash (hash b) (hash j))
+  | .der d => mixHash (hashCE d) 17
+  | .blk n => mixHash (hash n) 19)
+
+instance : Hashable (CE × Rn) := ⟨hashEd⟩
+
+/-- `Sto.sync` with sets instead of lists. -/
+def Sto.syncFast (S : Sto) (n : Nd) : Sto :=
+  let w := n.links S
+  let ws := Std.HashSet.ofList w
+  let kept := S.ed.filter (ws.contains ·)
+  let ks := Std.HashSet.ofList kept
+  let new := (w.filter (!ks.contains ·)).eraseDups
+  let old : CE × Rn → Bool := fun e => match e.2 with | .der d => S.ed.any (·.1 == d) | _ => false
+  { S with ed := kept ++ (new.filter old ++ new.filter (!old ·)) }
+
+/-- The compiled program uses the sets: the result is the same. -/
+@[csimp] theorem sync_fast : @Sto.sync = @Sto.syncFast := by
+  funext S n
+  simp only [Sto.sync, Sto.syncFast, Std.HashSet.contains_ofList]
 
 /-! ## Functions -/
 

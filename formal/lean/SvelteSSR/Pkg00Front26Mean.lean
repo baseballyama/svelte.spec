@@ -247,28 +247,28 @@ theorem owned_some {w : W} {o : Nd} {P : Path} {v : Val} {b : Bnd} (h : w.owned 
     can take it (`W.holders`: a boundary takes nothing from its pending snippet, and none takes the exceptions of `unmount`). Otherwise the innermost one catches it. If a derived threw it, the
     boundary around the owner of the derived comes first (`owned_some`). -/
 theorem raise_uncaught (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
-    (∀ b, w.owned o P v = some b → raise f p o no ex P v w = catches f p o ex b v w) ∧
+    (∀ b, w.owned o P v = some b → raise f p o no ex P v w = catches f p o ex none b v w) ∧
     (w.owned o P v = none →
-      ((∀ b ∈ w.holders o, ¬ Takes no P b) → raise f p o no ex P v w = { w with halt := some (.threw (plain v)) }) ∧
+      ((∀ b ∈ w.holders o, ¬ Takes no P b) → raise f p o no ex P v w = { w with halt := some (.threw (plain v)), left := P }) ∧
       ((∃ b ∈ w.holders o, Takes no P b) → ∃ b ∈ w.holders o, Takes no P b ∧ (∀ c ∈ w.holders o, Takes no P c → c.L.length ≤ b.L.length) ∧
-        raise f p o no ex P v w = catches f p o ex b v w)) := by
-  refine ⟨fun b h => by simp only [raise, h, Option.some_or], fun h => ⟨fun hn => ?_, fun ⟨b, hb, ht⟩ => ?_⟩⟩
-  · simp only [raise, h, Option.none_or, nearest_none.mpr hn]
+        raise f p o no ex P v w = catches f p o ex (some P) b v w)) := by
+  refine ⟨fun b h => by simp only [raise, h], fun h => ⟨fun hn => ?_, fun ⟨b, hb, ht⟩ => ?_⟩⟩
+  · simp only [raise, h, nearest_none.mpr hn]
   · cases hn : nearest no P (w.holders o) with
     | none => exact absurd ht (nearest_none.mp hn b hb)
     | some b' =>
       obtain ⟨g1, g2, g3⟩ := nearest_some hn
-      exact ⟨b', g1, g2, g3, by simp only [raise, h, Option.none_or, hn]⟩
+      exact ⟨b', g1, g2, g3, by simp only [raise, h, hn]⟩
 
 theorem takes_halt (p : Phase) (b : Bnd) (v : Val) (w : W) : (takes p b v w).halt = w.halt := rfl
 
 /-- **A boundary that takes an exception** (sec-boundaryhandleerrornow, reactivity.error.teardown): the teardown functions of its content run, and while they do it is the boundary that takes their
     exceptions, too; then its task is queued with the exception that the program threw. -/
-theorem catches_task (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) {w : W} (hd : b.L ∉ w.dying) (hg : (w.S.val (.get b.mode)).v ≠ gone)
-    (hn : (f o (contentStops o b ex) { w with dying := b.L :: w.dying }).halt = none) :
-    (catches f p o ex b v w).tasks = (f o (contentStops o b ex) { w with dying := b.L :: w.dying }).tasks ++
-      [.fail b.L (W.born { f o (contentStops o b ex) { w with dying := b.L :: w.dying } with dying := w.dying } b) (plain v)] ∧
-      (catches f p o ex b v w).halt = none := by
+theorem catches_task (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (P : Option Path) (b : Bnd) (v : Val) {w : W} (hd : b.L ∉ w.dying) (hg : (w.S.val (.get b.mode)).v ≠ gone)
+    (hn : (f o (w.contentStops o b P ex) { w with dying := b.L :: w.dying }).halt = none) :
+    (catches f p o ex P b v w).tasks = (f o (w.contentStops o b P ex) { w with dying := b.L :: w.dying }).tasks ++
+      [.fail b.L (W.born { f o (w.contentStops o b P ex) { w with dying := b.L :: w.dying } with dying := w.dying } b) (plain v)] ∧
+      (catches f p o ex P b v w).halt = none := by
   have : (w.dying.contains b.L) = false := by simpa using hd
   simp only [catches, this, Bool.false_eq_true, ite_false, hg, hn, Option.isSome_none]
   exact ⟨rfl, by rw [takes_halt]⟩
@@ -316,19 +316,13 @@ theorem quiet_split : ∀ xs : List Ev, (∀ e ∈ xs, markOf e = none) → spli
   | x :: xs, h => by
     simp only [splitMark, h x List.mem_cons_self, quiet_split xs fun e he => h e (List.mem_cons_of_mem _ he), Option.map_none]
 
-theorem unwind_quiet (n : Nd) (R : Path) (t : Tag) (evs : List Ev) : splitMark (unwind n R t evs) = none := by
-  refine quiet_split _ fun e he => ?_
-  simp only [unwind, List.mem_flatMap, Option.mem_toList, Option.map_eq_some_iff] at he
-  obtain ⟨_, _, _, _, _, _, rfl⟩ := he
-  rfl
-
 /-- **No code runs after an exception in what it leaves** (step 5 of sec-updatereaction, sec-createboundary step 3): `scan` leaves no
     exception among the side effects; each boundary that takes one is the innermost new one around it, and an exception that
     leaves the new content has none. -/
-theorem scan_ok (n : Nd) (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), splitMark a = none → evs.length ≤ k →
-    splitMark (scan n news k a evs).1 = none ∧
-      (∀ x ∈ (scan n news k a evs).2.1, ∃ e ∈ evs, ∃ t, markOf e = some (t, x.2) ∧ nearest none t.1 news = some x.1) ∧
-      ∀ x, (scan n news k a evs).2.2 = some x → (∃ e ∈ evs, markOf e = some x) ∧ ∀ b ∈ news, ¬ Takes none x.1.1 b
+theorem scan_ok (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), splitMark a = none → evs.length ≤ k →
+    splitMark (scan news k a evs).1 = none ∧
+      (∀ x ∈ (scan news k a evs).2.1, ∃ e ∈ evs, ∃ t, markOf e = some (t, x.2) ∧ nearest none t.1 news = some x.1) ∧
+      ∀ x, (scan news k a evs).2.2 = some x → (∃ e ∈ evs, markOf e = some x) ∧ ∀ b ∈ news, ¬ Takes none x.1.1 b
   | 0, a, evs, h, hl => by
     have : evs = [] := List.length_eq_zero_iff.mp (Nat.le_zero.mp hl)
     subst this
@@ -344,7 +338,7 @@ theorem scan_ok (n : Nd) (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), sp
       split
       · rename_i hn
         refine ⟨?_, by simp, fun x hx => ?_⟩
-        · exact (split_app ((split_app h).mpr g1)).mpr (unwind_quiet _ _ _ _)
+        · exact (split_app h).mpr g1
         · cases hx; exact ⟨⟨e, he, g2⟩, nearest_none.mp hn⟩
       · rename_i x hn
         have hc : ∀ d ∈ c.filter (fun e => !((evPath e).elim false (under x.L))), d ∈ evs := fun d hd => by
@@ -353,8 +347,8 @@ theorem scan_ok (n : Nd) (news : List Bnd) : ∀ (k : Nat) (a evs : List Ev), sp
           refine Nat.le_trans (List.length_filter_le _ _) ?_
           rw [g3, List.length_append, List.length_cons] at hl
           omega
-        obtain ⟨i1, i2, i3⟩ := scan_ok n news k (a ++ b ++ [.log (some (x.L, 0)) tookL v] ++ unwind n x.L t (a ++ b)) _
-          ((split_app ((split_app ((split_app h).mpr g1)).mpr rfl)).mpr (unwind_quiet n x.L t (a ++ b))) hl'
+        obtain ⟨i1, i2, i3⟩ := scan_ok news k (a ++ b ++ [.log (some t) tookL v]) _
+          ((split_app ((split_app h).mpr g1)).mpr rfl) hl'
         refine ⟨i1, fun y hy => ?_, fun y hy => ?_⟩
         · rcases List.mem_cons.mp hy with rfl | hy
           · exact ⟨e, he, t, g2, hn⟩
@@ -590,14 +584,14 @@ theorem eager_dom : ∀ (n : Nat) (o : List BName) (w : W), eagerCalm n o w = tr
         · rename_i q hq
           rw [hq] at h2
           simp only [Bool.and_eq_true, Bool.not_eq_true'] at h2
-          rw [show ∀ x, absorb false .user deepest (renew (outer w.t k) w).t none q.evs x = x.add q.evs from absorb_quiet false .user 63 _ _ h2.1, eager_dom n _ _ h2.2]
+          rw [show ∀ x, absorb false .user deepest (renew (outer w.t k) w).t none q.evs x = x.add q.evs from absorb_quiet .user 63 _ _ h2.1, eager_dom n _ _ h2.2]
           exact (dom_eager k _ (same_mark _ _ _) _ q hq).trans (renew_dom _ w)
 
 /-- The state `b` is what the run gives also without `halts`, if `halts` was not called, and then the document is that of `d`. -/
 def Same (d : W) (b c : W) : Prop := b.halt = none → c = b ∧ b.t.dom = d.t.dom
 
-theorem same_catches (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) (w : W) :
-    (catches halts p o ex b v w).halt = none → catches f p o ex b v w = catches halts p o ex b v w ∧ (catches halts p o ex b v w).t.dom = w.t.dom := by
+theorem same_catches (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (P : Option Path) (b : Bnd) (v : Val) (w : W) :
+    (catches halts p o ex P b v w).halt = none → catches f p o ex P b v w = catches halts p o ex P b v w ∧ (catches halts p o ex P b v w).t.dom = w.t.dom := by
   unfold catches
   split
   · exact fun _ => ⟨rfl, rfl⟩
@@ -609,8 +603,9 @@ theorem same_raise (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : O
     (raise halts p o no ex P v w).halt = none → raise f p o no ex P v w = raise halts p o no ex P v w ∧ (raise halts p o no ex P v w).t.dom = w.t.dom := by
   unfold raise
   split
+  · exact same_catches f p o ex _ _ v w
+  · exact same_catches f p o ex _ _ v w
   · intro h; cases h
-  · exact same_catches f p o ex _ v w
 
 theorem ensure_halt (w : W) : w.ensure.halt = w.halt := by
   unfold W.ensure
@@ -704,13 +699,13 @@ theorem same_execP (f : Nd → List Ev → W → W) (p : Phase) (td : Bool) (P :
       · split
         · rename_i b _
           intro h
-          have hn : ∀ v, (execP halts p td P 0 (i + 1) as { w := catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1, done := i :: a.done, err := a.err, rd := a.rd ++ (a.w.look td e).2.2, ws := a.ws }).w.halt = none →
-              (catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1).halt = none := fun v h => by
-            cases hx : (catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1).halt with
+          have hn : ∀ v, (execP halts p td P 0 (i + 1) as { w := catches halts p (a.w.look td e).1.t [] none b v (a.w.look td e).1, done := i :: a.done, err := a.err, rd := a.rd ++ (a.w.look td e).2.2, ws := a.ws }).w.halt = none →
+              (catches halts p (a.w.look td e).1.t [] none b v (a.w.look td e).1).halt = none := fun v h => by
+            cases hx : (catches halts p (a.w.look td e).1.t [] none b v (a.w.look td e).1).halt with
             | none => rfl
             | some x => rw [execP_halted _ _ _ _ _ _ _ _ (by simp [hx])] at h; simp only [hx] at h; cases h
           have hn := hn _ h
-          obtain ⟨r1, r2⟩ := same_catches f p _ [] b _ _ hn
+          obtain ⟨r1, r2⟩ := same_catches f p _ [] none b _ _ hn
           obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
           rw [r1]
           exact ⟨i1, i2.trans (r2.trans (by rw [look_t]))⟩
@@ -751,20 +746,22 @@ theorem same_runTd (f : Nd → List Ev → W → W) (p : Phase) (w : W) (P : Prg
       exact ⟨rfl, k2.trans (wr_dom _ _ _ _)⟩
     · rename_i v he
       have hn : (execP halts p true P 0 0 P.td { w := w.put (wr p (P.cell 1) .undef w.m) }).w.halt = none := by
-        unfold raise at h
-        split at h
-        · cases h
-        · rename_i b _
+        have hc : ∀ o ex P b v (w : W), (catches halts p o ex P b v w).halt = none → w.halt = none := fun o ex P b v w h => by
           unfold catches at h
           split at h
           · exact h
           · split at h
             · exact h
             · simp [halts] at h
+        unfold raise at h
+        split at h
+        · exact hc _ _ _ _ _ _ h
+        · exact hc _ _ _ _ _ _ h
+        · cases h
       obtain ⟨k1, k2⟩ := key hn
       dsimp only
       rw [k1, he]
-      obtain ⟨r1, r2⟩ := same_raise f p _ none [] P.t.1 v _ h
+      obtain ⟨r1, r2⟩ := same_raise f p _ none [] P.L v _ h
       exact ⟨r1, r2.trans (k2.trans (wr_dom _ _ _ _))⟩
   · exact fun _ => ⟨rfl, rfl⟩
 
@@ -805,6 +802,13 @@ theorem same_kids (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) : ∀ (
       have h2 : step f w i = w := by simp only [step, hc]; rfl
       rw [h1] at h ⊢; rw [h2]
       exact same_kids f p P is w h
+
+/-- Nothing is created after a `$effect.pre` whose content is there. -/
+theorem same_create (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (w : W) (h : (w.create halts p P).halt = none) : w.create f p P = w ∧ w.create halts p P = w := by
+  unfold W.create at h ⊢
+  split at h
+  · rename_i hc; simp only [hc, ite_true]; exact ⟨trivial, trivial⟩
+  · cases h
 
 /-- **A run of an effect with statements that creates and destroys nothing leaves the document** (conformance.runtime.client). -/
 theorem same_runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : Spec) (w : W) (h : (runPrg halts p P s w).1.halt = none) :
@@ -858,7 +862,7 @@ theorem same_runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : 
       · split at hx
         · rename_i h1; simp only [h1, ite_true]; exact ⟨trivial, trivial, hx⟩
         · rename_i h1; simp only [h1]
-          obtain ⟨r1, r2⟩ := same_raise f p x.t none [s.t] P.t.1 _ x hx
+          obtain ⟨r1, r2⟩ := same_raise f p x.t none [s.t] P.L _ x hx
           exact ⟨r1, r2, by cases hh : x.halt <;> simp [hh] at h1 ⊢⟩
       · split at hx
         · rename_i h1; simp only [h1, ite_true]; exact ⟨trivial, trivial, hx⟩
@@ -870,10 +874,20 @@ theorem same_runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : 
           · rename_i h2; simp only [h2]
             obtain ⟨r1, r2⟩ := same_runTd f p _ P hx
             exact ⟨r1, r2.trans (wr_dom _ _ _ _), h0⟩
+    have hl : ∀ (c : Prop) [Decidable c] (x : W), (if c then x.create halts p P else x).halt = none →
+        x.halt = none ∧ (if c then x.create f p P else x) = x ∧ (if c then x.create halts p P else x) = x := fun c _ x hx => by
+      split at hx
+      · rename_i hc
+        obtain ⟨g1, g2⟩ := same_create f p P x hx
+        exact ⟨g2 ▸ hx, by rw [ite_eq_left hc]; exact g1, by rw [ite_eq_left hc]; exact g2⟩
+      · rename_i hc; exact ⟨hx, ite_eq_right hc, ite_eq_right hc⟩
+    obtain ⟨h, l1, l2⟩ := hl _ _ h
     obtain ⟨f1, f2, f3⟩ := fin _ _ _ h
     rw [commit_h] at f3
     obtain ⟨e1, e2⟩ := same_execP f p false P P.code 0 0 { w := before halts p P s nx w } f3
-    rw [e1, f1]
+    simp only [Bool.false_eq_true, ite_false]
+    rw [l2]
+    rw [e1, f1, l1]
     exact ⟨rfl, f2.trans ((commit_t _ _).trans (e2.trans b2))⟩
 
 /-- The filter of `tell`: not the teardown of the effect itself. -/
@@ -886,7 +900,7 @@ theorem tell_eq (f : Nd → List Ev → W → W) (p : Phase) (s : Spec) (i : Nat
     | e :: es => if w.halt.isSome then w else tell f p s (i + 1) rs es (match markOf e with
       | none => w.add [e]
       | some x => match w.owned w.t s.t.1 x.2 with
-        | some b => catches f p w.t [s.t] b x.2 w
+        | some b => catches f p w.t [s.t] none b x.2 w
         | none => w) := by
   cases evs <;> rfl
 
@@ -983,7 +997,7 @@ theorem same_tell (f : Nd → List Ev → W → W) (p : Phase) (s : Spec) (rs : 
             cases hx : z.halt with
             | none => rfl
             | some y => have := keep es (i + 1) z (by rw [hx]; rfl); rw [hz] at this; cases this
-          obtain ⟨c1, c2⟩ := same_catches f p _ [s.t] b x.2 _ (hc' _ h)
+          obtain ⟨c1, c2⟩ := same_catches f p _ [s.t] none b x.2 _ (hc' _ h)
           obtain ⟨i1, i2⟩ := ih _ _ h
           dsimp only
           rw [c1]
@@ -1068,7 +1082,7 @@ theorem batch_sees {t : Tm} {k : Nat} {w : W} (h : WOk true t w) (hr : (roundsE 
   · obtain ⟨s1, _, _, s3⟩ := see_ok g1.wf t [] [] _ (env_nil _) g1.good (g2 hr hw)
     exact ⟨_, s3, s1⟩
   · simp only [after]
-    rw [show ∀ x, absorb false .out deepest (roundsE k { w with t := w.t.map openM, seen := some w.prev }).1.t none _ x = x.add _ from absorb_quiet false .out 63 _ _ hl]
+    rw [show ∀ x, absorb false .out deepest (roundsE k { w with t := w.t.map openM, seen := some w.prev }).1.t none _ x = x.add _ from absorb_quiet .out 63 _ _ hl]
     rfl
   · exact turns_dom (t := t) a (done_ok g1 _) hc
 
