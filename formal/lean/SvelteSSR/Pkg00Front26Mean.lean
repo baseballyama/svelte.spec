@@ -228,24 +228,50 @@ theorem nearest_none {no : Option Path} {P : Path} {bs : List Bnd} : nearest no 
   | none => rfl
   | some b => obtain ⟨g1, g2, _⟩ := nearest_some hn; exact absurd g2 (h b g1)
 
-/-- **An exception that no boundary handles** (step 4 of sec-invokeerrorboundary, svelte-boundary.no-handler, reactivity.error.effect-no-boundary): it leaves the operation, and it does so only
-    if no boundary of the tree can take it (`W.holders`: a boundary takes nothing from its pending snippet). Otherwise the task of the innermost one is queued. -/
-theorem raise_uncaught (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) {w : W} (h : w.halt = none) :
-    ((raise p o no ex P v w).halt = some (.threw v) ↔ ∀ b ∈ w.holders o, ¬ Takes no P b) ∧
-      ((raise p o no ex P v w).halt = none ↔ ∃ b ∈ w.holders o, Takes no P b ∧ (∀ c ∈ w.holders o, Takes no P c → c.L.length ≤ b.L.length) ∧
-        (raise p o no ex P v w).tasks = w.tasks ++ [.fail b.L (w.born b) v]) := by
-  rw [← nearest_none]
-  cases hn : nearest no P (w.holders o) with
-  | none =>
-    have hr : raise p o no ex P v w = { w with halt := some (.threw v) } := by simp only [raise, hn]
-    rw [hr]
-    refine ⟨by simp, by simp, fun ⟨b, hb, ht, _⟩ => absurd ht (nearest_none.mp hn b hb)⟩
-  | some b =>
-    have hr : raise p o no ex P v w = takes p b v (w.add (contentStops o b ex)) := by simp only [raise, hn]
-    obtain ⟨g1, g2, g3⟩ := nearest_some hn
-    rw [hr]
-    have hh : (takes p b v (w.add (contentStops o b ex))).halt = none := h
-    exact ⟨by simp [hh], fun _ => ⟨b, g1, g2, g3, rfl⟩, fun _ => hh⟩
+/-- **The boundary of a derived that throws** (step 4 of sec-handleerror, svelte-boundary.catch.update-outside-derived): one of the deriveds that the exception has passed is in the tree, around the
+    place `P` that read it, and the boundary is the innermost one around the instance of this derived that is able to handle errors. -/
+theorem owned_some {w : W} {o : Nd} {P : Path} {v : Val} {b : Bnd} (h : w.owned o P v = some b) :
+    ∃ m ∈ (Val.notes 8 v).1, ∃ s ∈ o.specs, s.l = ownM ∧ (∃ e, s.fn = [.log m e]) ∧ under s.t.1 P = true ∧
+      b ∈ w.holders o ∧ Takes none s.t.1 b ∧ ∀ c ∈ w.holders o, Takes none s.t.1 c → c.L.length ≤ b.L.length := by
+  obtain ⟨m, hm, h⟩ := List.exists_of_findSome?_eq_some h
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  have g := List.find?_some hs
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at g
+  obtain ⟨⟨g1, g2⟩, g3⟩ := g
+  refine ⟨m, hm, s, List.mem_of_find?_eq_some hs, g1, ?_, g2, nearest_some h⟩
+  split at g3
+  · rename_i i e hf; rw [hf]; exact ⟨e, by rw [of_decide_eq_true g3]⟩
+  · cases g3
+
+/-- **An exception that no boundary handles** (step 3 of sec-invokeerrorboundary, svelte-boundary.no-handler, reactivity.error.effect-no-boundary): it leaves the operation if no boundary of the tree
+    can take it (`W.holders`: a boundary takes nothing from its pending snippet, and none takes the exceptions of `unmount`). Otherwise the innermost one catches it. If a derived threw it, the
+    boundary around the owner of the derived comes first (`owned_some`). -/
+theorem raise_uncaught (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
+    (∀ b, w.owned o P v = some b → raise f p o no ex P v w = catches f p o ex b v w) ∧
+    (w.owned o P v = none →
+      ((∀ b ∈ w.holders o, ¬ Takes no P b) → raise f p o no ex P v w = { w with halt := some (.threw (plain v)) }) ∧
+      ((∃ b ∈ w.holders o, Takes no P b) → ∃ b ∈ w.holders o, Takes no P b ∧ (∀ c ∈ w.holders o, Takes no P c → c.L.length ≤ b.L.length) ∧
+        raise f p o no ex P v w = catches f p o ex b v w)) := by
+  refine ⟨fun b h => by simp only [raise, h, Option.some_or], fun h => ⟨fun hn => ?_, fun ⟨b, hb, ht⟩ => ?_⟩⟩
+  · simp only [raise, h, Option.none_or, nearest_none.mpr hn]
+  · cases hn : nearest no P (w.holders o) with
+    | none => exact absurd ht (nearest_none.mp hn b hb)
+    | some b' =>
+      obtain ⟨g1, g2, g3⟩ := nearest_some hn
+      exact ⟨b', g1, g2, g3, by simp only [raise, h, Option.none_or, hn]⟩
+
+theorem takes_halt (p : Phase) (b : Bnd) (v : Val) (w : W) : (takes p b v w).halt = w.halt := rfl
+
+/-- **A boundary that takes an exception** (sec-boundaryhandleerrornow, reactivity.error.teardown): the teardown functions of its content run, and while they do it is the boundary that takes their
+    exceptions, too; then its task is queued with the exception that the program threw. -/
+theorem catches_task (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) {w : W} (hd : b.L ∉ w.dying) (hg : (w.S.val (.get b.mode)).v ≠ gone)
+    (hn : (f o (contentStops o b ex) { w with dying := b.L :: w.dying }).halt = none) :
+    (catches f p o ex b v w).tasks = (f o (contentStops o b ex) { w with dying := b.L :: w.dying }).tasks ++
+      [.fail b.L (W.born { f o (contentStops o b ex) { w with dying := b.L :: w.dying } with dying := w.dying } b) (plain v)] ∧
+      (catches f p o ex b v w).halt = none := by
+  have : (w.dying.contains b.L) = false := by simpa using hd
+  simp only [catches, this, Bool.false_eq_true, ite_false, hg, hn, Option.isSome_none]
+  exact ⟨rfl, by rw [takes_halt]⟩
 
 /-- **The task of a destroyed boundary does nothing** (step 1 of the task of sec-boundaryhandleerrornow): no boundary at its place, or one that was
     created later. So `onerror` is not called and no `failed` snippet is created for it. -/
@@ -424,7 +450,7 @@ theorem acts_append {S S1 S2 : Sto} {as bs : List CAct} {ls ls' : List (Nat × V
   | set a b c d e _ ih => exact .set a b c d e (ih h')
   | skip _ ih => exact .skip (ih h')
 
-theorem cut_one (a : CAct) (S : Sto) : (cutFn [a] S).1 = [a] := by
+theorem cut_one (h : Val → Bool) (a : CAct) (S : Sto) : (cutFn h [a] S).1 = [a] := by
   cases a with
   | log l e => simp only [cutFn]; split <;> rfl
   | set => rfl
@@ -506,31 +532,45 @@ theorem write_source {w : W} (hd : w.dead = false) (hn : w.halt = none) (x : Src
 
 /-! ## What user effects see -/
 
+/-- A run with this in the place of `absorb` ends as soon as it creates or destroys content, or something throws. -/
+def halts : Nd → List Ev → W → W := fun _ _ w => { w with halt := some .depth }
+
 /-- No exception and no `{#await}` disturbs RunEagerBlocks: none of the blocks that it re-runs throws or is an `{#await}`. -/
 def eagerCalm : Nat → List BName → W → Bool
   | 0, _, _ => true
   | n + 1, o, w => (alarm w).isNone && w.woken.isNone && match nextB w.t o with
     | none => true
-    | some (k, ks) => match stp (some k) w.S w.t with
+    | some (k, ks) =>
+      let w := renew (outer w.t k) w
+      match stp (some k) w.S w.t with
       | none => true
       | some q => !loud q.evs && eagerCalm n (k :: ks ++ w.S.eager q.ws) (((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs)
 
-/-- The function of the user effect `s` does not throw in the state `w`, and neither does a block that it invalidates. -/
-def turnCalm (w : W) (s : Spec) : Bool := match w.t.find s with
+/-- The function of the user effect `s` does not throw in the state `w`, it has no nested effects and calls no reset function, and it invalidates no block that throws. -/
+def turnCalm (w : W) (s : Spec) : Bool := w.halt.isSome || match w.t.find s with
   | none => true
   | some x =>
+    x.x.st = .dirty && x.x.nx = some .dirty ||
     let d := dec x.e x.x w.S
-    !d.2 || s.k = .destroy ||
+    !d.2 || s.k = .destroy || (asked x w.S).isNone &&
       let S := d.1.sync w.t
-      let c := cutFn s.fn S
+      match (prgs w.t).find? fun P => s.l = readL && P.reader = s.t with
+      | some P => let r := runPrg halts .user P s ({ w with S := S }.add [.run s.t s.l w.t.dom]); r.1.halt.isNone && eagerCalm (eagers r.1) (S.eager r.2) r.1
+      | none =>
+      let c := cutFn (fun v => (w.owned w.t s.t.1 v).isNone) s.fn S
       let r := runFn (some s.t) true c.1 S
-      let w := w.add (x.stop ++ .run s.t s.l w.t.dom :: r.evs.filter fun e => (markOf e).isNone)
       let ds := if s.k = .user then r.deps else []
-      let w := w.at ⟨r.S, w.t.map (withE (markM .user S r.ws) s true ⟨.clean, keepNx x.x.nx (selfNx r.S x.e ds r.ws), ds, false, none⟩)⟩
-      c.2.isNone && eagerCalm (eagers w) (S.eager r.ws) w
+      let w := tell halts .user s 0 (resetsOf w 0 c.1) r.evs
+        (((w.saw S r.ws).add (x.stop ++ [.run s.t s.l w.t.dom])).at ⟨r.S, w.t.map (withE (markM .user S r.ws) s true ⟨.clean, keepNx x.x.nx (selfNx r.S x.e ds r.ws), ds, false, none⟩)⟩)
+      c.2.isNone && w.halt.isNone && eagerCalm (eagers w) (S.eager r.ws) w
 
-theorem absorb_quiet (hy : Bool) (p : Phase) (k : Nat) (o : Nd) (no : Option Path) {evs : List Ev} (w : W) (h : loud evs = false) :
-    absorb hy p (k + 1) o no evs w = w.add evs := by simp only [absorb, h, Bool.not_false, ite_true]
+theorem renew_dom (k : BName) (w : W) : (renew k w).t.dom = w.t.dom := by
+  unfold renew
+  split
+  · split
+    · exact dom_map (same_mark _ _ _) w.t
+    · rfl
+  · rfl
 
 theorem eager_dom : ∀ (n : Nat) (o : List BName) (w : W), eagerCalm n o w = true → (eagerE n o w).t.dom = w.t.dom
   | 0, _, _, _ => rfl
@@ -546,31 +586,456 @@ theorem eager_dom : ∀ (n : Nat) (o : List BName) (w : W), eagerCalm n o w = tr
         rw [hk] at h2
         dsimp only at h2
         split
-        · rfl
+        · exact renew_dom _ w
         · rename_i q hq
           rw [hq] at h2
           simp only [Bool.and_eq_true, Bool.not_eq_true'] at h2
-          have : absorb false .user deepest w.t none q.evs ((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩) =
-              ((w.commits (outer w.t k)).at ⟨q.S, q.n (markM .user w.S q.ws)⟩).add q.evs := absorb_quiet false .user 63 _ _ _ h2.1
-          rw [this, eager_dom n _ _ h2.2]
-          exact dom_eager k w.S (same_mark _ _ _) w.t q hq
+          rw [show ∀ x, absorb false .user deepest (renew (outer w.t k) w).t none q.evs x = x.add q.evs from absorb_quiet false .user 63 _ _ h2.1, eager_dom n _ _ h2.2]
+          exact (dom_eager k _ (same_mark _ _ _) _ q hq).trans (renew_dom _ w)
+
+/-- The state `b` is what the run gives also without `halts`, if `halts` was not called, and then the document is that of `d`. -/
+def Same (d : W) (b c : W) : Prop := b.halt = none → c = b ∧ b.t.dom = d.t.dom
+
+theorem same_catches (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) (w : W) :
+    (catches halts p o ex b v w).halt = none → catches f p o ex b v w = catches halts p o ex b v w ∧ (catches halts p o ex b v w).t.dom = w.t.dom := by
+  unfold catches
+  split
+  · exact fun _ => ⟨rfl, rfl⟩
+  · split
+    · exact fun _ => ⟨rfl, rfl⟩
+    · intro h; simp [halts] at h
+
+theorem same_raise (f : Nd → List Ev → W → W) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
+    (raise halts p o no ex P v w).halt = none → raise f p o no ex P v w = raise halts p o no ex P v w ∧ (raise halts p o no ex P v w).t.dom = w.t.dom := by
+  unfold raise
+  split
+  · intro h; cases h
+  · exact same_catches f p o ex _ v w
+
+theorem ensure_halt (w : W) : w.ensure.halt = w.halt := by
+  unfold W.ensure
+  split
+  · rfl
+  · dsimp only; split <;> rfl
+
+theorem same_reset (f : Nd → List Ev → W → W) (p : Phase) (b : Bnd) (w : W) (g : List Ev → List Ev) :
+    (reset1 (fun o _ evs w => halts o (g evs) w) p b w).halt = none →
+      reset1 (fun o _ evs w => f o (g evs) w) p b w = reset1 (fun o _ evs w => halts o (g evs) w) p b w ∧ (reset1 (fun o _ evs w => halts o (g evs) w) p b w).t.dom = w.t.dom := by
+  unfold reset1
+  split
+  · intro h
+    simp [halts, ensure_halt] at h
+  · exact fun _ => ⟨rfl, rfl⟩
+
+theorem saw_t (S : Sto) (ws : List CE) (w : W) : (w.saw S ws).t = w.t := congrArg M.t (saw_m S ws w)
+
+theorem look_t (w : W) (td : Bool) (e : CE) : (w.look td e).1.t = w.t := by unfold W.look; split <;> rfl
+
+theorem assign_dom (p : Phase) (td : Bool) (s : Src) (x : V) (w : W) : (w.assign p td s x).t.dom = w.t.dom := by
+  have he : (if p = .out then w.ensure else w).t = w.t := by
+    split
+    · exact congrArg M.t (ensure_m w)
+    · rfl
+  unfold W.assign
+  dsimp only
+  split
+  · exact (dom_map (same_mark _ _ _) _).trans (by rw [he])
+  · show (Nd.map _ (if p = .out then w.ensure else w).t).dom = _
+    exact (dom_map (same_mark _ _ _) _).trans (by rw [he])
+
+/-- `execP` ends at once if something has left it. -/
+theorem execP_halted (f : Nd → List Ev → W → W) (p : Phase) (td : Bool) (P : Prg) : ∀ (as : List CAct) (k i : Nat) (a : PS), a.w.halt.isSome → (execP f p td P k i as a) = a
+  | [], _, _, _, _ => by simp only [execP]
+  | c :: as, k + 1, i, a, h => by simp only [execP]; exact execP_halted f p td P as _ _ a h
+  | .skip :: as, 0, i, a, h => by simp only [execP]; exact execP_halted f p td P as _ _ a h
+  | .set s e :: as, 0, i, a, h => by simp [execP, h]
+  | .log l e :: as, 0, i, a, h => by simp [execP, h]
+
+theorem caught_depth {a : PS} (h : a.caught.w.halt = none) (hd : ∀ v, a.w.halt ≠ some (.threw v)) : a.caught = a ∧ a.w.halt = none := by
+  unfold PS.caught at h ⊢
+  split
+  · rename_i v h1 _; exact absurd h1 (hd v)
+  · rename_i hx; split at h
+    · rename_i v h1 _; exact absurd h1 (hd v)
+    · exact ⟨rfl, h⟩
+
+theorem same_execP (f : Nd → List Ev → W → W) (p : Phase) (td : Bool) (P : Prg) : ∀ (as : List CAct) (k i : Nat) (a : PS),
+    (execP halts p td P k i as a).w.halt = none → execP f p td P k i as a = execP halts p td P k i as a ∧ (execP halts p td P k i as a).w.t.dom = a.w.t.dom
+  | [], k, i, a => fun _ => by simp only [execP]; exact ⟨trivial, trivial⟩
+  | c :: as, k + 1, i, a => by simp only [execP]; exact same_execP f p td P as _ _ a
+  | .skip :: as, 0, i, a => by simp only [execP]; exact same_execP f p td P as _ _ a
+  | .set s e :: as, 0, i, a => by
+    simp only [execP]
+    split
+    · exact fun _ => ⟨rfl, rfl⟩
+    split
+    · intro h
+      rw [execP_halted _ _ _ _ _ _ _ _ (by simp [PS.caught, halts])] at h
+      simp [PS.caught, halts] at h
+    split
+    · rename_i b _
+      intro h
+      have ht : ∀ v, (reset1 (fun o _ evs w => halts o evs w) p b a.w).halt ≠ some (.threw v) := fun v => by
+        unfold reset1; split
+        · simp [halts, ensure_halt]
+        · intro hh; rw [show (a.w.add _).halt = a.w.halt from rfl] at hh; exact absurd (show (a.w.halt.isSome || a.err.isSome) = true by rw [hh]; rfl) ‹_›
+      have hn : ({ a with w := reset1 (fun o _ evs w => halts o evs w) p b a.w } : PS).caught.w.halt = none := by
+        cases hx : ({ a with w := reset1 (fun o _ evs w => halts o evs w) p b a.w } : PS).caught.w.halt with
+        | none => rfl
+        | some x => rw [execP_halted _ _ _ _ _ _ _ _ (by simp [hx]), hx] at h; cases h
+      obtain ⟨g1, g2⟩ := caught_depth hn ht
+      obtain ⟨r1, r2⟩ := same_reset f p b a.w id g2
+      simp only [id] at r1 r2
+      obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+      rw [r1]
+      exact ⟨i1, i2.trans (by rw [g1]; exact r2)⟩
+    · intro h
+      obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+      exact ⟨i1, i2.trans ((assign_dom _ _ _ _ _).trans (by rw [look_t]))⟩
+  | .log l e :: as, 0, i, a => by
+    simp only [execP]
+    split
+    · exact fun _ => ⟨rfl, rfl⟩
+    split
+    · split
+      · intro h
+        obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+        exact ⟨i1, i2.trans (by rw [look_t])⟩
+      · split
+        · rename_i b _
+          intro h
+          have hn : ∀ v, (execP halts p td P 0 (i + 1) as { w := catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1, done := i :: a.done, err := a.err, rd := a.rd ++ (a.w.look td e).2.2, ws := a.ws }).w.halt = none →
+              (catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1).halt = none := fun v h => by
+            cases hx : (catches halts p (a.w.look td e).1.t [] b v (a.w.look td e).1).halt with
+            | none => rfl
+            | some x => rw [execP_halted _ _ _ _ _ _ _ _ (by simp [hx])] at h; simp only [hx] at h; cases h
+          have hn := hn _ h
+          obtain ⟨r1, r2⟩ := same_catches f p _ [] b _ _ hn
+          obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+          rw [r1]
+          exact ⟨i1, i2.trans (r2.trans (by rw [look_t]))⟩
+        · split
+          · intro h
+            obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+            exact ⟨i1, i2.trans (by rw [look_t])⟩
+          · exact fun _ => ⟨rfl, by rw [look_t]⟩
+    · split
+      · intro h
+        obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+        exact ⟨i1, i2.trans (by show (a.w.look td e).1.t.dom = _; rw [look_t])⟩
+      · exact fun _ => ⟨rfl, by rw [look_t]⟩
+      · intro h
+        obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+        exact ⟨i1, i2.trans (by rw [look_t])⟩
+      · intro h
+        obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+        exact ⟨i1, i2.trans (by rw [look_t])⟩
+      · intro h
+        obtain ⟨i1, i2⟩ := same_execP f p td P as _ _ _ h
+        exact ⟨i1, i2.trans (by rw [look_t])⟩
+
+theorem wr_dom (p : Phase) (s : Src) (v : Val) (m : M) : (wr p s v m).t.dom = m.t.dom := dom_map (same_mark _ _ _) m.t
+
+theorem same_runTd (f : Nd → List Ev → W → W) (p : Phase) (w : W) (P : Prg) :
+    (runTd halts p w P).halt = none → runTd f p w P = runTd halts p w P ∧ (runTd halts p w P).t.dom = w.t.dom := by
+  unfold runTd
+  split
+  · intro h
+    have key := same_execP f p true P P.td 0 0 { w := w.put (wr p (P.cell 1) .undef w.m) }
+    dsimp only at h
+    split at h
+    · rename_i he
+      obtain ⟨k1, k2⟩ := key h
+      dsimp only
+      rw [k1, he]
+      exact ⟨rfl, k2.trans (wr_dom _ _ _ _)⟩
+    · rename_i v he
+      have hn : (execP halts p true P 0 0 P.td { w := w.put (wr p (P.cell 1) .undef w.m) }).w.halt = none := by
+        unfold raise at h
+        split at h
+        · cases h
+        · rename_i b _
+          unfold catches at h
+          split at h
+          · exact h
+          · split at h
+            · exact h
+            · simp [halts] at h
+      obtain ⟨k1, k2⟩ := key hn
+      dsimp only
+      rw [k1, he]
+      obtain ⟨r1, r2⟩ := same_raise f p _ none [] P.t.1 v _ h
+      exact ⟨r1, r2.trans (k2.trans (wr_dom _ _ _ _))⟩
+  · exact fun _ => ⟨rfl, rfl⟩
+
+theorem track_dom (p : Phase) (s : Spec) (nx own : Option Stat) (w : W) : (w.track p s nx own).t.dom = w.t.dom := by
+  unfold W.track; split
+  · exact dom_map (fun _ => ⟨rfl, rfl, rfl⟩) w.t
+  · rfl
+
+theorem cells_dom (p : Phase) (v : Val) : ∀ (ss : List Src) (w : W), (w.cells p ss v).t.dom = w.t.dom
+  | [], _ => rfl
+  | s :: ss, w => (cells_dom p v ss _).trans (wr_dom p s v w.m)
+
+theorem settle_dom (P : Prg) (w : W) : (w.settle P).t.dom = w.t.dom := by
+  unfold W.settle; split
+  · exact dom_map (fun _ => ⟨rfl, rfl, rfl⟩) w.t
+  · rfl
+
+theorem runTd_halted (f : Nd → List Ev → W → W) (p : Phase) {w : W} (P : Prg) (h : w.halt.isSome) : runTd f p w P = w := by
+  unfold runTd; cases hw : w.halt <;> simp [hw] at h ⊢
+
+theorem same_kids (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) : ∀ (is : List Nat) (w : W),
+    let step := fun (g : Nd → List Ev → W → W) (w : W) i =>
+      if w.halt.isNone && decide ((w.S.val (.get (P.kid i))).v = .num 1) then g w.t (switch p [(P.kid i, .undef)] (P.kid i) w.m).2 (w.at (switch p [(P.kid i, .undef)] (P.kid i) w.m).1) else w
+    (is.foldl (step halts) w).halt = none → is.foldl (step f) w = is.foldl (step halts) w ∧ (is.foldl (step halts) w).t.dom = w.t.dom
+  | [], _ => fun _ => ⟨rfl, rfl⟩
+  | i :: is, w => by
+    intro step h
+    have stay : ∀ (is : List Nat) (w : W), w.halt.isSome → is.foldl (step halts) w = w := fun is => by
+      induction is with
+      | nil => exact fun _ _ => rfl
+      | cons j js ih => intro w hw; rw [List.foldl_cons, show step halts w j = w by simp only [step]; cases hx : w.halt <;> simp [hx] at hw ⊢, ih w hw]
+    rw [List.foldl_cons] at h ⊢
+    rw [List.foldl_cons]
+    by_cases hc : (w.halt.isNone && decide ((w.S.val (.get (P.kid i))).v = .num 1)) = true
+    · have : step halts w i = halts w.t (switch p [(P.kid i, .undef)] (P.kid i) w.m).2 (w.at (switch p [(P.kid i, .undef)] (P.kid i) w.m).1) := by simp only [step, hc, ite_true]
+      rw [this, stay is _ rfl] at h; cases h
+    · have h1 : step halts w i = w := by simp only [step, hc]; rfl
+      have h2 : step f w i = w := by simp only [step, hc]; rfl
+      rw [h1] at h ⊢; rw [h2]
+      exact same_kids f p P is w h
+
+/-- **A run of an effect with statements that creates and destroys nothing leaves the document** (conformance.runtime.client). -/
+theorem same_runPrg (f : Nd → List Ev → W → W) (p : Phase) (P : Prg) (s : Spec) (w : W) (h : (runPrg halts p P s w).1.halt = none) :
+    runPrg f p P s w = runPrg halts p P s w ∧ (runPrg halts p P s w).1.t.dom = w.t.dom := by
+  have hb : ∀ nx, (before halts p P s nx w).halt = none → before f p P s nx w = before halts p P s nx w ∧ (before halts p P s nx w).t.dom = w.t.dom := fun nx hn => by
+    unfold before at hn ⊢
+    have hk := same_kids f p P (List.range P.nk) ((w.cells p ((List.range P.code.length).map P.site) .undef).track p s nx none)
+    dsimp only at hk
+    have hf : ((List.range P.nk).foldl (fun w i =>
+        if w.halt.isNone && decide ((w.S.val (.get (P.kid i))).v = .num 1) then halts w.t (switch p [(P.kid i, .undef)] (P.kid i) w.m).2 (w.at (switch p [(P.kid i, .undef)] (P.kid i) w.m).1)
+        else w) ((w.cells p ((List.range P.code.length).map P.site) .undef).track p s nx none)).halt = none := by
+      cases hx : ((List.range P.nk).foldl (fun w i =>
+        if w.halt.isNone && decide ((w.S.val (.get (P.kid i))).v = .num 1) then halts w.t (switch p [(P.kid i, .undef)] (P.kid i) w.m).2 (w.at (switch p [(P.kid i, .undef)] (P.kid i) w.m).1)
+        else w) ((w.cells p ((List.range P.code.length).map P.site) .undef).track p s nx none)).halt with
+      | none => rfl
+      | some x => rw [runTd_halted _ _ _ (by rw [hx]; rfl), hx] at hn; cases hn
+    obtain ⟨k1, k2⟩ := hk hf
+    obtain ⟨r1, r2⟩ := same_runTd f p _ P hn
+    rw [k1]
+    exact ⟨r1, r2.trans (k2.trans ((track_dom _ _ _ _ _).trans (cells_dom _ _ _ _)))⟩
+  unfold runPrg at h ⊢
+  dsimp only at h ⊢
+  generalize hnx : ((w.t.ends.find? fun x => decide (x.spec = s)).bind (·.x.nx)) = nx at h ⊢
+  split at h
+  · rename_i hc
+    obtain ⟨b1, b2⟩ := hb nx h
+    rw [b1]; simp only [hc, ite_true]; exact ⟨trivial, b2⟩
+  · rename_i hc
+    have hn : (before halts p P s nx w).halt = none := by
+      cases hx : (before halts p P s nx w).halt with
+      | none => rfl
+      | some x => simp [hx] at hc
+    obtain ⟨b1, b2⟩ := hb nx hn
+    rw [b1]; simp only [hc]
+    have commit_t : ∀ on (a : PS), (commitP p P s nx on a).t.dom = a.w.t.dom := fun on a => by
+      unfold commitP; split
+      · exact (track_dom _ _ _ _ _).trans (cells_dom _ _ _ _)
+      · rfl
+    have commit_h : ∀ on (a : PS), (commitP p P s nx on a).halt = a.w.halt := fun on a => by
+      have hc : ∀ (ss : List Src) (v : Val) (w : W), (w.cells p ss v).halt = w.halt := fun ss v => by
+        induction ss with
+        | nil => exact fun _ => rfl
+        | cons s ss ih => exact fun w => ih _
+      unfold commitP; split
+      · refine Eq.trans (b := (a.w.cells p (a.done.reverse.map P.site) (.num 1)).halt) ?_ (hc _ _ _)
+        unfold W.track; split <;> rfl
+      · rfl
+    have fin : ∀ on err (x : W), (finish halts p P s on err x).halt = none → finish f p P s on err x = finish halts p P s on err x ∧ (finish halts p P s on err x).t.dom = x.t.dom ∧ x.halt = none := fun on err x hx => by
+      unfold finish at hx ⊢
+      split at hx
+      · split at hx
+        · rename_i h1; simp only [h1, ite_true]; exact ⟨trivial, trivial, hx⟩
+        · rename_i h1; simp only [h1]
+          obtain ⟨r1, r2⟩ := same_raise f p x.t none [s.t] P.t.1 _ x hx
+          exact ⟨r1, r2, by cases hh : x.halt <;> simp [hh] at h1 ⊢⟩
+      · split at hx
+        · rename_i h1; simp only [h1, ite_true]; exact ⟨trivial, trivial, hx⟩
+        · rename_i h1
+          have h0 : x.halt = none := by cases hh : x.halt <;> simp [hh] at h1 ⊢
+          simp only [h1]
+          split at hx
+          · rename_i h2; simp only [h2, ite_true]; exact ⟨trivial, (settle_dom _ _).trans (wr_dom _ _ _ _), h0⟩
+          · rename_i h2; simp only [h2]
+            obtain ⟨r1, r2⟩ := same_runTd f p _ P hx
+            exact ⟨r1, r2.trans (wr_dom _ _ _ _), h0⟩
+    obtain ⟨f1, f2, f3⟩ := fin _ _ _ h
+    rw [commit_h] at f3
+    obtain ⟨e1, e2⟩ := same_execP f p false P P.code 0 0 { w := before halts p P s nx w } f3
+    rw [e1, f1]
+    exact ⟨rfl, f2.trans ((commit_t _ _).trans (e2.trans b2))⟩
+
+/-- The filter of `tell`: not the teardown of the effect itself. -/
+def notOf (t : Tag) : Ev → Bool := fun e => match e with | .stop t' _ => t' != t | _ => true
+
+theorem tell_eq (f : Nd → List Ev → W → W) (p : Phase) (s : Spec) (i : Nat) (rs : List (Nat × Bnd)) (evs : List Ev) (w : W) : tell f p s i rs evs w =
+    let w := (rs.filter fun x => x.1 = i).foldl (fun w x => if w.halt.isSome then w else reset1 (fun o _ evs w => f o (evs.filter (notOf s.t)) w) p x.2 w) w
+    match evs with
+    | [] => if w.halt.isNone && s.td && (w.t.find s).isNone then w.add [.stop s.t s.l] else w
+    | e :: es => if w.halt.isSome then w else tell f p s (i + 1) rs es (match markOf e with
+      | none => w.add [e]
+      | some x => match w.owned w.t s.t.1 x.2 with
+        | some b => catches f p w.t [s.t] b x.2 w
+        | none => w) := by
+  cases evs <;> rfl
+
+theorem same_tell (f : Nd → List Ev → W → W) (p : Phase) (s : Spec) (rs : List (Nat × Bnd)) : ∀ (evs : List Ev) (i : Nat) (w : W),
+    (tell halts p s i rs evs w).halt = none → tell f p s i rs evs w = tell halts p s i rs evs w ∧ (tell halts p s i rs evs w).t.dom = w.t.dom := by
+  have keep : ∀ (evs : List Ev) (i : Nat) (w : W), w.halt.isSome → (tell halts p s i rs evs w).halt.isSome := by
+    have hf : ∀ (g : Nd → List Ev → W → W) (l : List (Nat × Bnd)) (w : W), w.halt.isSome →
+        l.foldl (fun w x => if w.halt.isSome then w else reset1 (fun o _ evs w => g o evs w) p x.2 w) w = w := fun g l => by
+      induction l with
+      | nil => exact fun _ _ => rfl
+      | cons x xs ih => intro w h; rw [List.foldl_cons, ite_eq_left h, ih w h]
+    intro evs i w h
+    have hg := hf (fun o evs w => halts o (evs.filter (notOf s.t)) w) (rs.filter fun x => x.1 = i) w h
+    cases evs with
+    | nil =>
+      rw [tell_eq]; dsimp only; rw [hg]
+      have : w.halt.isNone = false := by cases hx : w.halt <;> simp [hx] at h ⊢
+      simp only [this, Bool.false_and, Bool.false_eq_true, ite_false]; exact h
+    | cons e es => rw [tell_eq]; dsimp only; rw [hg, ite_eq_left h]; exact h
+  have resets : ∀ (l : List (Nat × Bnd)) (w : W), let st := fun (g : Nd → List Ev → W → W) (w : W) (x : Nat × Bnd) => (if w.halt.isSome then w else
+        reset1 (fun o _ evs w => g o (evs.filter (notOf s.t)) w) p x.2 w)
+      (l.foldl (st halts) w).halt = none → l.foldl (st f) w = l.foldl (st halts) w ∧ (l.foldl (st halts) w).t.dom = w.t.dom := by
+    intro l
+    induction l with
+    | nil => intro _ _ _; exact ⟨rfl, rfl⟩
+    | cons x xs ih =>
+      intro w st h
+      rw [List.foldl_cons] at h ⊢
+      rw [List.foldl_cons]
+      by_cases hw : w.halt.isSome
+      · have e1 : st halts w x = w := ite_eq_left hw
+        have e2 : st f w x = w := ite_eq_left hw
+        rw [e1] at h ⊢; rw [e2]; exact ih w h
+      · have e1 : st halts w x = _ := ite_eq_right hw
+        have e2 : st f w x = _ := ite_eq_right hw
+        have hn : (st halts w x).halt = none := by
+          cases hx : (st halts w x).halt with
+          | none => rfl
+          | some y =>
+            have : xs.foldl (st halts) (st halts w x) = st halts w x := by
+              have : ∀ (l : List (Nat × Bnd)) (w : W), w.halt.isSome → l.foldl (st halts) w = w := fun l => by
+                induction l with
+                | nil => exact fun _ _ => rfl
+                | cons x xs ih => intro w h; rw [List.foldl_cons, show st halts w x = w from ite_eq_left h, ih w h]
+              exact this _ _ (by rw [hx]; rfl)
+            rw [this, hx] at h; cases h
+        obtain ⟨i1, i2⟩ := ih _ h
+        rw [e1] at hn
+        obtain ⟨r1, r2⟩ := same_reset f p x.2 w (fun evs => evs.filter (notOf s.t)) hn
+        have : st f w x = st halts w x := by rw [e1, e2]; exact r1
+        rw [this]
+        exact ⟨i1, i2.trans (by rw [e1]; exact r2)⟩
+  intro evs
+  induction evs with
+  | nil =>
+    intro i w h
+    rw [tell_eq] at h ⊢
+    rw [tell_eq]
+    dsimp only at h ⊢
+    have hn : ((rs.filter fun x => x.1 = i).foldl (fun w x => if w.halt.isSome then w else reset1 (fun o _ evs w => halts o (evs.filter (notOf s.t)) w) p x.2 w) w).halt = none := by
+      split at h <;> exact h
+    obtain ⟨r1, r2⟩ := resets _ w hn
+    dsimp only at r1 r2
+    rw [r1]
+    refine ⟨rfl, ?_⟩
+    split
+    · exact r2
+    · exact r2
+  | cons e es ih =>
+    intro i w h
+    rw [tell_eq] at h ⊢
+    rw [tell_eq]
+    dsimp only at h ⊢
+    split at h
+    · rename_i hc; rw [h] at hc; cases hc
+    · rename_i hc
+      have hn := Option.not_isSome_iff_eq_none.mp hc
+      obtain ⟨r1, r2⟩ := resets _ w hn
+      dsimp only at r1 r2
+      rw [r1]
+      simp only [hc]
+      cases hm : markOf e with
+      | none =>
+        simp only [hm] at h
+        obtain ⟨i1, i2⟩ := ih _ _ h
+        exact ⟨i1, i2.trans r2⟩
+      | some x =>
+        simp only [hm] at h
+        dsimp only
+        split at h
+        · rename_i b hb
+          rw [hb]
+          have hc' : ∀ z : W, (tell halts p s (i + 1) rs es z).halt = none → z.halt = none := fun z hz => by
+            cases hx : z.halt with
+            | none => rfl
+            | some y => have := keep es (i + 1) z (by rw [hx]; rfl); rw [hz] at this; cases this
+          obtain ⟨c1, c2⟩ := same_catches f p _ [s.t] b x.2 _ (hc' _ h)
+          obtain ⟨i1, i2⟩ := ih _ _ h
+          dsimp only
+          rw [c1]
+          exact ⟨i1, i2.trans (c2.trans r2)⟩
+        · rename_i hb
+          rw [hb]
+          obtain ⟨i1, i2⟩ := ih _ _ h
+          exact ⟨i1, i2.trans r2⟩
 
 theorem turn_dom {t : Tm} {w : W} (h : WOk true t w) (s : Spec) (hc : turnCalm w s = true) : (turnE w s).t.dom = w.t.dom := by
   unfold turnCalm at hc
   unfold turnE
   split
   · rfl
+  rename_i h0
+  simp only [h0, Bool.false_or] at hc
   split
   · rfl
   rename_i x hf
   rw [hf] at hc
   dsimp only at hc ⊢
   split
+  · rfl
+  rename_i h1
+  simp only [h1, Bool.false_or] at hc
+  split
   · exact (turn_ok h s).2.1
-  · rename_i hn
-    simp only [hn, Bool.false_or, Bool.and_eq_true, Option.isNone_iff_eq_none] at hc
-    rw [hc.1]
-    refine (dom_map (fun _ => ⟨rfl, rfl, rfl⟩) _).trans ((eager_dom _ _ _ hc.2).trans ?_)
+  rename_i h2
+  simp only [h2, Bool.false_or, Bool.and_eq_true, Option.isNone_iff_eq_none] at hc
+  rw [hc.1]
+  have hc := hc.2
+  dsimp only
+  split at hc
+  · rename_i P hP
+    rw [hP]
+    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hc
+    obtain ⟨r1, r2⟩ := same_runPrg (after false .user) .user P s _ hc.1
+    rw [show ∀ (w' : W) (e : List Ev), (w'.add e).t = w'.t from fun _ _ => rfl] at r2
+    dsimp only
+    rw [r1]
+    refine (dom_map (fun _ => ⟨rfl, rfl, rfl⟩) _).trans ?_
+    rw [ite_eq_right (by rw [hc.1]; exact Bool.false_ne_true)]
+    rw [eager_dom _ _ _ hc.2]; exact r2
+  · rename_i hP
+    rw [hP]
+    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hc
+    dsimp only
+    rw [hc.1.1]
+    dsimp only
+    obtain ⟨r1, r2⟩ := same_tell (after false .user) .user s _ _ 0 _ hc.1.2
+    rw [r1]
+    refine (dom_map (fun _ => ⟨rfl, rfl, rfl⟩) _).trans ((eager_dom _ _ _ hc.2).trans (r2.trans ?_))
     exact dom_map (fun _ => ⟨rfl, rfl, rfl⟩) w.t
 
 /-- No turn of a list is disturbed. -/
@@ -585,25 +1050,27 @@ theorem turns_dom {t : Tm} : ∀ (ss : List Spec) {w : W}, WOk true t w → allC
     exact (turns_dom ss (turnE_ok s h) hc.2).trans (turn_dom h s hc.1)
 
 /-- **The document that user effects see** (conformance.runtime.client, reactivity.effect.order-update): if the rounds of a batch end without an
-    exception, then every user effect whose turn comes before something throws in a user effect of this batch, and also the
-    first one that throws, runs when the document is the finished one for the values that the traversal left (`turnE` records
-    this document with the run). -/
-theorem batch_sees {t : Tm} {k : Nat} {w : W} (h : WOk true t w) (hr : (roundsE k { w with t := w.t.map openM }).1.halt = none) :
-    ∃ (w1 : W) (S1 : Sto), batchE k w = (roundsE k { w with t := w.t.map openM }).2.foldl turnE w1 ∧ ((seeA S1).tm t [] []).cur ∧
-      ∀ a s b, (roundsE k { w with t := w.t.map openM }).2 = a ++ s :: b → allCalm a w1 = true →
-        (a.foldl turnE w1).t.dom = ((seeA S1).tm t [] []).dom := by
+    exception, the document of the commit, `w1`, is the finished one for the values that the traversal left; if the function of an effect has written a variable during the traversal (`wrote`),
+    the effects that had been visited before follow in the next batch (reactivity.effect.invalidated-during-traversal). Then the teardown functions of the commit run (`after`). Every user effect
+    whose turn comes before one that throws, calls a reset function or creates nested effects, and also that one, runs when the document is still the one after them (`turnE` records this
+    document with the run). It is that of the commit if the teardowns of the commit are no functions with statements. -/
+theorem batch_sees {t : Tm} {k : Nat} {w : W} (h : WOk true t w) (hr : (roundsE k { w with t := w.t.map openM, seen := some w.prev }).1.halt = none) :
+    let o := roundsE k { w with t := w.t.map openM, seen := some w.prev }
+    let w1 : W := { o.1 with cq := [] }.at ⟨o.1.S, (comN o.1.t).2⟩
+    let w2 := after false .out o.1.t (comEvs o.1.cq o.1.t) w1
+    batchE k w = o.2.foldl turnE { w2 with prev := w2.S } ∧
+      (o.1.wrote = false → ∃ S1 : Sto, ((seeA S1).tm t [] []).cur ∧ w1.t.dom = ((seeA S1).tm t [] []).dom) ∧
+      (loud (comEvs o.1.cq o.1.t) = false → w2.t.dom = w1.t.dom) ∧
+      ∀ a s b, o.2 = a ++ s :: b → allCalm a { w2 with prev := w2.S } = true → (a.foldl turnE { w2 with prev := w2.S }).t.dom = w2.t.dom := by
   obtain ⟨g1, g2⟩ := roundsE_ok k (open_inv h)
-  obtain ⟨s1, _, _, s3⟩ := see_ok g1.wf t [] [] _ (env_nil _) g1.good (g2 hr)
-  refine ⟨({ (roundsE k { w with t := w.t.map openM }).1 with cq := [] }.at ⟨(roundsE k { w with t := w.t.map openM }).1.S,
-      (comN (roundsE k { w with t := w.t.map openM }).1.t).2⟩).add
-        (comEvs (roundsE k { w with t := w.t.map openM }).1.cq (roundsE k { w with t := w.t.map openM }).1.t),
-    (roundsE k { w with t := w.t.map openM }).1.S, ?_, s3, fun a s b _ hc => ?_⟩
+  refine ⟨?_, fun hw => ?_, fun hl => ?_, fun a s b _ hc => ?_⟩
   · simp only [batchE, hr, Option.isSome_none, Bool.false_eq_true, ite_false]
-  · have hi : Pkg00Front22.Inv false t ⟨(roundsE k { w with t := w.t.map openM }).1.S, (comN (roundsE k { w with t := w.t.map openM }).1.t).2⟩ :=
-      ⟨g1.wf, com_good t [] [] _ g1.good⟩
-    have hj := inv_sync (inv_true hi)
-    refine Eq.trans (turns_dom (t := t) a ?_ hc) s1
-    exact hj
+  · obtain ⟨s1, _, _, s3⟩ := see_ok g1.wf t [] [] _ (env_nil _) g1.good (g2 hr hw)
+    exact ⟨_, s3, s1⟩
+  · simp only [after]
+    rw [show ∀ x, absorb false .out deepest (roundsE k { w with t := w.t.map openM, seen := some w.prev }).1.t none _ x = x.add _ from absorb_quiet false .out 63 _ _ hl]
+    rfl
+  · exact turns_dom (t := t) a (done_ok g1 _) hc
 
 /-! ## Hydration and the server -/
 

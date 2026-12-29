@@ -204,10 +204,10 @@ theorem accepted_starts {m : String} {as : List String} (h : accepts m as = true
         rcases this x hx with h4 | h4
         · exact hg h4
         · rw [hc] at h4; cases h4
-    | li | dd | nobr | option | rb | rt | svg | math | xmp =>
+    | li | dd | nobr | option | rb | rt | svg | math | xmp | plain | tmpl =>
       exfalso
       have h1 := hin _ hc (by decide)
-      have : ∀ c ∈ [Cls.li, .dd, .nobr, .option, .rb, .rt, .svg, .math, .xmp], ∀ x ∈ (clsTable.filter (·.2 = c)).flatMap (·.1), x ∈ gaps := by decide
+      have : ∀ c ∈ [Cls.li, .dd, .nobr, .option, .rb, .rt, .svg, .math, .xmp, .plain, .tmpl], ∀ x ∈ (clsTable.filter (·.2 = c)).flatMap (·.1), x ∈ gaps := by decide
       exact hg (this _ (by decide) m h1)
   unfold okStart
   simp only [hk, hann, ne_eq, not_false_eq_true, decide_true, Bool.not_false, Bool.true_and, has, hl, ite_true]
@@ -320,5 +320,6 @@ theorem rejected_child {m p : String} {as : List String} (h : isValidChild m p =
   | colgroup => simp only [no_row h (ps := ["colgroup"]) (ms := ["col"]) (by decide), Bool.and_false, asHtml, curOf, List.head?_cons, Option.getD_some, ite_true]
   | select => exact absurd hmo hs.1
   | selectT => exact absurd hmo hs.2
+  | tmpl => simp only [Bool.and_false, asHtml, curOf, List.head?_cons, Option.getD_some, ite_true]
 
 end SvelteSSR.Pkg00Front28

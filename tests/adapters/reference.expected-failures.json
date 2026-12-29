@@ -5946,5 +5946,25 @@
 	{
 		"test": "16-special-elements/boundary-hydrate-error-head-reset [hydrate]",
 		"reason": "svelte-boundary.reset, svelte-boundary.remove-content: After the content of a boundary threw while it was hydrated and the boundary was reset, the head content is in document.head twice, because the server-rendered copy was not removed. BUG: The removal of the server-rendered content of the boundary (#handle_error in boundary.js; since sveltejs/svelte#14211) covers only the nodes in the body, and only a svelte:head whose creation completed removes nodes from document.head; after mount() there are none, and server rendering discards the head content of failed content (svelte-boundary.server.failed-head). Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-boundary-hydrate-head."
+	},
+	{
+		"test": "16-special-elements/boundary-hydrate-error-after-nested-component [hydrate]",
+		"reason": "svelte-boundary.catch.render, api.hydrate.adopt: When the content of a boundary throws while it is hydrated, after a component inside an element was hydrated, hydration fails and the whole component is mounted anew, so its script runs twice. BUG: append (dom/template.js) sets the last node of the boundary's branch to a node inside the element, so the destruction of the branch removes the end marker of the boundary, and skip_nodes throws a TypeError while the exception is handled; after mount() the boundary handles it. Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-boundary-hydrate-nested-component."
+	},
+	{
+		"test": "16-special-elements/boundary-hydrate-error-after-nested-component-inner [hydrate]",
+		"reason": "svelte-boundary.catch.render, api.hydrate.adopt: When the content of a boundary inside another boundary throws while it is hydrated, after a component inside an element was hydrated, hydration fails and the whole component is mounted anew. BUG: append (dom/template.js) sets the last node of the boundary's branch to a node inside the element, so the destruction of the branch removes the end marker of the boundary, and skip_nodes throws a TypeError while the exception is handled; after mount() the boundary handles it. Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-boundary-hydrate-nested-component."
+	},
+	{
+		"test": "16-special-elements/boundary-hydrate-error-after-nested-snippet [hydrate]",
+		"reason": "svelte-boundary.catch.render, api.hydrate.adopt: When the content of a boundary throws while it is hydrated, after a snippet inside an element was hydrated, hydration fails and the whole component is mounted anew. BUG: append (dom/template.js) sets the last node of the boundary's branch to a node inside the element, so the destruction of the branch removes the end marker of the boundary, and skip_nodes throws a TypeError while the exception is handled; after mount() the boundary handles it. Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-boundary-hydrate-nested-component."
+	},
+	{
+		"test": "10-template-tags/html-tag-hydrate-empty-comment [hydrate]",
+		"reason": "html-tag.hydrate.adopt, api.hydrate.adopt: Hydrating an {@html} tag whose value contains an empty comment over its own server output emits hydration_mismatch and mounts the component anew. BUG: The client (dom/blocks/html.js) takes the first empty comment as the end marker of the tag, although the server writes the value unchanged; an implementation must be able to hydrate its own output (sec-hydration-markers). Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-html-hydrate-empty-comment."
+	},
+	{
+		"test": "10-template-tags/html-tag-hydrate-empty-comment-sole [hydrate]",
+		"reason": "html-tag.hydrate.adopt, api.hydrate.adopt: Hydrating an {@html} tag that is the only child of an element and whose value contains an empty comment over its own server output emits hydration_mismatch and mounts the component anew. BUG: The client (dom/blocks/html.js) takes the first empty comment as the end marker of the tag, although the server writes the value unchanged; an implementation must be able to hydrate its own output (sec-hydration-markers). Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-html-hydrate-empty-comment."
 	}
 ]

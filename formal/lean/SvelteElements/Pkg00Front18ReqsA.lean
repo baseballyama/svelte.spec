@@ -171,6 +171,8 @@ import SvelteSSR.Pkg18SsrHydration04Claim
 import SvelteSSR.Pkg18SsrHydration04Hydrate
 import SvelteSSR.Pkg18SsrHydration04Mount
 import SvelteSSR.Pkg18SsrHydration04Server
+import SvelteSSR.Pkg18SsrHydration04Tear
+import SvelteSSR.Pkg00Front31Run
 import SvelteSSR.Pkg18SsrHydration04Step
 import SvelteSSR.Pkg18SsrHydration05Proofs
 import SvelteSSR.Pkg18SsrHydration05Reqs
@@ -733,7 +735,11 @@ def api_hydrate_mismatch_recover : Req := .of "api.hydrate.mismatch-recover"
 def api_hydrate_recover_cleanup : Req := .of "api.hydrate.recover-cleanup"
     (And.intro @SvelteSSR.Pkg18SsrHydration04.recovered
     (And.intro @SvelteSSR.Pkg18SsrHydration04.hydrate_failed
-    @SvelteSSR.Pkg18SsrHydration04.dispatch_eq))
+    (And.intro @SvelteSSR.Pkg18SsrHydration04.dispatch_eq
+    (And.intro @SvelteSSR.Pkg18SsrHydration04.attempt_destroyed
+    (And.intro @SvelteSSR.Pkg18SsrHydration04.gone_step
+    (And.intro @SvelteSSR.Pkg00Front31.run_hydrate
+    @SvelteSSR.Pkg00Front31.run_refused))))))
 
 /-- **api.hydrate.mismatch-no-recover** (sec-hydrate-requirements): When hydration fails because of a hydration
     mismatch, `hydrate` with `recover: false` MUST throw a runtime error with code `hydration_failed`. -/

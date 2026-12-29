@@ -11,7 +11,7 @@ namespace SvelteSSR.Pkg00Front27
 open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front19 SvelteSSR.Pkg00Front22 SvelteSSR.Pkg00Front23
 open SvelteSSR.Pkg00Front25 (Evt sub HA encL El Key Station Fields StY stations fieldsOf passiveTypes Part ordered leafN leafL numbered rowsL' rowsI
   inTarget globals globals_ok globalAt)
-open SvelteSSR.Pkg00Front26 (W WOk Halt Rho Cx low lowL lowFn lowHnds withB withT)
+open SvelteSSR.Pkg00Front26 (W WOk Halt Rho Cx er vl low lowL lowFn lowHnds withB withT)
 
 set_option autoImplicit false
 
@@ -369,7 +369,7 @@ mutual
 def smallY : Yz → Bool
   | .el _ ps kids | .dyn _ ps kids => ps.all smallP && smallYL kids
   | .ifb _ a b | .snippet _ a b | .srec _ a b => smallYL a && smallYL b
-  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b => smallYL b
+  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b | .latch _ b => smallYL b
   | .two _ a b c => smallYL a && smallYL b && smallYL c
   | .await _ a b c _ => smallYL a && smallYL b && smallYL c
   | .boundary k _ _ f _ q => smallYL k && smallYL f && smallYL q
@@ -386,7 +386,7 @@ mutual
 def handE : Pkg00Front26.Yx → Prop
   | .el _ _ click _ kids | .dyn _ _ _ click _ kids => FromH IsE click ∧ handEL kids
   | .ifb _ a b | .snippet _ a b | .srec _ a b => handEL a ∧ handEL b
-  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b => handEL b
+  | .each _ _ b | .key _ b | .const _ b | .comp _ _ b | .prog _ _ _ b => handEL b
   | .await _ a b c _ => handEL a ∧ handEL b ∧ handEL c
   | .boundary k _ _ f _ q => handEL k ∧ handEL f ∧ handEL q
   | _ => True
@@ -413,6 +413,42 @@ theorem inner_handEL : ∀ ts : List Sx, handEL (innerL ts)
   | t :: ts => by rw [innerL, handEL_append]; exact ⟨inner_handE t, inner_handEL ts⟩
 end
 
+mutual
+theorem kids_hand (n : Nat) : ∀ x : Fx, handEL (x.kids n)
+  | .ite _ a b => by rw [Fx.kids, handEL_append]; exact ⟨kidsL_hand n a, kidsL_hand n b⟩
+  | .eff _ fn _ => ⟨kidsL_hand n fn, trivial⟩
+  | .log .. | .set .. | .fail _ | .tracking _ => trivial
+
+theorem kidsL_hand (n : Nat) : ∀ xs : List Fx, handEL (kidsL n xs)
+  | [] => trivial
+  | x :: xs => by rw [kidsL, handEL_append]; exact ⟨kids_hand n x, kidsL_hand n xs⟩
+end
+
+theorem lateE_hand (n : Nat) : ∀ ss : List StmtZ, handEL (lateE n ss)
+  | [] => trivial
+  | s :: ss => by
+    show handEL (_ ++ lateE n ss)
+    rw [handEL_append]
+    refine ⟨?_, lateE_hand n ss⟩
+    dsimp only
+    split
+    · exact ⟨kidsL_hand n _, trivial⟩
+    all_goals trivial
+
+theorem frontE_hand {b : List Pkg00Front26.Yx} (h : handEL b) : ∀ (ss : List StmtZ) (n : Nat), handEL (frontE n ss b).2
+  | [], _ => h
+  | .prog true fn td :: ss, n => ⟨kidsL_hand n fn, by simp only [handE]; exact frontE_hand h ss n, trivial⟩
+  | .prog false _ _ :: ss, n => frontE_hand h ss n
+  | .old (.eff .pre _ _ _) :: ss, n | .old (.eff .user _ _ _) :: ss, n | .old (.eff .mount _ _ _) :: ss, n | .old (.eff .destroy _ _ _) :: ss, n => by
+    simp only [frontE]; exact frontE_hand h ss n
+  | .old (.state _) :: ss, n | .old (.derived _) :: ss, n | .old (.log _ _) :: ss, n => by simp only [frontE]; exact frontE_hand h ss _
+
+/-- The effects of a script bring no handlers. -/
+theorem scriptE_hand {b : List Pkg00Front26.Yx} (n : Nat) (ss : List StmtZ) (h : handEL b) : handEL (scriptE n ss b).2 := by
+  unfold scriptE; split
+  · exact frontE_hand (b := .comp [] [] b :: lateE (n + declsZ ss) ss) ⟨h, lateE_hand _ ss⟩ ss n
+  · exact h
+
 theorem hnds_isE (tag : String) {ps : List Part} (h : ps.all smallP = true) : FromH IsE ((ordered ps).flatMap (Part.hnds tag)) := by
   intro x hx
   obtain ⟨p, hp, hx⟩ := List.mem_flatMap.mp hx
@@ -436,9 +472,12 @@ theorem toE_hand : ∀ (t : Yz) (m : Nat), smallY t = true → handEL (t.toE m)
   | .ifb _ a b, m, h | .snippet _ a b, m, h | .srec _ a b, m, h => by
     simp only [smallY, Bool.and_eq_true] at h
     simp only [Yz.toE, handEL, handE, and_true]; exact ⟨toEL_hand a _ h.1, toEL_hand b _ h.2⟩
-  | .each _ _ b, m, h | .key _ b, m, h | .const _ b, m, h | .comp _ _ b, m, h => by
+  | .each _ _ b, m, h | .key _ b, m, h | .const _ b, m, h | .latch _ b, m, h => by
     simp only [smallY] at h
     simp only [Yz.toE, handEL, handE, and_true]; exact toEL_hand b _ h
+  | .comp _ _ b, m, h => by
+    simp only [smallY] at h
+    simp only [Yz.toE, handEL, handE, and_true]; exact scriptE_hand _ _ (toEL_hand b _ h)
   | .two _ a b c, m, h => by
     simp only [smallY, Bool.and_eq_true] at h
     simp only [Yz.toE, handEL, handE, and_true]; exact ⟨⟨toEL_hand a _ h.1.1, toEL_hand b _ h.1.2⟩, toEL_hand c _ h.2⟩
@@ -462,6 +501,10 @@ theorem withT_hand (es : List Exp) : handL P (withT es) := by
   unfold withT; split
   · trivial
   · exact ⟨trivial, trivial⟩
+
+theorem prgKids_hand : ∀ (ks : List Sx) (m : Nat), handL P ks → handL P (Pkg00Front26.prgKids m ks)
+  | [], _, _ => trivial
+  | _ :: ks, m, h => ⟨⟨⟨h.1, trivial⟩, trivial⟩, prgKids_hand ks (m + 1) h.2⟩
 
 theorem hnds_low {r : Rho} {hs : List (Hnd (List Act))} (h : FromH IsE hs) : FromH IsL (lowHnds r hs) := by
   intro x hx
@@ -490,12 +533,24 @@ theorem low_hand (c : Cx) : ∀ (t : Pkg00Front26.Yx) (r : Rho) (m : Nat), handE
     exact ⟨⟨withT_hand _, lowL_hand c kids _ _ h.2⟩, withT_hand _⟩
   | .ifb _ a b, r, m, h => withB_hand ⟨and_withT (lowL_hand c a _ _ h.1), and_withT (lowL_hand c b _ _ h.2)⟩
   | .snippet _ a b, r, m, h | .srec _ a b, r, m, h => ⟨and_withT (lowL_hand c a _ _ h.1), and_withT (lowL_hand c b _ _ h.2)⟩
-  | .each _ _ b, r, m, h | .key _ b, r, m, h => withB_hand (by simp only [handN]; exact and_withT (lowL_hand c b _ _ h))
-  | .const _ b, r, m, h => by
+  | .each _ _ b, r, m, h => withB_hand (by simp only [handN]; exact and_withT (lowL_hand c b _ _ h))
+  | .key _ b, r, m, h => by
+    have h' : ∀ (k : Nat) (es : List Exp) (y : Exp), handN IsL (withB es (.key y ((lowL c (r ++ [⟨m + k, none⟩]) (m + k + 1) b).1 ++ withT (lowL c (r ++ [⟨m + k, none⟩]) (m + k + 1) b).2))
+        Pkg00Front26.guardK) := fun k es y => withB_hand (by simp only [handN]; exact and_withT (lowL_hand c b _ _ h))
+    simp only [low]; split
+    · exact ⟨h' _ _ _, trivial⟩
+    · exact h' _ _ _
+  | .const e b, r, m, h => by
     simp only [handE] at h
     simp only [low]; split
     · simp only [handN]; exact and_withT (lowL_hand c b _ _ h)
-    · simp only [handN, handL, and_true]; exact and_withT (lowL_hand c b _ _ h)
+    · rename_i y _
+      have h' : handN IsL (.const (vl r e) [.const y ((lowL c (r ++ [⟨m, some (m + 1)⟩]) (m + 2) b).1 ++ withT (lowL c (r ++ [⟨m, some (m + 1)⟩]) (m + 2) b).2)]) := by
+        simp only [handN, handL, and_true]; exact and_withT (lowL_hand c b _ _ h)
+      dsimp only
+      split
+      · exact withB_hand h'
+      · exact h'
   | .render .., _, _, _ => trivial
   | .comp _ _ b, r, m, h => by simp only [low, handN]; exact and_withT (lowL_hand c b _ _ h)
   | .await _ a b d _, r, m, h => by
@@ -505,6 +560,7 @@ theorem low_hand (c : Cx) : ∀ (t : Pkg00Front26.Yx) (r : Rho) (m : Nat), handE
   | .boundary a _ _ b _ d, r, m, h => by
     simp only [low, handN, Pkg00Front26.bndBody, handL, and_true]
     exact ⟨and_withT (lowL_hand c a _ _ h.1), and_withT (lowL_hand c b _ _ h.2.1), and_withT (lowL_hand c d _ _ h.2.2)⟩
+  | .prog _ _ _ kids, r, m, h => ⟨trivial, prgKids_hand _ _ (lowL_hand c kids _ _ h)⟩
 
 theorem lowL_hand (c : Cx) : ∀ (ts : List Pkg00Front26.Yx) (r : Rho) (m : Nat), handEL ts → handL IsL (lowL c r m ts).1
   | [], _, _, _ => trivial
@@ -514,7 +570,7 @@ end
 /-- The handlers of a component on the machine are those of its source. -/
 theorem app_hand (hy thr : Bool) (p : AppZ) (h : smallYL p.body = true) : handT IsL (p.prog hy thr).lower.tm := by
   simp only [App.tm, AppX.lower, handT]
-  exact tm_handL _ _ _ _ (placeL_hand _ _ (front_hand _ (hoistL_hand _ (and_withT (lowL_hand _ _ _ _ (toEL_hand p.body _ h)))))) fun f hf => by cases hf
+  exact tm_handL _ _ _ _ (placeL_hand _ _ (front_hand _ (hoistL_hand _ (and_withT (lowL_hand _ _ _ _ (scriptE_hand _ _ (toEL_hand p.body _ h))))))) fun f hf => by cases hf
 
 /-! ## A dispatch of the source -/
 
@@ -604,13 +660,13 @@ theorem pick_src : ∀ sts : List Station, (∀ st ∈ sts, ∀ g ∈ st.fns, Sr
 theorem client_event_source_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr p z) (hs : smallYL p.body = true) (hd : z.w.dead = false)
     (hn : z.w.halt = none) (e : Event) :
     ∃ src : List (Station × List FnZ), src.map (·.1) = stations e z.y.rows ∧ (∀ x ∈ src, x.1.fns = x.2.map FnZ.mach) ∧
-      let y := saysAllZ (passiveTypes.contains e.type) (src.map fun x => (fieldsOf z.y e x.1, x.2)) {} z.w
+      let y := saysAllZ (passiveTypes.contains e.type) (src.map fun x => (fieldsOf z.y e x.1, x.2)) {} { z.w with used := [] }
       (opZ (.event e) z).1.w = y.1 ∧ (fireZ z e).said = y.2.2 := by
   have hr : ∀ r ∈ z.y.rows, FromE IsL r := by
     rw [rows_at z hd]
     exact rows_hand z.w.t [] 0 [] (good_hand _ _ _ _ (app_hand hy thr p hs) (reachedZ_ok h).1.good) fun _ h => by cases h
   obtain ⟨src, h1, h2⟩ := pick_src _ (stations_from hr e)
-  have := runStsZ_source (fieldsOf z.y e) (passiveTypes.contains e.type) src ⟨z.w, {}, []⟩ h2
+  have := runStsZ_source (fieldsOf z.y e) (passiveTypes.contains e.type) src ⟨{ z.w with used := [] }, {}, []⟩ h2
   rw [h1] at this
   rw [(client_event_z h hd hn e).1]
   exact ⟨src, h1, fun x hx => (h2 x hx).1, this.1, by simpa [AccZ.said, fireZ] using this.2.2⟩

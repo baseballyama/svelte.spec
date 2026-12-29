@@ -346,7 +346,7 @@ Common reasons used below:
 ### svelte-boundary.catch.render
 - (1) template expression: boundary-catch-expression; component script: boundary-catch-component-init
 - (5) if block: boundary-catch-in-block-removes-all; boundary created later by a block: boundary-catch-created-later; await pending branch: boundary-catch-await-pending; const tag (dev and prod): boundary-catch-const-tag, boundary-catch-const-tag-prod; custom element setter: boundary-catch-custom-element-setter
-- (4) hydrate: boundary-hydrate-client-error; after a block mismatch: boundary-hydrate-client-error-after-mismatch (fixed upstream after the reference version, see the NOTE)
+- (4) hydrate: boundary-hydrate-client-error; after a block mismatch: boundary-hydrate-client-error-after-mismatch (fixed upstream after the reference version, see the NOTE); after a component or snippet inside an element (EF): boundary-hydrate-error-after-nested-component, boundary-hydrate-error-after-nested-component-inner, boundary-hydrate-error-after-nested-snippet
 
 ### svelte-boundary.catch.update
 - (1): boundary-catch-update; (4) async mode: boundary-catch-async-mode

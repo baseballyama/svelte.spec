@@ -69,7 +69,7 @@ theorem body_start {anc : List Key} {b : TB} (h : At anc b) (hm : (modeOf anc).b
     | false => rfl
     | true => exact absurd (table_names n (isIn_mem.mp hi)) hc
   unfold htmlStart
-  rw [h.keys]
+  rw [h.mode]
   cases hm' : modeOf anc <;> simp only [hm', Mode.bodily, Bool.false_eq_true] at hm <;> simp [ht]
 
 /-- The result of the rules of "in body" for a start tag. -/
@@ -91,7 +91,7 @@ theorem body_ok {anc : List Key} {b : TB} (h : At anc b) {n : Str} (hc : okBody 
   case heading => rw [h.shutP hc.1, h.cur, hc.2]; rfl
   case form =>
     have hf : b.form.isSome = false := by rw [h.form]; exact hc.2
-    rw [hf, h.shutP hc.1]; rfl
+    rw [hf, h.shutP hc.1, h.inTmpl]; rfl
   case li =>
     have := hc.2
     simp only [noOpen, Bool.not_eq_true'] at this
@@ -189,7 +189,7 @@ theorem start_ok {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (h
           have : ∀ n ∈ names ["table"], isIn n ["html", "table", "template"] = true := by decide
           exact this _ (isIn_mem.mp g1.2))
         have g2 := hmem g2
-        simp only [htmlStart, h.keys, hm, tableStart, hu]
+        simp only [htmlStart, h.mode, hm, tableStart, hu]
         simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g2
         rcases g2 with rfl | rfl | rfl | rfl | rfl <;> rfl
       · exact hbody (by rw [hm]; rfl) h3
@@ -197,7 +197,7 @@ theorem start_ok {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (h
         have g2 := hmem g2
         simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g2
         subst g2
-        simp only [htmlStart, h.keys, hm]; rfl
+        simp only [htmlStart, h.mode, hm]; rfl
       · obtain ⟨g1, g2⟩ := h3
         have hu : b.popUp (oneOf ["tbody", "tfoot", "thead", "template"]) = b := h.popUp (by
           simp only [oneOf, Bool.and_eq_true, decide_eq_true_eq] at g1 ⊢
@@ -206,7 +206,7 @@ theorem start_ok {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (h
         have g2 := hmem g2
         simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g2
         subst g2
-        simp only [htmlStart, h.keys, hm, hu]; rfl
+        simp only [htmlStart, h.mode, hm, hu]; rfl
       · obtain ⟨g1, g2⟩ := h3
         have hu : b.popUp (oneOf ["tr", "template"]) = b := h.popUp (by
           simp only [oneOf, Bool.and_eq_true, decide_eq_true_eq] at g1 ⊢
@@ -214,19 +214,20 @@ theorem start_ok {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (h
           exact ⟨g1.1, this _ (isIn_mem.mp g1.2)⟩)
         have g2 := hmem g2
         simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g2
-        simp only [htmlStart, h.keys, hm, hu]
+        simp only [htmlStart, h.mode, hm, hu]
         rcases g2 with rfl | rfl <;> rfl
       · exact hbody (by rw [hm]; rfl) h3
+      all_goals try cases h3
       all_goals
         simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h3
         rcases h3 with ⟨g, g1⟩ | ⟨⟨g, g1⟩, g2⟩
         · have g := hmem g
           simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g
           subst g
-          simp only [htmlStart, h.keys, hm, h.cur, g1]; rfl
+          simp only [htmlStart, h.mode, hm, h.cur, g1]; rfl
         · have g := hmem g
           simp only [names, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at g
-          simp only [htmlStart, h.keys, hm, h.cur, g1]
+          simp only [htmlStart, h.mode, hm, h.cur, g1]
           rcases g with rfl | rfl
           · simp only [Bool.false_eq_true, ite_false, h.cur, g2]; rfl
           · simp only [Bool.false_eq_true, ite_false, h.cur, g2]; rfl

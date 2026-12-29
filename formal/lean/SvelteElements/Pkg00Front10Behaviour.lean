@@ -79,6 +79,8 @@ import SvelteSSR.Pkg18SsrHydration03Proofs
 import SvelteSSR.Pkg18SsrHydration03Values
 import SvelteSSR.Pkg18SsrHydration04Hydrate
 import SvelteSSR.Pkg18SsrHydration04Server
+import SvelteSSR.Pkg18SsrHydration04Tear
+import SvelteSSR.Pkg00Front31Run
 import SvelteSSR.Pkg18SsrHydration06Audit
 import SvelteSSR.Pkg18SsrHydration06Proofs
 import SvelteSSR.Rows1822HydRun
@@ -773,7 +775,11 @@ structure ClientHydrate : Prop where
   apiHydrateRecoverCleanup :
     type_of% @SvelteSSR.Pkg18SsrHydration04.recovered ∧
     type_of% @SvelteSSR.Pkg18SsrHydration04.hydrate_failed ∧
-    type_of% @SvelteSSR.Pkg18SsrHydration04.dispatch_eq
+    type_of% @SvelteSSR.Pkg18SsrHydration04.dispatch_eq ∧
+    type_of% @SvelteSSR.Pkg18SsrHydration04.attempt_destroyed ∧
+    type_of% @SvelteSSR.Pkg18SsrHydration04.gone_step ∧
+    type_of% @SvelteSSR.Pkg00Front31.run_hydrate ∧
+    type_of% @SvelteSSR.Pkg00Front31.run_refused
   /-- api.hydrate.mismatch-no-recover -/
   apiHydrateMismatchNoRecover :
     type_of% @SvelteSSR.Pkg18SsrHydration04.trailing_total ∧
@@ -861,7 +867,11 @@ theorem ClientHydrate.holds : ClientHydrate where
   apiHydrateRecoverCleanup :=
     ⟨@SvelteSSR.Pkg18SsrHydration04.recovered,
      @SvelteSSR.Pkg18SsrHydration04.hydrate_failed,
-     @SvelteSSR.Pkg18SsrHydration04.dispatch_eq⟩
+     @SvelteSSR.Pkg18SsrHydration04.dispatch_eq,
+     @SvelteSSR.Pkg18SsrHydration04.attempt_destroyed,
+     @SvelteSSR.Pkg18SsrHydration04.gone_step,
+     @SvelteSSR.Pkg00Front31.run_hydrate,
+     @SvelteSSR.Pkg00Front31.run_refused⟩
   apiHydrateMismatchNoRecover :=
     ⟨@SvelteSSR.Pkg18SsrHydration04.trailing_total,
      @SvelteSSR.Pkg18SsrHydration04.Failed.srv_trailing,

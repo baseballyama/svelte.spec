@@ -9,6 +9,8 @@
   of a handler goes, and `client_batches_z` and `batch_order_z` when user effects run and what they see.
 -/
 import SvelteSSR.Pkg00Front25Source
+import SvelteSSR.Pkg00Front26Keep
+import SvelteSSR.Pkg00Front26Mean
 import SvelteSSR.Pkg00Front27
 
 namespace SvelteSSR.Pkg00Front27
@@ -17,7 +19,7 @@ open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front19 Svelte
 open SvelteSSR.Pkg00Front25 (Evt sub El Key Station Fields StY stations fieldsOf passiveTypes seenEvs logEv cliL propsL stampL bare rows_bare
   good_inDoc rows_mark page_plain)
 open SvelteSSR.Pkg00Front26 (W WOk Halt OpE Bnd bnds callE reset guardL guardK thrown Live callE_ok callE_b callE_acts reset_ok reveal_b op_okE op_live
-  begin_ok begin_live flushSync flushSync_ok flushSync_live told write_source reveal)
+  begin_ok begin_live flushSync flushSync_ok flushSync_live told write_source reveal catches catches_ok after after_ok)
 
 set_option autoImplicit false
 
@@ -30,28 +32,60 @@ def Busy (w : W) : Prop := w.batch = true ∨ w.t.waits = false
 
 theorem act_ok (a : CAct) {w : W} (h : WOk true t w) : WOk true t (act a w).1 := by
   unfold act alone; split
-  · exact reset_ok (t := t) _ (w := { w with evs := [] }) h
+  · show WOk true t (resetH _ { w with evs := [] })
+    unfold resetH; split
+    · exact h
+    · exact reset_ok (t := t) _ (w := { w with evs := [] }) h
   · exact callE_ok (t := t) [a] (w := { w with evs := [] }) h
+
+/-- `reset()` changes the tree only with a batch. -/
+theorem reset_b' (b : Bnd) (w : W) : (reset b w).batch = true ∨ ((reset b w).batch = w.batch ∧ (reset b w).t = w.t) := by
+  unfold reset Pkg00Front26.reset1; split
+  · dsimp only
+    split
+    · exact .inl (by simp)
+    · exact .inl (Pkg00Front26.show1_b (fun _ _ _ _ h => Pkg00Front26.absorb_b _ _ _ _ _ _ h) _ _ _ _ _)
+  · exact .inr ⟨rfl, rfl⟩
 
 theorem act_busy (a : CAct) {w : W} (h : Busy w) : Busy (act a w).1 := by
   unfold act alone; split
   · rename_i b _
-    show Busy (reset b { w with evs := [] })
-    unfold reset; split
-    · exact .inl (reveal_b ..)
+    show Busy (resetH b { w with evs := [] })
+    unfold resetH; split
     · exact h
+    rcases reset_b' b { w with evs := [] } with g | ⟨g1, g2⟩
+    · exact .inl g
+    · unfold Busy; rw [g1, g2]; exact h
   · show Busy (callE [a] { w with evs := [] }).1
     rcases callE_b [a] { w with evs := [] } with g | ⟨g1, g2⟩
     · exact .inl g
     · unfold Busy; rw [g1, g2]; exact h
 
+theorem syncH_ok {w : W} (h : WOk true t w) : WOk true t (syncH w) := by
+  unfold syncH; dsimp only; split
+  · exact Pkg00Front26.ens_ok (flushSync_ok 100 h).1
+  · exact (flushSync_ok 100 h).1
+
+theorem syncH_busy {w : W} (h : WOk true t w) (hb : Busy w) : Busy (syncH w) := by
+  unfold syncH; dsimp only; split
+  · exact .inl (by simp)
+  · rename_i hn
+    simp only [Bool.or_eq_true, not_or, Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at hn
+    exact flushSync_live 100 h (fun _ _ => hb) hn.1 hn.2
+
 /-- What a property of the machine needs so that every handler and dispatch keeps it. -/
 structure Kept (P : W → Prop) : Prop where
   act : ∀ a w, P w → P (act a w).1
   free : ∀ w : W, P w → P { w with halt := none }
+  hold : ∀ b v w, P w → P (hold b v w).1
+  sync : ∀ w, P w → P (alone syncH w).1
 
-theorem kept_ok : Kept (WOk true t) := ⟨fun a _ h => act_ok a h, fun _ h => h⟩
-theorem kept_busy : Kept Busy := ⟨fun a _ h => act_busy a h, fun _ h => h⟩
+theorem kept_ok : Kept (WOk true t) := ⟨fun a _ h => act_ok a h, fun _ h => h, fun b v w h =>
+  Pkg00Front26.ens_ok (catches_ok (t := t) (by simp) (after_ok false (by simp)) w.t [] b v (w := { w with evs := [] }) h), fun w h => syncH_ok (w := { w with evs := [] }) h⟩
+
+theorem kept_busy : Kept (fun w => WOk true t w ∧ Busy w) := ⟨fun a w h => ⟨act_ok a h.1, act_busy a h.2⟩, fun _ h => h, fun b v w h => ⟨kept_ok.hold b v w h.1, .inl (by
+  show (catches (after false .out) .out w.t [] b v { w with evs := [] }).ensure.batch = true
+  simp)⟩, fun w h => ⟨kept_ok.sync w h.1, syncH_busy (w := { w with evs := [] }) h.1 h.2⟩⟩
 
 theorem caught_kept {P : W → Prop} (hP : Kept P) {o : OutZ} (h : P o.w) : P o.caught.w := by
   unfold OutZ.caught; split
@@ -72,8 +106,22 @@ theorem execZ_kept {P : W → Prop} (hP : Kept P) (F : Bool → Nat → Val) (pa
     have h1 := hP.act (CAct.log l (sub (F q.prevented) e)) w h
     rw [execZ]
     split
-    · split
-      · exact h1
+    · dsimp only
+      split
+      · exact caught_kept hP (hP.sync _ h)
+      · exact execZ_kept hP F pas as 0 q _ (hP.sync _ h)
+    split
+    · dsimp only
+      split
+      · split
+        · rename_i b _
+          have h2 := hP.hold b ‹Val› _ h1
+          split
+          · exact caught_kept hP h2
+          · exact execZ_kept hP F pas as 0 q _ h2
+        · split
+          · exact execZ_kept hP F pas as 0 q _ h1
+          · exact h1
       · exact execZ_kept hP F pas as 0 q _ h1
     · split <;> first | exact h1 | exact execZ_kept hP F pas as _ _ _ h1
 
@@ -92,7 +140,7 @@ theorem runStsZ_kept {P : W → Prop} (hP : Kept P) (F : Fields) (pas : Bool) : 
     · exact h
     · exact runStsZ_kept hP F pas sts _ (runHsZ_kept hP F pas st _ _ h)
 
-theorem fireZ_kept {P : W → Prop} (hP : Kept P) (z : StZ) (e : Event) (h : P z.w) : P (fireZ z e).w := runStsZ_kept hP _ _ _ _ h
+theorem fireZ_kept {P : W → Prop} (hP : Kept P) (z : StZ) (e : Event) (h : P { z.w with used := [] }) : P (fireZ z e).w := runStsZ_kept hP _ _ _ _ h
 
 /-! ## Operations -/
 
@@ -117,7 +165,7 @@ theorem opZ_ok (o : OpZ) {z : StZ} (h : WOk true t z.w) : WOk true t (opZ o z).1
         simp only [Option.isSome_none, Bool.false_eq_true, ite_false]
         split
         · exact h
-        · exact fireZ_kept kept_ok _ _ h
+        · first | exact fireZ_kept kept_ok _ _ h | (rcases userZ_w z _ _ _ _ with e | e <;> rw [e] <;> exact fireZ_kept kept_ok (z.give _ _ _) _ h)
 
 /-- **A change always has a batch**: after any operation that no exception left there is a batch, or nothing in the tree waits. -/
 theorem opZ_live (o : OpZ) {z : StZ} (h : WOk true t z.w) (hl : Live z.w) : Live (opZ o z).1.w := by
@@ -134,7 +182,9 @@ theorem opZ_live (o : OpZ) {z : StZ} (h : WOk true t z.w) (hl : Live z.w) : Live
         split
         · exact hl
         · rename_i hd
-          exact fun _ _ => fireZ_kept kept_busy _ _ (hl hn (by simpa using hd))
+          first
+            | exact fun _ _ => (fireZ_kept (kept_busy (t := t)) _ _ ⟨h, hl hn (by simpa using hd)⟩).2
+            | (intro _ _; rcases userZ_w z _ _ _ _ with e | e <;> rw [e] <;> exact (fireZ_kept (kept_busy (t := t)) (z.give _ _ _) _ ⟨h, hl hn (by simpa using hd)⟩).2)
 
 theorem mountW_ok (hy : Bool) (h : Src) (q : App) : WOk true q.tm (mountW hy h q) := by
   obtain ⟨h1, _, h3⟩ := inst_ok (u := true) q.tm [] [] .empty wf_empty
@@ -234,7 +284,7 @@ theorem client_mount_z (thr : Bool) (p : AppZ) (hq : Pkg00Front26.loud (Pkg00Fro
   cases h1
   have key : ∀ w : W, Pkg00Front26.absorb false .out Pkg00Front26.deepest Pkg00Front26.bare none
       (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).evs w = w.add (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).evs :=
-    fun w => Pkg00Front26.absorb_quiet false .out 63 _ _ w hq
+    Pkg00Front26.absorb_quiet false .out 63 _ _ hq
   have hw : z.w = { ({ S := (Pkg00Front22.mountApp (p.prog false thr).lower).1.S, t := (Pkg00Front22.inst (p.prog false thr).lower.tm [] [] .empty).n : W }).ensure with evs := [] } := by
     show ({ p.mount false thr with evs := [] } : W) = _
     simp only [AppZ.mount, mountW, Pkg00Front26.begin, key, Bool.false_eq_true, ite_false]
@@ -276,23 +326,31 @@ theorem client_write_z {z : StZ} (hd : z.w.dead = false) (hn : z.w.halt = none) 
   · rw [hr]; simp
 
 /-- **`unmount`** (conformance.runtime.client): after a flush that threw nothing it calls the teardown functions of all effects of the source for the
-    current values, each once, in the order of the effect tree, and leaves nothing in the target and in `document.head`. -/
+    current values, each once, in the order of the effect tree, and leaves nothing in the target and in `document.head`. `after` runs the statements of those that have some. -/
 theorem client_unmount_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr p z) (k : Nat) (hd : (opZ (.flush k) z).1.w.dead = false)
     (hn : (opZ (.flush k) z).1.w.halt = none) :
     let z' := (opZ (.flush k) z).1
     let u := opZ .unmount z'
-    u.2 = (seenEvs z'.ups ((Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA z'.w.S)).effs).filter (!inner26 ·))).2 ∧
+    u.2 = (seenEvs z'.ups ((after false .out z'.w.t (Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA z'.w.S)).effs) { z'.w with evs := [], dead := true }).evs.filter (!inner26 ·))).2 ∧
       u.1.y.body = [] ∧ u.1.y.props = [] ∧ u.1.y.head = [] ∧ u.1.w.batch = false := by
   obtain ⟨_, _, g, _⟩ := settled_z h k hd hn
   generalize (opZ (.flush k) z).1 = z' at *
   have h3 := (settled_source g).2.2
-  have hr : (OpE.op .unmount).run { z'.w with evs := [] } = { ({ z'.w with evs := [] } : W).add z'.w.t.stop with dead := true, batch := false } := by
+  have e : z'.w.t.stop = Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA z'.w.S)).effs := by rw [stop_ends, ran_stop _ fun x hx => (g.ran x hx).1, h3]
+  have hr : (OpE.op .unmount).run { z'.w with evs := [] } = { after false .out z'.w.t z'.w.t.stop { z'.w with evs := [], dead := true } with dead := true, batch := false } := by
     simp [OpE.run, hn, hd]
   dsimp only
-  rw [opZ_old (o := .unmount) rfl z' hn, hr]
-  refine ⟨?_, rfl, rfl, rfl, rfl⟩
-  show (seenEvs z'.ups (([] ++ z'.w.t.stop).filter _)).2 = _
-  rw [List.nil_append, stop_ends, ran_stop _ fun x hx => (g.ran x hx).1, h3]
+  rw [opZ_old (o := .unmount) rfl z' hn, hr, e]
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A component in which no teardown function has statements: the teardown functions only log. -/
+theorem client_unmount_logs_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr p z) (k : Nat) (hd : (opZ (.flush k) z).1.w.dead = false)
+    (hn : (opZ (.flush k) z).1.w.halt = none) (hq : Pkg00Front26.loud (Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA (opZ (.flush k) z).1.w.S)).effs) = false) :
+    (opZ .unmount (opZ (.flush k) z).1).2 =
+      (seenEvs (opZ (.flush k) z).1.ups ((Pkg00Front22.teardowns ((p.prog hy thr).sem (seeA (opZ (.flush k) z).1.w.S)).effs).filter (!inner26 ·))).2 := by
+  rw [(client_unmount_z h k hd hn).1]
+  have := fun w : W => Pkg00Front26.absorb_quiet false .out 63 (opZ (.flush k) z).1.w.t none hq w
+  exact congrArg (fun w : W => (seenEvs (opZ (.flush k) z).1.ups (w.evs.filter (!inner26 ·))).2) (this _)
 
 /-! ## What a dispatch does -/
 
@@ -357,21 +415,30 @@ def freed (w : W) : W := match w.halt with
 
 /-- **What the statements of handlers do**, one after the other: `Did w as evs w'` says that `as` has the side effects `evs` and leaves the
     machine `w'`. A statement is the call of the reset function of a boundary of the tree (svelte-boundary.reset), or it is a log or an assignment, which does what
-    `Acts` says and leaves the document as it is (`act_stmt`). -/
+    `Acts` says and leaves the document as it is (`act_stmt`). An exception of a derived that has a boundary around its owner goes there, and the statements after it run (`held`,
+    svelte-boundary.catch.update-outside-derived). `flushSync()` is the whole flush (`sync`, sec-flushsync). -/
 inductive Did : W → List CAct → List Ev → W → Prop
   | nil {w : W} : Did w [] [] w
   | reset {w w' : W} {a : CAct} {b : Bnd} {as : List CAct} {evs : List Ev} : resets w a = some b →
-      Did (freed (alone (reset b) w).1) as evs w' → Did w (a :: as) ((alone (reset b) w).2 ++ evs) w'
+      Did (freed (alone (resetH b) w).1) as evs w' → Did w (a :: as) ((alone (resetH b) w).2 ++ evs) w'
   | stmt {w w1 w' : W} {a : CAct} {as : List CAct} {ls : List (Nat × Val)} {evs : List Ev} : resets w a = none → Acts w.S [a] ls w1.S →
       w1.halt = w.halt → bnds w1.t = bnds w.t → w1.t.dom = w.t.dom → (w1.tasks = w.tasks ∨ w1.tasks = w.tasks ++ [.flush]) →
       Did w1 as evs w' → Did w (a :: as) ((own ls).map logEv ++ evs) w'
+  | sync {w w' : W} {a : CAct} {as : List CAct} {evs : List Ev} : flushes a = true →
+      Did (freed (alone syncH w).1) as evs w' → Did w (a :: as) ((alone syncH w).2 ++ evs) w'
+  | held {w w1 w' : W} {e : CE} {v : Val} {b : Bnd} {as : List CAct} {ls : List (Nat × Val)} {evs : List Ev} : Acts w.S [.log guardL e] ls w1.S →
+      w1.halt = w.halt → bnds w1.t = bnds w.t → w1.t.dom = w.t.dom → (w1.tasks = w.tasks ∨ w1.tasks = w.tasks ++ [.flush]) →
+      thrown (Pkg00Front22.run e w.S).2.1.v = some v → heldBy w1 v = some b →
+      Did (freed (hold b v w1).1) as evs w' → Did w (.log guardL e :: as) ((own ls).map logEv ++ (hold b v w1).2 ++ evs) w'
 
 theorem did_append {w w1 w2 : W} {as bs : List CAct} {e1 e2 : List Ev} (h : Did w as e1 w1) (h' : Did w1 bs e2 w2) :
     Did w (as ++ bs) (e1 ++ e2) w2 := by
   induction h with
   | nil => exact h'
   | reset a _ ih => rw [List.append_assoc]; exact .reset a (ih h')
+  | sync a _ ih => rw [List.append_assoc]; exact .sync a (ih h')
   | stmt a b c d e f _ ih => rw [List.append_assoc]; exact .stmt a b c d e f (ih h')
+  | held a b c d e f g _ ih => rw [List.append_assoc]; exact .held a b c d e f g (ih h')
 
 /-- No exception of a `reset()` is on its way. -/
 def Calm (w : W) : Prop := ∀ v, w.halt ≠ some (.threw v)
@@ -390,7 +457,7 @@ theorem act_did (a : CAct) {w : W} (hw : WOk true t w) (hc : Calm w) {as : List 
     Did w (a :: as) ((act a w).2 ++ evs) w' := by
   cases hr : resets w a with
   | some b =>
-    have : act a w = alone (reset b) w := by unfold act; rw [hr]
+    have : act a w = alone (resetH b) w := by unfold act; rw [hr]
     rw [this] at h ⊢; exact .reset hr h
   | none =>
     obtain ⟨ls, g1, g2, g3, g4, g5, g6⟩ := act_stmt a hw.wf hr
@@ -403,6 +470,13 @@ theorem log_calm (l : Nat) (e : CE) {w : W} (hw : WOk true t w) (hc : Calm w) : 
 
 theorem freed_ok {w : W} (h : WOk true t w) : WOk true t (freed w) := by unfold freed; split <;> exact h
 
+theorem caught_eq (o : OutZ) (ho : o.err = none) : o.caught.done = o.done ∧ o.caught.evs = o.evs ∧ o.caught.w = freed o.w := by
+  unfold OutZ.caught freed; rw [ho]; split
+  · rename_i hh _; rw [hh]; exact ⟨rfl, rfl, rfl⟩
+  · rename_i hh; split
+    · rename_i v hv; exact absurd rfl (hh v hv)
+    · exact ⟨rfl, rfl, rfl⟩
+
 /-- **A function does what its statements say**, up to the first exception, and no exception leaves it for the runtime. -/
 theorem execZ_did (F : Bool → Nat → Val) (pas : Bool) : ∀ (as : List CAct) (k : Nat) (q : Evt) (w : W), WOk true t w → Calm w →
     Did w (execZ F pas k as q w).done (execZ F pas k as q w).evs (execZ F pas k as q w).w ∧ Calm (execZ F pas k as q w).w
@@ -413,13 +487,7 @@ theorem execZ_did (F : Bool → Nat → Val) (pas : Bool) : ∀ (as : List CAct)
     rw [execZ]
     split
     · rename_i x hx
-      have : ∀ o : OutZ, o.err = none → o.caught.done = o.done ∧ o.caught.evs = o.evs ∧ o.caught.w = freed o.w := fun o ho => by
-        unfold OutZ.caught freed; rw [ho]; split
-        · rename_i hh _; rw [hh]; exact ⟨rfl, rfl, rfl⟩
-        · rename_i hh; split
-          · rename_i v hv; exact absurd rfl (hh v hv)
-          · exact ⟨rfl, rfl, rfl⟩
-      obtain ⟨c1, c2, c3⟩ := this ⟨(act (.set s (sub (F q.prevented) e)) w).1, q, [.set s (sub (F q.prevented) e)], (act (.set s (sub (F q.prevented) e)) w).2, none⟩ rfl
+      obtain ⟨c1, c2, c3⟩ := caught_eq ⟨(act (.set s (sub (F q.prevented) e)) w).1, q, [.set s (sub (F q.prevented) e)], (act (.set s (sub (F q.prevented) e)) w).2, none⟩ rfl
       rw [c1, c2, c3]
       refine ⟨?_, freed_calm _⟩
       have := act_did (.set s (sub (F q.prevented) e)) h hc .nil
@@ -439,8 +507,47 @@ theorem execZ_did (F : Bool → Nat → Val) (pas : Bool) : ∀ (as : List CAct)
     have hn := fun k q => execZ_did F pas as k q _ h2 h1
     rw [execZ]
     split
-    · split
-      · exact ⟨hs, h1⟩
+    · rename_i hl
+      have hs' : ∀ {as evs w'}, Did (freed (alone syncH w).1) as evs w' → Did w (.log l (sub (F q.prevented) e) :: as) ((alone syncH w).2 ++ evs) w' :=
+        fun g => .sync (by simp [flushes, hl]) g
+      dsimp only
+      split
+      · obtain ⟨c1, c2, c3⟩ := caught_eq ⟨(alone syncH w).1, q, [.log l (sub (F q.prevented) e)], (alone syncH w).2, none⟩ rfl
+        rw [c1, c2, c3]
+        have := hs' .nil
+        rw [List.append_nil] at this
+        exact ⟨this, freed_calm _⟩
+      · rename_i hx
+        have hf : Calm (alone syncH w).1 := fun v => by rw [hx]; simp
+        obtain ⟨n1, n2⟩ := execZ_did F pas as 0 q _ (kept_ok.sync w h) hf
+        exact ⟨hs' (by rw [calm_freed hf]; exact n1), n2⟩
+    split
+    · rename_i hl
+      dsimp only
+      split
+      · rename_i v hv
+        split
+        · rename_i b hb
+          subst hl
+          obtain ⟨ls, g1, g2, g3, g4, g5, g6⟩ := act_stmt (.log guardL (sub (F q.prevented) e)) h.wf rfl
+          have h3 := kept_ok.hold b v _ h2
+          have hd : ∀ {as evs w'}, Did (freed (hold b v (act (.log guardL (sub (F q.prevented) e)) w).1).1) as evs w' →
+              Did w (.log guardL (sub (F q.prevented) e) :: as) ((act (.log guardL (sub (F q.prevented) e)) w).2 ++ (hold b v (act (.log guardL (sub (F q.prevented) e)) w).1).2 ++ evs) w' :=
+            fun g => by rw [g2]; exact .held g1 g3 g4 g5 g6 hv hb g
+          split
+          · obtain ⟨c1, c2, c3⟩ := caught_eq ⟨(hold b v (act (.log guardL (sub (F q.prevented) e)) w).1).1, q, [.log guardL (sub (F q.prevented) e)],
+              (act (.log guardL (sub (F q.prevented) e)) w).2 ++ (hold b v (act (.log guardL (sub (F q.prevented) e)) w).1).2, none⟩ rfl
+            rw [c1, c2, c3]
+            have := hd .nil
+            rw [List.append_nil] at this
+            exact ⟨this, freed_calm _⟩
+          · rename_i hx
+            have hf : Calm (hold b v (act (.log guardL (sub (F q.prevented) e)) w).1).1 := fun v => by rw [hx]; simp
+            obtain ⟨n1, n2⟩ := execZ_did F pas as 0 q _ h3 hf
+            exact ⟨hd (by rw [calm_freed hf]; exact n1), n2⟩
+        · split
+          · exact ⟨h0 (hn _ _).1, (hn _ _).2⟩
+          · exact ⟨hs, h1⟩
       · exact ⟨h0 (hn _ _).1, (hn _ _).2⟩
     · split <;> first | exact ⟨hs, h1⟩ | exact ⟨h0 (hn _ _).1, (hn _ _).2⟩
 
@@ -494,16 +601,16 @@ theorem seenZ_errs {ps : List CalledZ} {c : CalledZ} {v : Val} (hc : c ∈ ps) (
 /-- **An event on any component** (conformance.runtime.client, sec-event-attributes-client): in every state that a component reaches, the statements that
     the called functions ran do to the machine what `Did` says, and nothing else happens before the next flush. An exception of a handler, also one of a
     derived that it reads or of the content that its `reset()` creates, goes to no boundary and does not end the operation; each
-    is reported. -/
+    is reported. A reset function that a handler has called does nothing more in this event (`used`, svelte-boundary.reset-noop). -/
 theorem client_event_z {hy thr : Bool} {p : AppZ} {z : StZ} (h : ReachedZ hy thr p z) (hd : z.w.dead = false) (hn : z.w.halt = none) (e : Event) :
     let a := fireZ z e
-    opZ (.event e) z = z.next .keep a.w (seenZ a.parts) ∧ Did z.w a.done a.evs (opZ (.event e) z).1.w ∧
+    opZ (.event e) z = z.next a.how a.w (seenZ a.parts) ∧ Did { z.w with used := [] } a.done a.evs (opZ (.event e) z).1.w ∧
       (∀ v, (opZ (.event e) z).1.w.halt ≠ some (.threw v)) ∧
       ∀ c ∈ a.parts, ∀ v, c.err = some v → errZ "error" v ∈ seenZ a.parts ∨ errZ "late" v ∈ seenZ a.parts := by
   intro a
-  have he : opZ (.event e) z = z.next .keep a.w (seenZ a.parts) := by
+  have he : opZ (.event e) z = z.next a.how a.w (seenZ a.parts) := by
     unfold opZ; simp only [hn, hd, Option.isSome_none, Bool.false_eq_true, ite_false]; rfl
-  obtain ⟨g1, g2⟩ := runStsZ_did (fieldsOf z.y e) (passiveTypes.contains e.type) z.w (stations e z.y.rows) ⟨z.w, {}, []⟩ (reachedZ_ok h).1
+  obtain ⟨g1, g2⟩ := runStsZ_did (fieldsOf z.y e) (passiveTypes.contains e.type) { z.w with used := [] } (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩ (reachedZ_ok h).1
     (fun v => by simp [hn]) .nil
   rw [he]
   exact ⟨rfl, g1, g2, fun c hc v hv => seenZ_errs hc hv⟩

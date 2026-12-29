@@ -12,22 +12,53 @@
   before it if its expression can throw (`lowAct`), and `execZ` runs it.
 -/
 import SvelteSSR.Pkg00Front25Hydrate
-import SvelteSSR.Pkg00Front26Keep
-import SvelteSSR.Pkg00Front26Mean
+import SvelteSSR.Pkg00Front26
 
 namespace SvelteSSR.Pkg00Front27
 
 open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front19 SvelteSSR.Pkg00Front22 SvelteSSR.Pkg00Front23
 open SvelteSSR.Pkg00Front25 (Part HA encL attrsY ordered propName titleTag titleLabel)
+open SvelteSSR.Pkg00Front26 (latchL)
 
 set_option autoImplicit false
 
 /-! ## The language -/
 
+/-- A statement of the function of a `$effect` or a `$effect.pre`, or of the function that it returns: `console.log(l, e)`, `x = untrack(() => e)`, `throw`, `if`,
+    `console.log(l, $effect.tracking())`, and a nested `$effect` or `$effect.pre` (`pre`) with its function and its teardown function (none if it is empty). An assignment
+    to the variable of a reset function calls it. -/
+inductive Fx where
+  | log (l : Nat) (e : Exp)
+  | set (x : Nat) (e : Exp)
+  | fail (l : Nat)
+  | ite (c : Exp) (a b : List Fx)
+  | tracking (l : Nat)
+  | eff (pre : Bool) (fn td : List Fx)
+deriving Repr, Inhabited
+
+/-- A statement of an instance script: one of package 00-front-11, whose effects are lists of logs and assignments, or a `$effect` or `$effect.pre` with any statements. -/
+inductive StmtZ where
+  | old (s : Stmt)
+  | prog (pre : Bool) (fn td : List Fx)
+deriving Repr, Inhabited
+
+instance : Coe Stmt StmtZ := ⟨.old⟩
+
+/-- `let x = $state(e)`, with the name of package 00-front-11. -/
+@[match_pattern] abbrev StmtZ.state (e : Exp) : StmtZ := .old (.state e)
+/-- `let x = $derived(e)`. -/
+@[match_pattern] abbrev StmtZ.derived (e : Exp) : StmtZ := .old (.derived e)
+/-- `console.log(l, e)`. -/
+@[match_pattern] abbrev StmtZ.log (l : Nat) (e : Exp) : StmtZ := .old (.log l e)
+/-- An effect whose function is a list of logs and assignments. -/
+@[match_pattern] abbrev StmtZ.eff (k : Kind) (l : Nat) (fn : List Act) (td : Bool) : StmtZ := .old (.eff k l fn td)
+
 /-- A template node of the language of packages 00-front-19 to 00-front-26. The constructs with the names of `Pkg00Front25.Yx` are those, and
     * `await e pend tn ct has`: `{#await e}pend{:then v}tn{:catch w}ct{/await}`, where `tn` and `ct` have one more variable;
     * `boundary kids onerror hasF failed hasP pending`: `<svelte:boundary>`, where the function of `onerror` has the error as one more
-      variable, and `failed` the error and the reset function, which a handler calls by an assignment to it. -/
+      variable, and `failed` the error and the reset function, which a handler calls by an assignment to it;
+    * `latch c rest`: `rest` has one more variable, which holds the condition `c` as it was when the attributes were updated: the condition of the handler of an element
+      that has a spread attribute too (`onclick={c ? f : g} {...o}`). -/
 inductive Yz where
   | text (e : Exp)
   | html (e : Exp)
@@ -40,19 +71,20 @@ inductive Yz where
   | snippet (n : Nat) (body : List Yz) (rest : List Yz)
   | srec (n : Nat) (body : List Yz) (rest : List Yz)
   | render (i : Nat) (args : List Exp)
-  | comp (props : List (Exp × Bool)) (script : List Stmt) (body : List Yz)
+  | comp (props : List (Exp × Bool)) (script : List StmtZ) (body : List Yz)
   | title (e : Exp)
   | pick (c : Exp) (i j : Nat) (args : List Exp)
   | two (n : Nat) (a b : List Yz) (rest : List Yz)
   | renderTwo (i : Nat) (first : Bool) (n : Nat) (args : List Exp)
   | await (e : Exp) (pend tn ct : List Yz) (has : Bool)
   | boundary (kids : List Yz) (onerror : Option (List Act)) (hasF : Bool) (failed : List Yz) (hasP : Bool) (pending : List Yz)
+  | latch (c : Exp) (rest : List Yz)
 deriving Repr, Inhabited
 
 /-- A component as it is given to `mount`, `render` and `hydrate`. -/
 structure AppZ where
   props : List Val
-  script : List Stmt
+  script : List StmtZ
   body : List Yz
   fuel : Nat := 0
 deriving Repr, Inhabited
@@ -81,6 +113,88 @@ end
 /-- The nodes that the parts put after the content. -/
 def innersE (ps : List Part) : List Pkg00Front26.Yx := innerL (ps.flatMap Part.inner)
 
+/-! ### Effects with statements -/
+
+mutual
+/-- The number of nested effects that a statement creates itself. -/
+def Fx.cnt : Fx → Nat
+  | .ite _ a b => cntL a + cntL b
+  | .eff .. => 1
+  | _ => 0
+
+/-- `Fx.cnt` of a function. -/
+def cntL : List Fx → Nat
+  | [] => 0
+  | x :: xs => x.cnt + cntL xs
+end
+
+mutual
+/-- A statement for the machine, as `HA.enc` of package 00-front-25: `on` says that it is in the function of the effect and not in its teardown function, `n` is the
+    number of variables of the scope, `k` the number of the next nested effect, which an assignment to the variable `n + k` creates. In a teardown function that is an error (effect.in-teardown). -/
+def Fx.enc (on : Bool) (n k : Nat) : Fx → List Act
+  | .log l e => [.log (8 * l) e]
+  | .set x e => [.set x e]
+  | .fail l => [.log (8 * l + 4) (.lit .undef)]
+  | .tracking l => [.log (8 * l) (.lit (.bool on))]
+  | .eff .. => if on then [.set (n + k) (.lit .undef)] else [.log 7 (.un .throw (.lit (.str "effect_in_teardown")))]
+  | .ite c a b => .log (8 * ((fxL on n k a).length + 1) + 5) c :: (fxL on n k a ++ .log (8 * (fxL on n (k + cntL a) b).length + 6) (.lit .undef) :: fxL on n (k + cntL a) b)
+
+/-- `Fx.enc` of a function. -/
+def fxL (on : Bool) (n k : Nat) : List Fx → List Act
+  | [] => []
+  | x :: xs => x.enc on n k ++ fxL on n (k + x.cnt) xs
+end
+
+mutual
+/-- The nested effects that a statement creates itself, in their order. -/
+def Fx.kids (n : Nat) : Fx → List Pkg00Front26.Yx
+  | .ite _ a b => kidsL n a ++ kidsL n b
+  | .eff pre fn td => [.prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn)]
+  | _ => []
+
+/-- `Fx.kids` of a function. -/
+def kidsL (n : Nat) : List Fx → List Pkg00Front26.Yx
+  | [] => []
+  | x :: xs => x.kids n ++ kidsL n xs
+end
+
+/-- An effect with statements in a scope with `n` variables. -/
+def progE (n : Nat) (pre : Bool) (fn td : List Fx) : Pkg00Front26.Yx := .prog pre (fxL true n 0 fn) (fxL false n 0 td) (kidsL n fn)
+
+/-- The variables that a script declares. -/
+def declsZ : List StmtZ → Nat
+  | [] => 0
+  | .old s :: ss => decls [s] + declsZ ss
+  | .prog .. :: ss => declsZ ss
+
+/-- The script has an effect with statements. -/
+def hasProg (ss : List StmtZ) : Bool := ss.any fun | .prog .. => true | _ => false
+
+/-- The statements that are those of package 00-front-11. -/
+def olds (ss : List StmtZ) : List Stmt := ss.filterMap fun | .old s => some s | _ => none
+
+/-- The effects of a script that run after the template was created (step 3 of sec-createusereffect), as nodes behind the template. -/
+def lateE (n : Nat) (ss : List StmtZ) : List Pkg00Front26.Yx := ss.flatMap fun
+  | .prog false fn td => [progE n false fn td]
+  | .old (.eff .user l fn td) => [.comp [] [.eff .user l fn td] []]
+  | .old (.eff .mount l fn td) => [.comp [] [.eff .mount l fn td] []]
+  | .old (.eff .destroy l fn td) => [.comp [] [.eff .destroy l fn td] []]
+  | _ => []
+
+/-- The other statements of a script in a scope with `n` variables, with the content `b`. What comes after a `$effect.pre` with statements is an instance of its own: its place in the
+    effect tree is behind the effect and its nested effects. -/
+def frontE : Nat → List StmtZ → List Pkg00Front26.Yx → List Stmt × List Pkg00Front26.Yx
+  | _, [], b => ([], b)
+  | n, .prog true fn td :: ss, b => let r := frontE n ss b; ([], [progE n true fn td, .comp [] r.1 r.2])
+  | n, .prog false _ _ :: ss, b => frontE n ss b
+  | n, .old (.eff .pre l fn td) :: ss, b => let r := frontE n ss b; (.eff .pre l fn td :: r.1, r.2)
+  | n, .old (.eff _ _ _ _) :: ss, b => frontE n ss b
+  | n, .old s :: ss, b => let r := frontE (n + decls [s]) ss b; (s :: r.1, r.2)
+
+/-- A script in a scope with `n` variables and the content `b` of its instance. The content is an instance of its own, so that its special elements come first (svelte-head.hoisted). -/
+def scriptE (n : Nat) (ss : List StmtZ) (b : List Pkg00Front26.Yx) : List Stmt × List Pkg00Front26.Yx :=
+  if hasProg ss then frontE n ss (.comp [] [] b :: lateE (n + declsZ ss) ss) else (olds ss, b)
+
 mutual
 /-- A template node in a scope with `m` variables. -/
 def Yz.toE (m : Nat) : Yz → List Pkg00Front26.Yx
@@ -97,7 +211,10 @@ def Yz.toE (m : Nat) : Yz → List Pkg00Front26.Yx
   | .snippet n body rest => [.snippet n (toEL (m + n) body) (toEL m rest)]
   | .srec n body rest => [.srec n (toEL (m + n) body) (toEL m rest)]
   | .render i args => [.render i args]
-  | .comp props script body => [.comp props script (toEL (m + props.length + decls script) body)]
+  | .comp props script body =>
+    let r := scriptE (m + props.length) script (toEL (m + props.length + declsZ script) body)
+    [.comp props r.1 r.2]
+  | .latch c rest => [.comp [] [.state c, .eff .pre latchL [.set m (.lit .undef), .log latchL c] false] (toEL (m + 1) rest)]
   | .title e => [.el titleTag [] [] [] [.text e], .comp [] [.eff .user titleLabel [.log titleLabel e] false] []]
   | .pick c i j args => [.ifb c [.render i args] [.render j args]]
   | .two n a b rest => [.srec (n + 1) [.ifb (.var (m + n)) (toEL (m + n + 1) a) (toEL (m + n + 1) b)] (toEL m rest)]
@@ -113,7 +230,9 @@ def toEL (m : Nat) : List Yz → List Pkg00Front26.Yx
 end
 
 /-- The component in the language of package 00-front-26. -/
-def AppZ.toE (p : AppZ) : Pkg00Front26.AppY := ⟨p.props, p.script, toEL (p.props.length + decls p.script) p.body, p.fuel⟩
+def AppZ.toE (p : AppZ) : Pkg00Front26.AppY :=
+  let r := scriptE p.props.length p.script (toEL (p.props.length + declsZ p.script) p.body)
+  ⟨p.props, r.1, r.2, p.fuel⟩
 
 /-- The program for the machine: for `hydrate` and `render` (`hy`), or for `mount`; `thr` says whether some expression can throw, and with
     `srv` the guards are in the order in which the server evaluates (`Pkg00Front26.AppY.lower`). -/
@@ -136,7 +255,7 @@ def of25 : Pkg00Front25.Yx → Yz
   | .srec n body rest => .srec n (of25L body) (of25L rest)
   | .render i args => .render i args
   | .boundary kids => .boundary (of25L kids) none false [] false []
-  | .comp props script body => .comp props script (of25L body)
+  | .comp props script body => .comp props (script.map .old) (of25L body)
   | .title e => .title e
   | .pick c i j args => .pick c i j args
   | .two n a b rest => .two n (of25L a) (of25L b) (of25L rest)
@@ -171,9 +290,11 @@ def of26 : Pkg00Front26.Yx → Yz
   | .snippet n body rest => .snippet n (of26L body) (of26L rest)
   | .srec n body rest => .srec n (of26L body) (of26L rest)
   | .render i args => .render i args
-  | .comp props script body => .comp props script (of26L body)
+  | .comp props script body => .comp props (script.map .old) (of26L body)
   | .await e pend tn ct has => .await e (of26L pend) (of26L tn) (of26L ct) has
   | .boundary kids onerror hasF failed hasP pending => .boundary (of26L kids) onerror hasF (of26L failed) hasP (of26L pending)
+  -- a `prog` is what `scriptE` makes of a statement of a script; it is no node of a template
+  | .prog .. => .text (.lit .undef)
 
 /-- `of26` of each node. -/
 def of26L : List Pkg00Front26.Yx → List Yz

@@ -52,8 +52,8 @@ example (ops : List OpZ) : ReachedZ false true app (runZ false true app ops).1 :
 -- `client_mount_z`: the creation of a component without exceptions and `{#await}` has no event for a boundary
 #guard !Pkg00Front26.loud (Pkg00Front22.inst (({ app with body := app.body.take 1 } : AppZ).prog false true).lower.tm [] [] .empty).evs
 -- `client_batches_z`: the first batch throws nothing
-#guard (Pkg00Front26.roundsE 8 { app.mount false true with t := (app.mount false true).t.map openM }).1.halt == none
-#guard Pkg00Front26.allCalm (Pkg00Front26.roundsE 8 { app.mount false true with t := (app.mount false true).t.map openM }).2 (app.mount false true)
+#guard (Pkg00Front26.roundsE 8 { app.mount false true with t := (app.mount false true).t.map openM, seen := some (app.mount false true).prev }).1.halt == none
+#guard Pkg00Front26.allCalm (Pkg00Front26.roundsE 8 { app.mount false true with t := (app.mount false true).t.map openM, seen := some (app.mount false true).prev }).2 (app.mount false true)
 -- `hydrate_mount_z`, `hydrate_html_z`, `hydrate_settled_z`, `render_source_z`
 #guard decide (ReadBackZ SvelteSSR.Cmd.modelMarkers true app)
 #guard (match renderZ SvelteSSR.Cmd.modelMarkers true app with | .ok _ => true | .error _ => false)

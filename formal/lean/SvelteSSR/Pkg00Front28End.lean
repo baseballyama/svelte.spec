@@ -16,7 +16,7 @@ set_option autoImplicit false
 def openAfl (ns : Ns) (m : Str) (as : List (Str × Str)) (b : TB) : List Ent := (opened ns m as b).afl
 
 theorem opened_stk (ns : Ns) (m : Str) (as : List (Str × Str)) (b : TB) :
-    (opened ns m as b).stk = ⟨b.next, ns, m, as, [], false⟩ :: b.stk ∧ (opened ns m as b).next = b.next + 1 ∧
+    (opened ns m as b).stk = ⟨b.next, ns, m, as, [], false, [], []⟩ :: b.stk ∧ (opened ns m as b).next = b.next + 1 ∧
       (opened ns m as b).pend = b.pend := by
   unfold opened
   by_cases hn : ns = .html
@@ -77,9 +77,35 @@ theorem opened_form (ns : Ns) (m : Str) (as : List (Str × Str)) (b : TB) :
       cases hk : clsOf m <;> simp only [TB.active, TB.push, TB.marked] <;> first | rfl | exact absurd hk hc | (split <;> rfl)
   · simp [hn, TB.push, isH]
 
-theorem open_at {anc : List Key} {b : TB} (h : At anc b) (ns : Ns) (m : Str) (as : List (Str × Str)) : At ((ns, m) :: anc) (opened ns m as b) := by
+theorem okStart_tmpl {anc : List Key} {ns : Ns} {m : Str} (hs : okStart anc ns m = true) : isH "template" (ns, m) = false := by
+  cases hq : isH "template" (ns, m) with
+  | false => rfl
+  | true =>
+    exfalso
+    simp only [isH, Bool.and_eq_true, decide_eq_true_eq] at hq
+    obtain ⟨rfl, rfl⟩ := hq
+    have hc : clsOf "template".toList = .tmpl := by decide
+    simp only [okStart, Bool.and_eq_true] at hs
+    have h3 := hs.2
+    split at h3
+    · simp only [Bool.and_eq_true] at h3
+      have h4 := h3.2
+      cases hm : modeOf anc <;> simp only [hm, hc, okBody, Bool.false_eq_true, Bool.and_eq_true, Bool.or_eq_true] at h4
+      · exact absurd h4.2 (by decide)
+      · exact absurd h4.2 (by decide)
+      · exact absurd h4.2 (by decide)
+      · exact absurd h4.2 (by decide)
+      all_goals
+        rcases h4 with h4 | h4
+        · exact absurd h4.1 (by decide)
+        · exact absurd h4.1.1 (by decide)
+    · rename_i ha
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h3
+      exact ha (by simp only [asHtml, ← h3.1.1])
+
+theorem open_at {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (hs : okStart anc ns m = true) (as : List (Str × Str)) : At ((ns, m) :: anc) (opened ns m as b) := by
   obtain ⟨h1, h2, h3⟩ := opened_stk ns m as b
-  refine ⟨?_, by simp, h3.trans h.pend, ?_, ?_, ?_⟩
+  refine ⟨?_, by simp, h3.trans h.pend, ?_, by rw [List.any_cons, okStart_tmpl hs, h.tmp]; rfl, ?_, ?_⟩
   · rw [TB.keys, h1, List.map_cons]; exact congrArg _ h.keys
   · rw [opened_form, List.any_cons]
     cases isH "form" (ns, m) with
@@ -92,7 +118,7 @@ theorem open_at {anc : List Key} {b : TB} (h : At anc b) (ns : Ns) (m : Str) (as
     · have := h.lt f hf; omega
   · intro i n as' he
     rw [h1]
-    have old : Ent.fmt i n as' ∈ b.afl → ∃ f ∈ (⟨b.next, ns, m, as, [], false⟩ :: b.stk : List Fr), f.id = i ∧ f.key = (.html, n) := fun he => by
+    have old : Ent.fmt i n as' ∈ b.afl → ∃ f ∈ (⟨b.next, ns, m, as, [], false, [], []⟩ :: b.stk : List Fr), f.id = i ∧ f.key = (.html, n) := fun he => by
       obtain ⟨f, hf, e⟩ := h.held i n as' he
       exact ⟨f, List.mem_cons_of_mem _ hf, e⟩
     change _ ∈ openAfl ns m as b at he
@@ -130,19 +156,19 @@ theorem bodily_cons {k : Key} {anc : List Key} (hne : anc ≠ []) (hk : k.1 = .h
       cases this
   match anc, hne with
   | a :: anc, _ =>
-    rw [modeOf]
+    rw [modeOf_cons _ (by simp)]
     · rw [hh _ (by decide), hh _ (by decide), hh _ (by decide), hh _ (by decide), hh _ (by decide), hh _ (by decide), hh _ (by decide),
         hh _ (by decide)]
       simp only [Bool.false_eq_true, ite_false]
-    · simp
 
 /-- The end tag of an element in the body. -/
 theorem body_end {b : TB} {n : Str} {ks : List Key} (ho : b.opens = (.html, n) :: ks) (hc : clsOf n ≠ .none) (he : isEmptyEl .html n = false)
-    (hf : clsOf n ≠ .fmt ∧ clsOf n ≠ .a ∧ clsOf n ≠ .nobr ∧ clsOf n ≠ .obj ∧ clsOf n ≠ .form) : bodyEnd false n b = b.pop := by
+    (hf : clsOf n ≠ .fmt ∧ clsOf n ≠ .a ∧ clsOf n ≠ .nobr ∧ clsOf n ≠ .obj ∧ clsOf n ≠ .form ∧ clsOf n ≠ .tmpl) : bodyEnd false n b = b.pop := by
   have hh : (fun k : Key => k.1 = .html && k.2 = n) (.html, n) = true := by simp
   have hs : ∀ q, scan (fun k : Key => k.1 = .html && k.2 = n) q b.opens = true := fun q => by rw [ho]; exact scan_head hh
   have ha : b.anyEnd n = b.pop := by rw [TB.anyEnd, hs]; exact shut_head ho
   unfold bodyEnd
+  have ht : clsOf n ≠ .tmpl := hf.2.2.2.2.2
   cases hk : clsOf n <;> simp only [hk, ne_eq, not_true_eq_false, false_and, and_false, isEmptyEl, decide_true, Bool.true_and, Bool.true_eq_false] at hc hf he <;>
     first | exact ha | skip
   case heading =>
@@ -185,7 +211,7 @@ theorem isId_no {b : TB} {A : List Ent} (hA : ∀ e ∈ A, e ∈ b.afl) {anc : L
 
 /-- The state in an element after its content. -/
 structure Inside (ns : Ns) (m : Str) (as : List (Str × Str)) (kids : List (DNode Unit)) (b b1 : TB) : Prop where
-  stk : b1.stk = ⟨b.next, ns, m, as, kids, false⟩ :: b.stk
+  stk : b1.stk = ⟨b.next, ns, m, as, kids, false, [], []⟩ :: b.stk
   afl : Del b1.afl (openAfl ns m as b)
   next : b.next ≤ b1.next
   form : b1.form = (opened ns m as b).form
@@ -204,7 +230,7 @@ theorem pop_stk {ns : Ns} {m : Str} {as : List (Str × Str)} {kids : List (DNode
     b1.pop.stk = addAll [.element ns m as [] kids.reverse] b.stk := by
   rw [TB.pop, h.stk]
   match hb : b.stk, hs with
-  | p :: fs, _ => simp [Pkg00Front28.pop, addTo_all, Fr.node]
+  | p :: fs, _ => simp [Pkg00Front28.pop, addTo_all, Fr.node, wrapped, addAft, addAll]
 
 theorem at_stk {anc : List Key} {b : TB} (h : At anc b) : b.stk ≠ [] := fun e => h.ne (by rw [← h.keys, TB.keys, e]; rfl)
 
@@ -296,6 +322,8 @@ theorem okStart_html {anc : List Key} {m : Str} (hs : okStart anc .html m = true
     · exact one h3.2
     · exact h3.2
     · exact h3
+    rotate_left 2
+    · cases h3
     all_goals
       have h4 : m ∈ names ["option", "optgroup", "hr"] := by
         simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h3
@@ -311,14 +339,10 @@ theorem okStart_html {anc : List Key} {m : Str} (hs : okStart anc .html m = true
 theorem scan_sel (anc : List Key) (hne : anc ≠ []) : modeOf ((.html, "select".toList) :: anc) = .select ∨ modeOf ((.html, "select".toList) :: anc) = .selectT := by
   match anc, hne with
   | a :: anc, _ =>
-    have : modeOf ((.html, "select".toList) :: a :: anc) = if scan (oneOf ["table"]) (oneOf ["template"]) (a :: anc) then .selectT else .select := by
-      rw [modeOf]
-      · have : oneOf ["select"] (.html, "select".toList) = true := by decide
-        rw [this]; rfl
-      · simp
-    rw [this]; split
-    · exact .inr rfl
-    · exact .inl rfl
+    have : oneOf ["select"] (.html, "select".toList) = true := by decide
+    rw [modeOf_cons _ (by simp), this]
+    simp only [ite_true]
+    cases modeOf (a :: anc) <;> simp
 
 /-- **The end tag closes the element, and nothing else**: after its content (`Inside`) the element is the next child of the node in which
     its start tag was. -/
@@ -326,6 +350,8 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
     (hs : okStart anc ns m = true) (he : isEmptyEl ns m = false) (hi : Inside ns m as kids b b1) (k : Nat) :
     Closed ns m as kids b (finish (lowerS m) (k + 1) b1) := by
   obtain ⟨hk, ho, hc⟩ := inside_opens h hi
+  have hmd : b1.mode = modeOf ((ns, m) :: anc) := by
+    rw [TB.mode, hk]; exact mode_free _ _ (by rw [List.any_cons, okStart_tmpl hs, h.tmp]; rfl)
   by_cases hn : ns = .html
   · subst hn
     obtain ⟨hl, hm⟩ := okStart_html hs
@@ -364,17 +390,17 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
           have e6 : isIn "select".toList ["optgroup"] = false := by decide
           have e7 : isIn "select".toList ["select"] = true := by decide
           rcases scan_sel anc h.ne with hq' | hq' <;>
-            simp only [htmlEnd, hk, hq', e2, e3, e4, e5, e6, e7, Bool.and_false, Bool.false_eq_true, ite_false, ite_true] <;> exact hq
+            simp only [htmlEnd, hmd, hq', e2, e3, e4, e5, e6, e7, Bool.and_false, Bool.false_eq_true, ite_false, ite_true] <;> exact hq
         by_cases htab : m = "table".toList
         · subst htab
           have hq : Closed .html "table".toList as kids b b1.pop := closed_plain h hi rfl (by decide)
           have hq' : modeOf ((.html, "table".toList) :: anc) = .table := by
             match anc, h.ne with
-            | a :: anc, _ => rw [modeOf]; rfl; simp
+            | a :: anc, _ => rw [modeOf_cons _ (by simp)]; rfl
           have e2 : scan (isH "table") endsT b1.opens = true := by rw [ho]; exact scan_head (by decide)
           have e3 : b1.popTo (isH "table") = b1.pop := popTo_head ho (by decide)
           have e4 : isIn "table".toList ["table"] = true := by decide
-          simp only [htmlEnd, hk, hq', tableEnd, e2, e3, e4, ite_true]; exact hq
+          simp only [htmlEnd, hmd, hq', tableEnd, e2, e3, e4, ite_true]; exact hq
         have hmode : modeOf ((.html, m) :: anc) = modeOf anc := bodily_cons h.ne fun _ => by
           cases hq : isIn m ["select", "td", "th", "tr", "tbody", "thead", "tfoot", "caption", "colgroup", "table", "template"] with
           | false => rfl
@@ -386,9 +412,8 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
             · exact absurd e hsel
             · exact absurd e htab
             · subst e
-              have h5 : clsOf "template".toList = .other := by decide
-              have : okBody (clsOf "template".toList) "template".toList anc = false := by rw [h5]; simp only [okBody]; decide
-              rw [this] at hc'; cases hc'
+              have h5 : clsOf "template".toList = .tmpl := by decide
+              rw [h5] at hc'; cases hc'
         have hend : htmlEnd m b1 = .done (bodyEnd false m b1) := by
           have hno : ∀ ns : List String, (∀ n ∈ names ns, clsOf n = .none ∨ n = "table".toList) → isIn m ns = false := fun ns hh => by
             cases hq : isIn m ns with
@@ -397,7 +422,7 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
                       · exact absurd e hnn
                       · exact absurd e htab
           unfold htmlEnd
-          rw [hk, hmode]
+          rw [hmd, hmode]
           cases hq : modeOf anc <;> simp only [hq, Mode.bodily, Bool.false_eq_true] at hb <;> simp only []
           · rw [hno _ (by decide), hno _ (by decide), hno _ (by decide)]; rfl
           · rw [hno _ (by decide), hno _ (by decide), hno _ (by decide)]; rfl
@@ -405,9 +430,17 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
         by_cases hff : clsOf m = .form
         · have hmf := form_name.mp hff
           subst hmf
-          have hisf : b1.form.isSome = true := by rw [hi.form, opened_form]; rfl
-          have hsh : ({ b1 with form := none } : TB).shut "form".toList = ({ b1 with form := none } : TB).pop := shut_head (ks := anc.dropLast) ho
-          simp only [bodyEnd, hff, hisf, ho, scan_head (p := isH "form") (k := (.html, "form".toList)) (by decide), Bool.and_self, ite_true, hsh]
+          have hisf : b1.form = some b.next := by rw [hi.form, opened_form]; rfl
+          have hnt : b1.inTmpl = false := by
+            rw [TB.inTmpl, ho, List.any_cons, okStart_tmpl hs, any_dropLast h.tmp]; rfl
+          have him : ({ b1 with form := none } : TB).implied [] = { b1 with form := none } := popUp_id (ks := anc.dropLast) ho (by decide)
+          obtain ⟨p, fs, hp⟩ : ∃ p fs, b.stk = p :: fs := by
+            cases hb : b.stk with
+            | nil => exact absurd hb (at_stk h)
+            | cons p fs => exact ⟨p, fs, rfl⟩
+          have hsc : idScope b.next b1.stk.dropLast = true := by rw [hi.stk, hp]; simp [List.dropLast, idScope]
+          have hrm : removeFr b.next b1.stk = b1.pop.stk := by rw [TB.pop, hi.stk, hp]; simp [removeFr]
+          simp only [bodyEnd, hff, hnt, hisf, hsc, him, hrm, Bool.false_eq_true, ite_false, ite_true]
           have hfn : b.form = none := by
             have := h.form
             simp only [okBody, hff, Bool.and_eq_true, Bool.not_eq_true'] at hc'
@@ -449,7 +482,7 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
           rw [hae]
           exact closed_mark h hi (by simp only [openAfl, opened, ite_true, hob]; rfl) hform
         simp only [not_or] at hfm
-        rw [body_end ho hnn he ⟨hfm.1, hfm.2.1, hfm.2.2, hob, hff⟩]
+        rw [body_end ho hnn he ⟨hfm.1, hfm.2.1, hfm.2.2, hob, hff, fun e => by rw [e] at hc'; cases hc'⟩]
         refine closed_plain h hi ?_ hform
         unfold openAfl opened
         cases hx : clsOf m <;> simp only [hx, not_true_eq_false, false_and, and_false] at hfm hob hff <;>
@@ -460,34 +493,34 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
         match anc, h.ne with
         | a :: anc', _ =>
         rcases hx with rfl | rfl | rfl | rfl | rfl
-        · have e1 : modeOf ((.html, "caption".toList) :: a :: anc') = .caption := by rw [modeOf]; rfl; simp
+        · have e1 : modeOf ((.html, "caption".toList) :: a :: anc') = .caption := by rw [modeOf_cons _ (by simp)]; rfl
           have e2 : scan (isH "caption") endsT b1.opens = true := by rw [ho]; exact scan_head (by decide)
           have e3 : b1.shutCell (isH "caption") = { b1.pop with afl := clearMark b1.pop.afl } := by
             rw [TB.shutCell, show b1.implied [] = b1 from popUp_id ho (by decide), popTo_head ho (by decide)]
-          simp only [htmlEnd, hk, e1, e2, e3, ite_true, show isIn "caption".toList ["caption", "table"] = true by decide,
+          simp only [htmlEnd, hmd, e1, e2, e3, ite_true, show isIn "caption".toList ["caption", "table"] = true by decide,
             show isIn "caption".toList ["table"] = false by decide, Bool.false_eq_true, ite_false]
           exact closed_mark h hi rfl (by decide)
-        · have e1 : modeOf ((.html, "colgroup".toList) :: a :: anc') = .colgroup := by rw [modeOf]; rfl; simp
-          simp only [htmlEnd, hk, e1, hc, show isIn "colgroup".toList ["colgroup"] = true by decide,
+        · have e1 : modeOf ((.html, "colgroup".toList) :: a :: anc') = .colgroup := by rw [modeOf_cons _ (by simp)]; rfl
+          simp only [htmlEnd, hmd, e1, hc, show isIn "colgroup".toList ["colgroup"] = true by decide,
             show isH "colgroup" (.html, "colgroup".toList) = true by decide, ite_true]
           exact closed_plain h hi rfl (by decide)
         all_goals
           have e2 : b1.popUp (oneOf ["tbody", "tfoot", "thead", "template"]) = b1 := popUp_id ho (by decide)
           have e4 := closed_plain h hi rfl (by decide)
-        · have e1 : modeOf ((.html, "tbody".toList) :: a :: anc') = .tbody := by rw [modeOf]; rfl; simp
-          simp only [htmlEnd, hk, e1, e2, show isIn "tbody".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
+        · have e1 : modeOf ((.html, "tbody".toList) :: a :: anc') = .tbody := by rw [modeOf_cons _ (by simp)]; rfl
+          simp only [htmlEnd, hmd, e1, e2, show isIn "tbody".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
           rw [scan_head (by decide)]; exact e4
-        · have e1 : modeOf ((.html, "tfoot".toList) :: a :: anc') = .tbody := by rw [modeOf]; rfl; simp
-          simp only [htmlEnd, hk, e1, e2, show isIn "tfoot".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
+        · have e1 : modeOf ((.html, "tfoot".toList) :: a :: anc') = .tbody := by rw [modeOf_cons _ (by simp)]; rfl
+          simp only [htmlEnd, hmd, e1, e2, show isIn "tfoot".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
           rw [scan_head (by decide)]; exact e4
-        · have e1 : modeOf ((.html, "thead".toList) :: a :: anc') = .tbody := by rw [modeOf]; rfl; simp
-          simp only [htmlEnd, hk, e1, e2, show isIn "thead".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
+        · have e1 : modeOf ((.html, "thead".toList) :: a :: anc') = .tbody := by rw [modeOf_cons _ (by simp)]; rfl
+          simp only [htmlEnd, hmd, e1, e2, show isIn "thead".toList ["tbody", "tfoot", "thead"] = true by decide, ite_true, ho]
           rw [scan_head (by decide)]; exact e4
       · match anc, h.ne with
         | a :: anc', _ =>
-        have e1 : modeOf ((.html, "tr".toList) :: a :: anc') = .row := by rw [modeOf]; rfl; simp
+        have e1 : modeOf ((.html, "tr".toList) :: a :: anc') = .row := by rw [modeOf_cons _ (by simp)]; rfl
         have e2 : b1.popUp (oneOf ["tr", "template"]) = b1 := popUp_id ho (by decide)
-        simp only [htmlEnd, hk, e1, e2, show isIn "tr".toList ["tr"] = true by decide, ite_true, ho,
+        simp only [htmlEnd, hmd, e1, e2, show isIn "tr".toList ["tr"] = true by decide, ite_true, ho,
           scan_head (p := isH "tr") (k := (.html, "tr".toList)) (by decide)]
         exact closed_plain h hi rfl (by decide)
       · have hx := isIn_mem.mp hx
@@ -495,16 +528,16 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
         match anc, h.ne with
         | a :: anc', _ =>
         rcases hx with rfl | rfl
-        · have e1 : modeOf ((.html, "td".toList) :: a :: anc') = .cell := by rw [modeOf]; rfl; simp
+        · have e1 : modeOf ((.html, "td".toList) :: a :: anc') = .cell := by rw [modeOf_cons _ (by simp)]; rfl
           have e3 : b1.shutCell (fun k => k.1 = .html && k.2 = "td".toList) = { b1.pop with afl := clearMark b1.pop.afl } := by
             rw [TB.shutCell, show b1.implied [] = b1 from popUp_id ho (by decide), popTo_head ho (by decide)]
-          simp only [htmlEnd, hk, e1, e3, show isIn "td".toList ["td", "th"] = true by decide, ite_true, ho]
+          simp only [htmlEnd, hmd, e1, e3, show isIn "td".toList ["td", "th"] = true by decide, ite_true, ho]
           rw [scan_head (by decide)]
           exact closed_mark h hi rfl (by decide)
-        · have e1 : modeOf ((.html, "th".toList) :: a :: anc') = .cell := by rw [modeOf]; rfl; simp
+        · have e1 : modeOf ((.html, "th".toList) :: a :: anc') = .cell := by rw [modeOf_cons _ (by simp)]; rfl
           have e3 : b1.shutCell (fun k => k.1 = .html && k.2 = "th".toList) = { b1.pop with afl := clearMark b1.pop.afl } := by
             rw [TB.shutCell, show b1.implied [] = b1 from popUp_id ho (by decide), popTo_head ho (by decide)]
-          simp only [htmlEnd, hk, e1, e3, show isIn "th".toList ["td", "th"] = true by decide, ite_true, ho]
+          simp only [htmlEnd, hmd, e1, e3, show isIn "th".toList ["td", "th"] = true by decide, ite_true, ho]
           rw [scan_head (by decide)]
           exact closed_mark h hi rfl (by decide)
       · exact absurd he (by decide)
@@ -516,12 +549,12 @@ theorem finish_ok {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} 
         · have hq : Closed .html "option".toList as kids b b1.pop := closed_plain h hi rfl (by decide)
           have e4 : isIn "option".toList ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] = false := by decide
           rcases hm with hm | hm <;>
-            simp only [htmlEnd, hk, hsame _ (show isIn "option".toList _ = false by decide), hm, e4, hc, Bool.and_false, Bool.false_eq_true, ite_false,
+            simp only [htmlEnd, hmd, hsame _ (show isIn "option".toList _ = false by decide), hm, e4, hc, Bool.and_false, Bool.false_eq_true, ite_false,
               show isIn "option".toList ["option"] = true by decide, show isH "option" (.html, "option".toList) = true by decide, ite_true] <;> exact hq
         · have hq : Closed .html "optgroup".toList as kids b b1.pop := closed_plain h hi rfl (by decide)
           have e4 : isIn "optgroup".toList ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] = false := by decide
           rcases hm with hm | hm <;>
-            simp only [htmlEnd, hk, hsame _ (show isIn "optgroup".toList _ = false by decide), hm, e4, hc, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false,
+            simp only [htmlEnd, hmd, hsame _ (show isIn "optgroup".toList _ = false by decide), hm, e4, hc, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false,
               show isIn "optgroup".toList ["option"] = false by decide, show isIn "optgroup".toList ["optgroup"] = true by decide,
               show isH "option" (.html, "optgroup".toList) = false by decide, show isH "optgroup" (.html, "optgroup".toList) = true by decide, ite_true] <;> exact hq
         · exact absurd he (by decide)

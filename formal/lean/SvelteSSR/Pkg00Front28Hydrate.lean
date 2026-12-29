@@ -27,17 +27,17 @@ set_option autoImplicit false
 
 theorem app_fine {M : Markers} (hM : M.OK) {p : App} (h : p.reads = true) :
     Fine [bodyK] false false (Pkg00Front22.outNodes M p) false :=
-  (srv_fine hM p.tm [] [] .empty [] [bodyK] false false .nil safe_empty h).1.root hM .root false
+  (srv_fine hM p.tm [] [] .empty [] [bodyK] false false .nil (safe_decl _) (agree_decl _) h).1.root hM .root false
 
 /-- **The `body` of `render` is read back** (conformance.profile.hydration, hydration.markers.roundtrip): for every component with its props
     that satisfies the condition on the source, the parser makes of the string, in the target, the nodes that hydration expects. -/
 theorem read_body {M : Markers} (hM : M.OK) {p : App} (h : p.reads = true) : parseBody (renderY M p) = bodyY true M p :=
-  ((app_fine hM h).body none (fun _ => rfl)).1.parse (by decide)
+  ((app_fine hM h).body none (fun _ => rfl)).1.parse (by decide) (by decide)
 
 /-- **The `head` of `render` is read back**, in `document.head`: the contents of the `<svelte:head>` elements and the title. -/
 theorem read_head {M : Markers} (hM : M.OK) {p : App} (h : p.reads = true) : parseHead (renderHeadY M p) = headY true M p := by
   have hf := app_fine hM h
-  refine Reads.parse (k := headK) (A := headY false M p) (F := headY true M p) ?_ (by decide)
+  refine Reads.parse (k := headK) (A := headY false M p) (F := headY true M p) ?_ (by decide) (by decide)
   unfold headY
   dsimp only
   rw [hf.titles.1]

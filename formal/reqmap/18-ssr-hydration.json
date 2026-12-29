@@ -656,9 +656,13 @@
 		"theorems": [
 			"SvelteSSR.Pkg18SsrHydration04.recovered",
 			"SvelteSSR.Pkg18SsrHydration04.hydrate_failed",
-			"SvelteSSR.Pkg18SsrHydration04.dispatch_eq"
+			"SvelteSSR.Pkg18SsrHydration04.dispatch_eq",
+			"SvelteSSR.Pkg18SsrHydration04.attempt_destroyed",
+			"SvelteSSR.Pkg18SsrHydration04.gone_step",
+			"SvelteSSR.Pkg00Front31.run_hydrate",
+			"SvelteSSR.Pkg00Front31.run_refused"
 		],
-		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. After each kind of failure, an event on the window, the document or the body runs the handlers registered before the call followed by those of the component, each as often as the component adds it. The failed attempt adds its listeners to the same list, and only the destruction of its containers removes them. Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-*, 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/exception-*, 90-formal-pkg-18-ssr-hydration-04/random-*."
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. After each kind of failure, an event on the window, the document or the body runs the handlers registered before the call followed by those of the component, each as often as the component adds it. The failed attempt adds its listeners to the same list, and only the destruction of its containers removes them. `attempt_destroyed`: for a mismatch and for a user exception, and every value of `recover`, the root of the attempt is destroyed before `hydrate` mounts or throws; this calls the teardown functions of all effects with one that the attempt has added, and of no other effect, and no callback of the attempt waits for the flush any more. In this machine an effect that has run and has a teardown function, such as an `$effect.pre`, is an entry of `lis`, like the listeners. `run_hydrate` and `run_refused` (package 00-front-31), for whole components and a mismatch: the teardown functions of the attempt are the first ones that `unmount` would call, in this order. Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-*, 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/exception-*, 90-formal-pkg-18-ssr-hydration-04/random-*, 90-formal-pkg-00-front-31/attempts. Other tests: 18-ssr-hydration/hydrate-recover-effects-destroyed, 18-ssr-hydration/hydrate-no-recover-effects-destroyed."
 	},
 	"api.hydrate.user-exception": {
 		"kind": "proved",

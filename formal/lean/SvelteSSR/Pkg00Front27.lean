@@ -22,7 +22,7 @@ namespace SvelteSSR.Pkg00Front27
 open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front19 SvelteSSR.Pkg00Front22 SvelteSSR.Pkg00Front23
 open SvelteSSR.Pkg00Front25 (Evt sub El Key Station Fields Fld Ov Ups StY stations fieldsOf passiveTypes titleIn seenEvs resync reran propOf attrOf
   propName numOf Step')
-open SvelteSSR.Pkg00Front26 (W WOk Halt OpE Bnd bnds callE reset guardL guardK tookL thrown)
+open SvelteSSR.Pkg00Front26 (W Halt OpE Bnd bnds callE reset flushSync guardL latchL tookL thrown)
 
 set_option autoImplicit false
 
@@ -43,10 +43,42 @@ def resets (w : W) : CAct → Option Bnd
   | .set s _ => (bnds w.t).find? (·.req = s)
   | _ => none
 
+/-- **A call of a reset function in a handler** (svelte-boundary.reset, svelte-boundary.reset-noop). The functions that the handlers of an event can call are those of the `failed` snippets
+    that were there when the event was dispatched. After the first call the function does nothing but warn, also if a `flushSync()` in the handler has shown the `failed` snippet of a new
+    exception, which has a new reset function (svelte-boundary.reset-again). -/
+def resetH (b : Bnd) (w : W) : W := if w.used.contains b.req then w.add [.log none Pkg00Front26.noopL .undef] else
+  let r := reset b w
+  { r with used := b.req :: r.used }
+
 /-- **A statement of a handler**: the call of a reset function (svelte-boundary.reset), or a statement of the machine. -/
 def act (a : CAct) (w : W) : W × List Ev := match resets w a with
-  | some b => alone (reset b) w
+  | some b => alone (resetH b) w
   | none => let r := alone (fun w => (callE [a] w).1) w; (r.1, ownLogs r.2)
+
+/-- The boundary around the owner of the derived whose exception `v` the function read, and the function goes on (step 4 of sec-handleerror). -/
+def heldBy (w : W) (v : Val) : Option Bnd := (Pkg00Front26.Val.notes 8 v).1.findSome? fun m =>
+  (w.t.specs.find? fun s => s.l = Pkg00Front26.ownM && match s.fn with
+    | [.log i _] => i = m
+    | _ => false).bind fun s => Pkg00Front26.nearest none s.t.1 (w.holders w.t)
+
+/-- The boundary `b` takes the exception `v` during a handler. The batch is only for the changes that this makes. -/
+def hold (b : Bnd) (v : Val) (w : W) : W × List Ev :=
+  alone (fun w' => (Pkg00Front26.catches (Pkg00Front26.after false .out) .out w.t [] b v w').ensure) w
+
+/-- The label of the statement `flushSync()` of a handler, which is a log for the packages before this one. -/
+def syncL : Nat := 536870912
+
+/-- The same on the machine. -/
+def flushM : Nat := 8 * syncL
+
+/-- The statement is `flushSync()`. -/
+def flushes : CAct → Bool
+  | .log l _ => l = flushM
+  | _ => false
+
+/-- **`flushSync()` in a handler** (sec-flushsync): no flush is running, so it is the whole one. An exception that leaves the flush is one of the function that called it, and what had not
+    been flushed yet waits for the next one (a component that is unmounted has no handlers, so `dead` is only for the proofs). The bound is that of batch.depth-limit in the model. -/
+def syncH (w : W) : W := let r := flushSync 100 w; if r.halt.isSome || r.dead then r.ensure else r
 
 /-- What a function has done: the machine, the event, the statements that ran, with the values of the event in them, the side effects that
     the program sees, and the exception that left it. -/
@@ -79,10 +111,24 @@ def execZ (F : Bool → Nat → Val) (passive : Bool) : Nat → List CAct → Ev
     | none => (execZ F passive 0 as q r.1).after a r.2
   | 0, .log l e :: as, q, w =>
     let a := CAct.log l (sub (F q.prevented) e)
+    if l = flushM then
+      let r := alone syncH w
+      match r.1.halt with
+      | some _ => (⟨r.1, q, [a], r.2, none⟩ : OutZ).caught
+      | none => (execZ F passive 0 as q r.1).after a r.2
+    else
     let r := act a w
     let x := (Pkg00Front22.run (sub (F q.prevented) e) w.S).2.1.v
     if l = guardL then match thrown x with
-      | some v => ⟨r.1, q, [a], r.2, some v⟩
+      | some v => match heldBy r.1 v with
+        -- the boundary around the owner of the derived takes the exception, and the handler goes on
+        | some b =>
+          let c := hold b v r.1
+          match c.1.halt with
+          | some _ => (⟨c.1, q, [a], r.2 ++ c.2, none⟩ : OutZ).caught
+          | none => (execZ F passive 0 as q c.1).after a (r.2 ++ c.2)
+        -- the owner has been destroyed: nothing takes it, and the handler goes on too
+        | none => if r.1.orphan v then (execZ F passive 0 as q r.1).after a r.2 else ⟨r.1, q, [a], r.2, some (Pkg00Front26.plain v)⟩
       | none => (execZ F passive 0 as q r.1).after a r.2
     else match l % 8 with
       | 0 => (execZ F passive 0 as q r.1).after a r.2
@@ -178,7 +224,7 @@ deriving DecidableEq, Repr
 
 /-- The label is one of the translation of package 00-front-26, whose side effects the program does not have. -/
 def inner26 : Ev → Bool
-  | .log _ l _ | .pre _ l | .run _ l _ | .stop _ l => guardL ≤ l && l ≤ guardK
+  | .log _ l _ | .pre _ l | .run _ l _ | .stop _ l => guardL ≤ l && l ≤ latchL
 
 /-- The element is disabled, or is in a `fieldset` that is, or it or an element around it is hidden: the host does not give it the focus. The first
     entry is the element, the others are around it. -/
@@ -221,17 +267,39 @@ inductive OpZ where
   | unmount
 deriving Repr
 
-/-- The dispatch of an event. -/
+/-- The dispatch of an event: no reset function has been called in it. -/
 def fireZ (z : StZ) (e : Event) : AccZ :=
-  runStsZ (fieldsOf z.y e) (passiveTypes.contains e.type) (stations e z.y.rows) ⟨z.w, {}, []⟩
+  runStsZ (fieldsOf z.y e) (passiveTypes.contains e.type) (stations e z.y.rows) ⟨{ z.w with used := [] }, {}, []⟩
+
+/-- What an event does to the overrides: if one of the functions called `flushSync()`, that is what a flush does. -/
+def AccZ.how (a : AccZ) : Sync := if a.done.any flushes then .flush else .keep
 
 /-- An event on the machine. -/
 def eventZ (z : StZ) (e : Event) : StZ × List Ev :=
   let a := fireZ z e
-  z.next .keep a.w (seenZ a.parts)
+  z.next a.how a.w (seenZ a.parts)
 
 /-- The user gives a property a value (`StY.give`). -/
 def StZ.give (z : StZ) (i : Nat) (prop : String) (val : Option String) : StZ := { z with ovs := (z.y.give i prop val).ovs }
+
+/-- The user gives the element `i` a value, and an event of type `t` follows that a binding of `value` of an input or a textarea listens to: the binding compares the value after the
+    next tick (step 2.d of sec-bindvalue, bind.value.resync). -/
+def StZ.ticks (z : StZ) (i : Nat) (t : String) : Bool := t = "input" && match (StY.values.elemsL z.y.raw)[i]? with
+  | some (n, as, _) => n ≠ "select".toList && [Pkg00Front25.Src'.bound, .number].any fun k => (attrOf as (propName k "value")).isSome
+  | none => false
+
+/-- An input of the user: the event, and then the tick of the binding. -/
+def userZ (z : StZ) (i : Nat) (p : String) (v : Option String) (t : String) : StZ × List Ev :=
+  let r := eventZ (z.give i p v) ⟨.el i, t, true⟩
+  (if z.ticks i t then { r.1 with w := r.1.w.tick } else r.1, r.2)
+
+theorem userZ_w (z : StZ) (i : Nat) (p : String) (v : Option String) (t : String) : (userZ z i p v t).1.w = (fireZ (z.give i p v) ⟨.el i, t, true⟩).w ∨
+    (userZ z i p v t).1.w = (fireZ (z.give i p v) ⟨.el i, t, true⟩).w.tick := by
+  unfold userZ
+  dsimp only
+  split
+  · exact .inr rfl
+  · exact .inl rfl
 
 /-- The operations that are those of package 00-front-26. -/
 def OpZ.old : OpZ → Option (OpE × Sync)
@@ -245,7 +313,7 @@ def OpZ.old : OpZ → Option (OpE × Sync)
 /-- **An operation.** After one that ended with an exception that no boundary handled there are no more (`W.halt`). -/
 def opZ (o : OpZ) (z : StZ) : StZ × List Ev := if z.w.halt.isSome then (z, []) else match o with
   | .event e => if z.w.dead then (z, []) else eventZ z e
-  | .user i p v t => if z.w.dead then (z, []) else eventZ (z.give i p v) ⟨.el i, t, true⟩
+  | .user i p v t => if z.w.dead then (z, []) else userZ z i p v t
   | .write s v => let r := alone (OpE.op (.write s v)).run z.w; z.next .keep r.1 r.2
   | .flush k => let r := alone (OpE.op (.flush k)).run z.w; z.next .flush r.1 r.2
   | .settle n ok v => let r := alone (OpE.settle n ok v).run z.w; z.next .keep r.1 r.2

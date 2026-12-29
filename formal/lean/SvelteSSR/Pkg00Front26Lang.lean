@@ -20,6 +20,10 @@
   * `{#await e}` has three `$state` variables: the value, the state (0: nothing is shown, 1: pending, 2: then, 3: catch) and the
     reason; an effect that logs each new value of `e` with the label `awaitL`; and a mark (`awaitM`), an effect whose function
     never runs and that says where the variables are. Its content is an `{#if}` on the state.
+  * An effect with control flow, nested effects, writes in a `$effect.pre` function or a teardown function with statements (`prog`) is an
+    instance without nodes: cells for what it read and which nested effects it has, an effect that reads what the last run read (`readL`), a block for
+    each nested effect, and a mark (`prgM`) with its statements, which the machine runs.
+  * A derived that can throw gives its exceptions a note with its number (`tagE`), and a mark (`ownM`) says where it is.
   * A boundary has three as well: the mode (0: the content, 1: nothing, 2: the failed snippet, 3: the pending snippet), the
     error, and one that a `reset()` in a handler names; and a mark (`bndM`) with the function of `onerror`.
 
@@ -43,8 +47,11 @@ abbrev throwE (e : Exp) : Exp := .un .throw e
 /-- A template node. The constructs of `Sx`, and:
     * `await e pend tn ct has`: `{#await e}pend{:then v}tn{:catch w}ct{/await}`; `tn` and `ct` have one more variable. A clause that
       is absent is empty; `has` says whether there is a catch clause;
-    * `boundary kids onerror hasF failed hasP pending`: the function of `onerror` has the error as one more variable, and `failed`
-      the error and the reset function, which a handler calls by an assignment to it. -/
+    * `boundary kids onerror hasF failed hasP pending`: the functions of `onerror` and `failed` have the error and the reset function as two more
+      variables; a call of the reset function is an assignment to it;
+    * `prog pre code td kids`: `$effect` or `$effect.pre` (`pre`), without a node. `code` are the statements of its function, `td` those of the function that
+      it returns, with the jumps of handlers (`encL` of package 00-front-25); an assignment to the variable number `i` after those of the
+      scope creates the nested effect `kids[i]`. -/
 inductive Yx where
   | text (e : Exp)
   | html (ns : Ns) (e : Exp)
@@ -60,6 +67,7 @@ inductive Yx where
   | comp (props : List (Exp × Bool)) (script : List Stmt) (body : List Yx)
   | await (e : Exp) (pend tn ct : List Yx) (has : Bool)
   | boundary (kids : List Yx) (onerror : Option (List Act)) (hasF : Bool) (failed : List Yx) (hasP : Bool) (pending : List Yx)
+  | prog (pre : Bool) (code td : List Act) (kids : List Yx)
 deriving Repr, Inhabited
 
 /-- A component as it is given to `mount`, `render` and `hydrate`. -/
@@ -90,6 +98,14 @@ def noopL : Nat := 4294967286
 def tookL : Nat := 4294967287
 /-- The effect that guards a `{#key}` block, whose expression the server does not evaluate (key.server.no-evaluation). -/
 def guardK : Nat := 4294967288
+/-- The mark of an effect with statements (`Yx.prog`). -/
+def prgM : Nat := 4294967289
+/-- The effect that reads what the last run of a `Yx.prog` read, and the label of what it logs. -/
+def readL : Nat := 4294967290
+/-- The mark of a derived that can throw. -/
+def ownM : Nat := 4294967291
+/-- The effect that evaluates the condition of a handler next to a spread attribute, and the label of what it logs. -/
+def latchL : Nat := 4294967292
 
 /-! ## Expressions -/
 
@@ -134,6 +150,31 @@ def er (r : Rho) : Exp → Option Exp
   | .cond c a b => andThen (er r c) (either (vl r c) (er r a) (er r b))
   | .un .throw e => andThen (er r e) (some (.un .throw (vl r e)))
   | .un _ e => er r e
+
+/-- What the derived number `m` throws, for its readers: the exception `x` of its function with the number `m`, so that HandleError (sec-handleerror) finds
+    the owner of the derived. An exception that passes several deriveds has a note of each (`Val.notes`). -/
+def tagE (m : Nat) (x : Exp) : Exp :=
+  .cond x (.un .throw (.cat (.lit (.str (String.ofList [Char.ofNat 0] ++ toString m ++ ";"))) x)) (.lit .undef)
+
+/-- A number at the start of a text that ends with a semicolon, and the rest. -/
+def digits : List Char → Nat → Option (Nat × List Char)
+  | [], _ => none
+  | c :: cs, n => if c = ';' then some (n, cs) else if c.isDigit then digits cs (10 * n + (c.toNat - 48)) else none
+
+/-- The numbers of the deriveds that an exception has passed, the innermost first, and the exception of the program. -/
+def Val.notes : Nat → Val → List Nat × Val
+  | 0, v => ([], v)
+  | k + 1, v => match v with
+    | .str s => match s.toList with
+      | c :: cs => if c.toNat = 0 then match digits cs 0 with
+          | some (m, ds) => let r := notes k (Val.ofCode ((String.ofList ds).toNat?.getD 0)); (r.1 ++ [m], r.2)
+          | none => ([], v)
+        else ([], v)
+      | [] => ([], v)
+    | _ => ([], v)
+
+/-- The exception that the program sees. -/
+def plain (v : Val) : Val := (Val.notes 8 v).2
 
 /-! ## Parts of a program -/
 
@@ -212,7 +253,7 @@ def lowSc : Rho → Nat → List Stmt → List Stmt × Rho × Nat
       | .state e => (g e ++ [.state (vl r e)], r ++ [⟨m, none⟩], m + 1)
       | .derived e => match er r e with
         | none => ([.derived (vl r e)], r ++ [⟨m, none⟩], m + 1)
-        | some x => ([.derived (vl r e), .derived x], r ++ [⟨m, some (m + 1)⟩], m + 2)
+        | some x => ([.derived (vl r e), .derived (tagE m x), .eff .destroy ownM [.log m (.lit .undef)] false], r ++ [⟨m, some (m + 1)⟩], m + 2)
       | .log l e => (g e ++ [.log l (vl r e)], r, m)
       | .eff k l fn td => ([.eff k l (lowFn r fn) td], r, m)
     let p := lowSc q.2.1 q.2.2 ss
@@ -270,6 +311,37 @@ def bndScript (h m : Nat) (onerror : Option (List Act)) (hasF hasP : Bool) : Lis
 /-- The content of a boundary: the fragment that its mode selects. -/
 def bndBody (m : Nat) (k f p : List Sx) : List Sx := [.ifb (isN m 0) k [.ifb (isN m 2) f [.ifb (isN m 3) p []]]]
 
+/-- The script of a `prog` with `nk` nested effects in a scope with `m` variables: the cells (one that nothing writes, one that says whether there is a
+    teardown function, one for each nested effect, one for each statement), and the mark with the statements. -/
+def prgScript (m nk : Nat) (code td : List Act) : List Stmt :=
+  List.replicate (2 + nk + code.length) (.state (.lit .undef)) ++
+    [.eff .destroy prgM (.set m (.lit .undef) :: .log nk (.lit .undef) :: .log code.length (.lit .undef) :: (code ++ td)) false]
+
+/-- What the effect of a `prog` reads: the expressions of the statements that its last run evaluated, whose cells are from the variable `c` on. The value of an
+    assignment is read in `untrack`. -/
+def prgReads (c : Nat) : List Act → List Act
+  | [] => []
+  | .log _ e :: as => .log readL (.cond (.var c) e (.lit .undef)) :: prgReads (c + 1) as
+  | .set _ _ :: as => prgReads (c + 1) as
+
+/-- The nested effects of a `prog`, each in a block that its cell selects, from the variable `c` on. -/
+def prgKids (c : Nat) : List Sx → List Sx
+  | [] => []
+  | k :: ks => .ifb (isN c 1) [k] [] :: prgKids (c + 1) ks
+
+/-- The content of a `prog`. -/
+def prgBody (m : Nat) (pre : Bool) (code : List Act) (kids : List Sx) : List Sx :=
+  .comp [] [.eff (if pre then .pre else .user) readL (prgReads (m + 2 + kids.length) code) false] [] :: prgKids (m + 2) kids
+
+/-- The value that marks the variable of a `{#key}` whose expression makes a new array. -/
+def freshP : Nat := 4294967290
+
+/-- The expression makes a new array each time that it is evaluated. -/
+def fresh : Exp → Bool
+  | .lit (.list _) => true
+  | .cond _ a b => fresh a || fresh b
+  | _ => false
+
 mutual
 /-- A node in a scope with `m` variables, and what its texts and attributes can throw. -/
 def low (c : Cx) (r : Rho) (m : Nat) : Yx → Sx × List Exp
@@ -292,15 +364,20 @@ def low (c : Cx) (r : Rho) (m : Nat) : Yx → Sx × List Exp
     let x := lowL c (r ++ [⟨m, none⟩]) (m + 1) body
     (withB (er r e).toList (.each keyed (vl r e) (x.1 ++ withT x.2)), [])
   | .key e body =>
-    let x := lowL c (r ++ [⟨m, none⟩]) (m + 1) body
-    (withB (er r e).toList (.key (vl r e) (x.1 ++ withT x.2)) guardK, [])
+    -- an array literal is another array in each eager run of the block (sec-runeagerblocks), which changes the variable `m`
+    let k := if fresh e then 1 else 0
+    let x := lowL c (r ++ [⟨m + k, none⟩]) (m + k + 1) body
+    let n := withB (er r e).toList (.key (if fresh e then .cond (.eq (.var m) (.lit (.prom freshP))) (vl r e) (vl r e) else vl r e) (x.1 ++ withT x.2)) guardK
+    (if fresh e then .comp [] [.state (.lit .undef)] [n] else n, [])
   | .const e rest => match er r e with
     | none =>
       let x := lowL c (r ++ [⟨m, none⟩]) (m + 1) rest
       (.const (vl r e) (x.1 ++ withT x.2), [])
     | some y =>
       let x := lowL c (r ++ [⟨m, some (m + 1)⟩]) (m + 2) rest
-      (.const (vl r e) [.const y (x.1 ++ withT x.2)], [])
+      -- the server evaluates it at once, the client when it is read (sec-const-tag-runtime)
+      let n : Sx := .const (vl r e) [.const y (x.1 ++ withT x.2)]
+      (if c.srv then withB [y] n else n, [])
   | .snippet n body rest =>
     let x := lowL c (r ++ c.params m n) (m + c.w * n) body
     let y := lowL c r m rest
@@ -324,8 +401,13 @@ def low (c : Cx) (r : Rho) (m : Nat) : Yx → Sx × List Exp
     let k := lowL c r (m + 3) kids
     let f := lowL c (r ++ [⟨m + 1, none⟩, ⟨m + 2, none⟩]) (m + 3) failed
     let p := lowL c r (m + 3) pending
-    (.comp [] (bndScript c.h m (onerror.map (lowFn (r ++ [⟨m + 1, none⟩]))) hasF hasP)
+    (.comp [] (bndScript c.h m (onerror.map (lowFn (r ++ [⟨m + 1, none⟩, ⟨m + 2, none⟩]))) hasF hasP)
       (bndBody m (k.1 ++ withT k.2) (f.1 ++ withT f.2) (p.1 ++ withT p.2)), [])
+  | .prog pre code td kids =>
+    let r' := r ++ (List.range kids.length).map fun i => ⟨m + 2 + i, none⟩
+    let code := lowFn r' code
+    let k := lowL c r (m + 2 + kids.length + code.length) kids
+    (.comp [] (prgScript m kids.length code (lowFn r' td)) (prgBody m pre code k.1), [])
 
 /-- `low` of the nodes of a fragment. -/
 def lowL (c : Cx) (r : Rho) (m : Nat) : List Yx → List Sx × List Exp

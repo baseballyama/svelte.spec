@@ -408,6 +408,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - same value: html-tag-hydrate-same
 - empty value on both sides: html-tag-hydrate-empty
 - mismatch keeps server nodes: html-tag-hydrate-mismatch
+- empty comment in the value (EF): html-tag-hydrate-empty-comment, html-tag-hydrate-empty-comment-sole
 
 ### html-tag.hydrate.mismatch
 - different non-empty values: html-tag-hydrate-mismatch

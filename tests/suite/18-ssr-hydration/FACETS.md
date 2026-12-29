@@ -217,6 +217,7 @@ Facets that do not apply to whole groups of requirements:
 - legacy: `on:` directives of `svelte:window`, `svelte:document` and `svelte:body` and the `bind:innerWidth` binding of `svelte:window` (hydrate-recover-cleanup-legacy)
 - dynamic: after unmounting the mounted instance, no handler runs (hydrate-mismatch-global-events, hydrate-recover-cleanup-exception)
 - branches: mismatch, user exception
+- effects of the attempt: hydrate-recover-effects-destroyed, hydrate-no-recover-effects-destroyed (mismatch and user exception)
 
 ### api.hydrate.user-exception / api.hydrate.user-exception-no-recover / api.hydrate.svelte-error
 

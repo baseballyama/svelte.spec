@@ -3,6 +3,7 @@
   are satisfiable (evaluated at build time).
 -/
 import SvelteSSR.Pkg18SsrHydration04Server
+import SvelteSSR.Pkg18SsrHydration04Tear
 import SvelteSSR.Exe
 
 namespace SvelteSSR.Pkg18SsrHydration04.Ex
@@ -67,6 +68,20 @@ example : (evL (app [.keys ["k", "k"]])).2 = some (.svelte "each_key_duplicate")
 example : ∃ S, findStart (children (target [.el "del" []]) 0) = some S ∧
     (hydrateRoot (modeOf false none) 0 (app []) S (target [.el "del" []])).2 = .error .mismatch :=
   trailing _ _ (target_good _) (outputDel [] rfl (by decide)) (by simp) (by simp) (by decide)
+
+/-! `attempt_destroyed`: an `$effect.pre` with a teardown function (`q`) before the content of `app`, whose
+    hydration ends with a mismatch after the content, or with a user exception in it. -/
+
+/-- How the attempt over the children of the page ends, the teardown functions that its destruction calls,
+    and the effects with a teardown function that are left after it. -/
+def attempt (a : List Tm) (st : St) : Option (Bool × List String × List String) :=
+  (findStart (children st 0)).map fun S =>
+    let r := hydrateRoot (modeOf false none) 0 a S st
+    (match r.2 with | .error .mismatch => true | .error (.exc (.user _)) => true | _ => false,
+      (r.1.gone st.nextE).map (·.2.2), (r.1.destroy st.nextE).lis.map (·.2.2.2))
+
+#guard attempt (.on .window "$effect.pre" "q" :: app []) (target [.el "del" []]) == some (true, ["q", "h"], ["other"])
+#guard attempt (.on .window "$effect.pre" "q" :: app [.throws (.user "x")]) (target []) == some (true, ["q", "h"], ["other"])
 
 /-! `trailing_total`, a text after a component that ends with a text: both cases occur. The text node after
     a text node is a mismatch; after an empty text, it is the text of the component. -/

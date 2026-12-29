@@ -24,16 +24,32 @@ def notStart : Token → Bool
   | .startTag .. => false
   | _ => true
 
+/-- The tokenizer takes only steps of `step`: the text has none of the characters for which `unusual` says what the standard does. -/
+def quiet : St → Str → Bool
+  | _, [] => true
+  | st, c :: s => !leaves st c && quiet (step st c).1 s
+
+theorem quiet_cons {st st' : St} {c : Char} {s : Str} {o : List Token} (h : step st c = (st', o)) (hl : leaves st c = false) (hs : quiet st' s = true) :
+    quiet st (c :: s) = true := by simp only [quiet, hl, h, hs]; rfl
+
+theorem quiet_app : ∀ {a b : Str} {st st' : St} {o : List Token}, steps st a = (st', o) → quiet st a = true → quiet st' b = true → quiet st (a ++ b) = true
+  | [], _, _, _, _, h, _, hb => by cases h; exact hb
+  | c :: a, b, st, st', o, h, ha, hb => by
+    rw [steps_cons] at h
+    simp only [quiet, Bool.and_eq_true, List.cons_append] at ha ⊢
+    exact ⟨ha.1, quiet_app (o := (steps (step st c).1 a).2) (by rw [← (Prod.mk.inj h).1]) ha.2 hb⟩
+
 /-- Without start tags the tokenizer does not depend on the tree. -/
-theorem go_steps : ∀ (s : Str) (st st' : St) (ts : List Token) (b : TB), steps st s = (st', ts) → ts.all notStart = true →
+theorem go_steps : ∀ (s : Str) (st st' : St) (ts : List Token) (b : TB), steps st s = (st', ts) → quiet st s = true → ts.all notStart = true →
     go ⟨.st st, b⟩ s = ⟨.st st', ts.foldl feedT b⟩
-  | [], st, st', ts, b, h, _ => by cases h; rfl
-  | c :: s, st, st', ts, b, h, ht => by
+  | [], st, st', ts, b, h, _, _ => by cases h; rfl
+  | c :: s, st, st', ts, b, h, hq, ht => by
     rw [steps_cons] at h
     cases h
     rw [List.all_append, Bool.and_eq_true] at ht
+    simp only [quiet, Bool.and_eq_true, Bool.not_eq_true'] at hq
     have hp : pstep ⟨.st st, b⟩ c = ⟨.st (step st c).1, (step st c).2.foldl feedT b⟩ := by
-      simp only [pstep, lex, PS.after]
+      simp only [pstep, lex, hq.1, Bool.false_eq_true, ite_false, PS.after]
       have : ∀ n as sc, (step st c).2.getLast? ≠ some (.startTag n as sc) := fun n as sc e => by
         have := List.all_eq_true.mp ht.1 _ (List.mem_of_getLast? e)
         cases this
@@ -41,7 +57,95 @@ theorem go_steps : ∀ (s : Str) (st st' : St) (ts : List Token) (b : TB), steps
       · rename_i n as sc e; exact absurd e (this n as sc)
       · rfl
     show go (pstep _ c) s = _
-    rw [hp, go_steps s _ _ _ _ rfl ht.2, List.foldl_append]
+    rw [hp, go_steps s _ _ _ _ rfl hq.2 ht.2, List.foldl_append]
+
+theorem quiet_refs (r : Ret) : quiet (.charRef [] r) ['a', 'm', 'p', ';'] = true ∧ quiet (.charRef [] r) ['l', 't', ';'] = true ∧
+    quiet (.charRef [] r) ['g', 't', ';'] = true ∧ quiet (.charRef [] r) ['q', 'u', 'o', 't', ';'] = true ∧
+    quiet (.charRef [] r) ['#', '1', '3', ';'] = true := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Escaped text has only references of `refs`. -/
+theorem quiet_text : ∀ d : Str, quiet .data (escText d) = true
+  | [] => rfl
+  | c :: d => by
+    have : escText (c :: d) = escTextC c ++ escText d := by simp [escText]
+    rw [this]
+    refine quiet_app (steps_data_escTextC c) ?_ (quiet_text d)
+    unfold escTextC
+    split
+    · exact quiet_cons (st' := .charRef [] .data) (o := []) rfl rfl (quiet_refs _).1
+    · split
+      · exact quiet_cons (st' := .charRef [] .data) (o := []) rfl rfl (quiet_refs _).2.1
+      · split
+        · exact quiet_cons (st' := .charRef [] .data) (o := []) rfl rfl (quiet_refs _).2.2.2.2
+        · rfl
+
+theorem quiet_value : ∀ (v : Str) (t : TagB), noNul v = true → quiet (.attrValue .dq t) (escAttr v) = true
+  | [], _, _ => rfl
+  | c :: v, t, h => by
+    simp [noNul] at h
+    have h1 : c ≠ '\x00' := fun e => h.1 (e ▸ rfl)
+    have : escAttr (c :: v) = escAttrC c ++ escAttr v := by simp [escAttr]
+    rw [this]
+    refine quiet_app (steps_dq_escAttrC t c h1) ?_ (quiet_value v _ (by simp [noNul]; exact h.2))
+    unfold escAttrC
+    split
+    · exact quiet_cons (step_dq_amp t) rfl (quiet_refs _).1
+    · split
+      · exact quiet_cons (step_dq_amp t) rfl (quiet_refs _).2.2.2.1
+      · split
+        · exact quiet_cons (step_dq_amp t) rfl (quiet_refs _).2.1
+        · split
+          · exact quiet_cons (step_dq_amp t) rfl (quiet_refs _).2.2.2.2
+          · rfl
+
+/-- A state in which no character leaves `step`. -/
+def still : St → Bool
+  | .tagName _ | .attrName _ | .comment _ | .commentStart _ => true
+  | _ => false
+
+theorem quiet_still {st st' : St} {o : List Token} : ∀ {s : Str}, steps st s = (st', o) → (∀ a b, s = a ++ b → still (steps st a).1 = true) → quiet st s = true
+  | [], _, _ => rfl
+  | c :: s, h, hs => by
+    have h0 := hs [] (c :: s) rfl
+    have hl : leaves st c = false := by cases st <;> first | rfl | cases h0
+    refine quiet_cons (o := (step st c).2) rfl hl (quiet_still (o := (steps (step st c).1 s).2) rfl fun a b e => ?_)
+    have := hs (c :: a) b (by rw [e]; rfl)
+    rwa [steps_cons] at this
+
+theorem quiet_name (t : TagB) {n : Str} (h : n.all isNameCharU = true) : quiet (.tagName t) n = true := by
+  refine quiet_still (steps_tagName t n h) fun a b e => ?_
+  subst e
+  rw [List.all_append, Bool.and_eq_true] at h
+  rw [steps_tagName t a h.1]; rfl
+
+theorem quiet_comment : ∀ {d acc : Str}, commentOK d = true → quiet (.comment acc) (d ++ ['-', '-', '>']) = true
+  | [], _, _ => rfl
+  | c :: d, acc, h => by
+    simp only [commentOK, List.all_cons, Bool.and_eq_true] at h
+    obtain ⟨h1, -, -, h2, -⟩ : c ≠ '-' ∧ c ≠ '>' ∧ c ≠ '<' ∧ c ≠ '\x00' ∧ c ≠ '\r' := by simpa [commentCharOK, and_assoc] using h.1
+    exact quiet_cons (st' := .comment (acc ++ [c])) (o := []) (by simp [step, stepComment, h1, h2]) rfl (quiet_comment h.2)
+
+theorem quiet_comment0 {d : Str} (h : commentOK d = true) : quiet .data (['<', '!', '-', '-'] ++ d ++ ['-', '-', '>']) = true := by
+  have key : quiet (.commentStart []) (d ++ ['-', '-', '>']) = true := by
+    cases d with
+    | nil => rfl
+    | cons c d =>
+      simp only [commentOK, List.all_cons, Bool.and_eq_true] at h
+      obtain ⟨h1, h3, -, h2, -⟩ : c ≠ '-' ∧ c ≠ '>' ∧ c ≠ '<' ∧ c ≠ '\x00' ∧ c ≠ '\r' := by simpa [commentCharOK, and_assoc] using h.1
+      exact quiet_cons (st' := .comment [c]) (o := []) (by simp [step, stepCommentStart, stepComment, h1, h2, h3]) rfl (quiet_comment h.2)
+  rw [List.append_assoc]
+  exact quiet_app (st' := .commentStart []) (o := []) rfl rfl key
+
+theorem quiet_end {m : Str} (hn : nameOKU m = true) : quiet .data ('<' :: '/' :: m ++ ['>']) = true := by
+  match m, hn with
+  | c :: m, hn =>
+    simp only [nameOKU, Bool.and_eq_true, List.all_cons] at hn
+    have hal : c.isAlpha = true := isAlpha_of_start c hn.1
+    have h0 : c ≠ '\x00' := by rintro rfl; cases hal
+    have h1 : leaves .endTagOpen c = false := by simp [leaves, h0]
+    refine quiet_cons (st' := .tagOpen) (o := []) rfl rfl (quiet_cons (st' := .endTagOpen) (o := []) rfl rfl
+      (quiet_cons (st' := .tagName ⟨true, [lowerC c], [], none⟩) (o := []) (by simp [step, stepEndTagOpen, hal]) h1 ?_))
+    exact quiet_app (steps_tagName _ m hn.2.2) (quiet_name _ hn.2.2) rfl
 
 /-- A code point of an attribute name. -/
 def keyChar (c : Char) : Bool := !isWS c && c != '/' && c != '>' && c != '=' && c != '\x00' && c != '\r'
@@ -71,6 +175,12 @@ theorem read_key (t : TagB) (n v k : Str) (h : k.all keyChar = true) :
     rw [steps_cons_of hs (ih _ h.2)]
     simp [lowerS]
 
+theorem quiet_key (t : TagB) (n v : Str) {k : Str} (h : k.all keyChar = true) : quiet (.attrName { t with cur := some (n, v) }) k = true := by
+  refine quiet_still (read_key t n v k h) fun a b e => ?_
+  subst e
+  rw [List.all_append, Bool.and_eq_true] at h
+  rw [read_key t n v a h.1]; rfl
+
 /-- One attribute. -/
 theorem read_attr (t : TagB) (k v : Str) (hk : k ≠ [] ∧ k.all keyChar = true) (hv : noNul v = true) :
     steps (.beforeAttrName t) (k ++ '=' :: '"' :: escAttr v ++ ['"']) =
@@ -98,6 +208,35 @@ theorem read_attr (t : TagB) (k v : Str) (hk : k ≠ [] ∧ k.all keyChar = true
     have e : (c :: k') ++ '=' :: '"' :: escAttr v ++ ['"'] = c :: (k' ++ ('=' :: '"' :: (escAttr v ++ ['"']))) := by simp
     rw [e, steps_cons_of s1 (steps_append_of s2 (steps_cons_of s3 (steps_cons_of s4 (steps_append_of s5 (steps_single_of s6)))))]
     simp
+
+theorem quiet_attr (t : TagB) (k v : Str) (hk : k ≠ [] ∧ k.all keyChar = true) (hv : noNul v = true) :
+    quiet (.beforeAttrName t) (k ++ '=' :: '"' :: escAttr v ++ ['"']) = true := by
+  match k, hk with
+  | [], hk => exact absurd rfl hk.1
+  | c :: k', hk =>
+    have hk := hk.2
+    simp only [Bool.and_eq_true, List.all_cons] at hk
+    obtain ⟨hw, h1, h2, h3, h4, -⟩ := keyChar_facts hk.1
+    have e : (c :: k') ++ '=' :: '"' :: escAttr v ++ ['"'] = c :: (k' ++ ('=' :: '"' :: (escAttr v ++ ['"']))) := by simp
+    rw [e]
+    refine quiet_cons (st' := .attrName { t.commit with cur := some ([lowerC c], []) }) (o := []) (by
+      simp [step, stepBeforeAttrName, hw, h1, h2, TagB.start]) (by simp [leaves, h4]) ?_
+    refine quiet_app (read_key t.commit [lowerC c] [] k' hk.2) (quiet_key _ _ _ hk.2) ?_
+    refine quiet_cons (st' := .beforeAttrValue { t.commit with cur := some ([lowerC c] ++ lowerS k', []) }) (o := []) (by simp [step, stepAttrName, isWS]) rfl ?_
+    refine quiet_cons (st' := .attrValue .dq { t.commit with cur := some ([lowerC c] ++ lowerS k', []) }) (o := []) (by simp [step, stepBeforeAttrValue, isWS]) rfl ?_
+    exact quiet_app (steps_dq_escAttr _ v hv) (quiet_value v _ hv) rfl
+
+theorem quiet_space {s : St} {t : TagB} (h : tagRest s = some t) : leaves s ' ' = false := by cases s <;> first | rfl | cases h
+
+theorem quiet_attrs : ∀ (as : List (Str × Str)) (s : St) (t : TagB), tagRest s = some t →
+    (∀ a ∈ as, (a.1 ≠ [] ∧ a.1.all keyChar = true) ∧ noNul a.2 = true) → quiet s (serAttrs as) = true
+  | [], _, _, _, _ => rfl
+  | a :: as, s, t, hs, h => by
+    obtain ⟨hk, hv⟩ := h a List.mem_cons_self
+    have : serAttrs (a :: as) = ' ' :: ((a.1 ++ '=' :: '"' :: escAttr a.2 ++ ['"']) ++ serAttrs as) := by simp [serAttrs, serAttr]
+    rw [this]
+    exact quiet_cons (step_tagRest_space hs) (quiet_space hs) (quiet_app (read_attr t a.1 a.2 hk hv) (quiet_attr t a.1 a.2 hk hv)
+      (quiet_attrs as _ _ rfl fun a ha => h a (List.mem_cons_of_mem _ ha)))
 
 theorem read_attrs (as : List (Str × Str)) (s : St) (t : TagB) (hs : tagRest s = some t)
     (h : ∀ a ∈ as, (a.1 ≠ [] ∧ a.1.all keyChar = true) ∧ noNul a.2 = true) :
@@ -166,14 +305,17 @@ theorem go_open {m : Str} {ns : Ns} {as : List (Str × Str)} (hn : nameOKU m = t
     have e : '<' :: (c :: n') ++ serAttrs as ++ ['>'] = ('<' :: c :: (n' ++ serAttrs as)) ++ ['>'] := by simp
     have hs : steps .data ('<' :: c :: (n' ++ serAttrs as)) = (s', []) := by
       rw [steps_cons_of s0 (steps_cons_of s1 (steps_append_of s2 e1))]; rfl
-    rw [e, go_append, go_steps _ _ _ _ b hs rfl]
+    have hq : quiet .data ('<' :: c :: (n' ++ serAttrs as)) = true := quiet_cons s0 rfl (quiet_cons s1 rfl
+      (quiet_app s2 (quiet_name _ hn') (quiet_attrs as _ _ rfl h1)))
+    have hg : leaves s' '>' = false := by cases s' <;> first | rfl | cases e2
+    rw [e, go_append, go_steps _ _ _ _ b hs hq rfl]
     have h9 : step s' '>' = ((if isRaw (lowerS (c :: n')) then .raw (lowerS (c :: n')) else .data), [.startTag (lowerS (c :: n')) (lowAttrs as) false]) := by
       rw [step_tagRest_gt e2]; simp [emit, e3, e4, e5']
-    simp only [go, List.foldl_cons, List.foldl_nil, pstep, lex, h9, PS.after, List.getLast?_singleton]
+    simp only [go, List.foldl_cons, List.foldl_nil, pstep, lex, hg, Bool.false_eq_true, ite_false, h9, PS.after, List.getLast?_singleton]
 
 /-- An end tag. -/
 theorem go_close {m : Str} (hn : nameOKU m = true) (b : TB) :
-    go ⟨.st .data, b⟩ ('<' :: '/' :: m ++ ['>']) = ⟨.st .data, feedT b (.endTag (lowerS m))⟩ := go_steps _ _ _ _ b (steps_endTag m hn) rfl
+    go ⟨.st .data, b⟩ ('<' :: '/' :: m ++ ['>']) = ⟨.st .data, feedT b (.endTag (lowerS m))⟩ := go_steps _ _ _ _ b (steps_endTag m hn) (quiet_end hn) rfl
 
 /-! ## The RCDATA state -/
 
@@ -303,7 +445,7 @@ theorem feed_all {anc : List Key} (h3 : okText anc = true) :
         · exact ⟨_, List.mem_cons_self, rfl, rfl⟩
         · exact ⟨g, List.mem_cons_of_mem _ hg, rfl, rfl⟩
     obtain ⟨k1, k2, k3⟩ := hk b.stk
-    exact ⟨k1.trans hb.keys, hb.ne, hb.pend, hb.form, fun f hf => by obtain ⟨g, hg, e⟩ := k2 f hf; rw [← e]; exact hb.lt g hg,
+    exact ⟨k1.trans hb.keys, hb.ne, hb.pend, hb.form, hb.tmp, fun f hf => by obtain ⟨g, hg, e⟩ := k2 f hf; rw [← e]; exact hb.lt g hg,
       fun i n as he => by
         obtain ⟨g, hg, e, e'⟩ := hb.held i n as he
         obtain ⟨f, hf, a, b⟩ := k3 g hg
@@ -344,7 +486,7 @@ theorem Reads.text {anc : List Key} {d : Str} (h1 : d ≠ []) (h2 : noNul d = tr
         · cases this
         · split at this <;> cases this
   · intro b hb hp
-    rw [he, go_steps _ _ _ _ b (steps_data_escText d) (by simp [notStart])]
+    rw [he, go_steps _ _ _ _ b (steps_data_escText d) (quiet_text d) (by simp [notStart])]
     rw [feed_all h3 d b h2 hb, text_node h1 (at_stk hb) (hp rfl)]
     exact ⟨_, rfl, ⟨rfl, .refl _, Nat.le_refl _, rfl, rfl⟩⟩
 
@@ -356,7 +498,7 @@ theorem Reads.comment {anc : List Key} {d : Str} (h : commentOK d = true) (pt : 
   refine ⟨?_, by rw [he]; simp, by rw [he]; simp, fun b hb _ => ?_⟩
   · have := cr_not_mem_serNode .html (.comment d : DNode Unit) (by simpa [wfNode] using h)
     rwa [ser_one]
-  · rw [he, go_steps _ _ _ _ b (steps_comment d h) rfl]
+  · rw [he, go_steps _ _ _ _ b (steps_comment d h) (quiet_comment0 h) rfl]
     refine ⟨_, rfl, ?_⟩
     simp only [List.foldl_cons, List.foldl_nil, feedT, flush_id hb.pend, addTo_all]
     exact ⟨rfl, .refl _, Nat.le_refl _, rfl, rfl⟩
@@ -410,6 +552,19 @@ theorem feed_open {anc : List Key} {b : TB} (h : At anc b) {ns : Ns} {m : Str} (
     (ha : attrsFine ns as = true) : feedT b (.startTag (lowerS m) (lowAttrs as) false) =
       if isEmptyEl ns m then b.leaf false (voidEl m as) else opened ns m as b := feed_tag h hs (fine_facts ha).2.1 (by simp)
 
+/-- No `plaintext` element opens where the text goes on after it. -/
+theorem okStart_plain {anc : List Key} {m : Str} (hs : okStart anc .html m = true) : clsOf m ≠ .plain := by
+  intro e
+  have hm : m = "plaintext".toList := by
+    have := cls_mem (n := m) (by rw [e]; decide)
+    rw [e] at this
+    have h2 : clsNames .plain = ["plaintext".toList] := by decide
+    rw [h2] at this; simpa using this
+  subst hm
+  rcases (okStart_html hs).2 with ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩ | ⟨-, hx⟩
+  · rw [e] at hx; cases hx
+  all_goals (revert hx; decide)
+
 /-- What a name needs for the tokenizer. -/
 theorem cr_open {m : Str} (hn : nameOKU m = true) {ns : Ns} {as : List (Str × Str)} (ha : attrsFine ns as = true) : '\r' ∉ m ∧ '\r' ∉ serAttrs as := by
   refine ⟨cr_not_mem_name m hn, ?_⟩
@@ -453,7 +608,7 @@ theorem Reads.el {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} {
   refine ⟨by rw [hx]; simp [c1, c2, c3, c4], by rw [hx]; simp, by rw [hx]; simp, fun b hb _ => ?_⟩
   have ho := opened_stk ns m as b
   have hot : (opened ns m as b).onText = false := by simp [TB.onText, ho.1, headIsText]
-  obtain ⟨b1, e1, a1⟩ := h.run _ (open_at hb ns m as) (fun _ => hot)
+  obtain ⟨b1, e1, a1⟩ := h.run _ (open_at hb hs as) (fun _ => hot)
   have hcur : (opened ns m as b).cur = (ns, m) := by simp [TB.cur, TB.keys, ho.1, Fr.key]
   have hfin := finish_ok hb hs he (inside_of a1) (b1.stk.length + 2)
   have hp1 : b1.pend = [] := a1.pend.trans (ho.2.2.trans hb.pend)
@@ -477,7 +632,8 @@ theorem Reads.el {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} {
       subst hns
       rw [hlm]
       simp only [isTextOnly, decide_true, Bool.true_and] at ht
-      cases hc : clsOf m <;> simp only [hc, reduceCtorEq] at ht ⊢
+      have hpl := okStart_plain hs
+      cases hc : clsOf m <;> simp only [hc, reduceCtorEq, ne_eq, not_true_eq_false] at ht hpl ⊢
       have := cls_mem (n := m) (by rw [hc]; decide)
       rw [hc] at this
       have h2 : clsNames .pre = [preName, "listing".toList] := by decide
@@ -502,7 +658,7 @@ theorem Reads.el {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} {
       have hstep : ∀ (c : Char) (s : Str), c ≠ '\n' → go ⟨.lf, opened .html preName as b⟩ (c :: s) = go ⟨.st .data, opened .html preName as b⟩ (c :: s) := fun c s hc => by
         show go (pstep _ c) s = go (pstep _ c) s
         congr 1
-        simp only [pstep, lex, hc, ite_false]
+        simp only [pstep, lex, hc, show leaves .data c = false from rfl, Bool.false_eq_true, ite_false]
       cases hq : serList A with
       | nil => exact hstep '<' _ (by decide)
       | cons c s => rw [hq] at hlf'; exact hstep c _ (by simpa using hlf')
@@ -516,7 +672,7 @@ theorem Reads.el {anc : List Key} {ns : Ns} {m : Str} {as : List (Str × Str)} {
 def onlyOK (m : Str) : List (DNode Unit) → Bool
   | [] => true
   | [.text d] => !d.isEmpty && noNul d &&
-      (if isRaw m then !d.contains '\r' && decide (steps (.raw m) d = (.raw m, d.map .char))
+      (if isRaw m then !d.contains '\r' && decide (steps (.raw m) d = (.raw m, d.map .char)) && quiet (.raw m) d
        else match clsOf m with
          | .title => true
          | .textarea => d.head? != some '\n'
@@ -526,7 +682,7 @@ def onlyOK (m : Str) : List (DNode Unit) → Bool
 theorem cr_ref {d : Str} (_ : '\r' ∉ d) : '\r' ∉ escText d := cr_not_mem_escText d
 
 theorem raw_end : ∀ m ∈ names ["style", "script", "noframes", "iframe", "noembed", "xmp"],
-    steps (.raw m) ('<' :: '/' :: m ++ ['>']) = (.data, [.endTag m]) := by decide
+    steps (.raw m) ('<' :: '/' :: m ++ ['>']) = (.data, [.endTag m]) ∧ quiet (.raw m) ('<' :: '/' :: m ++ ['>']) = true := by decide
 
 /-- The content of an element with text only as the server writes it. -/
 def onlyStr (m : Str) (A : List (DNode Unit)) : Str := if isRaw m then rawText A else serList A
@@ -580,7 +736,7 @@ theorem only_content {m : Str} {A : List (DNode Unit)} (ht : isTextOnly (.html, 
       have : ∀ n ∈ names ["style", "script", "noframes", "iframe", "noembed", "xmp"], lexAfter n (.html, n) = .st (.raw n) := by decide
       exact this m hraw
     have hend : ∀ b1 : TB, go ⟨.st (.raw m), b1⟩ ('<' :: '/' :: m ++ ['>']) = ⟨.st .data, feedT b1 (.endTag m)⟩ := fun b1 =>
-      go_steps _ _ _ _ b1 (raw_end m hraw) rfl
+      go_steps _ _ _ _ b1 (raw_end m hraw).1 (raw_end m hraw).2 rfl
     rw [hlx]
     match A, hA with
     | [], _ =>
@@ -596,7 +752,7 @@ theorem only_content {m : Str} {A : List (DNode Unit)} (ht : isTextOnly (.html, 
       · rename_i hir
         have hsd : onlyStr m [.text d] = d := by simp [onlyStr, hir, rawText]
         simp only [Bool.and_eq_true, decide_eq_true_eq] at h4
-        rw [hsd, go_steps _ _ _ _ _ h4.2 (by simp [notStart])]
+        rw [hsd, go_steps _ _ _ _ _ h4.1.2 h4.2 (by simp [notStart])]
         have := htx d hA.1.1
         simp only [chars] at this
         rw [this]; exact ⟨_, _, rfl, hadd d, hend⟩
@@ -647,7 +803,7 @@ theorem cr_only {m : Str} {A : List (DNode Unit)} (hA : onlyOK m A = true) : '\r
     · rename_i hir
       have := hA.2
       simp only [hir, ite_true, Bool.and_eq_true, Bool.not_eq_true'] at this
-      simpa [rawText] using this.1
+      simpa [rawText] using this.1.1
     · simpa [ser_one, serNode] using cr_not_mem_escText d
 
 /-- An element with text only. -/

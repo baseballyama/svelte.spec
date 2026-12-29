@@ -4,7 +4,7 @@
 
   `Exp.abs` computes from the source which values an expression can have when the server renders it: a list of values, or any value
   without U+0000 (`clean`), or any value (`any`). A prop has the value that the component gets, a derived the values of its
-  expression, an item those of the collection; a `$state` variable is `clean`. `run_abs`: the machine computes only such values.
+  expression, an item those of the collection, a `$state` variable those of its initial value (`declT`). `run_abs`: the machine computes only such values.
 -/
 import SvelteSSR.Pkg00Front28Html
 import SvelteSSR.Pkg00Front22Mount
@@ -175,29 +175,31 @@ def _root_.SvelteSSR.Pkg00Front11.Exp.abs (env : List AV) : Exp → Abs
 
 /-! ## The values of an expression of the machine -/
 
-/-- The values that an expression in a scope can have if every `$state` variable has a value without U+0000. A signal may
+/-- The values that an expression in a scope can have if each `$state` variable `s` has a value `x` with `D s x`. A signal may
     have no value yet. -/
-def Poss : CE → Val → Prop
+def Poss (D : Src → Val → Prop) : CE → Val → Prop
   | .lit v, x => x = v
-  | .get _, x => x.clean = true
-  | .memo _ e, x => x = .undef ∨ Poss e x
-  | .prop e, x => Poss e x
-  | .nth e i, x => ∃ y, Poss e y ∧ x = y.nth i
-  | .un f e, x => if f = .key then ∃ n, x = .list [n] else ∃ y, Poss e y ∧ x = f.app y
-  | .add a b, x => ∃ y z, Poss a y ∧ Poss b z ∧ x = y.add z
-  | .cat a b, x => ∃ y z, Poss a y ∧ Poss b z ∧ x = .str (y.text ++ z.text)
+  | .get s, x => D s x
+  | .memo _ e, x => x = .undef ∨ Poss D e x
+  | .prop e, x => Poss D e x
+  | .nth e i, x => ∃ y, Poss D e y ∧ x = y.nth i
+  | .un f e, x => if f = .key then ∃ n, x = .list [n] else ∃ y, Poss D e y ∧ x = f.app y
+  | .add a b, x => ∃ y z, Poss D a y ∧ Poss D b z ∧ x = y.add z
+  | .cat a b, x => ∃ y z, Poss D a y ∧ Poss D b z ∧ x = .str (y.text ++ z.text)
   | .eq _ _, x => ∃ b, x = .bool b
-  | .cond c a b, x => ∃ t, Poss c t ∧ if t.truthy then Poss a x else Poss b x
+  | .cond c a b, x => ∃ t, Poss D c t ∧ if t.truthy then Poss D a x else Poss D b x
 
 /-- The expression is that of an `{@html}` tag. -/
 def isHtmlE : CE → Bool
   | .un (.html _) _ => true
   | _ => false
 
+variable {D : Src → Val → Prop}
+
 /-- What is known of the variables of a scope is true. -/
-structure Knows (env : Env) (a : List AV) : Prop where
+structure Knows (D : Src → Val → Prop) (env : Env) (a : List AV) : Prop where
   len : env.length = a.length
-  abs : ∀ (i : Nat) (e : CE) (v : AV), env[i]? = some e → a[i]? = some v → (∀ x, Poss e x → v.abs.Mem x) ∧ (v.key = true → ∃ k, e = .lit (.num k)) ∧ isHtmlE e = false
+  abs : ∀ (i : Nat) (e : CE) (v : AV), env[i]? = some e → a[i]? = some v → (∀ x, Poss D e x → v.abs.Mem x) ∧ (v.key = true → ∃ k, e = .lit (.num k)) ∧ isHtmlE e = false
 
 theorem nth_cases (y : Val) (i : Nat) : y.nth i = .undef ∨ ∃ n, y.nth i = .num n := by
   unfold Val.nth; split
@@ -215,7 +217,7 @@ theorem two_mem {f : Val → Val → Val} {g : Bool} (hf : ∀ x y, (g = true �
   cases a <;> cases b <;> first | exact key | exact fins_mem (List.mem_flatMap.mpr ⟨x, hx, List.mem_map.mpr ⟨y, hy, rfl⟩⟩)
 
 /-- **What the source says of an expression is true** for the values that it can have in its scope. -/
-theorem abs_ok {env : Env} {a : List AV} (h : Knows env a) : ∀ (e : Exp) (x : Val), Poss (e.close env) x → (e.abs a).Mem x
+theorem abs_ok {env : Env} {a : List AV} (h : Knows D env a) : ∀ (e : Exp) (x : Val), Poss D (e.close env) x → (e.abs a).Mem x
   | .lit v, x, hx => List.mem_singleton.mpr hx
   | .var i, x, hx => by
     simp only [Exp.close] at hx
@@ -292,13 +294,13 @@ theorem abs_ok {env : Env} {a : List AV} (h : Knows env a) : ∀ (e : Exp) (x : 
 /-! ## The machine computes only these values -/
 
 /-- Every signal has a value that its expression can have. -/
-structure Safe (S : Sto) : Prop where
-  get : ∀ s, (S.val (.get s)).v.clean = true
-  memo : ∀ s e, Poss (.memo s e) (S.val (.memo s e)).v
+structure Safe (D : Src → Val → Prop) (S : Sto) : Prop where
+  get : ∀ s, D s (S.val (.get s)).v
+  memo : ∀ s e, Poss D (.memo s e) (S.val (.memo s e)).v
 
-theorem safe_empty : Safe .empty := ⟨fun _ => rfl, fun _ _ => .inl rfl⟩
+theorem safe_empty (hD : ∀ s, D s .undef) : Safe D .empty := ⟨fun s => hD s, fun _ _ => .inl rfl⟩
 
-theorem Safe.put {S : Sto} (h : Safe S) {c : CE} {x : V} (hx : Poss c x.v) : Safe (S.put c x) := by
+theorem Safe.put {S : Sto} (h : Safe D S) {c : CE} {x : V} (hx : Poss D c x.v) : Safe D (S.put c x) := by
   refine ⟨fun s => ?_, fun s e => ?_⟩
   · simp only [Sto.put]; split
     · rename_i e; rw [named_v]; subst e; exact hx
@@ -308,9 +310,9 @@ theorem Safe.put {S : Sto} (h : Safe S) {c : CE} {x : V} (hx : Poss c x.v) : Saf
     · exact h.memo s e
 
 /-- Bringing a signal up to date keeps this. -/
-def TSafe (T : Tbl) : Prop := ∀ p ∈ T, ∀ S, Safe S → Safe (p.2 S)
+def TSafe (D : Src → Val → Prop) (T : Tbl) : Prop := ∀ p ∈ T, ∀ S, Safe D S → Safe D (p.2 S)
 
-theorem op_safe {T : Tbl} (hT : TSafe T) (c : CE) {S : Sto} (h : Safe S) : Safe (T.op c S) := by
+theorem op_safe {T : Tbl} (hT : TSafe D T) (c : CE) {S : Sto} (h : Safe D S) : Safe D (T.op c S) := by
   unfold Tbl.op
   cases hl : List.lookup c T with
   | none => exact h
@@ -319,7 +321,7 @@ theorem op_safe {T : Tbl} (hT : TSafe T) (c : CE) {S : Sto} (h : Safe S) : Safe 
 theorem unV_app {f : Un} (hf : f ≠ .key) (n : Nat) (x : V) : (unV f n x).v = f.app x.v := by
   cases f <;> first | rfl | exact absurd rfl hf
 
-theorem ev_safe {T : Tbl} (hT : TSafe T) : ∀ (e : CE) (S : Sto), Safe S → Safe (ev T e S).1 ∧ Poss e (ev T e S).2.1.v
+theorem ev_safe {T : Tbl} (hT : TSafe D T) : ∀ (e : CE) (S : Sto), Safe D S → Safe D (ev T e S).1 ∧ Poss D e (ev T e S).2.1.v
   | .lit _, _, h => ⟨h, rfl⟩
   | .get s, _, h => ⟨h, h.get s⟩
   | .memo s e, S, h => ⟨op_safe hT _ h, (op_safe hT _ h).memo s e⟩
@@ -348,7 +350,7 @@ theorem ev_safe {T : Tbl} (hT : TSafe T) : ∀ (e : CE) (S : Sto), Safe S → Sa
       · exact (ev_safe hT a _ h1).2
       · exact (ev_safe hT b _ h1).2
 
-theorem chk_safe {T : Tbl} (hT : TSafe T) : ∀ (ds : Deps) (S : Sto), Safe S → Safe (chk T ds S).1
+theorem chk_safe {T : Tbl} (hT : TSafe D T) : ∀ (ds : Deps) (S : Sto), Safe D S → Safe D (chk T ds S).1
   | [], _, h => h
   | d :: ds, S, h => by
     have := op_safe hT d.1 h
@@ -358,8 +360,8 @@ theorem chk_safe {T : Tbl} (hT : TSafe T) : ∀ (ds : Deps) (S : Sto), Safe S �
     · exact chk_safe hT ds _ this
     · exact this
 
-theorem bring_safe {T : Tbl} (hT : TSafe T) (s : Src) (e : CE) (S : Sto) (h : Safe S) : Safe (bring T (.memo s e) e S) := by
-  have key : ∀ r : Sto × Bool, Safe r.1 → Safe (if r.2 then commit (.memo s e) (ev T e r.1) else r.1) := fun r hr => by
+theorem bring_safe {T : Tbl} (hT : TSafe D T) (s : Src) (e : CE) (S : Sto) (h : Safe D S) : Safe D (bring T (.memo s e) e S) := by
+  have key : ∀ r : Sto × Bool, Safe D r.1 → Safe D (if r.2 then commit (.memo s e) (ev T e r.1) else r.1) := fun r hr => by
     split
     · obtain ⟨h1, h2⟩ := ev_safe hT e r.1 hr
       simp only [commit]
@@ -373,7 +375,7 @@ theorem bring_safe {T : Tbl} (hT : TSafe T) (s : Src) (e : CE) (S : Sto) (h : Sa
   | none => exact key (S, true) h
   | some ds => exact key _ (chk_safe hT ds S h)
 
-theorem subs_safe : ∀ e : CE, TSafe (subs e)
+theorem subs_safe : ∀ e : CE, TSafe D (subs e)
   | .lit _, _, h | .get _, _, h => by cases h
   | .memo s e, p, h => by
     simp only [subs] at h
@@ -387,18 +389,18 @@ theorem subs_safe : ∀ e : CE, TSafe (subs e)
   | .cond c a b, p, h => (List.mem_append.mp h).elim (fun h => (List.mem_append.mp h).elim (subs_safe c p) (subs_safe a p)) (subs_safe b p)
 
 /-- **The machine computes values that the source allows.** -/
-theorem run_safe (e : CE) {S : Sto} (h : Safe S) : Safe (Pkg00Front22.run e S).1 ∧ Poss e (Pkg00Front22.run e S).2.1.v := ev_safe (subs_safe e) e S h
+theorem run_safe (e : CE) {S : Sto} (h : Safe D S) : Safe D (Pkg00Front22.run e S).1 ∧ Poss D e (Pkg00Front22.run e S).2.1.v := ev_safe (subs_safe e) e S h
 
-theorem run_abs {env : Env} {a : List AV} (h : Knows env a) (e : Exp) {S : Sto} (hS : Safe S) (nm : String) :
-    Safe (newRec nm (e.close env) S).1 ∧ (e.abs a).Mem (newRec nm (e.close env) S).2.v.v :=
+theorem run_abs {env : Env} {a : List AV} (h : Knows D env a) (e : Exp) {S : Sto} (hS : Safe D S) (nm : String) :
+    Safe D (newRec nm (e.close env) S).1 ∧ (e.abs a).Mem (newRec nm (e.close env) S).2.v.v :=
   ⟨(run_safe _ hS).1, abs_ok h e _ (run_safe _ hS).2⟩
 
 /-! ## Scopes -/
 
-theorem Knows.nil : Knows [] [] := ⟨rfl, fun i e v h => by simp at h⟩
+theorem Knows.nil : Knows D [] [] := ⟨rfl, fun i e v h => by simp at h⟩
 
-theorem Knows.snoc {env : Env} {a : List AV} (h : Knows env a) {e : CE} {v : AV} (hv : ∀ x, Poss e x → v.abs.Mem x)
-    (hk : v.key = true → ∃ k, e = .lit (.num k)) (hh : isHtmlE e = false) : Knows (env ++ [e]) (a ++ [v]) := by
+theorem Knows.snoc {env : Env} {a : List AV} (h : Knows D env a) {e : CE} {v : AV} (hv : ∀ x, Poss D e x → v.abs.Mem x)
+    (hk : v.key = true → ∃ k, e = .lit (.num k)) (hh : isHtmlE e = false) : Knows D (env ++ [e]) (a ++ [v]) := by
   refine ⟨by simp [h.len], fun i e' v' h1 h2 => ?_⟩
   rw [List.getElem?_append] at h1 h2
   rw [h.len] at h1
@@ -422,7 +424,7 @@ def plainE : Exp → Bool
   | .un (.html _) _ => false
   | _ => true
 
-theorem close_html {env : Env} {a : List AV} (h : Knows env a) {e : Exp} (he : plainE e = true) : isHtmlE (e.close env) = false := by
+theorem close_html {env : Env} {a : List AV} (h : Knows D env a) {e : Exp} (he : plainE e = true) : isHtmlE (e.close env) = false := by
   cases e with
   | var i =>
     simp only [Exp.close]
@@ -434,8 +436,8 @@ theorem close_html {env : Env} {a : List AV} (h : Knows env a) {e : Exp} (he : p
   | un f e => cases f <;> first | rfl | cases he
   | _ => rfl
 
-theorem Knows.props {env : Env} {a : List AV} (h : Knows env a) {ps : List (Exp × Bool)} (hp : ps.all (fun p => !p.2 || plainE p.1) = true) :
-    Knows (propEnv env ps) (propAbs a ps) := by
+theorem Knows.props {env : Env} {a : List AV} (h : Knows D env a) {ps : List (Exp × Bool)} (hp : ps.all (fun p => !p.2 || plainE p.1) = true) :
+    Knows D (propEnv env ps) (propAbs a ps) := by
   refine ⟨by simp [propEnv, propAbs], fun i e v h1 h2 => ?_⟩
   simp only [propEnv, propAbs, List.getElem?_map, Option.map_eq_some_iff] at h1 h2
   obtain ⟨p, hi, rfl⟩ := h1
@@ -450,66 +452,85 @@ theorem Knows.props {env : Env} {a : List AV} (h : Knows env a) {ps : List (Exp 
       exact close_html h this
     · rfl
 
-/-- What is known after a statement of a script. -/
+/-- What is known of a signal that has no value before it is set. -/
+def Abs.orNone (a : Abs) : Abs := (Abs.fin [.undef]).join a
+
+theorem orNone_mem {a : Abs} {x : Val} (h : x = .undef ∨ a.Mem x) : a.orNone.Mem x := join_mem (h.imp (fun e => List.mem_singleton.mpr e) id)
+
+/-- What is known after a statement of a script. A `$state` variable has the values of its initial value: nothing assigns to it
+    while the server renders (sec-ssr-invalidation). -/
 def bindAbs (a : List AV) : Stmt → List AV
-  | .state _ => a ++ [⟨.clean, false⟩]
-  | .derived e => a ++ [⟨(Abs.fin [.undef]).join (e.abs a), false⟩]
+  | .state e => a ++ [⟨(e.abs a).orNone, false⟩]
+  | .derived e => a ++ [⟨(e.abs a).orNone, false⟩]
   | _ => a
 
-/-- The value of a `$state` variable has no U+0000. -/
-def stmtOK (a : List AV) : Stmt → Bool
-  | .state e => (e.abs a).isClean
-  | _ => true
+/-- What is known after a script. -/
+def scriptAbs (a : List AV) (ss : List Stmt) : List AV := ss.foldl bindAbs a
 
-/-- What is known after a script, if its statements are fine. -/
-def scriptAbs : List AV → List Stmt → Option (List AV)
-  | a, [] => some a
-  | a, s :: ss => if stmtOK a s then scriptAbs (bindAbs a s) ss else none
+/-- The values of the `$state` variable number `n` that a script declares. -/
+def scriptDecl : List AV → List Stmt → Nat → Option Abs
+  | _, [], _ => none
+  | a, .state e :: ss, n => if n = a.length then some (e.abs a) else scriptDecl (bindAbs a (.state e)) ss n
+  | a, s :: ss, n => scriptDecl (bindAbs a s) ss n
 
-theorem Knows.bind {L : Path} {env : Env} {a : List AV} (h : Knows env a) (s : Stmt) : Knows (s.bind L env) (bindAbs a s) := by
+/-- `D` has for the variables of the script of the instance at `L` the values that the source says. -/
+def AgreeS (D : Src → Val → Prop) (L : Path) (a : List AV) (ss : List Stmt) : Prop :=
+  ∀ n x, a.length ≤ n → (D (L, n) x ↔ x = .undef ∨ ∃ v, scriptDecl a ss n = some v ∧ v.Mem x)
+
+theorem AgreeS.head {L : Path} {a : List AV} {e : Exp} {ss : List Stmt} (h : AgreeS D L a (.state e :: ss)) (x : Val) :
+    D (L, a.length) x ↔ x = .undef ∨ (e.abs a).Mem x := by
+  rw [h a.length x (Nat.le_refl _)]
+  simp [scriptDecl]
+
+theorem AgreeS.tail {L : Path} {a : List AV} {s : Stmt} {ss : List Stmt} (h : AgreeS D L a (s :: ss)) : AgreeS D L (bindAbs a s) ss := by
+  intro n x hn
+  have hl : a.length ≤ n := by cases s <;> simp [bindAbs] at hn <;> omega
+  rw [h n x hl]
   cases s with
-  | state e => exact h.snoc (fun x hx => hx) (by simp) rfl
-  | derived e => exact h.snoc (fun x hx => join_mem (hx.imp (fun e => by rw [e]; exact List.mem_singleton.mpr rfl) (abs_ok h e x))) (by simp) rfl
+  | state e =>
+    have : n ≠ a.length := by simp [bindAbs] at hn; omega
+    simp only [scriptDecl, this, ite_false]
+  | _ => rfl
+
+theorem Knows.bind {L : Path} {env : Env} {a : List AV} (h : Knows D env a) {s : Stmt} {ss : List Stmt} (hs : AgreeS D L a (s :: ss)) :
+    Knows D (s.bind L env) (bindAbs a s) := by
+  cases s with
+  | state e => exact h.snoc (fun x hx => orNone_mem ((hs.head x).mp (by rw [← h.len]; exact hx))) (by simp) rfl
+  | derived e => exact h.snoc (fun x hx => orNone_mem (hx.imp id (abs_ok h e x))) (by simp) rfl
   | log l e => exact h
   | eff k l fn td => exact h
 
-theorem Knows.script {L : Path} : ∀ {ss : List Stmt} {env : Env} {a b : List AV}, Knows env a → scriptAbs a ss = some b → Knows (scriptEnv L env ss) b
-  | [], _, _, _, h, he => by cases he; exact h
-  | s :: ss, env, a, b, h, he => by
-    simp only [scriptAbs] at he
-    split at he
-    · exact Knows.script (env := s.bind L env) (h.bind s) he
-    · cases he
+theorem Knows.script {L : Path} : ∀ {ss : List Stmt} {env : Env} {a : List AV}, Knows D env a → AgreeS D L a ss → Knows D (scriptEnv L env ss) (scriptAbs a ss)
+  | [], _, _, h, _ => h
+  | s :: _, env, _, h, hs => Knows.script (env := s.bind L env) (h.bind hs) hs.tail
 
-theorem runFn_safe (t : Option Tag) : ∀ (as : List CAct) {S : Sto}, Safe S → Safe (runFn t false as S).S
+theorem runFn_safe (t : Option Tag) : ∀ (as : List CAct) {S : Sto}, Safe D S → Safe D (runFn t false as S).S
   | [], _, h => h
   | .log l e :: as, S, h => runFn_safe t as (run_safe e h).1
   | .set s e :: as, S, h => by simp only [runFn]; exact runFn_safe t as h
   | .skip :: as, S, h => runFn_safe t as h
 
-theorem runSc_safe {L : Path} : ∀ {ss : List Stmt} {j : Nat} {env : Env} {a b : List AV} {S : Sto}, Knows env a → scriptAbs a ss = some b → Safe S →
-    Safe (runSc L j env ss S).S
-  | [], _, _, _, _, _, _, _, hS => hS
-  | s :: ss, j, env, a, b, S, h, he, hS => by
-    simp only [scriptAbs] at he
-    split at he
-    · rename_i hs
-      have hn := h.bind (L := L) s
-      cases s with
-      | state e =>
-        obtain ⟨h1, h2⟩ := run_abs h e hS ""
-        exact runSc_safe (env := Stmt.bind L env _) hn he (h1.put (c := .get (L, env.length)) (Abs.clean_of hs h2))
-      | derived e => exact runSc_safe (env := Stmt.bind L env _) hn he hS
-      | log l e => exact runSc_safe (env := Stmt.bind L env _) hn he (run_safe _ hS).1
-      | eff k l fn td =>
-        cases k with
-        | pre => exact runSc_safe (env := Stmt.bind L env _) hn he (runFn_safe _ _ hS)
-        | _ => exact runSc_safe (env := Stmt.bind L env _) hn he hS
-    · cases he
+theorem runSc_safe {L : Path} : ∀ {ss : List Stmt} {j : Nat} {env : Env} {a : List AV} {S : Sto}, Knows D env a → AgreeS D L a ss → Safe D S →
+    Safe D (runSc L j env ss S).S
+  | [], _, _, _, _, _, _, hS => hS
+  | s :: ss, j, env, a, S, h, hs, hS => by
+    have hn := h.bind hs
+    have he := hs.tail
+    cases s with
+    | state e =>
+      obtain ⟨h1, h2⟩ := run_abs h e hS ""
+      exact runSc_safe (env := Stmt.bind L env _) hn he (h1.put (c := .get (L, env.length)) (by
+        simp only [Poss]; rw [h.len]; exact (hs.head _).mpr (.inr h2)))
+    | derived e => exact runSc_safe (env := Stmt.bind L env _) hn he hS
+    | log l e => exact runSc_safe (env := Stmt.bind L env _) hn he (run_safe _ hS).1
+    | eff k l fn td =>
+      cases k with
+      | pre => exact runSc_safe (env := Stmt.bind L env _) hn he (runFn_safe _ _ hS)
+      | _ => exact runSc_safe (env := Stmt.bind L env _) hn he hS
 
 /-- What is known of the item variable of an `{#each}` block. -/
 def itemAbs (keyed : Bool) (e : Exp) (a : List AV) : AV :=
-  if keyed then ⟨(e.abs a).items, true⟩ else ⟨(Abs.fin [.undef]).join (e.abs a).items, false⟩
+  if keyed then ⟨(e.abs a).items, true⟩ else ⟨(e.abs a).items.orNone, false⟩
 
 theorem items_mem {a : Abs} {x : Val} (h : a.Mem x) {n : Nat} (hn : n ∈ x.items) : a.items.Mem (.num n) := by
   cases a with
@@ -517,8 +538,8 @@ theorem items_mem {a : Abs} {x : Val} (h : a.Mem x) {n : Nat} (hn : n ∈ x.item
   | clean => exact rfl
   | fin vs => exact fins_mem (List.mem_flatMap.mpr ⟨x, h, List.mem_map.mpr ⟨n, hn, rfl⟩⟩)
 
-theorem Knows.item {env : Env} {a : List AV} (h : Knows env a) (keyed : Bool) (e : Exp) (L : Path) {x : Val} (hx : Poss (e.close env) x) {k : Nat}
-    (hk : k ∈ keysOf keyed x) : Knows (env ++ [itemOf L keyed (e.close env) k]) (a ++ [itemAbs keyed e a]) := by
+theorem Knows.item {env : Env} {a : List AV} (h : Knows D env a) (keyed : Bool) (e : Exp) (L : Path) {x : Val} (hx : Poss D (e.close env) x) {k : Nat}
+    (hk : k ∈ keysOf keyed x) : Knows D (env ++ [itemOf L keyed (e.close env) k]) (a ++ [itemAbs keyed e a]) := by
   cases keyed with
   | true =>
     refine h.snoc (fun y hy => ?_) (fun _ => ⟨k, rfl⟩) rfl
@@ -528,18 +549,96 @@ theorem Knows.item {env : Env} {a : List AV} (h : Knows env a) (keyed : Bool) (e
     simp only [keysOf, ite_true, List.mem_eraseDups] at hk
     exact hk
   | false =>
-    refine h.snoc (fun y hy => join_mem ?_) (by simp [itemAbs]) rfl
+    refine h.snoc (fun y hy => orNone_mem ?_) (by simp [itemAbs]) rfl
     rcases hy with rfl | ⟨z, hz, rfl⟩
-    · exact .inl (List.mem_singleton.mpr rfl)
+    · exact .inl rfl
     · unfold Val.nth
       split
       · rename_i n hn; exact .inr (items_mem (abs_ok h e z hz) (List.mem_of_getElem? hn))
-      · exact .inl (List.mem_singleton.mpr rfl)
+      · exact .inl rfl
 
-theorem putVar_safe {keyed : Bool} {body : List Tm} {L : Path} {e : CE} {k : Nat} {x : V} (hx : Poss e x.v) {S : Sto} (hS : Safe S) :
-    Safe (putVar ((Blk.each keyed body).var L e k) x k S).1 := by
+theorem putVar_safe {keyed : Bool} {body : List Tm} {L : Path} {e : CE} {k : Nat} {x : V} (hx : Poss D e x.v) {S : Sto} (hS : Safe D S) :
+    Safe D (putVar ((Blk.each keyed body).var L e k) x k S).1 := by
   cases keyed with
   | true => exact hS
   | false => exact hS.put (.inr ⟨_, hx, rfl⟩)
+
+/-! ## The `$state` variables of a component -/
+
+mutual
+/-- The values that the `$state` variable number `n` of the instance at the place `r` in a template node has on the server: those of its
+    initial value in the scope of its declaration. The places are those of the machine. -/
+def declT (a : List AV) : Tm → Path → Nat → Option Abs
+  | .el _ _ _ kids, i :: r, n => declL a kids i r n
+  | .ifb _ x y, b :: i :: r, n => if b = 0 then declL a x i r n else declL a y i r n
+  | .each keyed e body, _ :: i :: r, n => declL (a ++ [itemAbs keyed e a]) body i r n
+  | .comp ps ss _, [], n => scriptDecl (propAbs a ps) ss n
+  | .comp ps ss body, i :: r, n => declL (scriptAbs (propAbs a ps) ss) body i r n
+  | _, _, _ => none
+
+/-- `declT` of the node number `i` of a fragment. -/
+def declL (a : List AV) : List Tm → Nat → Path → Nat → Option Abs
+  | [], _, _, _ => none
+  | t :: _, 0, r, n => declT a t r n
+  | _ :: ts, i + 1, r, n => declL a ts i r n
+end
+
+/-- `D` has for the `$state` variables in the node at `L` the values that the source says. -/
+def Agree (D : Src → Val → Prop) (L : Path) (a : List AV) (t : Tm) : Prop :=
+  ∀ r n x, D (L ++ r, n) x ↔ x = .undef ∨ ∃ v, declT a t r n = some v ∧ v.Mem x
+
+/-- `Agree` for the fragment at `L` whose first node has the number `i`. -/
+def AgreeL (D : Src → Val → Prop) (L : Path) (i : Nat) (a : List AV) (ts : List Tm) : Prop :=
+  ∀ j r n x, D (L ++ (i + j) :: r, n) x ↔ x = .undef ∨ ∃ v, declL a ts j r n = some v ∧ v.Mem x
+
+theorem AgreeL.head {L : Path} {i : Nat} {a : List AV} {t : Tm} {ts : List Tm} (h : AgreeL D L i a (t :: ts)) : Agree D (L ++ [i]) a t := by
+  intro r n x
+  have := h 0 r n x
+  simpa [declL] using this
+
+theorem AgreeL.tail {L : Path} {i : Nat} {a : List AV} {t : Tm} {ts : List Tm} (h : AgreeL D L i a (t :: ts)) : AgreeL D L (i + 1) a ts := by
+  intro j r n x
+  have := h (j + 1) r n x
+  rw [show i + (j + 1) = i + 1 + j by omega] at this
+  simpa only [declL] using this
+
+theorem Agree.el {L : Path} {a : List AV} {tag : TagName} {as : List (String × Exp)} {cl : List (Hnd (List Act))} {kids : List Tm}
+    (h : Agree D L a (.el tag as cl kids)) : AgreeL D L 0 a kids := by
+  intro j r n x
+  rw [Nat.zero_add, h (j :: r) n x]; simp only [declT]
+
+theorem Agree.ifT {L : Path} {a : List AV} {c : Exp} {u w : List Tm} (h : Agree D L a (.ifb c u w)) : AgreeL D (L ++ [0]) 0 a u := by
+  intro j r n x
+  have := h (0 :: j :: r) n x
+  simpa [declT] using this
+
+theorem Agree.ifF {L : Path} {a : List AV} {c : Exp} {u w : List Tm} (h : Agree D L a (.ifb c u w)) : AgreeL D (L ++ [1]) 0 a w := by
+  intro j r n x
+  have := h (1 :: j :: r) n x
+  simpa [declT] using this
+
+theorem Agree.each {L : Path} {a : List AV} {keyed : Bool} {e : Exp} {body : List Tm} (h : Agree D L a (.each keyed e body)) (k : Nat) :
+    AgreeL D (L ++ [k]) 0 (a ++ [itemAbs keyed e a]) body := by
+  intro j r n x
+  have := h (k :: j :: r) n x
+  simpa [declT] using this
+
+theorem Agree.script {L : Path} {a : List AV} {ps : List (Exp × Bool)} {ss : List Stmt} {body : List Tm} (h : Agree D L a (.comp ps ss body)) :
+    AgreeS D L (propAbs a ps) ss := by
+  intro n x _
+  have := h [] n x
+  simpa [declT] using this
+
+theorem Agree.body {L : Path} {a : List AV} {ps : List (Exp × Bool)} {ss : List Stmt} {body : List Tm} (h : Agree D L a (.comp ps ss body)) :
+    AgreeL D L 0 (scriptAbs (propAbs a ps) ss) body := by
+  intro j r n x
+  rw [Nat.zero_add, h (j :: r) n x]; simp only [declT]
+
+/-- **The values of the `$state` variables of a component** while the server renders it. -/
+def Decl (t : Tm) (s : Src) (x : Val) : Prop := x = .undef ∨ ∃ v, declT [] t s.1 s.2 = some v ∧ v.Mem x
+
+theorem agree_decl (t : Tm) : Agree (Decl t) [] [] t := fun _ _ _ => Iff.rfl
+
+theorem safe_decl (t : Tm) : Safe (Decl t) .empty := safe_empty fun _ => .inl rfl
 
 end SvelteSSR.Pkg00Front28

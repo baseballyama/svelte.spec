@@ -113,7 +113,8 @@ partial def okN (args : Bool) (r : List Var) (d : Nat) : Yx → Bool
     props.all (fun p => okE r d p.1) && q.1 && okL args q.2 d body
   | .await e pend tn ct _ => okE r d e && okL args r d pend && okL args (r ++ [{}]) d tn && okL args (r ++ [{}]) d ct
   | .boundary kids on _ failed _ pending =>
-    okL args r (d + 1) kids && okF (r ++ [{}]) d false (on.getD []) && okL args (r ++ [{}, { rst := true }]) (d + 1) failed && okL args r (d + 1) pending
+    okL args r (d + 1) kids && okF (r ++ [{}, { rst := true }]) d false (on.getD []) && okL args (r ++ [{}, { rst := true }]) (d + 1) failed && okL args r (d + 1) pending
+  | .prog .. => false
 
 /-- `okN` for a list. -/
 partial def okL (args : Bool) (r : List Var) (d : Nat) (ns : List Yx) : Bool := ns.all (okN args r d)

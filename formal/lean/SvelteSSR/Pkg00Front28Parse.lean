@@ -14,17 +14,22 @@
   The tokenizer and the tree construction run together, since a start tag switches the tokenizer only when the tree construction
   inserts an HTML element for it: `<title>` and `<style>` in an SVG element have ordinary content.
 
-  What is left out: character references other than those of `refs`; DOCTYPE, CDATA, `plaintext` and the script data escape
-  states; `template` elements have their content as children and no insertion modes of their own; the end tag of a form that is not the
-  current node closes everything in it, and an `a` element around an integration point stays open when another one starts; `noscript` is parsed as without scripting; `frameset` and `frame` are ignored. The insertion mode is
-  a function of the stack of open elements (`modeOf`): it is always the one that resetting it would give.
+  All of the tokenizer of the standard is here: the steps of `step` where they are those of the standard, and `unusual` where they are not
+  (`leaves`): all named and numeric character references, DOCTYPE, CDATA sections, `plaintext`, the script data escape states, `--!>`,
+  end tags with white space or attributes in raw text. `template` elements have their insertion modes; their content is given as children.
+  An element that the rules take from the middle of the open elements (a `form` whose end tag comes too early, an `a` around an
+  integration point) is closed with the element in it (`Fr.wr`, `removeFr`).
+
+  What is left out: `noscript` is parsed as without scripting; `frameset` and `frame` are ignored, as in every fragment whose context is
+  another element. In `select` the rules are those of before the change of the standard for customizable `select` elements, which jsdom has.
+  The insertion mode is a function of the stack of open elements and of the mode of the innermost `template` (`modeT`): it is always the one
+  that resetting it would give.
 -/
-import SvelteSSR.RoundTrip
-import SvelteSSR.Pkg00Front23Base
+import SvelteSSR.Pkg00Front31Refs
 
 namespace SvelteSSR.Pkg00Front28
 
-open SvelteSSR SvelteRender SvelteSSR.Pkg00Front23
+open SvelteSSR SvelteRender SvelteSSR.Pkg00Front31Refs
 
 set_option autoImplicit false
 
@@ -78,6 +83,9 @@ inductive Cls where
   /-- `rt`, `rp` -/
   | rt
   | svg | math
+  /-- `plaintext`: all that follows is text -/
+  | plain
+  | tmpl
   /-- ignored in the body: `td`, `body` and others -/
   | none
   /-- an ordinary element -/
@@ -94,6 +102,7 @@ def clsTable : List (List String × Cls) :=
    (["area", "br", "embed", "img", "keygen", "wbr", "input"], .void),
    (["param", "source", "track", "base", "basefont", "bgsound", "link", "meta"], .voidN), (["hr"], .hr),
    (["style", "script", "noframes"], .raw), (["iframe", "noembed"], .iframe), (["xmp"], .xmp), (["title"], .title),
+   (["plaintext"], .plain), (["template"], .tmpl),
    (["optgroup", "option"], .option), (["rb", "rtc"], .rb), (["rt", "rp"], .rt), (["svg"], .svg), (["math"], .math),
    (["html", "head", "body", "frame", "frameset", "caption", "col", "colgroup", "tbody", "td", "tfoot", "th", "thead", "tr"], .none)]
 
@@ -139,20 +148,25 @@ def endsLi (k : Key) : Bool := isSpecial k && !oneOf ["address", "div", "p"] k
 /-- The insertion modes. -/
 inductive Mode where
   | body | table | caption | colgroup | tbody | row | cell | select | selectT
+  /-- "in template" -/
+  | tmpl
 deriving DecidableEq, Repr, Inhabited
 
 /-- The insertion mode for the open elements, the innermost first; the last one is the context element of the fragment
-    (https://html.spec.whatwg.org/multipage/parsing.html#reset-the-insertion-mode-appropriately). -/
-def modeOf : List Key → Mode
+    (https://html.spec.whatwg.org/multipage/parsing.html#reset-the-insertion-mode-appropriately); `t` is that of the innermost `template` element. -/
+def modeT (t : Mode) : List Key → Mode
   | [] => .body
   | [k] =>
-    if oneOf ["tr"] k then .row else if oneOf ["tbody", "thead", "tfoot"] k then .tbody else if oneOf ["caption"] k then .caption
+    if oneOf ["template"] k then t else if oneOf ["tr"] k then .row else if oneOf ["tbody", "thead", "tfoot"] k then .tbody else if oneOf ["caption"] k then .caption
     else if oneOf ["colgroup"] k then .colgroup else if oneOf ["table"] k then .table else if oneOf ["select"] k then .select else .body
   | k :: ks =>
-    if oneOf ["select"] k then (if scan (oneOf ["table"]) (oneOf ["template"]) ks then .selectT else .select)
+    if oneOf ["select"] k then (match modeT t ks with | .table | .caption | .tbody | .row | .cell => .selectT | _ => .select)
     else if oneOf ["td", "th"] k then .cell else if oneOf ["tr"] k then .row else if oneOf ["tbody", "thead", "tfoot"] k then .tbody
     else if oneOf ["caption"] k then .caption else if oneOf ["colgroup"] k then .colgroup else if oneOf ["table"] k then .table
-    else if oneOf ["template"] k then .body else modeOf ks
+    else if oneOf ["template"] k then t else modeT t ks
+
+/-- The insertion mode without a `template` element. -/
+def modeOf (ks : List Key) : Mode := modeT .body ks
 
 /-- Whether a start tag with the name `n`, and with `n = none` a character, in the current node `k` with the attributes `as` is processed as
     HTML content (https://html.spec.whatwg.org/multipage/parsing.html#tree-construction-dispatcher). -/
@@ -168,7 +182,9 @@ def asHtml (k : Key) (as : List (Str × Str)) (n : Option Str) : Bool :=
 /-! ## The state -/
 
 /-- An open element: `id` is its number, `fo` that it was inserted before the table around it (foster parenting), `kids` its children, the
-    last one first. -/
+    last one first. `wr` are elements around it that are not open any more, although it is: they end with it, the inner one first. `aft`
+    are nodes after it in the node around it, the last one first: what a table without a `table` element, in a `template` or in a fragment whose
+    context is a part of a table, does not take. -/
 structure Fr where
   id : Nat
   ns : Ns
@@ -176,6 +192,8 @@ structure Fr where
   attrs : List (Str × Str)
   kids : List (DNode Unit)
   fo : Bool := false
+  wr : List (Ns × Str × List (Str × Str) × List (DNode Unit)) := []
+  aft : List (DNode Unit) := []
 
 /-- The element of a frame as the rules see it. -/
 def Fr.key (f : Fr) : Key := (f.ns, f.name)
@@ -187,13 +205,15 @@ inductive Ent where
 deriving DecidableEq, Repr
 
 /-- The state of the tree construction: the open elements and the list of active formatting elements, the last one first, the number
-    of the next element, the form element pointer, and the characters of a table that wait. -/
+    of the next element, the form element pointer, the characters of a table that wait, and the modes of the `template` elements, the
+    innermost first. -/
 structure TB where
   stk : List Fr
   afl : List Ent := []
   next : Nat := 0
   form : Option Nat := none
   pend : Str := []
+  tms : List Mode := []
 
 /-- The open elements as the rules see them. -/
 def TB.keys (b : TB) : List Key := b.stk.map Fr.key
@@ -201,11 +221,21 @@ def TB.keys (b : TB) : List Key := b.stk.map Fr.key
 /-- The open elements without the context. -/
 def TB.opens (b : TB) : List Key := b.keys.dropLast
 
+/-- The insertion mode. -/
+def TB.mode (b : TB) : Mode := modeT (b.tms.head?.getD .body) b.keys
+
+/-- A `template` element is open. -/
+def TB.inTmpl (b : TB) : Bool := b.opens.any (isH "template")
+
 /-- The current node. -/
 def TB.cur (b : TB) : Key := b.keys.head?.getD (.html, [])
 
-/-- The element of a frame whose content is complete. -/
-def Fr.node (f : Fr) : DNode Unit := .element f.ns f.name f.attrs [] f.kids.reverse
+/-- A node in elements that end with it. -/
+def wrapped (n : DNode Unit) (wr : List (Ns × Str × List (Str × Str) × List (DNode Unit))) : DNode Unit :=
+  wr.foldl (fun x w => .element w.1 w.2.1 w.2.2.1 [] (x :: w.2.2.2).reverse) n
+
+/-- The element of a frame whose content is complete, with those that end with it. -/
+def Fr.node (f : Fr) : DNode Unit := wrapped (.element f.ns f.name f.attrs [] f.kids.reverse) f.wr
 
 /-- Adds a node to the current node. -/
 def addTo (n : DNode Unit) : List Fr → List Fr
@@ -219,21 +249,41 @@ def addCh (c : Char) : List Fr → List Fr
     | .text t :: ks => { f with kids := .text (t ++ [c]) :: ks } :: fs
     | ks => { f with kids := .text [c] :: ks } :: fs
 
-/-- Does `g` at the element that gets what a table does not take (foster parenting): the one around the last table. -/
+/-- Does `g` at the element that gets what a table does not take (foster parenting): the one around the last table, before the table; or,
+    without a table, the innermost `template` element or the context, at its end. -/
 def foster (g : List Fr → List Fr) : List Fr → List Fr
   | [] => []
   | [f] => g [f]
-  | f :: p :: fs => if isH "table" f.key then f :: g (p :: fs) else f :: foster g (p :: fs)
+  | f :: p :: fs =>
+    let on := fun (l : List (DNode Unit)) => ((g [{ f with kids := l }]).head?.map Fr.kids).getD []
+    if isH "table" f.key then match f.wr with
+      | [] => f :: g (p :: fs)
+      | w :: ws => { f with wr := (w.1, w.2.1, w.2.2.1, on w.2.2.2) :: ws } :: p :: fs
+    else if fs.isEmpty || isH "template" p.key then { f with aft := on f.aft } :: p :: fs
+    else f :: foster g (p :: fs)
+
+/-- Adds nodes, the last one first, to the current node. -/
+def addAft (l : List (DNode Unit)) : List Fr → List Fr
+  | [] => []
+  | f :: fs => { f with kids := l ++ f.kids } :: fs
 
 /-- Closes the current node. The context stays. -/
 def pop : List Fr → List Fr
-  | f :: p :: fs => if f.fo then foster (addTo f.node) (p :: fs) else addTo f.node (p :: fs)
+  | f :: p :: fs => addAft f.aft (if f.fo then foster (addTo f.node) (p :: fs) else addTo f.node (p :: fs))
   | s => s
 
 /-- Closes `n` elements. -/
 def popN : Nat → List Fr → List Fr
   | 0, s => s
   | n + 1, s => popN n (pop s)
+
+/-- Takes the element with the number `i` from the open elements. If it is not the current node, it ends with the element in it. -/
+def removeFr (i : Nat) : List Fr → List Fr
+  | g :: f :: fs =>
+    if g.id = i then Pkg00Front28.pop (g :: f :: fs)
+    else if f.id = i && !fs.isEmpty then { g with wr := g.wr ++ (f.ns, f.name, f.attrs, f.kids) :: f.wr, fo := f.fo, aft := f.aft } :: fs
+    else g :: removeFr i (f :: fs)
+  | s => s
 
 /-- Closes the elements up to and including the first one with the property, if there is one. -/
 def TB.popTo (q : Key → Bool) (b : TB) : TB :=
@@ -260,7 +310,7 @@ def tabular (k : Key) : Bool := oneOf ["table", "tbody", "tfoot", "thead", "tr"]
 /-- Inserts an element (https://html.spec.whatwg.org/multipage/parsing.html#insert-a-foreign-element); with `fo` foster parenting is
     enabled. -/
 def TB.push (fo : Bool) (ns : Ns) (n : Str) (as : List (Str × Str)) (b : TB) : TB :=
-  { b with stk := ⟨b.next, ns, n, as, [], fo && tabular b.cur⟩ :: b.stk, next := b.next + 1 }
+  { b with stk := ⟨b.next, ns, n, as, [], fo && tabular b.cur, [], []⟩ :: b.stk, next := b.next + 1 }
 
 /-- Inserts a node without content. -/
 def TB.leaf (fo : Bool) (n : DNode Unit) (b : TB) : TB :=
@@ -330,7 +380,7 @@ def inner : Nat → List Fr → List Ent → Nat → List Fr × List Ent × Nat
   | c, f :: fs, l, n =>
     if l.any (·.isId f.id) && decide (c ≤ 3) then
       let r := inner (c + 1) fs (l.map fun e => if e.isId f.id then .fmt n f.name f.attrs else e) (n + 1)
-      ({ f with id := n, kids := [], fo := false } :: r.1, r.2)
+      ({ f with id := n, kids := [], fo := false, wr := [] } :: r.1, r.2)
     else inner (c + 1) fs (l.filter (!·.isId f.id)) n
 
 /-- Closes the elements of a list, each in the next one. -/
@@ -360,16 +410,20 @@ def adoption (n : Str) : Nat → TB → TB
             match ups.drop (j - 1 - h), b.stk[j]? with
             | f :: mids, some fe =>
               let r := inner 1 mids b.afl b.next
-              let clone : Fr := ⟨r.2.2, .html, m, as, f.kids, false⟩
+              let clone : Fr := ⟨r.2.2, .html, m, as, f.kids, false, [], []⟩
+              -- what ended with the block stays where the block was
+              let left := match f.wr with
+                | [] => none
+                | w :: ws => some (wrapped (.element w.1 w.2.1 w.2.2.1 [] w.2.2.2.reverse) ws)
               let e : Ent := .fmt r.2.2 m as
               let l := match r.1 with
                 | g :: _ => r.2.1.flatMap fun x => if x.isId g.id then [e, x] else if x.isId i then [] else [x]
                 | [] => r.2.1.map fun x => if x.isId i then e else x
               let foP := match rest with | p :: _ => tabular p.key | [] => false
-              let chain := match (({ f with kids := [], fo := false } : Fr) :: r.1).reverse with
+              let chain := match (({ f with kids := [], fo := false, wr := [] } : Fr) :: r.1).reverse with
                 | g :: gs => ({ g with fo := foP } :: gs).reverse
                 | [] => []
-              let below := match closeIn none (mids ++ [{ fe with fo := false }]) with
+              let below := match closeIn left (mids ++ [{ fe with fo := false }]) with
                 | some x => if fe.fo then foster (addTo x) rest else addTo x rest
                 | none => rest
               adoption n k { b with stk := tops ++ clone :: chain ++ below, afl := l, next := r.2.2 + 1 }
@@ -421,13 +475,14 @@ def voidEl (n : Str) (as : List (Str × Str)) : DNode Unit := .element .html n a
 /-- A start tag in the insertion mode "in body". -/
 def bodyStart (fo : Bool) (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB) : TB :=
   match clsOf n with
-  | .block | .pre => b.shutP.push fo .html n as
+  | .block | .pre | .plain => b.shutP.push fo .html n as
+  | .tmpl => { b.push fo .html n as with afl := .mark :: b.afl, tms := .tmpl :: b.tms }
   | .heading =>
     let b := b.shutP
     (if oneOf headings b.cur then b.pop else b).push fo .html n as
   | .form =>
-    if b.form.isSome then b
-    else let b := b.shutP; { b.push fo .html n as with form := some b.next }
+    if b.form.isSome && !b.inTmpl then b
+    else let b := b.shutP; { b.push fo .html n as with form := if b.inTmpl then b.form else some b.next }
   | .li => (if scan (isH "li") endsLi b.opens then b.shut n else b).shutP.push fo .html n as
   | .dd =>
     let b := if scan (oneOf ["dd", "dt"]) endsLi b.opens then
@@ -438,7 +493,7 @@ def bodyStart (fo : Bool) (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB
     let b := match (recent b.afl).find? (·.named n) with
       | some (.fmt i _ _) =>
         let b := b.adopt n
-        { b with afl := b.afl.filter (!·.isId i) }
+        { b with afl := b.afl.filter (!·.isId i), stk := removeFr i b.stk }
       | _ => b
     ((b.recon fo).push fo .html n as).active
   | .nobr =>
@@ -484,7 +539,7 @@ def tableStart (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB) : Res :=
   else if isIn n ["style", "script", "template"] then .done (bodyStart false n as sc b)
   else if isIn n ["input"] && as.any (fun a => a.1 = "type".toList && lowerS a.2 = "hidden".toList) then .done (b.leaf false (voidEl n as))
   else if isIn n ["form"] then
-    if b.form.isSome then .done b
+    if b.form.isSome || b.inTmpl then .done b
     else let c := b.push false .html n as; .done { c.pop with form := some b.next }
   else .done (bodyStart true n as sc b)
 
@@ -498,7 +553,7 @@ def TB.shutCell (q : Key → Bool) (b : TB) : TB :=
 
 /-- A start tag that is processed as HTML content. -/
 def htmlStart (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB) : Res :=
-  match modeOf b.keys with
+  match b.mode with
   | .body => .done (bodyStart false n as sc b)
   | .table => tableStart n as sc b
   | .caption =>
@@ -511,6 +566,7 @@ def htmlStart (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB) : Res :=
     else .done (bodyStart false n as sc b)
   | .colgroup =>
     if isIn n ["col"] then .done (b.leaf false (voidEl n as))
+    else if isIn n ["template"] then .done (bodyStart false n as sc b)
     else if isH "colgroup" b.cur && !b.opens.isEmpty then .again b.pop else .done b
   | .tbody =>
     let up := b.popUp (oneOf ["tbody", "tfoot", "thead", "template"])
@@ -525,8 +581,16 @@ def htmlStart (n : Str) (as : List (Str × Str)) (sc : Bool) (b : TB) : Res :=
     else if isIn n ["caption", "col", "colgroup", "tbody", "tfoot", "thead", "tr"] then
       if scan (isH "tr") endsT b.opens then .again up.pop else .done b
     else tableStart n as sc b
+  | .tmpl =>
+    let set := fun (m : Mode) => Res.again { b with tms := m :: b.tms.tail }
+    if isIn n ["base", "basefont", "bgsound", "link", "meta", "noframes", "script", "style", "template", "title"] then .done (bodyStart false n as sc b)
+    else if isIn n ["caption", "colgroup", "tbody", "tfoot", "thead"] then set .table
+    else if isIn n ["col"] then set .colgroup
+    else if isIn n ["tr"] then set .tbody
+    else if isIn n ["td", "th"] then set .row
+    else set .body
   | .select | .selectT =>
-    if modeOf b.keys = .selectT && isIn n ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] then .again (b.popTo (isH "select"))
+    if b.mode = .selectT && isIn n ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] then .again (b.popTo (isH "select"))
     else if isIn n ["option"] then .done ((if isH "option" b.cur then b.pop else b).push false .html n as)
     else if isIn n ["optgroup"] then
       let b := if isH "option" b.cur then b.pop else b
@@ -571,6 +635,20 @@ def start (n : Str) (as : List (Str × Str)) (sc : Bool) : Nat → TB → TB
 def isTextOnly (k : Key) : Bool :=
   decide (k.1 = .html) && (match clsOf k.2 with | .raw | .iframe | .xmp | .title | .textarea => true | _ => false)
 
+/-- The end tag of a `template` element. -/
+def TB.endTmpl (b : TB) : TB :=
+  if b.inTmpl then
+    let b := b.popUp fun k => !oneOf ["caption", "colgroup", "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc", "tbody", "td",
+      "tfoot", "th", "thead", "tr"] k
+    let b := b.popTo (isH "template")
+    { b with afl := clearMark b.afl, tms := b.tms.tail }
+  else b
+
+/-- The element with the number `i` is in scope. -/
+def idScope (i : Nat) : List Fr → Bool
+  | [] => false
+  | f :: fs => f.id = i || (!ends f.key && idScope i fs)
+
 /-- An end tag in the insertion mode "in body"; `fo` as in `TB.push`. -/
 def bodyEnd (fo : Bool) (n : Str) (b : TB) : TB :=
   match clsOf n with
@@ -579,8 +657,13 @@ def bodyEnd (fo : Bool) (n : Str) (b : TB) : TB :=
       if scan (isH "p") endsB b.opens then b.shut n else b.leaf fo (voidEl n [])
     else if scan (fun k => k.1 = .html && k.2 = n) ends b.opens then b.shut n else b
   | .form =>
-    let b' := { b with form := none }
-    if b.form.isSome && scan (isH "form") ends b.opens then b'.shut n else b'
+    if b.inTmpl then (if scan (isH "form") ends b.opens then b.shut n else b)
+    else match b.form with
+      | none => b
+      | some i =>
+        let b' := { b with form := none }
+        if idScope i b.stk.dropLast then let c := b'.implied []; { c with stk := removeFr i c.stk } else b'
+  | .tmpl => b.endTmpl
   | .li => if scan (isH "li") endsL b.opens then b.shut n else b
   | .dd => if scan (fun k => k.1 = .html && k.2 = n) ends b.opens then b.shut n else b
   | .heading => if scan (oneOf headings) ends b.opens then (b.implied []).popTo (oneOf headings) else b
@@ -599,7 +682,7 @@ def tableEnd (n : Str) (b : TB) : TB :=
 
 /-- An end tag that is processed as HTML content. -/
 def htmlEnd (n : Str) (b : TB) : Res :=
-  match modeOf b.keys with
+  match b.mode with
   | .body => .done (bodyEnd false n b)
   | .table => .done (tableEnd n b)
   | .caption =>
@@ -620,6 +703,7 @@ def htmlEnd (n : Str) (b : TB) : Res :=
   | .colgroup =>
     if isIn n ["colgroup"] then .done (if isH "colgroup" b.cur then b.pop else b)
     else if isIn n ["col"] then .done b
+    else if isIn n ["template"] then .done b.endTmpl
     else if isH "colgroup" b.cur && !b.opens.isEmpty then .again b.pop else .done b
   | .tbody =>
     let up := b.popUp (oneOf ["tbody", "tfoot", "thead", "template"])
@@ -636,14 +720,16 @@ def htmlEnd (n : Str) (b : TB) : Res :=
     else if isIn n ["tbody", "tfoot", "thead"] then
       if scan (fun k => k.1 = .html && k.2 = n) endsT b.opens && scan (isH "tr") endsT b.opens then .again up.pop else .done b
     else .done (tableEnd n b)
+  | .tmpl => .done (if isIn n ["template"] then b.endTmpl else b)
   | .select | .selectT =>
-    if modeOf b.keys = .selectT && isIn n ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] then
+    if b.mode = .selectT && isIn n ["caption", "table", "tbody", "tfoot", "thead", "tr", "td", "th"] then
       if scan (fun k => k.1 = .html && k.2 = n) endsT b.opens then .again (b.popTo (isH "select")) else .done b
     else if isIn n ["option"] then .done (if isH "option" b.cur then b.pop else b)
     else if isIn n ["optgroup"] then
       let b := if isH "option" b.cur && (b.opens.tail.head?.map (isH "optgroup")).getD false then b.pop else b
       .done (if isH "optgroup" b.cur then b.pop else b)
     else if isIn n ["select"] then .done (if scan (isH "select") endsS b.opens then b.popTo (isH "select") else b)
+    else if isIn n ["template"] then .done b.endTmpl
     else .done b
 
 /-- How many elements of foreign content an end tag closes, or none if HTML rules apply. -/
@@ -667,18 +753,26 @@ def finish (n : Str) : Nat → TB → TB
 
 /-! ## Characters and comments -/
 
+/-- A character in the mode `m`, with the rules of "in body". -/
+def textIn (m : Mode) (c : Char) (b : TB) : TB :=
+  let fo := m = .table || m = .tbody || m = .row
+  let b := b.recon fo
+  { b with stk := if fo && tabular b.cur then foster (addCh c) b.stk else addCh c b.stk }
+
 /-- A character that is no text of a table. -/
 def putChar (c : Char) (b : TB) : TB :=
   if isTextOnly b.cur then { b with stk := addCh c b.stk }
   else if !asHtml b.cur b.curAttrs none then { b with stk := addCh (if c = '\x00' then replacementChar else c) b.stk }
   else if c = '\x00' then b
-  else match modeOf b.keys with
+  else match b.mode with
     | .select | .selectT => { b with stk := addCh c b.stk }
-    | .colgroup => if isWS c || b.opens.isEmpty then { b with stk := addCh c b.stk } else let b := b.pop; { b with pend := b.pend ++ [c] }
-    | m =>
-      let fo := m = .table || m = .tbody || m = .row
-      let b := b.recon fo
-      { b with stk := if fo && tabular b.cur then foster (addCh c) b.stk else addCh c b.stk }
+    | .colgroup =>
+      if isWS c then { b with stk := addCh c b.stk }
+      else if isH "colgroup" b.cur && !b.opens.isEmpty then
+        let b := b.pop
+        if tabular b.cur && !b.opens.isEmpty then { b with pend := b.pend ++ [c] } else textIn b.mode c b
+      else b
+    | m => textIn m c b
 
 /-- The characters that waited: white space stays in the table, other text goes before it with the white space
     (https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intabletext). -/
@@ -690,7 +784,7 @@ def TB.flush (b : TB) : TB :=
 
 /-- A character. In a table it waits for the next token. -/
 def char (c : Char) (b : TB) : TB :=
-  if tabular b.cur && !(modeOf b.keys = .select) && !(modeOf b.keys = .selectT) then (if c = '\x00' then b else { b with pend := b.pend ++ [c] })
+  if tabular b.cur && !b.opens.isEmpty && !(b.mode = .select) && !(b.mode = .selectT) then (if c = '\x00' then b else { b with pend := b.pend ++ [c] })
   else putChar c b
 
 /-- One token. A token is processed at most once for each open element, and twice more. -/
@@ -702,8 +796,31 @@ def feedT (b : TB) : Token → TB
 
 /-! ## The tokenizer -/
 
-/-- The states of the tokenizer: those of `St`; `lf`: data, but a line feed at once is ignored; and those of RCDATA, the content of
-    `textarea` (whose first line feed is ignored) and `title`. -/
+/-- The states of the content of a `script` element after `<!--`
+    (https://html.spec.whatwg.org/multipage/parsing.html#script-data-escape-start-state). -/
+inductive Scr where
+  /-- escape start (0) and escape start dash (1) -/
+  | start (k : Nat)
+  /-- escaped, after 0, 1 or 2 hyphens -/
+  | esc (k : Nat)
+  /-- escaped, after `<`; `two`: double escaped -/
+  | lt (two : Bool)
+  /-- the end tag of the element in escaped content -/
+  | close (buf : Str)
+  /-- double escape start (`two = false`) or end, with the name so far -/
+  | name (two : Bool) (buf : Str)
+  /-- double escaped, after 0, 1 or 2 hyphens -/
+  | two (k : Nat)
+deriving DecidableEq
+
+/-- Where the text of a character reference goes: to a state of `St`, or to the RCDATA element `n`. -/
+inductive Back where
+  | ret (r : Ret)
+  | rc (n : Str)
+deriving DecidableEq
+
+/-- The states of the tokenizer: those of `St`; `lf`: data, but a line feed at once is ignored; those of RCDATA, the content of
+    `textarea` (whose first line feed is ignored) and `title`; and those of the standard that `St` does not have. -/
 inductive Lx where
   | st (s : St)
   | lf
@@ -712,19 +829,133 @@ inductive Lx where
   | rcLt (n : Str)
   | rcEnd (n buf : Str)
   | rcRef (n buf : Str)
+  /-- a character reference that is not one of `refs` -/
+  | ref (b : Back) (buf : Str)
+  /-- after `<!`, a part of `doctype` -/
+  | decl (buf : Str)
+  /-- after `<!`, a part of `[CDATA[` -/
+  | decl2 (buf : Str)
+  /-- a DOCTYPE, which is ignored in a fragment -/
+  | doctype
+  /-- a CDATA section, after 0, 1 or 2 closing brackets -/
+  | cdata (k : Nat)
+  /-- a comment after `--!` -/
+  | comBang (d : Str)
+  | plain
+  | scr (s : Scr)
 deriving DecidableEq
 
 /-- Characters as tokens. -/
 def chars (s : Str) : List Token := s.map .char
+
+/-- U+0000 as the standard replaces it. -/
+def noZero (c : Char) : Char := if c = '\x00' then replacementChar else c
 
 /-- The RCDATA state (https://html.spec.whatwg.org/multipage/parsing.html#rcdata-state). -/
 def rcStep (n : Str) (c : Char) : Lx × List Token :=
   if c = '&' then (.rcRef n [], []) else if c = '<' then (.rcLt n, [])
   else if c = '\x00' then (.rc n, [.char replacementChar]) else (.rc n, [.char c])
 
-/-- One step of the tokenizer. -/
-def lex : Lx → Char → Lx × List Token
-  | .st s, c => let r := step s c; (.st r.1, r.2)
+/-- A step of `St` as one of the tokenizer. -/
+def ofSt (r : St × List Token) : Lx × List Token := (.st r.1, r.2)
+
+/-- More text before a step. -/
+def withText (s : Str) (r : Lx × List Token) : Lx × List Token := (r.1, chars s ++ r.2)
+
+/-- A character reference: another character of it, or its end. -/
+def refStep (b : Back) (buf : Str) (c : Char) : Lx × List Token :=
+  if goesOn buf c then (.ref b (buf ++ [c]), [])
+  else match b with
+    | .ret r =>
+      let attr := match r with | .data => false | .attr .. => true
+      if c = ';' && !buf.isEmpty then let x := r.flush (refOut attr (buf ++ [c]) none); (.st x.1.toSt, x.2)
+      else let x := r.flush (refOut attr buf (some c)); let y := x.1.step c; (.st y.1, x.2 ++ y.2)
+    | .rc n =>
+      if c = ';' && !buf.isEmpty then (.rc n, chars (refOut false (buf ++ [c]) none))
+      else withText (refOut false buf (some c)) (rcStep n c)
+
+/-- `buf` is a part of the start of `s`. -/
+def partOf (buf : Str) (s : String) : Bool := buf.isPrefixOf s.toList
+
+/-- A character after `<!` that starts no comment. `fo`: the current node is not an HTML element. -/
+def declStep (fo : Bool) (buf : Str) (c : Char) : Lx × List Token :=
+  let b := buf ++ [c]
+  if lowerS b = "doctype".toList then (.doctype, [])
+  else if partOf (lowerS b) "doctype" then (.decl b, [])
+  else if b = "[CDATA[".toList && fo then (.cdata 0, [])
+  else if partOf b "[CDATA[" && b.length < 7 then (.decl2 b, [])
+  else if c = '>' then (.st .data, [.comment buf]) else (.st (.bogus (buf ++ [noZero c])), [])
+
+/-- The end tag of the raw text element `n` whose name has just been read, before `c`, if `c` ends the name. -/
+def rawClose (n : Str) (c : Char) : Option (Lx × List Token) :=
+  if isWS c then some (.st (.beforeAttrName ⟨true, n, [], none⟩), [])
+  else if c = '/' then some (.st (.selfClosing ⟨true, n, [], none⟩), [])
+  else if c = '>' then some (.st .data, [.endTag n]) else none
+
+/-- The name of `script` elements. -/
+def scriptS : Str := "script".toList
+
+/-- The script data escaped states. -/
+def escStep (k : Nat) (c : Char) : Lx × List Token :=
+  if c = '-' then (.scr (.esc (min 2 (k + 1))), [.char c])
+  else if c = '<' then (.scr (.lt false), [])
+  else if c = '>' && k = 2 then (.st (.raw scriptS), [.char c])
+  else (.scr (.esc 0), [.char (noZero c)])
+
+/-- The script data double escaped states. -/
+def twoStep (k : Nat) (c : Char) : Lx × List Token :=
+  if c = '-' then (.scr (.two (min 2 (k + 1))), [.char c])
+  else if c = '<' then (.scr (.lt true), [.char c])
+  else if c = '>' && k = 2 then (.st (.raw scriptS), [.char c])
+  else (.scr (.two 0), [.char (noZero c)])
+
+/-- The states of `Scr`. -/
+def scrStep (s : Scr) (c : Char) : Lx × List Token :=
+  match s with
+  | .start k =>
+    if c = '-' then (if k = 0 then .scr (.start 1) else .scr (.esc 2), [.char c]) else ofSt (stepRaw scriptS c)
+  | .esc k => escStep k c
+  | .lt false =>
+    if c = '/' then (.scr (.close []), [])
+    else if c.isAlpha then (.scr (.name false [lowerC c]), chars ['<', c])
+    else withText ['<'] (escStep 0 c)
+  | .close buf =>
+    if c.isAlpha then (.scr (.close (buf ++ [c])), [])
+    else match if lowerS buf = scriptS then rawClose scriptS c else none with
+      | some r => r
+      | none => withText ('<' :: '/' :: buf) (escStep 0 c)
+  | .name two buf =>
+    if isWS c || c = '/' || c = '>' then
+      (.scr (if (buf = scriptS) = (two = false) then .two 0 else .esc 0), [.char c])
+    else if c.isAlpha then (.scr (.name two (buf ++ [lowerC c])), [.char c])
+    else if two then twoStep 0 c else escStep 0 c
+  | .two k => twoStep k c
+  | .lt true => if c = '/' then (.scr (.name true []), [.char c]) else twoStep 0 c
+
+/-- The states of `St` in which the standard does something else than `step`. -/
+def leaves : St → Char → Bool
+  | .charRef buf _, c =>
+    (!buf.isEmpty || goesOn [] c) && (refs.lookup (buf ++ [c])).isNone && !refs.any (fun p => (buf ++ [c]).isPrefixOf p.1)
+  | .markup buf, c => c = '\x00' || (buf.isEmpty && (c = 'd' || c = 'D' || c = '['))
+  | .bogus _, c | .endTagOpen, c | .beforeAttrName _, c | .afterAttrName _, c | .afterAttrValueQuoted _, c | .selfClosing _, c => c = '\x00'
+  | .commentEnd _, c => c = '!'
+  | .rawLt n, c => c = '!' && n = scriptS
+  | .rawEnd n buf, c => (isWS c || c = '/') && decide (lowerS buf = n)
+  | _, _ => false
+
+/-- What the standard does there. -/
+def unusual (fo : Bool) (s : St) (c : Char) : Lx × List Token :=
+  match s with
+  | .charRef buf r => refStep (.ret r) buf c
+  | .markup buf => if buf.isEmpty then declStep fo [] c else ofSt (step s (noZero c))
+  | .commentEnd d => (.comBang d, [])
+  | .rawLt _ => (.scr (.start 0), chars ['<', '!'])
+  | .rawEnd n _ => (rawClose n c).getD (ofSt (step s c))
+  | s => ofSt (step s (noZero c))
+
+/-- **One step of the tokenizer**; `fo`: the current node is not an HTML element, so that a CDATA section can start. -/
+def lex (fo : Bool) : Lx → Char → Lx × List Token
+  | .st s, c => if leaves s c then unusual fo s c else let r := step s c; (.st r.1, r.2)
   | .lf, c => if c = '\n' then (.st .data, []) else let r := step .data c; (.st r.1, r.2)
   | .rcLf n, c => if c = '\n' then (.rc n, []) else rcStep n c
   | .rc n, c => rcStep n c
@@ -732,20 +963,39 @@ def lex : Lx → Char → Lx × List Token
   | .rcEnd n buf, c =>
     if c.isAlpha then (.rcEnd n (buf ++ [c]), [])
     else if c = '>' ∧ lowerS buf = n then (.st .data, [.endTag n])
-    else let r := rcStep n c; (r.1, chars ('<' :: '/' :: buf) ++ r.2)
+    else match if lowerS buf = n then rawClose n c else none with
+      | some r => r
+      | none => let r := rcStep n c; (r.1, chars ('<' :: '/' :: buf) ++ r.2)
   | .rcRef n buf, c =>
     match refs.lookup (buf ++ [c]) with
     | some ch => (.rc n, [.char ch])
     | none =>
-      if refs.any (fun p => (buf ++ [c]).isPrefixOf p.1) then (.rcRef n (buf ++ [c]), [])
-      else let r := rcStep n c; (r.1, chars ('&' :: buf) ++ r.2)
+      if refs.any (fun p => (buf ++ [c]).isPrefixOf p.1) then (.rcRef n (buf ++ [c]), []) else refStep (.rc n) buf c
+  | .ref b buf, c => refStep b buf c
+  | .decl buf, c | .decl2 buf, c => declStep fo buf c
+  | .doctype, c => if c = '>' then (.st .data, []) else (.doctype, [])
+  | .cdata k, c =>
+    if c = ']' then (if k = 2 then (.cdata 2, [.char c]) else (.cdata (k + 1), []))
+    else if c = '>' && k = 2 then (.st .data, []) else (.cdata 0, chars (List.replicate k ']' ++ [c]))
+  | .comBang d, c =>
+    if c = '>' then (.st .data, [.comment d])
+    else if c = '-' then (.st (.commentEndDash (d ++ ['-', '-', '!'])), [])
+    else ofSt (stepComment (d ++ ['-', '-', '!']) c)
+  | .plain, c => (.plain, [.char (noZero c)])
+  | .scr s, c => scrStep s c
 
 /-- What the end of the input gives. -/
 def lexEnd : Lx → List Token
-  | .st s => eof s
   | .rcLt _ => [.char '<']
   | .rcEnd _ buf => chars ('<' :: '/' :: buf)
-  | .rcRef _ buf => chars ('&' :: buf)
+  | .rcRef _ buf | .ref (.rc _) buf => chars (refOut false buf none)
+  | .st (.charRef buf .data) | .ref (.ret .data) buf => chars (refOut false buf none)
+  | .decl d | .decl2 d => [.comment d]
+  | .comBang d => [.comment d]
+  | .cdata k => chars (List.replicate k ']')
+  | .scr (.lt _) => [.char '<']
+  | .scr (.close buf) => chars ('<' :: '/' :: buf)
+  | .st s => eof s
   | _ => []
 
 /-- How the tokenizer goes on after a start tag, by the element that is the current node then. -/
@@ -756,6 +1006,7 @@ def lexAfter (n : Str) (k : Key) : Lx :=
     | .textarea => .rcLf n
     | .title => .rc n
     | .raw | .iframe | .xmp => .st (.raw n)
+    | .plain => .plain
     | _ => .st .data
   else .st .data
 
@@ -772,7 +1023,7 @@ def PS.after (l : Lx) (ts : List Token) (b : TB) : Lx :=
 
 /-- One code point. -/
 def pstep (p : PS) (c : Char) : PS :=
-  let r := lex p.lx c
+  let r := lex (decide (p.tb.cur.1 ≠ .html)) p.lx c
   let b := r.2.foldl feedT p.tb
   ⟨PS.after r.1 r.2 b, b⟩
 
@@ -789,7 +1040,7 @@ def closeStk (s : List Fr) : List (DNode Unit) :=
 def PS.close (p : PS) : List (DNode Unit) := closeStk ((lexEnd p.lx).foldl feedT p.tb).flush.stk
 
 /-- The state before the content of the context element `k`. -/
-def init (k : Key) : TB := { stk := [⟨0, k.1, k.2, [], [], false⟩], next := 1 }
+def init (k : Key) : TB := { stk := [⟨0, k.1, k.2, [], [], false, [], []⟩], next := 1, tms := if isH "template" k then [.tmpl] else [] }
 
 /-- **The HTML parser for a fragment** in the context element `k` (https://html.spec.whatwg.org/multipage/parsing.html#parsing-html-fragments). -/
 def parseIn (k : Key) (s : Str) : List (DNode Unit) := (go ⟨.st .data, init k⟩ (normNL s)).close

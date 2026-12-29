@@ -22,6 +22,18 @@ namespace SvelteSSR.Pkg00Front27.Cmd
 open Lean SvelteSSR SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front11.Cmd SvelteSSR.Pkg00Front19 SvelteSSR.Pkg00Front19.Cmd SvelteSSR.Pkg00Front23
 open SvelteSSR.Pkg00Front25.Cmd
 
+deriving instance FromJson for Fx
+deriving instance FromJson for StmtZ
+
+/-- The JSON form of a statement, with its constructor. -/
+@[instance_reducible] def stmtJ : FromJson StmtZ := inferInstance
+
+/-- A statement of a script: one of package 00-front-11 is written without the constructor `old`. -/
+instance : FromJson StmtZ where
+  fromJson? j := match fromJson? (α := Stmt) j with
+    | .ok s => .ok (.old s)
+    | .error _ => stmtJ.fromJson? j
+
 deriving instance FromJson for Yz
 
 /-- The field `fuel` can be left out. -/

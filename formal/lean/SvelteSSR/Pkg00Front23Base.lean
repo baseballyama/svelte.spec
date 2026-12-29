@@ -12,7 +12,7 @@
     parser makes of it (`htmlNodes`);
   * `dispatch` says which handlers an event calls, and in what order.
 -/
-import SvelteSSR.RoundTrip
+import SvelteSSR.Pkg00Front28Parse
 import SvelteRender.Pkg14ElementDirectives03
 import SvelteRender.Pkg12Events02
 import SvelteSSR.Pkg14ElementDirectives10Css
@@ -44,11 +44,16 @@ def special (n : Str) : Bool := n = headTag.toList || (globalTags.map String.toL
 
 /-! ## The nodes of an HTML tag -/
 
+/-- The container of an `{@html}` tag that is not sole (steps 2.g and 2.h of sec-renderhtmltag): a `template`, `svg` or `math` element. -/
+def container : Ns → Pkg00Front28.Key
+  | .html => (.html, "template".toList)
+  | .svg => (.svg, "svg".toList)
+  | .mathml => (.mathml, "math".toList)
+
 /-- The nodes that `{@html}` inserts for the String `v` in a fragment of the namespace `ns` (sec-renderhtmltag, html-tag.insert,
-    html-tag.namespace): the parser reads it as the content of an element of the namespace. An element that ends foreign content, such as `p`,
-    is an HTML element among the others (sec-html-tag-foreign-content). -/
-def htmlNodes (ns : Ns) (v : Str) : List (DNode Unit) :=
-  closeAll (feed ⟨[⟨ns, [], [], []⟩], false⟩ (run .data (normNL v))).stack
+    html-tag.namespace): the HTML parser reads it as the content of the container. An element that ends foreign content, such as `p`,
+    is an HTML element among the others (sec-html-tag-foreign-content). For a sole tag see `Pkg00Front28.htmlFine`. -/
+def htmlNodes (ns : Ns) (v : Str) : List (DNode Unit) := Pkg00Front28.parseIn (container ns) v
 
 /-- The server output of an `{@html}` tag: its value, verbatim (html-tag.server), after a character that stands for the
     namespace. -/

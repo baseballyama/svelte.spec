@@ -80,8 +80,10 @@ import SvelteReactivity.Pkg07Reactivity12Command
 import SvelteReactivity.Pkg07Reactivity13Command
 import SvelteReactivity.Pkg07Reactivity14Command
 import SvelteReactivity.Pkg04State10Command
+import SvelteReactivity.Pkg00Front30Command
 import SvelteSSR.Pkg06Props10Command
 import SvelteSSR.Pkg00Front28Command
+import SvelteSSR.Pkg00Front31Command
 import SvelteReactivity.Pkg04State11Command
 import SvelteReactivity.Pkg04State13Command
 import SvelteReactivity.Pkg10TemplateTags14Command
@@ -144,6 +146,7 @@ def commands : List Command :=
     SvelteSSR.Pkg02Markup12.Cmd.commands ++
     SvelteRender.Pkg02Markup13.Cmd.commands ++
     SvelteReactivity.Pkg04State10.Cmd.commands ++
+    SvelteReactivity.Pkg00Front30.Cmd.commands ++
     SvelteReactivity.Pkg04State11.Cmd.commands ++
     SvelteReactivity.Pkg04State13.Cmd.commands ++
     SvelteReactivity.Pkg10TemplateTags14.Cmd.commands ++
@@ -205,7 +208,7 @@ def commands : List Command :=
       SvelteSSR.Pkg05DerivedEffects09.Cmd.ssrDeriveds, SvelteSSR.Pkg08Async09.Cmd.command,
       SvelteSSR.Pkg09ControlFlow08.Cmd.ssrBlocks, SvelteSSR.Pkg12Events07.Cmd.eventsServer,
       SvelteSSR.Pkg16SpecialElements07.Cmd.headHydrate, SvelteSSR.Pkg19CustomElements08.Cmd.instances,
-      SvelteSSR.Pkg08Async10.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.coreCommand, SvelteSSR.Pkg00Front19.Cmd.command, SvelteSSR.Pkg00Front22.Cmd.command, SvelteSSR.Pkg00Front23.Cmd.command, SvelteSSR.Pkg00Front24.Cmd.command, SvelteSSR.Pkg00Front25.Cmd.command, SvelteSSR.Pkg00Front26.Cmd.command, SvelteSSR.Pkg00Front27.Cmd.command, SvelteSSR.Pkg00Front28.Cmd.command,
+      SvelteSSR.Pkg08Async10.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.coreCommand, SvelteSSR.Pkg00Front19.Cmd.command, SvelteSSR.Pkg00Front22.Cmd.command, SvelteSSR.Pkg00Front23.Cmd.command, SvelteSSR.Pkg00Front24.Cmd.command, SvelteSSR.Pkg00Front25.Cmd.command, SvelteSSR.Pkg00Front26.Cmd.command, SvelteSSR.Pkg00Front27.Cmd.command, SvelteSSR.Pkg00Front28.Cmd.command, SvelteSSR.Pkg00Front31.Cmd.joined, SvelteSSR.Pkg00Front31.Cmd.hydrated,
       SvelteSSR.Pkg04State12.Cmd.command, SvelteSSR.Pkg07Reactivity10.Cmd.command, SvelteSSR.Pkg10TemplateTags10.Cmd.command,
       SvelteSSR.Pkg10TemplateTags13.Cmd.command,
       SvelteSSR.Pkg14ElementDirectives10.Cmd.serverCommand, SvelteSSR.Pkg14ElementDirectives10.Cmd.hydrateCommand,

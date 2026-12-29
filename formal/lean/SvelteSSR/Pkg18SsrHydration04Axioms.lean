@@ -558,3 +558,9 @@ import SvelteSSR.Pkg18SsrHydration04Examples
 
 /-- info: 'SvelteSSR.Pkg18SsrHydration04.Ex.waiting_good' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg18SsrHydration04.Ex.waiting_good
+
+/-- info: 'SvelteSSR.Pkg18SsrHydration04.gone_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg18SsrHydration04.gone_step
+
+/-- info: 'SvelteSSR.Pkg18SsrHydration04.attempt_destroyed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteSSR.Pkg18SsrHydration04.attempt_destroyed

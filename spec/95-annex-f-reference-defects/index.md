@@ -5384,6 +5384,31 @@ Minimal reproduction (test `10-template-tags/html-tag-hydrate-client-only`):
 - Evidence: sveltejs/svelte#12979 handles only matching empty values.
 - Upstream: sveltejs/svelte#19264 (open issue) and sveltejs/svelte#19266 (open pull request).
 
+#### An html tag whose value contains an empty comment does not hydrate {#sec-annex-f-html-hydrate-empty-comment}
+
+Violates [[ref:html-tag.hydrate.adopt]], [[ref:api.hydrate.adopt]]. When the value of an `{@html}` tag contains an empty comment at its top level, hydration over the server output for the same value emits `hydration_mismatch` and mounts the component anew. With `recover: false`, `hydrate` throws `hydration_failed`.
+
+Minimal reproduction (test `10-template-tags/html-tag-hydrate-empty-comment`; the prop `s` is `<b>a</b><!----><i>b</i>` on both sides):
+
+```svelte
+<script>
+	let { s } = $props();
+	let value = $state(s);
+	export const server = [...(globalThis.document?.querySelectorAll('main *') ?? [])];
+	export function change() {
+		value = '<u>new</u>';
+	}
+</script>
+
+<div>{@html value}.</div>
+```
+
+The same happens when the tag is the only child of the element (test `10-template-tags/html-tag-hydrate-empty-comment-sole`).
+
+- Expected failures: `10-template-tags/html-tag-hydrate-empty-comment [hydrate]`, `10-template-tags/html-tag-hydrate-empty-comment-sole [hydrate]`.
+- Evidence: `html` (`dom/blocks/html.js`, since sveltejs/svelte#12335) takes the first comment without data after the start as the end of the tag, and the server writes the value as it is between its markers (`server/blocks/html.js`). An implementation must be able to hydrate its own server output ([[ref:sec-hydration-markers]]). Such strings are not only written by hand: the `body` of a `render` result that contains an `{@html}` tag has empty comments. In a copy of 5.59.2 with another text in the end marker, both tests pass. Found by the Lean model of package 00-front-31.
+- Upstream: no issue found. The tests fail in the same way on main at commit 3e8a77309 (svelte 5.63.0), whose change of the same function (sveltejs/svelte#19266) is about empty values ([[ref:sec-annex-f-html-hydrate]]).
+
 #### Effects created by `setup` during the first render belong to the component {#sec-annex-f-raw-snippet-effect}
 
 Violates [[ref:snippet.raw.setup]]. When `setup` of a snippet created with `createRawSnippet` creates an effect while the component is first rendered and the render tag is inside a block, the effect is deferred to the end of the component's initialization and then created as an effect of the component instead of the rendered snippet, so it keeps running after the snippet is destroyed. Rendered after mount, the same snippet's effect is destroyed with it.
@@ -7755,6 +7780,38 @@ After hydration the target shows `failed: oops`, and `document.head` still conta
 - Expected failures: `16-special-elements/boundary-hydrate-error-before-head [hydrate]`, `16-special-elements/boundary-hydrate-error-before-sibling-head [hydrate]`, `16-special-elements/boundary-hydrate-error-in-head [hydrate]`, `16-special-elements/boundary-hydrate-error-head-reset [hydrate]`.
 - Evidence: `#handle_error` (`dom/blocks/boundary.js`) removes the server-rendered nodes of the boundary from the body, also those that no component has claimed yet (`skip_nodes`; since sveltejs/svelte#14211), but not those in `document.head`. `head` (`dom/blocks/svelte-head.js`) claims its nodes only when it runs, and the effect of a `svelte:head` whose creation throws does not know its last node, so its destruction removes nothing. When the content throws after its `svelte:head` was hydrated, the nodes are removed. On the server, the head content of content that fails is discarded ([[ref:svelte-boundary.server.failed-head]]). Found by the random search of package 00-front-27.
 - Upstream: no issue found. The tests fail in the same way on main at commit 3e8a77309 (svelte 5.63.0).
+
+#### A boundary cannot handle an exception during hydration after a component in an element {#sec-annex-f-boundary-hydrate-nested-component}
+
+Violates [[ref:svelte-boundary.catch.render]], [[ref:api.hydrate.adopt]]. When the content of a boundary throws while it is hydrated, and a component or a snippet directly inside an element of the content was hydrated before, the boundary does not handle the exception. Its handling throws a `TypeError`, hydration fails, and `hydrate` mounts the whole component anew, or throws `hydration_failed` with `recover: false`. After `mount`, the boundary handles the same exception.
+
+Minimal reproduction (test `16-special-elements/boundary-hydrate-error-after-nested-component`; `A.svelte` contains only the text `a`):
+
+```svelte
+<script>
+	import A from './A.svelte';
+	export const server = globalThis.document?.querySelector('main p');
+	console.log('script');
+	function boom() {
+		throw new Error('oops');
+	}
+</script>
+
+<p>x</p>
+<!-- $effect.tracking() is false during server rendering and true in a template effect on the client -->
+<svelte:boundary>
+	<div><A /></div>
+	<span>{$effect.tracking() ? boom() : 'server'}</span>
+	{#snippet failed(error)}<i>failed: {error.message}</i>{/snippet}
+</svelte:boundary>
+<p>after</p>
+```
+
+After hydration `script` is logged twice, and the first `p` element is a new one. The DOM itself is that of a mount, so a comparison of the HTML does not show the defect. The same happens in a boundary inside another boundary (test `16-special-elements/boundary-hydrate-error-after-nested-component-inner`) and with a snippet in place of the component (test `16-special-elements/boundary-hydrate-error-after-nested-snippet`). With a component that is not inside an element, an empty element, or a component inside an `{#if}` or `{#each}` block in the element, the boundary handles the exception.
+
+- Expected failures: `16-special-elements/boundary-hydrate-error-after-nested-component [hydrate]`, `16-special-elements/boundary-hydrate-error-after-nested-component-inner [hydrate]`, `16-special-elements/boundary-hydrate-error-after-nested-snippet [hydrate]`.
+- Evidence: `append` (`dom/template.js`) records the current hydration node as the last node of the active effect. For a component in an element, that effect is the branch of the boundary and the node is inside the element; only the `append` of the content itself corrects this, and the exception prevents it. When the branch is destroyed (`create_effect`, `reactivity/effects.js`), `remove_effect_dom` does not meet that node among the siblings, so it removes all siblings that follow the first node, with the end marker of the boundary. `skip_nodes`, which is to remove the server-rendered nodes of the boundary (since sveltejs/svelte#14211), then finds no end marker. In a copy of 5.59.2 in which the destruction of a failed content (in `create_effect` and `#handle_error`) leaves the nodes to `skip_nodes` during hydration, the three tests pass, and no other test of hydration, boundaries and `{@html}` changes. Found by the Lean model of package 00-front-29.
+- Upstream: no issue found. The tests fail in the same way on main at commit 3e8a77309 (svelte 5.63.0). sveltejs/svelte#19021 corrected a different case ([[ref:sec-annex-f-boundary-hydrate-mismatch]]).
 
 ### Styling {#sec-annex-f-chapter-17-styling}
 

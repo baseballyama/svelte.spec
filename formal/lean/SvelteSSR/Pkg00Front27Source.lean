@@ -13,7 +13,7 @@ namespace SvelteSSR.Pkg00Front27
 
 open SvelteSSR SvelteRender SvelteSSR.Pkg00Front11 SvelteSSR.Pkg00Front19 SvelteSSR.Pkg00Front22 SvelteSSR.Pkg00Front23
 open SvelteSSR.Pkg00Front25 (Evt sub HA encL El Key Station Fields stations fieldsOf passiveTypes)
-open SvelteSSR.Pkg00Front26 (W WOk Halt guardL thrown er vl lowAct lowFn Rho)
+open SvelteSSR.Pkg00Front26 (W WOk Halt Bnd guardL thrown er vl lowAct lowFn Rho)
 
 set_option autoImplicit false
 
@@ -33,9 +33,31 @@ section
 variable (env : Env) (r : Rho) (F : Bool → Nat → Val) (pas : Bool)
 
 /-- What the expression `e` throws, if it does (`throws_ok`), and the machine after it was evaluated so far. -/
-def grd (e : Exp) (q : Evt) (w : W) : W × Option Val := match er r e with
+def probe (e : Exp) (q : Evt) (w : W) : W × Option Val := match er r e with
   | none => (w, none)
   | some g => let c := sub (F q.prevented) (g.close env); (look c w, thrown (Pkg00Front22.run c w.S).2.1.v)
+
+/-- The boundary `b` takes the exception `v` of a derived, and the function goes on; an exception of the teardown functions that run then, which leaves everything, is one of the function. -/
+def heldZ (b : Bnd) (v : Val) (q : Evt) (w : W) : ResZ :=
+  let a := hold b v w
+  match a.1.halt with
+  | some (.threw v) => ⟨{ a.1 with halt := none }, q, a.2, some v⟩
+  | _ => ⟨a.1, q, a.2, none⟩
+
+/-- **The evaluation of `e`** as far as its exceptions: it throws nothing; or the boundary around the owner of the derived that threw takes the exception, and the function goes on
+    (step 4 of sec-handleerror, svelte-boundary.catch.update-outside-derived), or nothing does because the owner is destroyed (`orphan`); or the exception ends the function. -/
+def grd (e : Exp) (q : Evt) (w : W) : ResZ :=
+  let g := probe env r F e q w
+  match g.2 with
+  | none => ⟨g.1, q, [], none⟩
+  | some v => match heldBy g.1 v with
+    | some b => heldZ b v q g.1
+    | none => ⟨g.1, q, [], if g.1.orphan v then none else some (Pkg00Front26.plain v)⟩
+
+/-- `k` after `a`, if no exception ended `a` (and the machine is not at its bound). -/
+def ResZ.andThen (a : ResZ) (k : W → ResZ) : ResZ := match a.err, a.w.halt with
+  | none, none => let b := k a.w; { b with evs := a.evs ++ b.evs }
+  | _, _ => a
 
 /-- Its value, if it throws nothing, as an expression of the machine. -/
 def vlC (e : Exp) (q : Evt) : CE := sub (F q.prevented) ((vl r e).close env)
@@ -48,30 +70,27 @@ def setZ (s : Src) (c : CE) (q : Evt) (w : W) : ResZ :=
   | some (.threw v) => ⟨{ a.1 with halt := none }, q, a.2, some v⟩
   | _ => ⟨a.1, q, a.2, none⟩
 
+/-- `flushSync()`: an exception that leaves the flush is one of the function (sec-flushsync). -/
+def flushZ (q : Evt) (w : W) : ResZ :=
+  let a := alone syncH w
+  match a.1.halt with
+  | some (.threw v) => ⟨{ a.1 with halt := none }, q, a.2, some v⟩
+  | _ => ⟨a.1, q, a.2, none⟩
+
 mutual
 /-- **The meaning of a statement of a handler** on the machine: `HA.ex` of package 00-front-25 with exceptions of expressions and with `reset()`. -/
 def exZ : HA → Evt → W → ResZ
-  | .log l e, q, w =>
-    let g := grd env r F e q w
-    match g.2 with
-    | some v => ⟨g.1, q, [], some v⟩
-    | none => ⟨look (vlC env r F e q) g.1, q, [.log none l (Pkg00Front22.run (vlC env r F e q) g.1.S).2.1.v], none⟩
-  | .set x e, q, w =>
-    let g := grd env r F e q w
-    match g.2 with
-    | some v => ⟨g.1, q, [], some v⟩
-    | none => match env[(r[x]?.map (·.ix)).getD Pkg00Front26.awaitM]? with
-      | some (.get s) => setZ s (vlC env r F e q) q g.1
-      | _ => ⟨g.1, q, [], none⟩
+  | .log l e, q, w => (grd env r F e q w).andThen fun w => if l = syncL then flushZ q w else
+    ⟨look (vlC env r F e q) w, q, [.log none l (Pkg00Front22.run (vlC env r F e q) w.S).2.1.v], none⟩
+  | .set x e, q, w => (grd env r F e q w).andThen fun w => match env[(r[x]?.map (·.ix)).getD Pkg00Front26.awaitM]? with
+    | some (.get s) => setZ s (vlC env r F e q) q w
+    | _ => ⟨w, q, [], none⟩
   | .stop, q, w => ⟨w, { q with stop := true }, [], none⟩
   | .stopNow, q, w => ⟨w, { q with stop := true, now := true }, [], none⟩
   | .prevent, q, w => ⟨w, { q with prevented := q.prevented || !pas }, [], none⟩
   | .fail l, q, w => ⟨w, q, [], some (.num l)⟩
-  | .ite c a b, q, w =>
-    let g := grd env r F c q w
-    match g.2 with
-    | some v => ⟨g.1, q, [], some v⟩
-    | none => if (Pkg00Front22.run (vlC env r F c q) g.1.S).2.1.v.truthy then exZL a q (look (vlC env r F c q) g.1) else exZL b q (look (vlC env r F c q) g.1)
+  | .ite c a b, q, w => (grd env r F c q w).andThen fun w =>
+    if (Pkg00Front22.run (vlC env r F c q) w.S).2.1.v.truthy then exZL a q (look (vlC env r F c q) w) else exZL b q (look (vlC env r F c q) w)
 
 /-- The meaning of a function: its statements one after the other, until one throws (or the machine is at its bound). -/
 def exZL : List HA → Evt → W → ResZ
@@ -85,9 +104,9 @@ end
 end
 
 mutual
-/-- The labels of the logs are below those of the translation. -/
+/-- The labels of the logs are below those of the translation, or that of `flushSync()`. -/
 def smallH : HA → Bool
-  | .log l _ => l < 536870910
+  | .log l _ => l < 536870910 || l = syncL
   | .ite _ a b => smallL a && smallL b
   | _ => true
 
@@ -143,23 +162,84 @@ theorem execZ_skip (q : Evt) (w : W) (bs : List CAct) : ∀ as : List Act, (∀ 
       simp only [List.map_cons, List.map_nil, Act.close, List.cons_append, List.nil_append]
       split <;> (simp only [execZ]; exact ih)
 
-theorem grd_halt {e : Exp} {q : Evt} {w : W} (h : w.halt = none) : (grd env r F e q w).1.halt = none := by
-  unfold grd; split <;> exact h
+theorem probe_halt {e : Exp} {q : Evt} {w : W} (h : w.halt = none) : (probe env r F e q w).1.halt = none := by
+  unfold probe; split <;> exact h
+
+theorem grd_q (e : Exp) (q : Evt) (w : W) : (grd env r F e q w).q = q := by
+  unfold grd heldZ; dsimp only
+  split
+  · rfl
+  · split
+    · split <;> rfl
+    · rfl
+
+theorem thenZ_ok {d : List CAct} {a : ResZ} {k : Evt → W → OutZ} (h : a.err = none) (h' : a.w.halt = none) :
+    thenZ d a k = ⟨(k a.q a.w).w, (k a.q a.w).q, d ++ (k a.q a.w).done, a.evs ++ (k a.q a.w).evs, (k a.q a.w).err⟩ := by simp only [thenZ, h, h']
+
+theorem thenZ_end {d : List CAct} {a : ResZ} {k : Evt → W → OutZ} (h : ¬(a.err = none ∧ a.w.halt = none)) : thenZ d a k = ⟨a.w, a.q, d, a.evs, a.err⟩ := by
+  unfold thenZ; split
+  · rename_i h1 h2; exact absurd ⟨h1, h2⟩ h
+  · rfl
 
 /-- The guard of a statement. -/
-theorem guard_step (e : Exp) (q : Evt) (w : W) : ∃ d, ∀ bs, execZ F pas 0 ((((er r e).toList.map (Act.log guardL)).map (Act.close env)) ++ bs) q w =
-    match (grd env r F e q w).2 with
-    | some v => ⟨(grd env r F e q w).1, q, d, [], some v⟩
-    | none => let o := execZ F pas 0 bs q (grd env r F e q w).1; ⟨o.w, o.q, d ++ o.done, o.evs, o.err⟩ := by
+theorem guard_step (e : Exp) (q : Evt) (w : W) (hh : w.halt = none) : ∃ d, ∀ bs, execZ F pas 0 ((((er r e).toList.map (Act.log guardL)).map (Act.close env)) ++ bs) q w =
+    thenZ d (grd env r F e q w) fun q w => execZ F pas 0 bs q w := by
+  have h0 := probe_halt (env := env) (r := r) (F := F) (e := e) (q := q) hh
   unfold grd
-  cases er r e with
-  | none => exact ⟨[], fun _ => rfl⟩
+  unfold probe at h0 ⊢
+  cases hg : er r e with
+  | none => exact ⟨[], fun _ => by simp only [thenZ, hh]; rfl⟩
   | some g =>
     refine ⟨[.log guardL (sub (F q.prevented) (g.close env))], fun bs => ?_⟩
+    simp only [hg] at h0
     have ho : ∀ v, ownLogs [.log none guardL v] = [] := fun v => by simp [ownLogs]
-    simp only [Option.toList, List.map_cons, List.map_nil, Act.close, List.cons_append, List.nil_append, execZ, ite_true, act_log, ho, OutZ.after]
+    have hg' : guardL ≠ flushM := by decide
+    simp only [Option.toList, List.map_cons, List.map_nil, Act.close, List.cons_append, List.nil_append, execZ, hg', ite_false, ite_true, act_log, ho, OutZ.after]
     generalize thrown _ = y
-    cases y <;> rfl
+    cases y with
+    | none => simp only [thenZ, h0]; rfl
+    | some v =>
+      dsimp only
+      cases hb : heldBy (look (sub (F q.prevented) (g.close env)) w) v with
+      | none =>
+        dsimp only
+        by_cases ho : (look (sub (F q.prevented) (g.close env)) w).orphan v = true
+        · simp only [ho, ite_true, thenZ, h0]; rfl
+        · simp only [ho]; rfl
+      | some b =>
+        dsimp only [heldZ]
+        cases hx : (hold b v (look (sub (F q.prevented) (g.close env)) w)).1.halt with
+        | none => simp only [thenZ, hx]; rfl
+        | some y => cases y with
+          | threw v => simp only [thenZ, OutZ.caught, hx]
+          | depth => simp only [thenZ, OutZ.caught, hx]
+
+/-- The guard of a statement and what follows it. -/
+theorem guard_then (e : Exp) (q : Evt) (w : W) (hh : w.halt = none) (X : List CAct) (k : W → ResZ)
+    (hk : ∀ w', w'.halt = none → ∃ d, ∀ bs, execZ F pas 0 (X ++ bs) q w' = thenZ d (k w') fun q w => execZ F pas 0 bs q w) :
+    ∃ d, ∀ bs, execZ F pas 0 ((((er r e).toList.map (Act.log guardL)).map (Act.close env)) ++ (X ++ bs)) q w =
+      thenZ d ((grd env r F e q w).andThen k) fun q w => execZ F pas 0 bs q w := by
+  obtain ⟨d, hd⟩ := guard_step (env := env) (r := r) (F := F) (pas := pas) e q w hh
+  by_cases h : (grd env r F e q w).err = none ∧ (grd env r F e q w).w.halt = none
+  · obtain ⟨h1, h2⟩ := h
+    obtain ⟨d', hd'⟩ := hk _ h2
+    refine ⟨d ++ d', fun bs => ?_⟩
+    rw [hd, thenZ_ok h1 h2, grd_q, hd']
+    simp only [ResZ.andThen, h1, h2]
+    by_cases h' : (k (grd env r F e q w).w).err = none ∧ (k (grd env r F e q w).w).w.halt = none
+    · rw [thenZ_ok h'.1 h'.2]
+      refine Eq.trans ?_ (thenZ_ok (a := { k (grd env r F e q w).w with evs := (grd env r F e q w).evs ++ (k (grd env r F e q w).w).evs }) h'.1 h'.2).symm
+      simp only [List.append_assoc]
+    · rw [thenZ_end h']
+      exact (thenZ_end (a := { k (grd env r F e q w).w with evs := (grd env r F e q w).evs ++ (k (grd env r F e q w).w).evs }) h').symm
+  · refine ⟨d, fun bs => ?_⟩
+    have ha : (grd env r F e q w).andThen k = grd env r F e q w := by
+      unfold ResZ.andThen; split
+      · rename_i h1 h2; exact absurd ⟨h1, h2⟩ h
+      · rfl
+    rw [hd, ha, thenZ_end h, thenZ_end h]
+
+theorem flush_ne {n k : Nat} (hk : 0 < k) (hk' : k < 8) : 8 * n + k ≠ flushM := by unfold flushM; omega
 
 theorem label_ne {n k : Nat} (hk : 0 < k) (hk' : k < 8) : 8 * n + k ≠ guardL := by unfold guardL; omega
 
@@ -167,8 +247,8 @@ mutual
 theorem enc_labels : ∀ h : HA, smallH h = true → ∀ l e, Act.log l e ∈ h.enc → l ≠ guardL
   | .log n e, hs, l, e', h => by
     simp only [HA.enc, List.mem_singleton, Act.log.injEq] at h
-    simp only [smallH, decide_eq_true_eq] at hs
-    rw [h.1]; unfold guardL; omega
+    simp only [smallH, Bool.or_eq_true, decide_eq_true_eq] at hs
+    rw [h.1]; unfold guardL; unfold syncL at hs; omega
   | .set .., _, l, e', h => by simp [HA.enc] at h
   | .stop, _, l, e', h | .stopNow, _, l, e', h | .prevent, _, l, e', h => by
     simp only [HA.enc, List.mem_singleton, Act.log.injEq] at h; rw [h.1]; unfold guardL; omega
@@ -211,53 +291,66 @@ mutual
 /-- **The translation of a statement keeps its meaning.** -/
 theorem low_one : ∀ (h : HA) (q : Evt) (w : W), smallH h = true → w.halt = none → Means env r F pas h.enc q w (exZ env r F pas h q w)
   | .log l e, q, w, hs, hh => by
-    obtain ⟨d, hd⟩ := guard_step (env := env) (r := r) (F := F) (pas := pas) e q w
-    have h0 := grd_halt (env := env) (r := r) (F := F) (e := e) (q := q) hh
-    simp only [smallH, decide_eq_true_eq] at hs
+    simp only [smallH, Bool.or_eq_true, decide_eq_true_eq] at hs
+    by_cases hf : l = syncL
+    · subst hf
+      obtain ⟨d, hd⟩ := guard_then (env := env) (r := r) (F := F) (pas := pas) e q w hh [.log (8 * syncL) ((vl r e).close env)]
+        (fun w => if syncL = syncL then flushZ q w else ⟨look (vlC env r F e q) w, q, [.log none syncL (Pkg00Front22.run (vlC env r F e q) w.S).2.1.v], none⟩) (fun w' h' => by
+          refine ⟨[.log flushM (vlC env r F e q)], fun bs => ?_⟩
+          simp only [List.cons_append, List.nil_append, ite_true, flushZ]
+          rw [execZ]
+          simp only [show 8 * syncL = flushM from rfl, ite_true]
+          rw [show sub (F q.prevented) ((vl r e).close env) = vlC env r F e q from rfl]
+          cases hx : (alone syncH w').1.halt with
+          | none => simp only [thenZ, hx, OutZ.after]; rfl
+          | some y => cases y with
+            | threw v => simp only [thenZ, OutZ.caught, hx]
+            | depth => simp only [thenZ, OutZ.caught, hx])
+      refine ⟨d, fun bs => ?_⟩
+      simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc]
+      exact hd bs
+    have hs : l < 536870910 := hs.resolve_right hf
     have h1 : 8 * l ≠ guardL := by unfold guardL; omega
+    have h5 : 8 * l ≠ flushM := by unfold flushM syncL; omega
     have h2 : 8 * l % 8 = 0 := by omega
     have h3 : ∀ v, ownLogs [.log none (8 * l) v] = [.log none l v] := fun v => by
       have : 8 * l < guardL := by unfold guardL; omega
       have h4 : 8 * l / 8 = l := by omega
       simp [ownLogs, this, h4]
-    cases hg : (grd env r F e q w).2 with
-    | some v =>
-      refine ⟨d, fun bs => ?_⟩
-      simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc, hd, hg, exZ, thenZ]
-    | none =>
-      refine ⟨d ++ [.log (8 * l) (vlC env r F e q)], fun bs => ?_⟩
-      simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc, hd, hg, exZ, thenZ]
-      simp only [List.map_cons, List.map_nil, Act.close, List.cons_append, List.nil_append, execZ, h1, ite_false, h2, act_log, h3, OutZ.after, look, h0]
-      rfl
+    obtain ⟨d, hd⟩ := guard_then (env := env) (r := r) (F := F) (pas := pas) e q w hh [.log (8 * l) ((vl r e).close env)]
+      (fun w => if l = syncL then flushZ q w else ⟨look (vlC env r F e q) w, q, [.log none l (Pkg00Front22.run (vlC env r F e q) w.S).2.1.v], none⟩) (fun w' h' => by
+        refine ⟨[.log (8 * l) (vlC env r F e q)], fun bs => ?_⟩
+        simp only [List.cons_append, List.nil_append, execZ, h1, h5, hf, ite_false, h2, act_log, h3, OutZ.after, thenZ, look, h']
+        rfl)
+    refine ⟨d, fun bs => ?_⟩
+    simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc]
+    exact hd bs
   | .set x e, q, w, _, hh => by
-    obtain ⟨d, hd⟩ := guard_step (env := env) (r := r) (F := F) (pas := pas) e q w
-    have h0 := grd_halt (env := env) (r := r) (F := F) (e := e) (q := q) hh
-    cases hg : (grd env r F e q w).2 with
-    | some v =>
-      refine ⟨d, fun bs => ?_⟩
-      simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc, hd, hg, exZ, thenZ]
-    | none =>
-      have hc : (∃ s, env[(r[x]?.map (·.ix)).getD Pkg00Front26.awaitM]? = some (.get s)) ∨
-          ((Act.set ((r[x]?.map (·.ix)).getD Pkg00Front26.awaitM) (vl r e)).close env = .skip ∧
-            exZ env r F pas (.set x e) q w = ⟨(grd env r F e q w).1, q, [], none⟩) := by
-        simp only [Act.close, exZ, hg]
-        cases env[(r[x]?.map (·.ix)).getD Pkg00Front26.awaitM]? with
-        | none => exact .inr ⟨rfl, rfl⟩
-        | some c => cases c <;> first | exact .inl ⟨_, rfl⟩ | exact .inr ⟨rfl, rfl⟩
-      rcases hc with ⟨s, hs⟩ | ⟨h1, h2⟩
-      · refine ⟨d ++ [.set s (vlC env r F e q)], fun bs => ?_⟩
-        simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc, hd, hg, exZ, hs]
-        simp only [List.map_cons, List.map_nil, Act.close, hs, List.cons_append, List.nil_append, execZ, setZ]
+    have hc : ∀ w' : W, w'.halt = none → ∃ d, ∀ bs, execZ F pas 0 ([(Act.set ((r[x]?.map (·.ix)).getD Pkg00Front26.awaitM) (vl r e)).close env] ++ bs) q w' =
+        thenZ d (match env[(r[x]?.map (·.ix)).getD Pkg00Front26.awaitM]? with
+          | some (.get s) => setZ s (vlC env r F e q) q w'
+          | _ => ⟨w', q, [], none⟩) fun q w => execZ F pas 0 bs q w := fun w' h' => by
+      simp only [Act.close]
+      split
+      · rename_i s hs
+        refine ⟨[.set s (vlC env r F e q)], fun bs => ?_⟩
+        rw [hs]
+        simp only [List.cons_append, List.nil_append, execZ, setZ]
         rw [show sub (F q.prevented) ((vl r e).close env) = vlC env r F e q from rfl]
-        cases hx : (act (.set s (vlC env r F e q)) (grd env r F e q w).1).1.halt with
-        | none => simp only [thenZ, hx, OutZ.after, List.append_assoc]; rfl
+        cases hx : (act (.set s (vlC env r F e q)) w').1.halt with
+        | none => simp only [thenZ, hx, OutZ.after]; rfl
         | some y => cases y with
           | threw v => simp only [thenZ, OutZ.caught, hx]
           | depth => simp only [thenZ, OutZ.caught, hx]
-      · refine ⟨d, fun bs => ?_⟩
-        rw [h2]
-        simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc, hd, hg, thenZ, h0]
-        simp only [List.map_cons, List.map_nil, h1, List.cons_append, List.nil_append, execZ]
+      · rename_i hs
+        refine ⟨[], fun bs => ?_⟩
+        split
+        · rename_i s h1; exact absurd h1 (hs s)
+        · simp only [List.cons_append, List.nil_append, execZ, thenZ, h']
+    obtain ⟨d, hd⟩ := guard_then (env := env) (r := r) (F := F) (pas := pas) e q w hh _ _ hc
+    refine ⟨d, fun bs => ?_⟩
+    simp only [HA.enc, lowFn, List.flatMap_cons, List.flatMap_nil, List.append_nil, lowAct, List.map_append, List.append_assoc]
+    exact hd bs
   | .stop, q, w, _, hh => by
     refine means_op (q' := { q with stop := true }) (er := none) hh fun bs => ?_
     simp only [execZ, sub, act_log, look_lit, own_none (l := 1) _ (by decide)]; rfl
@@ -271,10 +364,8 @@ theorem low_one : ∀ (h : HA) (q : Evt) (w : W), smallH h = true → w.halt = n
     have h1 : (8 * l + 4) % 8 = 4 := by omega
     have h2 : (8 * l + 4) / 8 = l := by omega
     refine means_op (q' := q) (er := some (.num l)) hh fun bs => ?_
-    simp only [execZ, sub, act_log, look_lit, own_none (l := 8 * l + 4) _ (by omega), label_ne (n := l) (k := 4) (by omega) (by omega), ite_false, h1, h2]
+    simp only [execZ, sub, act_log, look_lit, own_none (l := 8 * l + 4) _ (by omega), label_ne (n := l) (k := 4) (by omega) (by omega), flush_ne (n := l) (k := 4) (by omega) (by omega), ite_false, h1, h2]
   | .ite c a b, q, w, hs, hh => by
-    obtain ⟨d, hd⟩ := guard_step (env := env) (r := r) (F := F) (pas := pas) c q w
-    have h0 := grd_halt (env := env) (r := r) (F := F) (e := c) (q := q) hh
     simp only [smallH, Bool.and_eq_true] at hs
     have h1 : ∀ n, (8 * n + 5) % 8 = 5 := fun n => by omega
     have h2 : ∀ n, (8 * n + 5) / 8 = n := fun n => by omega
@@ -282,59 +373,52 @@ theorem low_one : ∀ (h : HA) (q : Evt) (w : W), smallH h = true → w.halt = n
     have h4 : ∀ n, (8 * n + 6) / 8 = n := fun n => by omega
     have l5 := fun n => label_ne (n := n) (k := 5) (by omega) (by omega)
     have l6 := fun n => label_ne (n := n) (k := 6) (by omega) (by omega)
+    have m5 : ∀ n, 8 * n + 5 ≠ flushM := fun n => flush_ne (by omega) (by omega)
+    have m6 : ∀ n, 8 * n + 6 ≠ flushM := fun n => flush_ne (by omega) (by omega)
     have o5 := fun n v => own_none (l := 8 * n + 5) v (by omega)
     have o6 := fun n v => own_none (l := 8 * n + 6) v (by omega)
-    have hl : ∀ (f : Exp), lowAct r (.log (8 * (encL b).length + 6) (.lit .undef)) = [.log (8 * (encL b).length + 6) (.lit .undef)] := fun _ => rfl
-    cases hg : (grd env r F c q w).2 with
-    | some v =>
-      refine ⟨d, fun bs => ?_⟩
-      rw [show lowFn r (HA.ite c a b).enc = lowAct r (.log (8 * ((encL a).length + 1) + 5) c) ++ lowFn r (encL a ++ .log (8 * (encL b).length + 6) (.lit .undef) :: encL b) from rfl]
-      simp only [lowAct, List.map_append, List.append_assoc, hd, hg, exZ, thenZ]
-    | none =>
+    let X : List CAct := .log (8 * ((encL a).length + 1) + 5) ((vl r c).close env) ::
+      ((lowFn r (encL a)).map (Act.close env) ++ .log (8 * (encL b).length + 6) (.lit .undef) :: (lowFn r (encL b)).map (Act.close env))
+    have hk : ∀ w' : W, w'.halt = none → ∃ d, ∀ bs, execZ F pas 0 (X ++ bs) q w' =
+        thenZ d (if (Pkg00Front22.run (vlC env r F c q) w'.S).2.1.v.truthy then exZL env r F pas a q (look (vlC env r F c q) w') else exZL env r F pas b q (look (vlC env r F c q) w'))
+          fun q w => execZ F pas 0 bs q w := fun w' h0 => by
       let c1 := vlC env r F c q
-      let w1 := look c1 (grd env r F c q w).1
+      let w1 := look c1 w'
       have hw1 : w1.halt = none := h0
       let j : CAct := .log (8 * (encL b).length + 6) (.lit .undef)
-      have start : ∀ bs, execZ F pas 0 ((lowFn r (HA.ite c a b).enc).map (Act.close env) ++ bs) q w =
-          let o := execZ F pas (if (Pkg00Front22.run c1 (grd env r F c q w).1.S).2.1.v.truthy then 0 else (encL a).length + 1)
+      have start : ∀ bs, execZ F pas 0 (X ++ bs) q w' =
+          let o := execZ F pas (if (Pkg00Front22.run c1 w'.S).2.1.v.truthy then 0 else (encL a).length + 1)
             ((lowFn r (encL a)).map (Act.close env) ++ j :: ((lowFn r (encL b)).map (Act.close env) ++ bs)) q w1
-          ⟨o.w, o.q, d ++ .log (8 * ((encL a).length + 1) + 5) c1 :: o.done, o.evs, o.err⟩ := by
+          ⟨o.w, o.q, .log (8 * ((encL a).length + 1) + 5) c1 :: o.done, o.evs, o.err⟩ := by
         intro bs
-        rw [show lowFn r (HA.ite c a b).enc = lowAct r (.log (8 * ((encL a).length + 1) + 5) c) ++ lowFn r (encL a ++ .log (8 * (encL b).length + 6) (.lit .undef) :: encL b) from rfl,
-          low_append, show lowFn r (.log (8 * (encL b).length + 6) (.lit .undef) :: encL b) = .log (8 * (encL b).length + 6) (.lit .undef) :: lowFn r (encL b) from rfl]
-        simp only [lowAct, List.map_append, List.append_assoc, hd, hg]
-        simp only [List.map_cons, List.map_nil, Act.close, Exp.close, List.cons_append, List.nil_append, execZ, l5, ite_false, h1, h2, act_log, o5, OutZ.after]
+        simp only [X, List.cons_append, List.append_assoc, execZ, l5, m5, ite_false, h1, h2, act_log, o5, OutZ.after]
         rfl
-      cases ht : (Pkg00Front22.run c1 (grd env r F c q w).1.S).2.1.v.truthy with
+      cases ht : (Pkg00Front22.run c1 w'.S).2.1.v.truthy with
       | true =>
-        have hx : exZ env r F pas (.ite c a b) q w = exZL env r F pas a q w1 := by
-          have ht' : (Pkg00Front22.run (vlC env r F c q) (grd env r F c q w).1.S).2.1.v.truthy = true := ht
-          simp only [exZ, hg, ht', ite_true]; rfl
-        rw [hx]
+        rw [ite_eq_left rfl]
+        change ∃ d, ∀ bs, execZ F pas 0 (X ++ bs) q w' = thenZ d (exZL env r F pas a q w1) fun q w => execZ F pas 0 bs q w
         obtain ⟨da, ha⟩ := low_list a q w1 hs.1 hw1
         cases he : (exZL env r F pas a q w1).err with
         | some v =>
-          refine ⟨d ++ .log (8 * ((encL a).length + 1) + 5) c1 :: da, fun bs => ?_⟩
+          refine ⟨.log (8 * ((encL a).length + 1) + 5) c1 :: da, fun bs => ?_⟩
           simp only [start, ht, ite_true, ha, thenZ, he]
         | none =>
           cases hw : (exZL env r F pas a q w1).w.halt with
           | some y =>
-            refine ⟨d ++ .log (8 * ((encL a).length + 1) + 5) c1 :: da, fun bs => ?_⟩
+            refine ⟨.log (8 * ((encL a).length + 1) + 5) c1 :: da, fun bs => ?_⟩
             simp only [start, ht, ite_true, ha, thenZ, he, hw]
           | none =>
-            refine ⟨d ++ .log (8 * ((encL a).length + 1) + 5) c1 :: (da ++ [j]), fun bs => ?_⟩
+            refine ⟨.log (8 * ((encL a).length + 1) + 5) c1 :: (da ++ [j]), fun bs => ?_⟩
             have hj : ∀ q w, execZ F pas 0 (j :: ((lowFn r (encL b)).map (Act.close env) ++ bs)) q w =
                 (execZ F pas 0 bs q w).after j [] := fun q w => by
-              simp only [j, execZ, sub, l6, ite_false, h3, h4, act_log, look_lit, o6, execZ_skip q w bs (encL b) (enc_labelsL b hs.2)]
+              simp only [j, execZ, sub, l6, m6, ite_false, h3, h4, act_log, look_lit, o6, execZ_skip q w bs (encL b) (enc_labelsL b hs.2)]
             simp only [start, ht, ite_true, ha, thenZ, he, hw, hj, OutZ.after]
             simp [List.append_assoc]
       | false =>
-        have hx : exZ env r F pas (.ite c a b) q w = exZL env r F pas b q w1 := by
-          have ht' : (Pkg00Front22.run (vlC env r F c q) (grd env r F c q w).1.S).2.1.v.truthy = false := ht
-          simp only [exZ, hg, ht', Bool.false_eq_true, ite_false]; rfl
-        rw [hx]
+        rw [ite_eq_right Bool.false_ne_true]
+        change ∃ d, ∀ bs, execZ F pas 0 (X ++ bs) q w' = thenZ d (exZL env r F pas b q w1) fun q w => execZ F pas 0 bs q w
         obtain ⟨db, hb⟩ := low_list b q w1 hs.2 hw1
-        refine ⟨d ++ .log (8 * ((encL a).length + 1) + 5) c1 :: db, fun bs => ?_⟩
+        refine ⟨.log (8 * ((encL a).length + 1) + 5) c1 :: db, fun bs => ?_⟩
         have hj : execZ F pas ((encL a).length + 1) ((lowFn r (encL a)).map (Act.close env) ++ j :: ((lowFn r (encL b)).map (Act.close env) ++ bs)) q w1 =
             execZ F pas 0 ((lowFn r (encL b)).map (Act.close env) ++ bs) q w1 := by
           have := execZ_skip (env := env) (r := r) (F := F) (pas := pas) q w1 ((lowFn r (encL b)).map (Act.close env) ++ bs)
@@ -345,7 +429,16 @@ theorem low_one : ∀ (h : HA) (q : Evt) (w : W), smallH h = true → w.halt = n
           rw [low_append, List.map_append, List.append_assoc, List.length_append] at this
           exact this
         simp only [start, ht, Bool.false_eq_true, ite_false, hj, hb, thenZ]
-        split <;> simp [List.append_assoc]
+        split <;> simp
+    obtain ⟨d, hd⟩ := guard_then (env := env) (r := r) (F := F) (pas := pas) c q w hh X _ hk
+    refine ⟨d, fun bs => ?_⟩
+    have := hd bs
+    rw [show lowFn r (HA.ite c a b).enc = lowAct r (.log (8 * ((encL a).length + 1) + 5) c) ++ lowFn r (encL a ++ .log (8 * (encL b).length + 6) (.lit .undef) :: encL b) from rfl,
+      low_append, show lowFn r (.log (8 * (encL b).length + 6) (.lit .undef) :: encL b) = .log (8 * (encL b).length + 6) (.lit .undef) :: lowFn r (encL b) from rfl]
+    simp only [lowAct, List.map_append]
+    simp only [List.map_cons, List.map_nil, Act.close, Exp.close]
+    simp only [exZ]
+    simpa only [X, List.cons_append, List.nil_append, List.append_assoc] using this
 
 theorem low_list : ∀ (hs : List HA) (q : Evt) (w : W), smallL hs = true → w.halt = none → Means env r F pas (encL hs) q w (exZL env r F pas hs q w)
   | [], q, w, _, hh => ⟨[], fun bs => by simp only [encL, lowFn, List.flatMap_nil, List.map_nil, List.nil_append, exZL, thenZ, hh]⟩
@@ -509,12 +602,13 @@ theorem sub_close {env : Env} (h : Plain env) (G : Nat → Val) : ∀ e : Exp, f
       rw [put_un G hm, Exp.close, sub_un G hm, sub_close h G e hf]; rfl
 
 /-- **What an expression of a handler gives** (sec-svelte-boundary, event.handler.reevaluated): with the current values of the signals and of the fields of the event it throws the
-    exception that JavaScript throws first, or has its value (`evE` of package 00-front-26). -/
+    exception that JavaScript throws first, or has its value (`evE` of package 00-front-26). What `grd` makes of the
+    exception depends on the owner of the derived that threw it. -/
 theorem value_ok {env : Env} {r : Rho} (F : Bool → Nat → Val) {e : Exp} (hf : fields e = true) (hp : Plain env) (q : Evt) {w : W} (hw : Wf w.S)
-    (hr : Pkg00Front26.RhoOk (grd env r F e q w).1.S env r) (hr' : Pkg00Front26.RhoOk (look (vlC env r F e q) (grd env r F e q w).1).S env r) : match (grd env r F e q w).2 with
-    | some v => Pkg00Front26.evE (grd env r F e q w).1.S env r (put (F q.prevented) e) = .error v
-    | none => Pkg00Front26.evE (look (vlC env r F e q) (grd env r F e q w).1).S env r (put (F q.prevented) e) =
-        .ok (Pkg00Front22.run (vlC env r F e q) (grd env r F e q w).1.S).2.1 := by
+    (hr : Pkg00Front26.RhoOk (probe env r F e q w).1.S env r) (hr' : Pkg00Front26.RhoOk (look (vlC env r F e q) (probe env r F e q w).1).S env r) : match (probe env r F e q w).2 with
+    | some v => Pkg00Front26.evE (probe env r F e q w).1.S env r (put (F q.prevented) e) = .error v
+    | none => Pkg00Front26.evE (look (vlC env r F e q) (probe env r F e q w).1).S env r (put (F q.prevented) e) =
+        .ok (Pkg00Front22.run (vlC env r F e q) (probe env r F e q w).1.S).2.1 := by
   obtain ⟨p1, p2, p3, p4⟩ := low_put r (F q.prevented) e hf
   have hv : vlC env r F e q = (vl r (put (F q.prevented) e)).close env := by unfold vlC; rw [sub_close hp _ _ p3, p2]
   have key : ∀ S, Pkg00Front26.RhoOk S env r → Pkg00Front26.thOf S env (er r (put (F q.prevented) e)) = none →
@@ -522,15 +616,15 @@ theorem value_ok {env : Env} {r : Rho} (F : Bool → Nat → Val) {e : Exp} (hf 
     rw [(Pkg00Front26.throws_ok hS _).2, hn, hv]; rfl
   cases hg : er r e with
   | none =>
-    have h1 : grd env r F e q w = (w, none) := by unfold grd; rw [hg]
+    have h1 : probe env r F e q w = (w, none) := by unfold probe; rw [hg]
     rw [h1] at hr' ⊢
     have h := run_ok (e := vlC env r F e q) hw
     show _ = Except.ok (Pkg00Front22.run (vlC env r F e q) w.S).2.1
     rw [← h.val]; exact key _ hr' (by rw [p1, hg]; rfl)
   | some g =>
     have hc : sub (F q.prevented) (g.close env) = (put (F q.prevented) g).close env := sub_close hp _ _ (p4 g hg)
-    have h1 : grd env r F e q w = (look ((put (F q.prevented) g).close env) w,
-        thrown (Pkg00Front22.run ((put (F q.prevented) g).close env) w.S).2.1.v) := by unfold grd; rw [hg]; simp only [hc]
+    have h1 : probe env r F e q w = (look ((put (F q.prevented) g).close env) w,
+        thrown (Pkg00Front22.run ((put (F q.prevented) g).close env) w.S).2.1.v) := by unfold probe; rw [hg]; simp only [hc]
     have h := run_ok (e := (put (F q.prevented) g).close env) hw
     have hw1 := h.step.wf hw
     have ht : Pkg00Front26.thOf (Pkg00Front22.run ((put (F q.prevented) g).close env) w.S).1 env (er r (put (F q.prevented) e)) =

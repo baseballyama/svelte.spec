@@ -21,6 +21,8 @@ open SvelteSSR.Pkg00Front25 (titleTag hidden propName effOf attrOf titlesN title
 
 set_option autoImplicit false
 
+variable {D : Src → Val → Prop}
+
 /-! ## The server view -/
 
 /-- The server view of the live nodes: `x = false` with the text of `{@html}` tags, `x = true` with their nodes. -/
@@ -180,14 +182,15 @@ theorem Fine.text {anc : List Key} {inSel : Bool} {v : String} (hv : noNul v.toL
     exact ⟨fun _ _ => ⟨.text (not_empty hne) hv ht, by simp⟩, fun _ => .nil _ _, ⟨rfl, by simp [piecesL, piecesN, titlesL]⟩,
       ⟨rfl, by simp [liveL, liveN, titlesL, titlesN]⟩⟩
 
-/-- **The String of an `{@html}` tag** is fine at a place: `htmlOK`, and it has no option for a `select` with a value. -/
+/-- **The String of an `{@html}` tag** is fine at a place: `htmlOK`; it has no option for a `select` with a value; and it gives the same nodes
+    if the element around the tag is the context of the parser, as for a sole tag (step 2.d of sec-renderhtmltag, html-tag.only-child). -/
 def htmlFine (anc : List Key) (inSel : Bool) (ns : Ns) (v : Str) : Bool :=
-  htmlOK anc ns v && openL (htmlNodes ns v) && (!inSel || noOptL (htmlNodes ns v))
+  htmlOK anc ns v && decide (parseIn (curOf anc) v = htmlNodes ns v) && openL (htmlNodes ns v) && (!inSel || noOptL (htmlNodes ns v))
 
 theorem Fine.html {M : Markers} (hM : M.OK) {anc : List Key} {inSel : Bool} {ns : Ns} {v : Str} (h : htmlFine anc inSel ns v = true) (pt : Bool) :
     Fine anc pt inSel (rootOut M .html [rawNode ns v]) false := by
   simp only [htmlFine, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  obtain ⟨⟨⟨h1, -⟩, h2⟩, h3⟩ := h
   have hf : liveL false (rootOut M .html [rawNode ns v]) = [.comment (M.opening .html), .raw v, .comment M.close] := by
     simp [rootOut, liveL, liveN, rawNode, rawLive]
   have ht : liveL true (rootOut M .html [rawNode ns v]) = .comment (M.opening .html) :: htmlNodes ns v ++ [.comment M.close] := by
@@ -319,7 +322,7 @@ def attrsGood (env : List AV) (ns : Ns) (n : Str) (inSel : Bool) (as : List (Str
   let ks := outNames n (as.map (·.1.toList)) inSel
   as.all (fun a => (a.2.abs env).isClean) && ks.all (keyOK ns) && decide ks.Nodup
 
-theorem newAs_abs {env : Env} {a : List AV} (h : Knows env a) : ∀ (as : List (String × Exp)) {S : Sto}, Safe S → Safe (newAs env as S).1 ∧
+theorem newAs_abs {env : Env} {a : List AV} (h : Knows D env a) : ∀ (as : List (String × Exp)) {S : Sto}, Safe D S → Safe D (newAs env as S).1 ∧
     ((srvAs (newAs env as S).2).map Prod.fst).Sublist (as.map (·.1.toList)) ∧
     ∀ x ∈ srvAs (newAs env as S).2, ∃ y ∈ as, x.1 = y.1.toList ∧ ∃ v, (y.2.abs a).Mem v ∧ x.2 = v.text.toList
   | [], S, hS => ⟨hS, .slnil, by simp [newAs, srvAs, attrsDom]⟩
@@ -346,8 +349,8 @@ theorem newAs_abs {env : Env} {a : List AV} (h : Knows env a) : ∀ (as : List (
           · exact ⟨b, List.mem_cons_self, rfl, _, h2, rfl⟩
           · obtain ⟨y, hy, e⟩ := g3 x hx; exact ⟨y, List.mem_cons_of_mem _ hy, e⟩
 
-theorem attrs_fine {env : Env} {a : List AV} (h : Knows env a) {ns : Ns} {n : Str} {inSel : Bool} {as : List (String × Exp)}
-    (hg : attrsGood a ns n inSel as = true) {S : Sto} (hS : Safe S) (cs : List (DNode Unit)) {sel : Option String} (hs : inSel = false → sel = none) :
+theorem attrs_fine {env : Env} {a : List AV} (h : Knows D env a) {ns : Ns} {n : Str} {inSel : Bool} {as : List (String × Exp)}
+    (hg : attrsGood a ns n inSel as = true) {S : Sto} (hS : Safe D S) (cs : List (DNode Unit)) {sel : Option String} (hs : inSel = false → sel = none) :
     attrsFine ns (srvAttrs n (srvAs (newAs env as S).2) cs sel) = true := by
   simp only [attrsGood, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hg
   obtain ⟨⟨g1, g2⟩, g3⟩ := hg
@@ -425,9 +428,7 @@ def goodT (env : List AV) (anc : List Key) (pt inSel : Bool) : Tm → Bool
               goodL env ((tg.ns, n) :: anc) false (if n = "select".toList then as.any (fun a => isProp "value" a.1.toList) else inSel) kids
   | .ifb _ a b => goodL env anc false inSel a && goodL env anc false inSel b
   | .each keyed e body => goodL (env ++ [itemAbs keyed e env]) anc false inSel body
-  | .comp props script body => props.all (fun p => !p.2 || plainE p.1) && match scriptAbs (propAbs env props) script with
-    | some env' => goodL env' anc false inSel body
-    | none => false
+  | .comp props script body => props.all (fun p => !p.2 || plainE p.1) && goodL (scriptAbs (propAbs env props) script) anc false inSel body
 
 /-- `goodT` of a fragment. -/
 def goodL (env : List AV) (anc : List Key) (pt inSel : Bool) : List Tm → Bool
@@ -445,7 +446,7 @@ theorem leaf_plain (M : Markers) {e : CE} (h : isHtmlE e = false) (v : String) :
   · cases h
   · rfl
 
-theorem name_known {env : Env} {a : List AV} (h : Knows env a) {tag : TagName} {ts : List EName} (ht : tagNames a tag = some ts) : tag.name env ∈ ts := by
+theorem name_known {env : Env} {a : List AV} (h : Knows D env a) {tag : TagName} {ts : List EName} (ht : tagNames a tag = some ts) : tag.name env ∈ ts := by
   cases tag with
   | lit s => cases ht; exact List.mem_singleton.mpr rfl
   | item ns =>
@@ -470,8 +471,8 @@ theorem name_known {env : Env} {a : List AV} (h : Knows env a) {tag : TagName} {
     · cases ht
 
 theorem Fine.keys {M : Markers} (hM : M.OK) {anc : List Key} {inSel : Bool} {f : Nat → Sto → Sto × List (DNode Unit)} :
-    ∀ (ks : List Nat) (S : Sto), (∀ k ∈ ks, ∀ S, Safe S → (∃ o, Fine anc false inSel (f k S).2 o) ∧ Safe (f k S).1) → Safe S →
-      Fine anc false inSel (itemsOut M (Pkg00Front22.srvKeys f ks S).2) false ∧ Safe (Pkg00Front22.srvKeys f ks S).1
+    ∀ (ks : List Nat) (S : Sto), (∀ k ∈ ks, ∀ S, Safe D S → (∃ o, Fine anc false inSel (f k S).2 o) ∧ Safe D (f k S).1) → Safe D S →
+      Fine anc false inSel (itemsOut M (Pkg00Front22.srvKeys f ks S).2) false ∧ Safe D (Pkg00Front22.srvKeys f ks S).1
   | [], S, _, hS => ⟨.nil _ _ _, hS⟩
   | k :: ks, S, hf, hS => by
     obtain ⟨⟨o, h1⟩, h2⟩ := hf k List.mem_cons_self S hS
@@ -487,7 +488,7 @@ theorem pieces_leaf (x : Bool) (v : String) : piecesL x (if v = "" then [] else 
   split <;> rfl
 
 /-- Texts are the same with and without the nodes of `{@html}` tags. -/
-theorem texts_same (M : Markers) {env : Env} {a : List AV} (h : Knows env a) : ∀ (ts : List Tm) (L : Path) (i : Nat) (S : Sto), ts.all plainText = true →
+theorem texts_same (M : Markers) {env : Env} {a : List AV} (h : Knows D env a) : ∀ (ts : List Tm) (L : Path) (i : Nat) (S : Sto), ts.all plainText = true →
     liveL false (Pkg00Front22.srvL M ts L i env S).2 = liveL true (Pkg00Front22.srvL M ts L i env S).2
   | [], _, _, _, _ => rfl
   | t :: ts, L, i, S, ht => by
@@ -499,9 +500,9 @@ theorem texts_same (M : Markers) {env : Env} {a : List AV} (h : Knows env a) : �
 
 mutual
 /-- **Every output of a good source is read back.** -/
-theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows env a → Safe S →
-    goodT a anc pt inSel t = true → Fine anc pt inSel (Pkg00Front22.srv M t L env S).2 (outT pt t) ∧ Safe (Pkg00Front22.srv M t L env S).1
-  | .text e, L, env, S, a, anc, pt, inSel, hk, hS, h => by
+theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows D env a → Safe D S → Agree D L a t →
+    goodT a anc pt inSel t = true → Fine anc pt inSel (Pkg00Front22.srv M t L env S).2 (outT pt t) ∧ Safe D (Pkg00Front22.srv M t L env S).1
+  | .text e, L, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     obtain ⟨h1, h2⟩ := run_abs hk e hS ""
     refine ⟨?_, h1⟩
     by_cases hp : plainE e = true
@@ -529,7 +530,7 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         rw [he']
         exact .html hM this pt
       · cases h
-  | .el tag as click kids, L, env, S, a, anc, pt, inSel, hk, hS, h => by
+  | .el tag as click kids, L, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     obtain ⟨s1, s2, s3⟩ := newAs_abs hk as hS
     simp only [goodT] at h
     split at h
@@ -542,7 +543,7 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
       · -- the content of `document.head`
         rename_i hh
         simp only [Bool.and_eq_true] at h
-        obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a [headK] false false hk s1 h.1
+        obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a [headK] false false hk s1 hD.el h.1
         refine ⟨?_, g2⟩
         have ho : outT pt (.el tag as click kids) = pt := by
           cases tag with
@@ -573,7 +574,7 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         · -- a special element: its content
           rename_i hsp
           simp only [Bool.and_eq_true] at h
-          obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a anc pt inSel hk s1 h.1
+          obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a anc pt inSel hk s1 hD.el h.1
           refine ⟨?_, g2⟩
           have ho : outT pt (.el tag as click kids) = outL pt kids := by
             cases tag with
@@ -792,7 +793,7 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
                 rename_i hto
                 simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h4
                 obtain ⟨⟨⟨⟨hr, hli⟩, hta⟩, hopt⟩, h4⟩ := h4
-                obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a ((tg.ns, tg.name.toList) :: anc) false _ hk s1 h4
+                obtain ⟨g1, g2⟩ := srvL_fine hM kids L 0 env _ a ((tg.ns, tg.name.toList) :: anc) false _ hk s1 hD.el h4
                 refine ⟨⟨fun sel hs => ?_, fun p => by rw [hp, hp]; exact g1.head p, by rw [hp, hp]; exact g1.titles, by rw [htl, htl]; exact g1.own⟩, g2⟩
                 have htx : (decide (tg.name.toList = "textarea".toList) && (effOf AS "value").isSome) = false := by
                   cases hq : (decide (tg.name.toList = "textarea".toList) && (effOf AS "value").isSome) with
@@ -829,16 +830,16 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
                   · unfold srvAttrs; rw [decide_eq_false ho]; rfl
                 rw [hsame]
                 exact .el h1 h2 (hat _ sel hs) hv (by simpa using hem) (by simpa using hto) hr hli b1 pt
-  | .ifb c x y, L, env, S, a, anc, pt, inSel, hk, hS, h => by
+  | .ifb c x y, L, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     simp only [goodT, Bool.and_eq_true] at h
     obtain ⟨h1, -⟩ := run_abs hk c hS ""
     simp only [Pkg00Front22.srv]
     split
-    · obtain ⟨g1, g2⟩ := srvL_fine hM x (L ++ [0]) 0 env _ a anc false inSel hk h1 h.1
+    · obtain ⟨g1, g2⟩ := srvL_fine hM x (L ++ [0]) 0 env _ a anc false inSel hk h1 hD.ifT h.1
       exact ⟨g1.blk hM _ pt, g2⟩
-    · obtain ⟨g1, g2⟩ := srvL_fine hM y (L ++ [1]) 0 env _ a anc false inSel hk h1 h.2
+    · obtain ⟨g1, g2⟩ := srvL_fine hM y (L ++ [1]) 0 env _ a anc false inSel hk h1 hD.ifF h.2
       exact ⟨g1.blk hM _ pt, g2⟩
-  | .each keyed c body, L, env, S, a, anc, pt, inSel, hk, hS, h => by
+  | .each keyed c body, L, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     simp only [goodT] at h
     obtain ⟨h1, h2⟩ := run_safe (c.close env) hS
     obtain ⟨g1, g2⟩ := Fine.keys hM (anc := anc) (inSel := inSel)
@@ -846,26 +847,23 @@ theorem srv_fine {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         (putVar ((Blk.each keyed body).var L (c.close env) k) (newRec "" (c.close env) S).2.v k S').1)
       (keysOf keyed (newRec "" (c.close env) S).2.v.v) (newRec "" (c.close env) S).1
       (fun k hk' S' hS' => by
-        obtain ⟨g1, g2⟩ := srvL_fine hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') h
+        obtain ⟨g1, g2⟩ := srvL_fine hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') (hD.each k) h
         exact ⟨⟨_, g1⟩, g2⟩) h1
     exact ⟨g1.root hM _ pt, g2⟩
-  | .comp props script body, L, env, S, a, anc, pt, inSel, hk, hS, h => by
+  | .comp props script body, L, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     simp only [goodT, Bool.and_eq_true] at h
     obtain ⟨h1, h2⟩ := h
-    split at h2
-    · rename_i a' he
-      have hk1 := hk.props h1
-      obtain ⟨g1, g2⟩ := srvL_fine hM body L 0 _ _ _ anc false inSel (hk1.script he) (runSc_safe (j := 0) hk1 he hS) h2
-      exact ⟨g1.blk hM _ pt, g2⟩
-    · cases h2
+    have hk1 := hk.props h1
+    obtain ⟨g1, g2⟩ := srvL_fine hM body L 0 _ _ _ anc false inSel (hk1.script hD.script) (runSc_safe (j := 0) hk1 hD.script hS) hD.body h2
+    exact ⟨g1.blk hM _ pt, g2⟩
 
-theorem srvL_fine {M : Markers} (hM : M.OK) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows env a → Safe S →
-    goodL a anc pt inSel ts = true → Fine anc pt inSel (Pkg00Front22.srvL M ts L i env S).2 (outL pt ts) ∧ Safe (Pkg00Front22.srvL M ts L i env S).1
-  | [], _, _, _, _, _, _, _, _, _, hS, _ => ⟨.nil _ _ _, hS⟩
-  | t :: ts, L, i, env, S, a, anc, pt, inSel, hk, hS, h => by
+theorem srvL_fine {M : Markers} (hM : M.OK) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows D env a → Safe D S → AgreeL D L i a ts →
+    goodL a anc pt inSel ts = true → Fine anc pt inSel (Pkg00Front22.srvL M ts L i env S).2 (outL pt ts) ∧ Safe D (Pkg00Front22.srvL M ts L i env S).1
+  | [], _, _, _, _, _, _, _, _, _, hS, _, _ => ⟨.nil _ _ _, hS⟩
+  | t :: ts, L, i, env, S, a, anc, pt, inSel, hk, hS, hD, h => by
     simp only [goodL, Bool.and_eq_true] at h
-    obtain ⟨g1, g2⟩ := srv_fine hM t (L ++ [i]) env S a anc pt inSel hk hS h.1
-    obtain ⟨k1, k2⟩ := srvL_fine hM ts L (i + 1) env _ a anc _ inSel hk g2 h.2
+    obtain ⟨g1, g2⟩ := srv_fine hM t (L ++ [i]) env S a anc pt inSel hk hS hD.head h.1
+    obtain ⟨k1, k2⟩ := srvL_fine hM ts L (i + 1) env _ a anc _ inSel hk g2 hD.tail h.2
     exact ⟨g1.append k1, k2⟩
 end
 

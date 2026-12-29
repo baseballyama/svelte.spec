@@ -10,7 +10,7 @@
   A state of the parser between two nodes is described by `At`: the open elements, a list of active formatting elements that are all
   open, and no waiting characters.
 -/
-import SvelteSSR.Pkg00Front28Parse
+import SvelteSSR.Pkg00Front23Base
 
 namespace SvelteSSR.Pkg00Front28
 
@@ -47,7 +47,7 @@ def okBody (c : Cls) (n : Str) (anc : List Key) : Bool :=
   | .option => !isH "option" (curOf anc)
   | .rb | .rt => noOpen "ruby" ends anc || !oneOf ["dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc"] (curOf anc)
   | .fmt | .obj | .void | .voidN | .raw | .title | .textarea | .select | .iframe => true
-  | .svg | .math | .none => false
+  | .svg | .math | .plain | .tmpl | .none => false
   | .other => !isIn n ["template", "noscript", "plaintext", "frameset", "image"]
 
 /-- **A start tag opens the element where it stands**: for the open elements `anc`, the innermost first and the context last. -/
@@ -66,6 +66,7 @@ def okStart (anc : List Key) (ns : Ns) (m : Str) : Bool :=
       | .row => oneOf ["tr"] k && isIn m ["td", "th"]
       | .colgroup => oneOf ["colgroup"] k && isIn m ["col"]
       | .select | .selectT => (isIn m ["option"] && !isH "option" k) || (isIn m ["optgroup", "hr"] && !isH "option" k && !isH "optgroup" k)
+      | .tmpl => false
   else decide (ns = k.1) && decide (adjTag ns (lowerS m) = m) && !breakoutNames.contains (lowerS m)
 
 /-- A character is text of the current node. -/
@@ -134,6 +135,7 @@ structure At (anc : List Key) (b : TB) : Prop where
   ne : anc ≠ []
   pend : b.pend = []
   form : b.form.isSome = anc.any (isH "form")
+  tmp : anc.any (isH "template") = false
   lt : ∀ f ∈ b.stk, f.id < b.next
   held : ∀ i n as, Ent.fmt i n as ∈ b.afl → ∃ f ∈ b.stk, f.id = i ∧ f.key = (.html, n)
 
@@ -183,6 +185,7 @@ theorem At.adds {anc : List Key} {F : List (DNode Unit)} {b b' : TB} (h : At anc
   ne := h.ne
   pend := k.pend.trans h.pend
   form := by rw [k.form]; exact h.form
+  tmp := h.tmp
   lt := fun f hf => by
     rw [k.stk] at hf
     obtain ⟨g, hg, e, _⟩ := mem_addAll hf
@@ -195,6 +198,47 @@ theorem At.adds {anc : List Key} {F : List (DNode Unit)} {b b' : TB} (h : At anc
 theorem At.cur {anc : List Key} {b : TB} (h : At anc b) : b.cur = curOf anc := by rw [TB.cur, h.keys]; rfl
 
 theorem At.opens {anc : List Key} {b : TB} (h : At anc b) : b.opens = anc.dropLast := by rw [TB.opens, h.keys]
+
+theorem oneOf_tmpl (k : Key) : oneOf ["template"] k = isH "template" k := by
+  simp only [oneOf, isH, isIn, names, List.map_cons, List.map_nil, List.contains_cons, List.contains_nil, Bool.or_false]
+  congr 1; rw [Bool.eq_iff_iff]; simp only [beq_iff_eq, decide_eq_true_eq]
+
+/-- The insertion mode by the current node and the others. -/
+theorem modeT_cons (t : Mode) (k : Key) {ks : List Key} (h : ks ≠ []) : modeT t (k :: ks) =
+    if oneOf ["select"] k then (match modeT t ks with | .table | .caption | .tbody | .row | .cell => .selectT | _ => .select)
+    else if oneOf ["td", "th"] k then .cell else if oneOf ["tr"] k then .row else if oneOf ["tbody", "thead", "tfoot"] k then .tbody
+    else if oneOf ["caption"] k then .caption else if oneOf ["colgroup"] k then .colgroup else if oneOf ["table"] k then .table
+    else if oneOf ["template"] k then t else modeT t ks := by
+  cases ks with
+  | nil => exact absurd rfl h
+  | cons k' ks => rfl
+
+/-- Without a `template` element the insertion mode does not depend on that of one. -/
+theorem mode_free (t : Mode) : ∀ ks : List Key, ks.any (isH "template") = false → modeT t ks = modeOf ks
+  | [], _ => rfl
+  | [k], h => by
+    have h : isH "template" k = false := by simpa using h
+    simp only [modeOf, modeT, oneOf_tmpl, h, Bool.false_eq_true, ite_false]
+  | k :: k' :: ks, h => by
+    simp only [List.any_cons, Bool.or_eq_false_iff] at h
+    have ih := mode_free t (k' :: ks) (by simp only [List.any_cons, Bool.or_eq_false_iff]; exact h.2)
+    unfold modeOf at ih ⊢
+    rw [modeT_cons t k (by simp), modeT_cons .body k (by simp), ih]
+    simp only [oneOf_tmpl, h.1, Bool.false_eq_true, ite_false]
+
+theorem modeOf_cons (k : Key) {ks : List Key} (h : ks ≠ []) : modeOf (k :: ks) =
+    if oneOf ["select"] k then (match modeOf ks with | .table | .caption | .tbody | .row | .cell => .selectT | _ => .select)
+    else if oneOf ["td", "th"] k then .cell else if oneOf ["tr"] k then .row else if oneOf ["tbody", "thead", "tfoot"] k then .tbody
+    else if oneOf ["caption"] k then .caption else if oneOf ["colgroup"] k then .colgroup else if oneOf ["table"] k then .table
+    else if oneOf ["template"] k then .body else modeOf ks := modeT_cons .body k h
+
+theorem At.mode {anc : List Key} {b : TB} (h : At anc b) : b.mode = modeOf anc := by rw [TB.mode, h.keys]; exact mode_free _ _ h.tmp
+
+theorem any_dropLast {p : Key → Bool} {ks : List Key} (h : ks.any p = false) : ks.dropLast.any p = false := by
+  rw [List.any_eq_false] at h ⊢
+  exact fun x hx => h x (List.dropLast_subset _ hx)
+
+theorem At.inTmpl {anc : List Key} {b : TB} (h : At anc b) : b.inTmpl = false := by rw [TB.inTmpl, h.opens]; exact any_dropLast h.tmp
 
 /-- All formatting elements are open: there is nothing to reconstruct. -/
 theorem At.recon {anc : List Key} {b : TB} (h : At anc b) (fo : Bool) : b.recon fo = b := by
@@ -241,13 +285,13 @@ theorem feed_text {anc : List Key} {b : TB} (h : At anc b) (ht : okText anc = tr
   | false => simp [hc, TB.text]
   | true =>
     simp only [ha, Bool.not_true, Bool.false_or] at h4
-    simp only [Bool.not_true, Bool.false_eq_true, ite_false, hc, h.keys]
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, hc, h.mode]
     generalize hm : modeOf anc = md at h4
     split
     · rfl
     · rfl
     · cases h4
-    · simp only [h.recon, h.cur, h1, Bool.and_false, Bool.false_eq_true, ite_false, TB.text]
+    · simp only [textIn, h.recon, h.cur, h1, Bool.and_false, Bool.false_eq_true, ite_false, TB.text]
 
 /-- A character in an element with text only. -/
 theorem feed_only {b : TB} (hk : isTextOnly b.cur = true) (c : Char) : feedT b (.char c) = b.text c := by
@@ -312,6 +356,7 @@ theorem cls_mem {n : Str} (h : clsOf n ≠ .other) : n ∈ clsNames (clsOf n) :=
 /-- All names with a class. -/
 def allNames : List Str := names (clsTable.flatMap (·.1))
 
+set_option maxRecDepth 4000 in
 theorem other_not {n : Str} (h : clsOf n = .other) : n ∉ allNames := by
   intro hm
   have : ∀ n ∈ allNames, clsOf n ≠ .other := by decide

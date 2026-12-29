@@ -15,6 +15,8 @@ open SvelteSSR.Pkg00Front25 (titleTag hidden openN openL)
 
 set_option autoImplicit false
 
+variable {D : Src → Val → Prop}
+
 mutual
 /-- The node has no property, no title and no selected option. -/
 def bareT : Tm → Bool
@@ -57,14 +59,14 @@ theorem Bare.blk {M : Markers} {b : Branch} {X : List (DNode Unit)} (h : Bare X)
   simpa [blk1] using this
 
 theorem Bare.keys {M : Markers} {f : Nat → Sto → Sto × List (DNode Unit)} : ∀ (ks : List Nat) (S : Sto),
-    (∀ k ∈ ks, ∀ S, Safe S → Bare (f k S).2 ∧ Safe (f k S).1) → Safe S → Bare (itemsOut M (Pkg00Front22.srvKeys f ks S).2)
+    (∀ k ∈ ks, ∀ S, Safe D S → Bare (f k S).2 ∧ Safe D (f k S).1) → Safe D S → Bare (itemsOut M (Pkg00Front22.srvKeys f ks S).2)
   | [], _, _, _ => .nil
   | k :: ks, S, hf, hS => by
     obtain ⟨h1, h2⟩ := hf k List.mem_cons_self S hS
     have := (h1.append (.comment M.sep)).append (Bare.keys (M := M) ks _ (fun j hj => hf j (List.mem_cons_of_mem _ hj)) h2)
     simpa [itemsOut, Pkg00Front22.srvKeys] using this
 
-theorem as_bare {env : Env} {a : List AV} (h : Knows env a) {as : List (String × Exp)} (hb : as.all (fun a => !hidden a.1.toList) = true) {S : Sto} (hS : Safe S) :
+theorem as_bare {env : Env} {a : List AV} (h : Knows D env a) {as : List (String × Exp)} (hb : as.all (fun a => !hidden a.1.toList) = true) {S : Sto} (hS : Safe D S) :
     (Pkg00Front22.srvAs (newAs env as S).2).all (fun a => !hidden a.1) = true := by
   rw [List.all_eq_true] at hb ⊢
   intro x hx
@@ -72,9 +74,9 @@ theorem as_bare {env : Env} {a : List AV} (h : Knows env a) {as : List (String �
   rw [e]; exact hb y hy
 
 mutual
-theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows env a → Safe S →
+theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows D env a → Safe D S → Agree D L a t →
     goodT a anc pt inSel t = true → bareT t = true → Bare (Pkg00Front22.srv M t L env S).2
-  | .text e, L, env, S, a, anc, pt, inSel, hk, hS, h, _ => by
+  | .text e, L, env, S, a, anc, pt, inSel, hk, hS, hD, h, _ => by
     obtain ⟨-, h2⟩ := run_abs hk e hS ""
     by_cases hp : plainE e = true
     · simp only [Pkg00Front22.srv, leaf_plain M (close_html hk hp)]
@@ -101,7 +103,7 @@ theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         | true => simp only [liveL, live_raw, List.append_nil, h3.1.2, piecesL, head_raw]; exact ⟨trivial, rfl⟩
         | false => exact ⟨rfl, by simp only [piecesL, head_raw]; rfl⟩
       · cases h
-  | .el tag as click kids, L, env, S, a, anc, pt, inSel, hk, hS, h, hb => by
+  | .el tag as click kids, L, env, S, a, anc, pt, inSel, hk, hS, hD, h, hb => by
     have s1 := (newAs_abs hk as hS).1
     simp only [bareT, Bool.and_eq_true] at hb
     obtain ⟨⟨hb1, hb2⟩, hb3⟩ := hb
@@ -116,7 +118,7 @@ theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
       split at h
       · rename_i hh
         simp only [Bool.and_eq_true] at h
-        have g := Bare.root (M := M) (b := .head) (srvL_open hM kids L 0 env _ a [headK] false false hk s1 h.1 hb3)
+        have g := Bare.root (M := M) (b := .head) (srvL_open hM kids L 0 env _ a [headK] false false hk s1 hD.el h.1 hb3)
         simp only [inTag, hh, ite_true]
         intro x
         obtain ⟨g1, g2⟩ := g x
@@ -128,7 +130,7 @@ theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         split at h
         · rename_i hsp
           simp only [Bool.and_eq_true] at h
-          have g := srvL_open hM kids L 0 env _ a anc pt inSel hk s1 h.1 hb3
+          have g := srvL_open hM kids L 0 env _ a anc pt inSel hk s1 hD.el h.1 hb3
           intro x
           simp only [liveL, liveN, piecesL, piecesN, hh', hsp, ite_true, ite_false, List.append_nil]
           exact g x
@@ -165,21 +167,21 @@ theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
                       · exact .text _
                     · cases h4
                 · simp only [Bool.and_eq_true] at h4
-                  exact srvL_open hM kids L 0 env _ a _ _ _ hk s1 h4.2 hb3
+                  exact srvL_open hM kids L 0 env _ a _ _ _ hk s1 hD.el h4.2 hb3
             intro x
             simp only [liveL, liveN, piecesL, piecesN, hh', hsp, ite_false, List.append_nil, openL, openN, Bool.and_true, Bool.false_eq_true]
             refine ⟨?_, (g x).2⟩
             simp only [ha, (g x).1, Bool.and_true, bne_iff_ne, ne_eq]
             exact hti'
-  | .ifb c x y, L, env, S, a, anc, pt, inSel, hk, hS, h, hb => by
+  | .ifb c x y, L, env, S, a, anc, pt, inSel, hk, hS, hD, h, hb => by
     simp only [goodT, Bool.and_eq_true] at h
     simp only [bareT, Bool.and_eq_true] at hb
     obtain ⟨h1, -⟩ := run_abs hk c hS ""
     simp only [Pkg00Front22.srv]
     split
-    · exact (srvL_open hM x _ 0 env _ a anc false inSel hk h1 h.1 hb.1).blk
-    · exact (srvL_open hM y _ 0 env _ a anc false inSel hk h1 h.2 hb.2).blk
-  | .each keyed c body, L, env, S, a, anc, pt, inSel, hk, hS, h, hb => by
+    · exact (srvL_open hM x _ 0 env _ a anc false inSel hk h1 hD.ifT h.1 hb.1).blk
+    · exact (srvL_open hM y _ 0 env _ a anc false inSel hk h1 hD.ifF h.2 hb.2).blk
+  | .each keyed c body, L, env, S, a, anc, pt, inSel, hk, hS, hD, h, hb => by
     simp only [goodT] at h
     simp only [bareT] at hb
     obtain ⟨h1, h2⟩ := run_safe (c.close env) hS
@@ -188,37 +190,34 @@ theorem srv_open {M : Markers} (hM : M.OK) : ∀ (t : Tm) (L : Path) (env : Env)
         (putVar ((Blk.each keyed body).var L (c.close env) k) (newRec "" (c.close env) S).2.v k S').1)
       (keysOf keyed (newRec "" (c.close env) S).2.v.v) (newRec "" (c.close env) S).1
       (fun k hk' S' hS' =>
-        ⟨srvL_open hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') h hb,
-          (srvL_fine hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') h).2⟩) h1
+        ⟨srvL_open hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') (hD.each k) h hb,
+          (srvL_fine hM body (L ++ [k]) 0 _ _ _ anc false inSel (hk.item keyed c L h2 hk') (putVar_safe h2 hS') (hD.each k) h).2⟩) h1
     exact g.root
-  | .comp props script body, L, env, S, a, anc, pt, inSel, hk, hS, h, hb => by
+  | .comp props script body, L, env, S, a, anc, pt, inSel, hk, hS, hD, h, hb => by
     simp only [goodT, Bool.and_eq_true] at h
     simp only [bareT] at hb
     obtain ⟨h1, h2⟩ := h
-    split at h2
-    · rename_i a' he
-      have hk1 := hk.props h1
-      exact (srvL_open hM body L 0 _ _ _ anc false inSel (hk1.script he) (runSc_safe (j := 0) hk1 he hS) h2 hb).blk
-    · cases h2
+    have hk1 := hk.props h1
+    exact (srvL_open hM body L 0 _ _ _ anc false inSel (hk1.script hD.script) (runSc_safe (j := 0) hk1 hD.script hS) hD.body h2 hb).blk
 
-theorem srvL_open {M : Markers} (hM : M.OK) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows env a → Safe S →
+theorem srvL_open {M : Markers} (hM : M.OK) : ∀ (ts : List Tm) (L : Path) (i : Nat) (env : Env) (S : Sto) (a : List AV) (anc : List Key) (pt inSel : Bool), Knows D env a → Safe D S → AgreeL D L i a ts →
     goodL a anc pt inSel ts = true → bareL ts = true → Bare (Pkg00Front22.srvL M ts L i env S).2
-  | [], _, _, _, _, _, _, _, _, _, _, _, _ => .nil
-  | t :: ts, L, i, env, S, a, anc, pt, inSel, hk, hS, h, hb => by
+  | [], _, _, _, _, _, _, _, _, _, _, _, _, _ => .nil
+  | t :: ts, L, i, env, S, a, anc, pt, inSel, hk, hS, hD, h, hb => by
     simp only [goodL, Bool.and_eq_true] at h
     simp only [bareL, Bool.and_eq_true] at hb
-    exact (srv_open hM t (L ++ [i]) env S a anc pt inSel hk hS h.1 hb.1).append
-      (srvL_open hM ts L (i + 1) env _ a anc _ inSel hk (srv_fine hM t (L ++ [i]) env S a anc pt inSel hk hS h.1).2 h.2 hb.2)
+    exact (srv_open hM t (L ++ [i]) env S a anc pt inSel hk hS hD.head h.1 hb.1).append
+      (srvL_open hM ts L (i + 1) env _ a anc _ inSel hk (srv_fine hM t (L ++ [i]) env S a anc pt inSel hk hS hD.head h.1).2 hD.tail h.2 hb.2)
 end
 
 /-- **The strings of `render` of package 00-front-22 are read back** (conformance.profile.hydration), for every component, also one that the
     lowering of another package gives, whose source satisfies the two conditions. -/
 theorem read_render {M : Markers} (hM : M.OK) {p : App} (h : p.reads = true) (hb : p.bare = true) :
     parseBody (Pkg00Front22.render M p) = Pkg00Front22.bodyNodes M p ∧ parseHead (Pkg00Front22.renderHead M p) = (Pkg00Front22.headPieces M p).flatten := by
-  have ho := (srv_open hM p.tm [] [] .empty [] [bodyK] false false .nil safe_empty h hb).root (M := M) (b := .root)
+  have ho := (srv_open hM p.tm [] [] .empty [] [bodyK] false false .nil (safe_decl _) (agree_decl _) h hb).root (M := M) (b := .root)
   have hf := app_fine hM h
-  have h1 := (hf.body none (fun _ => rfl)).1.parse (by decide)
-  have h2 := (hf.head false).parse (by decide)
+  have h1 := (hf.body none (fun _ => rfl)).1.parse (by decide) (by decide)
+  have h2 := (hf.head false).parse (by decide) (by decide)
   simp only [view] at h1
   rw [show Pkg00Front22.outNodes M p = rootOut M .root (Pkg00Front22.srv M p.tm [] [] .empty).2 from rfl] at h1 h2
   rw [fix_viewL _ none (ho false).1 (.inl rfl), fix_viewL _ none (ho true).1 (.inl rfl)] at h1

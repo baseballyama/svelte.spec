@@ -13,6 +13,27 @@ set_option autoImplicit false
 
 /-! ## Every step keeps the tree good -/
 
+/-- A change of the marks of the traversal and of EagerBlocks alone. -/
+theorem mk_ok (u : Bool) (S : Sto) {g : Eff → Eff} (h1 : ∀ x, (g x).st = x.st) (h2 : ∀ x, (g x).nx = x.nx) (h3 : ∀ x, (g x).deps = x.deps) :
+    MkOk u u S S ⟨fun r => { r with x := g r.x }, fun r => { r with x := g r.x }, fun x => { x with x := g x.x }⟩ := by
+  have q : ∀ x, Pkg00Front22.Quiet u (g x) → Pkg00Front22.Quiet u x := fun x h => by unfold Pkg00Front22.Quiet at h ⊢; rw [h1, h2] at h; exact h
+  refine ⟨fun e r h => ⟨⟨h.same, ?_, fun k => ?_⟩, rfl, rfl⟩, fun e r h => ⟨⟨h.same, ?_, fun k => ?_⟩, rfl⟩,
+    fun p x h => ⟨⟨h.kind, ?_, fun k => h.ran ?_, fun k => ?_, fun k => ?_⟩, rfl⟩⟩
+  · simp only [h3]; exact h.hist
+  · simp only [h3]; exact h.held (q _ k)
+  · simp only [h3]; exact h.hist
+  · simp only [h3]; exact h.held (q _ k)
+  · simp only [h3]; exact h.known
+  · simpa only [h1] using k
+  · simp only [h3]; exact h.held (q _ k)
+  · simp only [h3]; exact h.last k
+
+theorem stash_ok (u : Bool) (S : Sto) : MkOk u u S S stashM := mk_ok u S (g := fun x => { x with todo := false, eag := if x.todo then some 2 else x.eag })
+  (fun _ => rfl) (fun _ => rfl) fun _ => rfl
+
+theorem unstash_ok (u : Bool) (S : Sto) : MkOk u u S S unstashM :=
+  mk_ok u S (g := fun x => { x with todo := x.eag == some 2, eag := if x.eag = some 2 then none else x.eag }) (fun _ => rfl) (fun _ => rfl) fun _ => rfl
+
 theorem todo_ok (u : Bool) (S : Sto) {m : Mk} (hr : ∀ r, ∃ b, m.r r = { r with x := { r.x with todo := b } })
     (hb : ∀ r, ∃ b, m.b r = { r with x := { r.x with todo := b } }) (he : ∀ x, ∃ b, m.e x = { x with x := { x.x with todo := b } }) :
     MkOk u u S S m := by
@@ -50,14 +71,45 @@ theorem go_ok {p : Phase} (hp : p = .user → u = true) : ∀ (n : Nat) {m : M},
     · exact h
     · rename_i q hq; exact go_ok hp n (step_inv h hq hp)
 
-theorem switch_ok {p : Phase} (hp : p = .user → u = true) (ws : List (Src × Val)) (s : Src) {m : M} (h : Inv u t m) :
-    Inv u t (switch p ws s m).1 := by
+theorem switch0_ok {p : Phase} (hp : p = .user → u = true) (ws : List (Src × Val)) (s : Src) {m : M} (h : Inv u t m) :
+    Inv u t (switch0 p ws s m).1 := by
   have h1 : Inv u t (ws.foldl (fun m x => wr p x.1 x.2 m) m) := by
     clear s
     induction ws generalizing m with
     | nil => exact h
     | cons x xs ih => exact ih (wr_ok hp x.1 x.2 h)
   exact go_ok hp _ (inv_map h1 h1.wf (aim_ok u _ s) fun _ _ _ => rfl)
+
+theorem switch_ok {p : Phase} (hp : p = .user → u = true) (ws : List (Src × Val)) (s : Src) {m : M} (h : Inv u t m) : Inv u t (switch p ws s m).1 := by
+  unfold switch
+  split
+  · exact inv_map (switch0_ok hp ws s (inv_map h h.wf (stash_ok u m.S) fun _ _ _ => rfl)) (switch0_ok hp ws s (inv_map h h.wf (stash_ok u m.S) fun _ _ _ => rfl)).wf
+      (unstash_ok u _) fun _ _ _ => rfl
+  · exact switch0_ok hp ws s h
+
+theorem enterM_ok (u : Bool) (S : Sto) (ps : List Path) : MkOk u u S S (enterM ps) := by
+  refine todo_ok u S (fun r => ⟨r.x.todo, rfl⟩) (fun r => ⟨r.x.todo, rfl⟩) fun x => ?_
+  simp only [enterM]; split
+  · exact ⟨_, rfl⟩
+  · exact ⟨x.x.todo, rfl⟩
+
+theorem later_ok (S : Sto) (L : Path) : MkOk true true S S (laterM L) := by
+  refine ⟨fun _ _ h => ⟨h, rfl, rfl⟩, fun _ _ h => ⟨h, rfl⟩, fun pre x h => ?_⟩
+  simp only [laterM]
+  split
+  · rename_i hc
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+    exact ⟨⟨h.kind, h.known, h.ran, fun q => (by have q : x.x.st = .clean := q.1; rw [hc.2] at q; cases q), h.last⟩, rfl⟩
+  · exact ⟨h, rfl⟩
+
+/-- The new record of the effect with the specification `s`, of any kind. -/
+theorem with_any {u : Bool} {S S' : Sto} {m : Mk} (hm : MkOk u u S S' m) {s : Spec} {ran : Bool} {x : Eff}
+    (hx : ∀ pre, (s.k = .pre ↔ pre = true) → EI u pre S' ⟨s, ran, x⟩) : MkOk u u S S' (withE m s ran x) := by
+  refine ⟨hm.r, hm.b, fun pre y h => ?_⟩
+  simp only [withE]
+  split
+  · rename_i he; exact ⟨hx pre (he ▸ h.kind), he.symm⟩
+  · exact hm.e pre y h
 
 /-- **What every step keeps**: the signals are consistent and the tree is good (`Inv` of package 00-front-22). -/
 abbrev WOk (u : Bool) (t : Tm) (w : W) : Prop := Inv u t w.m
@@ -77,11 +129,35 @@ theorem at_ok {m : M} (h : Inv u t m) : Inv u t ⟨m.S.sync m.t, m.t⟩ := inv_s
 theorem takes_ok {p : Phase} (hp : p = .user → u = true) (b : Bnd) (v : Val) {w : W} (h : WOk u t w) : WOk u t (takes p b v w) :=
   at_ok (switch_ok hp _ _ h)
 
-theorem raise_ok {p : Phase} (hp : p = .user → u = true) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) {w : W}
-    (h : WOk u t w) : WOk u t (raise p o no ex P v w) := by
+theorem ens_ok {w : W} (h : WOk u t w) : WOk u t w.ensure := by show Inv u t _; rw [ensure_m]; exact h
+
+/-- What follows from side effects keeps the state good. -/
+def Keeps (u : Bool) (t : Tm) (f : Nd → List Ev → W → W) : Prop := ∀ o evs w, WOk u t w → WOk u t (f o evs w)
+
+theorem catches_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) {w : W}
+    (h : WOk u t w) : WOk u t (catches f p o ex b v w) := by
+  unfold catches
+  split
+  · exact h
+  · split
+    · exact h
+    · have h1 : WOk u t { f o (contentStops o b ex) { w with dying := b.L :: w.dying } with dying := w.dying } := hf o _ { w with dying := b.L :: w.dying } h
+      dsimp only
+      split
+      · exact h1
+      · exact takes_ok hp _ _ h1
+
+theorem raise_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) {w : W}
+    (h : WOk u t w) : WOk u t (raise f p o no ex P v w) := by
   unfold raise; split
   · exact h
-  · exact takes_ok hp _ _ h
+  · exact catches_ok hp hf _ _ _ _ h
+
+theorem refuse_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (P : Path) (y : Path × Val) {w : W}
+    (h : WOk u t w) : WOk u t (refuse f p P y w) := by
+  unfold refuse; split
+  · exact catches_ok hp hf _ _ _ _ h
+  · exact h
 
 theorem fold_ok {α : Type} {f : W → α → W} (hf : ∀ w x, WOk u t w → WOk u t (f w x)) : ∀ (xs : List α) {w : W}, WOk u t w → WOk u t (xs.foldl f w)
   | [], _, h => h
@@ -102,18 +178,214 @@ theorem hear_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev �
         · exact hf _ _ _ (at_ok (switch_ok hp _ _ (m := ⟨w.S, w.t⟩) h))
   · exact h
 
-theorem deed_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : ∀ o evs w, WOk u t w → WOk u t (f o evs w))
-    (hy : Bool) (news : List Bnd) {w : W} (e : Ev) (h : WOk u t w) : WOk u t (deed f hy p news w e) := by
+theorem idle_u {m : M} {S' : Sto} (h : Inv u t m) (k : Step [] m.S S') : Inv u t ⟨S', m.t⟩ := by
+  have := inv_map h (k.wf h.wf) (idle_ok k) (keep_gets k (by simp))
+  rwa [map_id] at this
+
+theorem idle_at {m : M} {S' : Sto} (h : Inv true t m) (k : Step [] m.S S') : Inv true t ⟨S', m.t⟩ := idle_u h k
+
+theorem show1_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, WOk u t w → WOk u t (f o no evs w))
+    (no : Option Path) (b : Bnd) (i : Nat) {w : W} (h : WOk u t w) : WOk u t (show1 f p no b i w) := hf _ _ _ _ (at_ok (switch_ok hp _ _ h))
+
+theorem reset1_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, WOk u t w → WOk u t (f o no evs w))
+    (b : Bnd) {w : W} (h : WOk u t w) : WOk u t (reset1 f p b w) := by
+  unfold reset1; split
+  · have h1 := hf w.t none (switch p [(b.mode, gone)] b.mode w.m).2 (w.at (switch p [(b.mode, gone)] b.mode w.m).1) (at_ok (switch_ok hp _ _ h))
+    dsimp only
+    split
+    · exact ens_ok h1
+    · exact show1_ok hp hf _ _ _ h1
+  · exact h
+
+@[simp] theorem saw_m (S : Sto) : ∀ (ws : List CE) (w : W), (w.saw S ws).m = w.m
+  | [], _ => rfl
+  | _ :: ws, _ => saw_m S ws _
+
+theorem look_ok (w : W) (td : Bool) (e : CE) (h : WOk u t w) : WOk u t (w.look td e).1 := by
+  unfold W.look; split
+  · exact h
+  · exact idle_u h (run_ok (e := e) h.wf).step
+
+/-- An assignment of any value. -/
+theorem put_ok {p : Phase} (hp : p = .user → u = true) (s : Src) (x : V) {m : M} (h : Inv u t m) :
+    Inv u t ⟨(m.S.set (.get s) x).1, m.t.map (markM p m.S (m.S.set (.get s) x).2)⟩ := by
+  have g := set_step (c := .get s) rfl x h.wf
+  exact inv_map h (g.wf h.wf) (mark_ok hp h.wf g) (keep_gets g fun c hc => by cases set_ws hc; exact ⟨s, rfl⟩)
+
+theorem assign_ok {p : Phase} (hp : p = .user → u = true) (td : Bool) (s : Src) (x : V) {w : W} (h : WOk u t w) : WOk u t (w.assign p td s x) := by
+  have h1 : WOk u t (if p = .out then w.ensure else w) := by 
+      split
+      · exact ens_ok h
+      · exact h
+  unfold W.assign; dsimp only; split <;> exact put_ok hp s x h1
+
+theorem caught_w {a : PS} (h : WOk u t a.w) : WOk u t a.caught.w := by unfold PS.caught; split <;> exact h
+
+theorem execP_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (td : Bool) (P : Prg) :
+    ∀ (as : List CAct) (k i : Nat) (a : PS), WOk u t a.w → WOk u t (execP f p td P k i as a).w
+  | [], k, i, a, h => by cases k <;> simpa only [execP] using h
+  | c :: as, k + 1, i, a, h => by simp only [execP]; exact execP_ok hp hf td P as _ _ a h
+  | .skip :: as, 0, i, a, h => by simp only [execP]; exact execP_ok hp hf td P as _ _ a h
+  | .set s e :: as, 0, i, a, h => by
+    simp only [execP]
+    split
+    · exact h
+    · split
+      · refine execP_ok hp hf td P as _ _ _ (caught_w (hf _ _ _ (at_ok ?_)))
+        have h1 := switch_ok hp [(s, .num 1)] s h
+        split
+        · rename_i hu
+          cases hp hu
+          exact inv_map h1 h1.wf (later_ok _ _) fun _ _ _ => rfl
+        · exact h1
+      · split
+        · exact execP_ok hp hf td P as _ _ _ (caught_w (reset1_ok hp (fun o _ evs w h => hf o evs w h) _ h))
+        · exact execP_ok hp hf td P as _ _ _ (assign_ok hp td s _ (look_ok a.w td e h))
+  | .log l e :: as, 0, i, a, h => by
+    have h1 := look_ok a.w td e h
+    simp only [execP]
+    split
+    · exact h
+    · split
+      · split
+        · exact execP_ok hp hf td P as _ _ _ h1
+        · split
+          · exact execP_ok hp hf td P as _ _ _ (catches_ok hp hf _ _ _ _ h1)
+          · split
+            · exact execP_ok hp hf td P as _ _ _ h1
+            · exact h1
+      · split
+        · exact execP_ok hp hf td P as _ _ _ h1
+        · exact h1
+        · exact execP_ok hp hf td P as _ _ _ h1
+        · exact execP_ok hp hf td P as _ _ _ h1
+        · exact execP_ok hp hf td P as _ _ _ h1
+
+theorem runTd_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (w : W) (P : Prg) (h : WOk u t w) :
+    WOk u t (runTd f p w P) := by
+  unfold runTd; split
+  · have h1 := execP_ok hp hf true P P.td 0 0 { w := w.put (wr p (P.cell 1) .undef w.m) } (wr_ok hp _ _ h)
+    dsimp only
+    split
+    · exact h1
+    · exact raise_ok hp hf _ _ _ _ _ h1
+  · exact h
+
+theorem cells_ok {p : Phase} (hp : p = .user → u = true) (ss : List Src) (v : Val) {w : W} (h : WOk u t w) : WOk u t (w.cells p ss v) :=
+  fold_ok (f := fun w s => w.put (wr p s v w.m)) (fun _ s h => wr_ok hp s v h) ss h
+
+/-- **The effect that stands for a `prog`**: after `W.track` its dependencies are those of a run in this state, and it is marked if one of them has changed. -/
+theorem track_ok {p : Phase} (hp : p = .user → u = true) (s : Spec) (nx own : Option Stat) {w : W} (h : WOk u t w) : WOk u t (w.track p s nx own) := by
+  obtain ⟨f1, f2, f3, _⟩ := runFn_ok (some s.t) (s.k != .pre) s.fn w.S h.wf
+  unfold W.track
+  split
+  · rename_i hd
+    dsimp only
+    refine at_ok (inv_map h (f1.wf h.wf) (with_any (mark_ok hp h.wf f1) fun pre hk => ?_) (keep_gets f1 f3))
+    have hdeps : (runFn (some s.t) (s.k != .pre) s.fn w.S).deps = depsOf s w.S := by
+      rcases hd with hd | hd
+      · rw [show (s.k != .pre) = false by rw [hd]; rfl]; simp only [depsOf, hd, ite_true]
+      · rw [show (s.k != .pre) = true by rw [hd]; rfl]; simp [depsOf, hd]
+    split
+    · exact ⟨hk, f2, fun _ => rfl, fun q => self_ok (keep_clean (keep_clean (q.2 (hp ‹_›)))), fun _ => ⟨_, h.wf, f1.grow, hdeps⟩⟩
+    · exact ⟨hk, f2, fun _ => rfl, fun q => self_ok (keep_clean q.1), fun _ => ⟨_, h.wf, f1.grow, hdeps⟩⟩
+  · exact h
+
+theorem settle_ok (P : Prg) {w : W} (h : WOk u t w) : WOk u t (w.settle P) := by
+  unfold W.settle; split
+  · rename_i s hs
+    have hk : s.k = .destroy := by have := List.find?_some hs; simp only [Bool.and_eq_true, decide_eq_true_eq] at this; exact this.2
+    exact inv_map h h.wf (with_any (idle_ok (.refl _)) fun pre hp => ⟨hp, by simp, fun _ => rfl, fun _ => .nil _, fun _ => ⟨_, h.wf, .refl _, by simp [depsOf, hk]⟩⟩) fun _ _ _ => rfl
+  · exact h
+
+theorem before_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (P : Prg) (s : Spec) (nx : Option Stat) {w : W} (h : WOk u t w) :
+    WOk u t (before f p P s nx w) := by
+  refine runTd_ok hp hf _ P (fold_ok (fun w i hw => ?_) _ (track_ok hp s _ _ (cells_ok hp _ _ h)))
+  split
+  · exact hf _ _ _ (at_ok (switch_ok hp _ _ hw))
+  · exact hw
+
+theorem commitP_ok {p : Phase} (hp : p = .user → u = true) (P : Prg) (s : Spec) (nx : Option Stat) (on : Bool) {a : PS} (h : WOk u t a.w) : WOk u t (commitP p P s nx on a) := by
+  unfold commitP; split
+  · exact track_ok hp s _ _ (cells_ok hp _ _ h)
+  · exact h
+
+theorem finish_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (P : Prg) (s : Spec) (on : Bool) (err : Option Val) {w : W} (h : WOk u t w) :
+    WOk u t (finish f p P s on err w) := by
+  unfold finish; split
+  · split
+    · exact h
+    · exact raise_ok hp hf _ _ _ _ _ h
+  · split
+    · exact h
+    · split
+      · exact settle_ok P (wr_ok hp _ _ h)
+      · exact runTd_ok hp hf _ P (wr_ok hp _ _ h)
+
+theorem runPrg_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (P : Prg) (s : Spec) {w : W} (h : WOk u t w) :
+    WOk u t (runPrg f p P s w).1 := by
+  have h2 := before_ok hp hf P s ((w.t.ends.find? fun x => decide (x.spec = s)).bind (·.x.nx)) h
+  unfold runPrg
+  dsimp only
+  split
+  · exact h2
+  · exact finish_ok hp hf P s _ _ (commitP_ok hp P s _ _ (execP_ok hp hf false P P.code 0 0 { w := _ } h2))
+
+theorem runTds_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f) (Ps : List Prg) {w : W} (h : WOk u t w) :
+    WOk u t (Ps.foldl (runTd f p) w) := fold_ok (fun w P => runTd_ok hp hf w P) Ps h
+
+theorem latch_ok {p : Phase} (hp : p = .user → u = true) (g : Tag) (v : Val) {w : W} (h : WOk u t w) : WOk u t (latch p w g v) := by
+  unfold latch; split
+  · split
+    · exact wr_ok hp _ _ h
+    · exact h
+  · exact h
+
+theorem deed_ok {p : Phase} (hp : p = .user → u = true) {f : Nd → List Ev → W → W} (hf : Keeps u t f)
+    (hy : Bool) (o : Nd) (news : List Bnd) {w : W} (e : Ev) (h : WOk u t w) : WOk u t (deed f hy p o news w e) := by
   unfold deed
   split
   · split
     · split
-      · exact takes_ok hp _ _ h
+      · exact runPrg_ok hp hf _ _ h
+      · exact h
+    · exact h
+  · split
+    · split
+      · exact runTd_ok hp hf _ _ h
+      · exact h
+    · exact h
+  · split
+    · split
+      · have h1 := fun Ps e => runTds_ok hp hf Ps (w := w.add [e]) h
+        dsimp only
+        split
+        · exact h1 _ _
+        · exact takes_ok hp _ _ (h1 _ _)
       · exact h
     · split
       · exact hear_ok hp hf hy _ h
-      · exact h
+      · split
+        · exact latch_ok hp _ _ h
+        · split
+          · split
+            · exact catches_ok hp hf _ _ _ _ h
+            · exact h
+          · exact h
   · exact h
+
+theorem deeds_ok {g : W → Ev → W} (hg : ∀ w e, WOk u t w → WOk u t (g w e)) (o : Nd) : ∀ (es : List Ev) (x : Option Tag) {w : W}, WOk u t w → WOk u t (deeds g o x es w)
+  | [], x, w, h => by unfold deeds; split <;> exact h
+  | e :: es, x, w, h => by
+    unfold deeds
+    split
+    · exact h
+    · split
+      · exact deeds_ok hg o es _ (hg _ _ h)
+      · dsimp only
+        split
+        · exact deeds_ok hg o es _ (w := w.add _) h
+        · exact deeds_ok hg o es _ (hg (w.add _) _ h)
 
 theorem absorb_ok (hy : Bool) {p : Phase} (hp : p = .user → u = true) : ∀ (k : Nat) (o : Nd) (no : Option Path) (evs : List Ev) {w : W},
     WOk u t w → WOk u t (absorb hy p k o no evs w)
@@ -122,11 +394,18 @@ theorem absorb_ok (hy : Bool) {p : Phase} (hp : p = .user → u = true) : ∀ (k
     simp only [absorb]
     split
     · exact h
-    · have h1 : ∀ (news : List Bnd) (xs : List Ev) (w : W), WOk u t w → WOk u t (xs.foldl (deed (fun o evs w => absorb hy p k o none evs w) hy p news) w) :=
-        fun news xs w => fold_ok (fun w e hw => deed_ok hp (fun o evs w hw => absorb_ok hy hp k o none evs hw) hy news e hw) xs
+    · have hf : Keeps u t (fun o evs w => absorb hy p k o none evs w) := fun o evs w hw => absorb_ok hy hp k o none evs hw
+      have h1 := deeds_ok (g := deed (fun o evs w => absorb hy p k o none evs w) hy p o ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L)))
+        (fun w e hw => deed_ok hp hf hy o _ e hw) w.t (scan w.t ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L)) evs.length [] (evs.map (w.ownEv o))).1 none h
       split
-      · exact raise_ok hp _ _ _ _ _ (h1 _ _ _ h)
-      · exact h1 _ _ _ h
+      · have h2 := fold_ok (fun w P => runTd_ok hp hf w P) ((prgs (deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L)))
+          w.t none (scan w.t ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L)) evs.length [] (evs.map (w.ownEv o))).1 w).t).filter fun P => !(prgs o).any (·.t = P.t)) h1
+        split
+        · exact h2
+        · exact raise_ok hp hf _ _ _ _ _ h2
+      · exact h1
+
+theorem after_ok (hy : Bool) {p : Phase} (hp : p = .user → u = true) : Keeps u t (after hy p) := fun o evs _ h => absorb_ok hy hp _ o none evs h
 
 theorem visitsE_ok : ∀ (n : Nat) (w : W) (c : List Spec) (a : Bool), WOk false t w → WOk false t (visitsE n w c a).1
   | 0, _, _, _, h => h
@@ -135,36 +414,58 @@ theorem visitsE_ok : ∀ (n : Nat) (w : W) (c : List Spec) (a : Bool), WOk false
     split
     · exact h
     · rename_i q hq
-      have h1 := at_ok (step_inv (p := .trav) h hq (by simp))
+      have h1 : WOk false t (w.at ⟨q.S, q.n (markM .trav w.S q.ws)⟩) := at_ok (step_inv (p := .trav) h hq (by simp))
+      have hf : Keeps false t (fun o evs w => absorb false .trav deepest o none evs w) := fun o evs w hw => absorb_ok false (by simp) _ _ _ _ hw
       split
-      · exact absorb_ok false (by simp) _ _ _ _ h1
-      · exact visitsE_ok n _ _ _ h1
+      · have h2 := fun P y => refuse_ok (p := .trav) (by simp) hf P y h1
+        split
+        · exact h2 _ _
+        · exact visitsE_ok n _ _ _ (h2 _ _)
+      · split
+        · have h2 := absorb_ok false (p := .trav) (by simp) deepest w.t none q.evs h1
+          split
+          · exact h2
+          · exact visitsE_ok n _ _ _ h2
+        · exact visitsE_ok n _ _ _ h1
 
-/-- The rounds: if they end without an exception, nothing in the tree waits outside of the branches that are skipped. -/
-theorem roundsE_ok : ∀ (n : Nat) {w : W}, WOk false t w → WOk false t (roundsE n w).1 ∧ ((roundsE n w).1.halt = none → (roundsE n w).1.t.waitT = false)
+/-- The rounds: if they end without an exception, nothing in the tree waits outside of the branches that are skipped, unless the function of an effect has written a variable during the last
+    traversal. -/
+theorem roundsE_ok : ∀ (n : Nat) {w : W}, WOk false t w → WOk false t (roundsE n w).1 ∧
+    ((roundsE n w).1.halt = none → (roundsE n w).1.wrote = false → (roundsE n w).1.t.waitT = false)
   | 0, w, h => ⟨h, by simp [roundsE]⟩
   | n + 1, w, h => by
-    have h1 : WOk false t (visitsE w.t.size { w with t := resN (w.t.any fun _ x => x.busy) w.t } [] false).1 :=
-      visitsE_ok _ _ _ _ ⟨h.wf, res_good t [] [] w.t _ h.good⟩
+    have h0 : Inv false t ⟨w.S, resN (w.t.any fun _ x => x.busy) w.t⟩ := ⟨h.wf, res_good t [] [] w.t _ h.good⟩
+    have h1 : WOk false t (visitsE w.t.size { w with t := enter w.t, more := false, wrote := false } [] false).1 :=
+      visitsE_ok _ _ _ _ (inv_map h0 h0.wf (enterM_ok false _ _) fun _ _ _ => rfl)
     simp only [roundsE]
     split
     · rename_i hh; exact ⟨h1, fun h => by rw [h] at hh; cases hh⟩
     · split
       · exact roundsE_ok n h1
       · rename_i hc
-        simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hc
-        exact ⟨h1, fun _ => hc.2⟩
+        simp only [Bool.or_eq_true, not_or, Bool.not_eq_true, Bool.and_eq_false_iff, Bool.not_eq_false'] at hc
+        refine ⟨h1, fun _ hw => ?_⟩
+        rcases hc.2 with g | g
+        · rw [hw] at g; cases g
+        · exact g
 
 /-- A function that throws nothing runs to its end. -/
-theorem cutFn_all : ∀ (as : List CAct) (S : Sto), (cutFn as S).2 = none → (cutFn as S).1 = as
+theorem cutFn_all (h : Val → Bool) : ∀ (as : List CAct) (S : Sto), (cutFn h as S).2 = none → (cutFn h as S).1 = as
   | [], _, _ => rfl
-  | .log l e :: as, S, h => by
-    simp only [cutFn] at h ⊢
-    split at h
-    · cases h
-    · exact congrArg _ (cutFn_all as _ h)
-  | .set s e :: as, S, h => by simp only [cutFn] at h ⊢; exact congrArg _ (cutFn_all as _ h)
-  | .skip :: as, S, h => by simp only [cutFn] at h ⊢; exact congrArg _ (cutFn_all as _ h)
+  | .log l e :: as, S, hn => by
+    simp only [cutFn] at hn ⊢
+    split at hn
+    · cases hn
+    · exact congrArg _ (cutFn_all h as _ hn)
+  | .set s e :: as, S, hn => by simp only [cutFn] at hn ⊢; exact congrArg _ (cutFn_all h as _ hn)
+  | .skip :: as, S, hn => by simp only [cutFn] at hn ⊢; exact congrArg _ (cutFn_all h as _ hn)
+
+theorem renew_ok (k : BName) {w : W} (h : WOk true t w) : WOk true t (renew k w) := by
+  unfold renew; split
+  · split
+    · exact wr_ok (fun _ => rfl) _ _ h
+    · exact h
+  · exact h
 
 theorem eagerE_ok : ∀ (n : Nat) (o : List BName) {w : W}, WOk true t w → WOk true t (eagerE n o w)
   | 0, _, _, h => h
@@ -173,62 +474,113 @@ theorem eagerE_ok : ∀ (n : Nat) (o : List BName) {w : W}, WOk true t w → WOk
     split
     · exact h
     · split
-      · exact eagerE_ok n _ (raise_ok (fun _ => rfl) _ _ _ _ _ h)
+      · exact eagerE_ok n _ (raise_ok (fun _ => rfl) (after_ok false fun _ => rfl) _ _ _ _ _ h)
       split
       · rename_i s _
         exact eagerE_ok n _ (absorb_ok false (fun _ => rfl) _ _ _ _ (at_ok (go_ok (fun _ => rfl) 1
           (inv_map h h.wf (wake_ok w.S s) fun _ _ _ => rfl))))
       · split
         · exact h
-        · split
-          · exact h
+        · rename_i k ks _
+          have h1 := renew_ok (outer w.t k) h
+          split
+          · exact h1
           · rename_i q hq
-            exact eagerE_ok n _ (absorb_ok false (fun _ => rfl) _ _ _ _ (at_ok (step_inv (p := .user) h hq fun _ => rfl)))
+            exact eagerE_ok n _ (absorb_ok false (fun _ => rfl) _ _ _ _ (at_ok (step_inv (p := .user) h1 hq fun _ => rfl)))
+
+theorem tell_ok {f : Nd → List Ev → W → W} (hf : Keeps true t f) (s : Spec) (rs : List (Nat × Bnd)) : ∀ (es : List Ev) (i : Nat) {w : W}, WOk true t w →
+    WOk true t (tell f .user s i rs es w) := by
+  have h0 : ∀ (i : Nat) {w : W}, WOk true t w → WOk true t ((rs.filter fun x => x.1 = i).foldl (fun w x => if w.halt.isSome then w else
+      reset1 (fun o _ evs w => f o (evs.filter fun e => match e with | .stop t _ => t != s.t | _ => true) w) .user x.2 w) w) := fun i w h =>
+    fold_ok (fun w x h => by
+      split
+      · exact h
+      · exact reset1_ok (fun _ => rfl) (fun o _ evs w h => hf o _ w h) _ h) _ h
+  intro es
+  induction es with
+  | nil =>
+    intro i w h
+    unfold tell; dsimp only
+    split <;> exact h0 i h
+  | cons e es ih =>
+    intro i w h
+    unfold tell; dsimp only
+    split
+    · exact h0 i h
+    · refine ih _ ?_
+      split
+      · exact h0 i h
+      · split
+        · exact catches_ok (fun _ => rfl) hf _ _ _ _ (h0 i h)
+        · exact h0 i h
 
 theorem turnE_ok (s : Spec) {w : W} (h : WOk true t w) : WOk true t (turnE w s) := by
+  have hf : Keeps true t (after false .user) := after_ok false fun _ => rfl
   unfold turnE
   split
   · exact h
   split
   · exact h
-  rename_i x hf
-  obtain ⟨hx, hs⟩ := find_mem s t [] [] w.t x h.good hf
+  rename_i x hx
+  obtain ⟨hx, hs⟩ := find_mem s t [] [] w.t x h.good hx
   have hw : Wf w.S := h.wf
   obtain ⟨d0, _, _⟩ : Step [] w.S (dec x.e x.x w.S).1 ∧ _ := dec_ok hw hx.known
   have d1 := d0.then (sync_step (dec x.e x.x w.S).1 w.t)
   have hw1 := d1.wf hw
+  split
+  · exact h
   dsimp only
   split
   · exact at_ok (turn_ok h s).1
   rename_i hc
   simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq, not_or] at hc
-  have hk : s.k ≠ .pre := fun hk => by have := hx.kind.mp (hs ▸ hk); cases this
-  obtain ⟨f1, f2, f3, _⟩ := runFn_ok (some s.t) true (cutFn s.fn ((dec x.e x.x w.S).1.sync w.t)).1 _ hw1
+  have h1 : WOk true t { w with S := (dec x.e x.x w.S).1.sync w.t } := idle_u h d1
   have key : ∀ o w', WOk true t w' → WOk true t { eagerE (eagers w') o w' with t := (eagerE (eagers w') o w').t.map calmM } := fun o w' h' =>
     have e := eagerE_ok (eagers w') o h'
     inv_map e e.wf (calm_ok _) fun _ _ _ => rfl
+  split
+  · exact refuse_ok (fun _ => rfl) hf _ _ h1
+  split
+  · rename_i P _
+    have h2 := runPrg_ok (p := .user) (fun _ => rfl) hf P s (w := ({ w with S := (dec x.e x.x w.S).1.sync w.t } : W).add [.run s.t s.l w.t.dom]) h1
+    split
+    · exact inv_map h2 h2.wf (calm_ok _) fun _ _ _ => rfl
+    · exact key _ _ h2
+  have hk : s.k ≠ .pre := fun hk => by have := hx.kind.mp (hs ▸ hk); cases this
+  have f0 := runFn_ok (some s.t) true (cutFn (fun v => (w.owned w.t s.t.1 v).isNone) s.fn ((dec x.e x.x w.S).1.sync w.t)).1 _ hw1
+  obtain ⟨f1, f2, f3, _⟩ := f0
   refine key _ _ ?_
   split
   · rename_i hn
     have he : x.e = fnExp s.fn := by rw [← hs]; rfl
-    rw [cutFn_all _ _ hn] at f1 f2 f3 ⊢
-    refine at_ok (inv_map h (f1.wf hw1) (with_ok (mark_after hw1 d1 f1) hk ?_) fun c ha hc => ?_)
+    rw [cutFn_all _ _ _ hn] at f1 f2 f3 ⊢
+    refine tell_ok hf _ _ _ _ (at_ok (m := ⟨_, _⟩) ?_)
+    refine inv_map h (f1.wf hw1) (with_ok (mark_after hw1 d1 f1) hk ?_) fun c ha hc => ?_
     · refine ⟨by simp [hk], fun d hd => ?_, fun _ => rfl, fun q => self_ok (keep_clean (q.2 rfl)), fun _ => ⟨_, hw1, f1.grow, by simp only [depsOf, hk, ite_false]⟩⟩
       by_cases hu : s.k = .user
       · exact f2 d (by simpa only [hu, ite_true] using hd)
       · simp only [hu, ite_false] at hd; cases hd
     · exact (keep_gets f1 f3 c ha hc).trans (by rw [src_kept d1 hc (by simp)])
-  · refine raise_ok (fun _ => rfl) _ _ _ _ _ ?_
-    exact at_ok (inv_map h (f1.wf hw1) (mark_after hw1 d1 f1) fun c ha hc => (keep_gets f1 f3 c ha hc).trans (by rw [src_kept d1 hc (by simp)]))
+  · have h2 : ∀ (w' : W) rs es, WOk true t (tell (after false .user) .user { s with td := false } 0 rs es (w'.at
+        ⟨(runFn (some s.t) true (cutFn (fun v => (w.owned w.t s.t.1 v).isNone) s.fn ((dec x.e x.x w.S).1.sync w.t)).1 ((dec x.e x.x w.S).1.sync w.t)).S,
+          w.t.map (markM .user ((dec x.e x.x w.S).1.sync w.t) (runFn (some s.t) true (cutFn (fun v => (w.owned w.t s.t.1 v).isNone) s.fn ((dec x.e x.x w.S).1.sync w.t)).1
+            ((dec x.e x.x w.S).1.sync w.t)).ws)⟩)) := fun w' rs es => tell_ok hf _ _ _ _ (at_ok (m := ⟨_, _⟩)
+      (inv_map h (f1.wf hw1) (mark_after hw1 d1 f1) fun c ha hc => (keep_gets f1 f3 c ha hc).trans (by rw [src_kept d1 hc (by simp)])))
+    split
+    · exact h2 _ _ _
+    · exact raise_ok (fun _ => rfl) hf _ _ _ _ _ (h2 _ _ _)
 
-theorem open_inv {w : W} (h : WOk true t w) : WOk false t { w with t := w.t.map openM } := inv_map h h.wf (open_ok _) fun _ _ _ => rfl
+theorem done_ok {o : W} (h1 : WOk false t o) (evs : List Ev) : WOk true t (after false .out o.t evs ({ o with cq := [] }.at ⟨o.S, (comN o.t).2⟩)) :=
+  after_ok false (by simp) _ _ _ (at_ok (inv_true (m := ⟨_, _⟩) ⟨h1.wf, com_good t [] [] _ h1.good⟩))
+
+theorem open_inv {w : W} (h : WOk true t w) : WOk false t { w with t := w.t.map openM, seen := some w.prev } := inv_map h h.wf (open_ok _) fun _ _ _ => rfl
 
 theorem batchE_ok (k : Nat) {w : W} (h : WOk true t w) : WOk true t (batchE k w) := by
   have h1 := (roundsE_ok k (open_inv h)).1
   simp only [batchE]
   split
   · exact inv_true h1
-  · exact fold_ok (fun w s => turnE_ok s) _ (at_ok (inv_true (m := ⟨_, _⟩) ⟨h1.wf, com_good t [] [] _ h1.good⟩))
+  · exact fold_ok (fun w s => turnE_ok s) _ (done_ok h1 _)
 
 /-- **A flush** (sec-flushbatch): when it ends without an exception, there is no batch and nothing waits. -/
 theorem flushE_ok (r : Nat) : ∀ (k : Nat) {w : W}, WOk true t w → WOk true t (flushE r k w) ∧
@@ -244,12 +596,8 @@ theorem flushE_ok (r : Nat) : ∀ (k : Nat) {w : W}, WOk true t w → WOk true t
       · exact flushE_ok r k (batchE_ok r h)
       · rename_i hw; exact ⟨h, fun _ => ⟨rfl, by simpa using hw⟩⟩
 
-theorem idle_at {m : M} {S' : Sto} (h : Inv true t m) (k : Step [] m.S S') : Inv true t ⟨S', m.t⟩ := by
-  have := inv_map h (k.wf h.wf) (idle_ok k) (keep_gets k (by simp))
-  rwa [map_id] at this
-
 theorem callE_ok (fn : List CAct) {w : W} (h : WOk true t w) : WOk true t (callE fn w).1 := by
-  obtain ⟨g1, _, g3, _⟩ := runFn_ok none true (cutFn fn w.S).1 w.S h.wf
+  obtain ⟨g1, _, g3, _⟩ := runFn_ok none true (cutFn ends1 fn w.S).1 w.S h.wf
   simp only [callE]
   split
   · rename_i he
@@ -258,9 +606,7 @@ theorem callE_ok (fn : List CAct) {w : W} (h : WOk true t w) : WOk true t (callE
   · exact inv_map h (g1.wf h.wf) (mark_ok (by simp) h.wf g1) (keep_gets g1 g3)
 
 theorem reveal_ok (no : Option Path) (b : Bnd) (i : Nat) {w : W} (h : WOk true t w) : WOk true t (reveal no b i w) :=
-  absorb_ok false (by simp) _ _ _ _ (at_ok (switch_ok (by simp) _ _ h))
-
-theorem ens_ok {w : W} (h : WOk u t w) : WOk u t w.ensure := by show Inv u t _; rw [ensure_m]; exact h
+  show1_ok (by simp) (fun _ _ _ _ h => absorb_ok false (by simp) _ _ _ _ h) no b i h
 
 theorem task_ok {f : W → W} (hf : ∀ w, WOk true t w → WOk true t (f w)) (k : Nat) (x : Task) {w : W} (h : WOk true t w) : WOk true t (task f k w x) := by
   unfold task
@@ -290,9 +636,9 @@ theorem task_ok {f : W → W} (hf : ∀ w, WOk true t w → WOk true t (f w)) (k
         · exact h1
       | some fn =>
         dsimp only
-        have h2 := callE_ok fn h1
+        have h2 := callE_ok (fn.takeWhile fun a => match a with | .set s _ => decide (s ≠ b.req) | _ => true) h1
         split
-        · exact raise_ok (by simp) _ _ _ _ _ h2
+        · exact raise_ok (by simp) (after_ok false (by simp)) _ _ _ _ _ h2
         · split
           · exact reveal_ok _ _ _ h2
           · exact h2
@@ -319,14 +665,17 @@ theorem syncE_ok (k : Nat) : ∀ (n : Nat) {w : W}, WOk true t w → WOk true t 
 theorem flushSync_ok (k : Nat) {w : W} (h : WOk true t w) : WOk true t (flushSync k w) ∧
     ((flushSync k w).halt = none → (flushSync k w).tasks = [] ∧ (flushSync k w).batch = false) := syncE_ok k k (w := { w with sync := true }) h
 
+theorem gone1_ok (a : Awt) (ok : Bool) (v : Val) {w : W} (h : WOk true t w) : WOk true t (gone1 a ok v w) := by
+  unfold gone1; split
+  · exact at_ok (switch_ok (by simp) _ _ h)
+  · split
+    · exact h
+    · exact raise_ok (by simp) (after_ok false (by simp)) _ _ _ _ _ h
+
 theorem arrive_ok (a : Awt) (ok : Bool) (v : Val) {w : W} (h : WOk true t w) : WOk true t (arrive a ok v w) := by
   have h1 := absorb_ok false (p := .out) (by simp) deepest w.t none (switch .out (if ok then [(a.val, v), (a.st, .num 2)] else [(a.ev, v), (a.st, .num 3)]) a.st w.m).2
     (w := w.ensure.at (switch .out (if ok then [(a.val, v), (a.st, .num 2)] else [(a.ev, v), (a.st, .num 3)]) a.st w.m).1) (at_ok (switch_ok (by simp) _ _ h))
-  have key : ∀ (b : Bool) (w' : W), WOk true t w' → WOk true t (if b then w' else raise .out w'.t none [] a.L v w') := fun b w' h => by
-    split
-    · exact h
-    · exact raise_ok (by simp) _ _ _ _ _ h
-  exact key _ _ h1
+  exact gone1_ok _ _ _ h1
 
 theorem settledE_ok (k n : Nat) (L : Path) (i : Nat) {w : W} (h : WOk true t w) : WOk true t (settled k n L i w) := by
   unfold settled
@@ -345,14 +694,12 @@ theorem microE_ok (k : Nat) : ∀ (n : Nat) {w : W}, WOk true t w → WOk true t
     · split
       · exact h
       · exact microE_ok k n (settledE_ok _ _ _ _ h)
+      · rename_i q _; exact microE_ok k n (flushSync_ok k (w := { w with queue := q }) h).1
       · split
         · exact microE_ok k n (drain_ok (f := flushSync k) (fun _ h => (flushSync_ok k h).1) k h)
         · exact microE_ok k n h
 
-theorem reset_ok (b : Bnd) {w : W} (h : WOk true t w) : WOk true t (reset b w) := by
-  unfold reset; split
-  · exact reveal_ok _ _ _ (at_ok (switch_ok (by simp) _ _ h))
-  · exact h
+theorem reset_ok (b : Bnd) {w : W} (h : WOk true t w) : WOk true t (reset b w) := reset1_ok (by simp) (fun _ _ _ _ h => absorb_ok false (by simp) _ _ _ _ h) b h
 
 theorem handler_ok : ∀ (as : List CAct) {w : W}, WOk true t w → WOk true t (handler as w)
   | [], _, h => h
@@ -374,7 +721,9 @@ theorem op_okE (o : OpE) {w : W} (h : WOk true t w) : WOk true t (o.run w) := by
   · exact (flushSync_ok _ h).1
   · exact microE_ok _ _ h
   · split <;> exact h
-  · split <;> exact h
+  · split
+    · exact h
+    · exact after_ok false (by simp) _ _ { w with dead := true } h
   · split
     · exact h
     · exact wr_ok (by simp) _ _ h
@@ -416,54 +765,209 @@ def Live (w : W) : Prop := w.halt = none → w.dead = false → w.batch = true �
 
 theorem takes_b (p : Phase) (b : Bnd) (v : Val) (w : W) : (takes p b v w).batch = w.batch := rfl
 
-theorem raise_b (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) (w : W) :
-    (raise p o no ex P v w).batch = w.batch := by unfold raise; split <;> rfl
+/-- What follows from side effects does not end the batch. -/
+def Stays (f : Nd → List Ev → W → W) : Prop := ∀ o evs w, w.batch = true → (f o evs w).batch = true
 
-theorem fold_b {α : Type} {f : W → α → W} (hf : ∀ w x, (f w x).batch = w.batch) : ∀ (xs : List α) (w : W), (xs.foldl f w).batch = w.batch
-  | [], _ => rfl
-  | x :: xs, w => (fold_b hf xs (f w x)).trans (hf w x)
+theorem fold_b {α : Type} {f : W → α → W} (hf : ∀ w x, w.batch = true → (f w x).batch = true) : ∀ (xs : List α) {w : W}, w.batch = true → (xs.foldl f w).batch = true
+  | [], _, h => h
+  | x :: xs, w, h => fold_b hf xs (hf w x h)
 
-theorem hear_b {f : Nd → List Ev → W → W} (hf : ∀ o evs w, (f o evs w).batch = w.batch) (hy : Bool) (p : Phase) (w : W) (x : Path × Val) :
-    (hear f hy p w x).batch = w.batch := by
+theorem catches_b {f : Nd → List Ev → W → W} (hf : Stays f) (p : Phase) (o : Nd) (ex : List Tag) (b : Bnd) (v : Val) {w : W} (h : w.batch = true) :
+    (catches f p o ex b v w).batch = true := by
+  unfold catches
+  split
+  · exact h
+  · split
+    · exact h
+    · have h1 : ({ f o (contentStops o b ex) { w with dying := b.L :: w.dying } with dying := w.dying } : W).batch = true := hf o _ { w with dying := b.L :: w.dying } h
+      dsimp only
+      split <;> exact h1
+
+theorem raise_b {f : Nd → List Ev → W → W} (hf : Stays f) (p : Phase) (o : Nd) (no : Option Path) (ex : List Tag) (P : Path) (v : Val) {w : W} (h : w.batch = true) :
+    (raise f p o no ex P v w).batch = true := by
+  unfold raise; split
+  · exact h
+  · exact catches_b hf _ _ _ _ _ h
+
+theorem hear_b {f : Nd → List Ev → W → W} (hf : Stays f) (hy : Bool) (p : Phase) {w : W} (x : Path × Val) (h : w.batch = true) : (hear f hy p w x).batch = true := by
   unfold hear
   split
   · split
-    · exact listen_b ..
+    · rw [listen_b]; exact h
     · dsimp only
       split
-      · rfl
+      · exact h
       · split
-        · rfl
-        · exact hf _ _ _
-  · rfl
+        · exact h
+        · exact hf _ _ _ h
+  · exact h
 
-theorem deed_b {f : Nd → List Ev → W → W} (hf : ∀ o evs w, (f o evs w).batch = w.batch) (hy : Bool) (p : Phase) (news : List Bnd) (w : W) (e : Ev) :
-    (deed f hy p news w e).batch = w.batch := by
+theorem show1_b {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, w.batch = true → (f o no evs w).batch = true) (p : Phase) (no : Option Path) (b : Bnd) (i : Nat) (w : W) :
+    (show1 f p no b i w).batch = true := hf _ _ _ _ (by simp)
+
+theorem reset1_b {f : Nd → Option Path → List Ev → W → W} (hf : ∀ o no evs w, w.batch = true → (f o no evs w).batch = true) (p : Phase) (b : Bnd) {w : W} (h : w.batch = true) :
+    (reset1 f p b w).batch = true := by
+  unfold reset1; split
+  · dsimp only
+    split
+    · exact ensure_b _
+    · exact show1_b hf _ _ _ _ _
+  · exact h
+
+theorem saw_b (S : Sto) : ∀ (ws : List CE) (w : W), (w.saw S ws).batch = w.batch
+  | [], _ => rfl
+  | _ :: ws, _ => saw_b S ws _
+
+theorem look_b (w : W) (td : Bool) (e : CE) : (w.look td e).1.batch = w.batch := by unfold W.look; split <;> rfl
+
+theorem assign_b (p : Phase) (td : Bool) (s : Src) (x : V) {w : W} (h : w.batch = true) : (w.assign p td s x).batch = true := by
+  have h1 : (if p = .out then w.ensure else w).batch = true := by split <;> simp [h]
+  unfold W.assign; dsimp only; split
+  · exact h1
+  · show (W.saw _ _ _).batch = true; rw [saw_b]; exact h1
+
+theorem caught_b {a : PS} (h : a.w.batch = true) : a.caught.w.batch = true := by unfold PS.caught; split <;> exact h
+
+theorem execP_b {f : Nd → List Ev → W → W} (hf : Stays f) (p : Phase) (td : Bool) (P : Prg) :
+    ∀ (as : List CAct) (k i : Nat) (a : PS), a.w.batch = true → (execP f p td P k i as a).w.batch = true
+  | [], k, i, a, h => by cases k <;> simpa only [execP] using h
+  | c :: as, k + 1, i, a, h => by simp only [execP]; exact execP_b hf p td P as _ _ a h
+  | .skip :: as, 0, i, a, h => by simp only [execP]; exact execP_b hf p td P as _ _ a h
+  | .set s e :: as, 0, i, a, h => by
+    simp only [execP]
+    split
+    · exact h
+    · split
+      · exact execP_b hf p td P as _ _ _ (caught_b (hf _ _ _ h))
+      · split
+        · exact execP_b hf p td P as _ _ _ (caught_b (reset1_b (fun o _ evs w h => hf o evs w h) _ _ h))
+        · exact execP_b hf p td P as _ _ _ (assign_b _ _ _ _ (by rw [look_b]; exact h))
+  | .log l e :: as, 0, i, a, h => by
+    have h1 : (a.w.look td e).1.batch = true := by rw [look_b]; exact h
+    simp only [execP]
+    split
+    · exact h
+    · split
+      · split
+        · exact execP_b hf p td P as _ _ _ h1
+        · split
+          · exact execP_b hf p td P as _ _ _ (catches_b hf _ _ _ _ _ h1)
+          · split
+            · exact execP_b hf p td P as _ _ _ h1
+            · exact h1
+      · split
+        · exact execP_b hf p td P as _ _ _ h1
+        · exact h1
+        · exact execP_b hf p td P as _ _ _ h1
+        · exact execP_b hf p td P as _ _ _ h1
+        · exact execP_b hf p td P as _ _ _ h1
+
+theorem runTd_b {f : Nd → List Ev → W → W} (hf : Stays f) (p : Phase) (w : W) (P : Prg) (h : w.batch = true) : (runTd f p w P).batch = true := by
+  unfold runTd; split
+  · have h1 := execP_b hf p true P P.td 0 0 { w := w.put (wr p (P.cell 1) .undef w.m) } h
+    dsimp only
+    split
+    · exact h1
+    · exact raise_b hf _ _ _ _ _ _ h1
+  · exact h
+
+theorem cells_b (p : Phase) (ss : List Src) (v : Val) {w : W} (h : w.batch = true) : (w.cells p ss v).batch = true :=
+  fold_b (f := fun w s => w.put (wr p s v w.m)) (fun _ _ h => h) ss h
+
+theorem track_b (p : Phase) (s : Spec) (nx own : Option Stat) (w : W) : (w.track p s nx own).batch = w.batch := by unfold W.track; split <;> rfl
+
+theorem settle_b (P : Prg) (w : W) : (w.settle P).batch = w.batch := by unfold W.settle; split <;> rfl
+
+theorem runPrg_b {f : Nd → List Ev → W → W} (hf : Stays f) (p : Phase) (P : Prg) (s : Spec) {w : W} (h : w.batch = true) : (runPrg f p P s w).1.batch = true := by
+  have h2 : ∀ nx, (before f p P s nx w).batch = true := fun nx => by
+    refine runTd_b hf _ _ P (fold_b (fun w i hw => ?_) _ (by rw [track_b]; exact cells_b _ _ _ h))
+    split
+    · exact hf _ _ _ hw
+    · exact hw
+  have h3 : ∀ on nx (a : PS), a.w.batch = true → (commitP p P s nx on a).batch = true := fun on nx a h => by
+    unfold commitP; split
+    · rw [track_b]; exact cells_b _ _ _ h
+    · exact h
+  have h4 : ∀ on err (w : W), w.batch = true → (finish f p P s on err w).batch = true := fun on err w h => by
+    unfold finish; split
+    · split
+      · exact h
+      · exact raise_b hf _ _ _ _ _ _ h
+    · split
+      · exact h
+      · split
+        · rw [settle_b]; exact h
+        · exact runTd_b hf _ _ P h
+  unfold runPrg
+  dsimp only
+  split
+  · exact h2 _
+  · exact h4 _ _ _ (h3 _ _ _ (execP_b hf p false P P.code 0 0 { w := _ } (h2 _)))
+
+theorem deed_b {f : Nd → List Ev → W → W} (hf : Stays f) (hy : Bool) (p : Phase) (o : Nd) (news : List Bnd) (w : W) (e : Ev) (h : w.batch = true) :
+    (deed f hy p o news w e).batch = true := by
   unfold deed
   split
   · split
     · split
-      · exact takes_b ..
-      · rfl
+      · exact runPrg_b hf _ _ _ h
+      · exact h
+    · exact h
+  · split
     · split
-      · exact hear_b hf hy p w _
-      · rfl
-  · rfl
+      · exact runTd_b hf _ _ _ h
+      · exact h
+    · exact h
+  · split
+    · split
+      · have h1 := fun Ps e => fold_b (fun w P => runTd_b hf p w P) Ps (w := w.add [e]) h
+        dsimp only
+        split <;> exact h1 _ _
+      · exact h
+    · split
+      · exact hear_b hf hy p _ h
+      · split
+        · unfold latch; split
+          · split <;> exact h
+          · exact h
+        · split
+          · split
+            · exact catches_b hf _ _ _ _ _ h
+            · exact h
+          · exact h
+  · exact h
 
-theorem absorb_b (hy : Bool) (p : Phase) : ∀ (k : Nat) (o : Nd) (no : Option Path) (evs : List Ev) (w : W), (absorb hy p k o no evs w).batch = w.batch
-  | 0, _, _, _, _ => rfl
-  | k + 1, o, no, evs, w => by
-    have h1 : ∀ (news : List Bnd) (xs : List Ev) (w : W), (xs.foldl (deed (fun o evs w => absorb hy p k o none evs w) hy p news) w).batch = w.batch :=
-      fun news xs w => fold_b (fun w e => deed_b (fun o evs w => absorb_b hy p k o none evs w) hy p news w e) xs w
+theorem deeds_b {g : W → Ev → W} (hg : ∀ w e, w.batch = true → (g w e).batch = true) (o : Nd) : ∀ (es : List Ev) (x : Option Tag) {w : W}, w.batch = true →
+    (deeds g o x es w).batch = true
+  | [], x, w, h => by unfold deeds; split <;> exact h
+  | e :: es, x, w, h => by
+    unfold deeds
+    split
+    · exact h
+    · split
+      · exact deeds_b hg o es _ (hg _ _ h)
+      · dsimp only
+        split
+        · exact deeds_b hg o es _ (w := w.add _) h
+        · exact deeds_b hg o es _ (hg (w.add _) _ h)
+
+theorem absorb_b (hy : Bool) (p : Phase) : ∀ (k : Nat) (o : Nd) (no : Option Path) (evs : List Ev) {w : W}, w.batch = true → (absorb hy p k o no evs w).batch = true
+  | 0, _, _, _, _, h => h
+  | k + 1, o, no, evs, w, h => by
+    have hf : Stays (fun o evs w => absorb hy p k o none evs w) := fun o evs w hw => absorb_b hy p k o none evs hw
+    have h1 := fun news es => deeds_b (g := deed (fun o evs w => absorb hy p k o none evs w) hy p o news) (fun w e hw => deed_b hf hy p o _ w e hw) w.t es none h
     simp only [absorb]
     split
-    · rfl
+    · exact h
     · split
-      · rw [raise_b, h1]; rfl
-      · rw [h1]; rfl
+      · have h2 := fun Ps => fold_b (fun w P => runTd_b hf p w P) Ps (h1 ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L))
+          (scan w.t ((bnds w.t).filter fun b => !(bnds o).any (·.L == b.L)) evs.length [] (evs.map (w.ownEv o))).1)
+        split
+        · exact h2 _
+        · exact raise_b hf _ _ _ _ _ _ (h2 _)
+      · exact h1 _ _
 
-theorem reveal_b (no : Option Path) (b : Bnd) (i : Nat) (w : W) : (reveal no b i w).batch = true := by
-  unfold reveal; rw [absorb_b]; simp
+theorem reveal_b (no : Option Path) (b : Bnd) (i : Nat) (w : W) : (reveal no b i w).batch = true := show1_b (fun _ _ _ _ h => absorb_b _ _ _ _ _ _ h) _ _ _ _ _
 
 theorem callE_b (fn : List CAct) (w : W) : (callE fn w).1.batch = true ∨ ((callE fn w).1.batch = w.batch ∧ (callE fn w).1.t = w.t) := by
   simp only [callE]; split
@@ -480,7 +984,7 @@ theorem task_live {f : W → W} (hl' : ∀ w, WOk true t w → Live w → Live (
     · exact hl
   · split
     · split
-      · exact hl' _ (absorb_ok false (by simp) _ _ _ _ (at_ok (switch_ok (by simp) _ _ h))) fun _ _ => .inl (by rw [absorb_b]; simp)
+      · exact hl' _ (absorb_ok false (by simp) _ _ _ _ (at_ok (switch_ok (by simp) _ _ h))) fun _ _ => .inl (absorb_b _ _ _ _ _ _ (by simp))
       · exact hl
     · exact hl
   · split
@@ -497,15 +1001,15 @@ theorem task_live {f : W → W} (hl' : ∀ w, WOk true t w → Live w → Live (
         · exact fun _ _ => .inl (by simp)
       | some fn =>
         dsimp only
-        have h2 : (callE fn (w.ensure.at (wr .out b.err v w.m))).1.batch = true := by
+        have h2 : ∀ fn, (callE fn (w.ensure.at (wr .out b.err v w.m))).1.batch = true := fun fn => by
           rcases callE_b fn (w.ensure.at (wr .out b.err v w.m)) with h | h
           · exact h
           · rw [h.1]; simp
         split
-        · exact fun _ _ => .inl (by rw [raise_b]; exact h2)
+        · exact fun _ _ => .inl (raise_b (fun _ _ _ h => absorb_b _ _ _ _ _ _ h) _ _ _ _ _ _ (h2 _))
         · split
           · exact fun _ _ => .inl (reveal_b ..)
-          · exact fun _ _ => .inl h2
+          · exact fun _ _ => .inl (h2 _)
 
 theorem drain_live {f : W → W} (hf : ∀ w, WOk true t w → WOk true t (f w)) (hl' : ∀ w, WOk true t w → Live w → Live (f w)) (k : Nat) {w : W} (h : WOk true t w) (hl : Live w) : Live (drain f k w) := by
   have : ∀ (xs : List Task) {w : W}, WOk true t w → Live w → Live (xs.foldl (task f k) w) := by
@@ -533,11 +1037,14 @@ theorem flushSync_live (k : Nat) {w : W} (h : WOk true t w) (hl : Live w) : Live
   syncE_live k k (w := { w with sync := true }) h hl
 
 theorem arrive_b (a : Awt) (ok : Bool) (v : Val) (w : W) : (arrive a ok v w).batch = true := by
-  have key : ∀ (b : Bool) (w' : W), w'.batch = true → (if b then w' else raise .out w'.t none [] a.L v w').batch = true := fun b w' h => by
-    split
+  have h1 := fun (g : List (Src × Val)) => absorb_b false .out deepest w.t none (switch .out g a.st w.m).2 (w := w.ensure.at (switch .out g a.st w.m).1) (by simp)
+  have h2 : ∀ ok (w : W), w.batch = true → (gone1 a ok v w).batch = true := fun ok w h => by
+    unfold gone1; split
     · exact h
-    · rw [raise_b]; exact h
-  exact key _ _ (by rw [absorb_b]; simp)
+    · split
+      · exact h
+      · exact raise_b (fun _ _ _ h => absorb_b _ _ _ _ _ _ h) _ _ _ _ _ _ h
+  exact h2 _ _ (h1 _)
 
 theorem settledE_live (k n : Nat) (L : Path) (i : Nat) {w : W} (h : WOk true t w) (hl : Live w) : Live (settled k n L i w) := by
   unfold settled
@@ -567,6 +1074,8 @@ theorem microE_live (k : Nat) : ∀ (n : Nat) {w : W}, WOk true t w → Live w �
       · rename_i q _
         exact microE_live k n (settledE_ok _ _ _ _ (w := { w with queue := q }) h) (settledE_live _ _ _ _ (w := { w with queue := q }) h hl)
       · rename_i q _
+        exact microE_live k n (flushSync_ok k (w := { w with queue := q }) h).1 (flushSync_live k (w := { w with queue := q }) h hl)
+      · rename_i q _
         split
         · exact microE_live k n (drain_ok (f := flushSync k) (fun _ h => (flushSync_ok k h).1) k (w := { w with queue := q }) h)
             (drain_live (f := flushSync k) (fun _ h => (flushSync_ok k h).1) (fun _ h hl => flushSync_live k h hl) k (w := { w with queue := q }) h hl)
@@ -585,8 +1094,11 @@ theorem callE_live (fn : List CAct) {w : W} (hl : Live w) : Live (callE fn w).1 
     rw [h.1, h.2]; exact hl (e.1 ▸ hn) (e.2 ▸ hd)
 
 theorem reset_live (b : Bnd) {w : W} (hl : Live w) : Live (reset b w) := by
-  unfold reset; split
-  · exact fun _ _ => .inl (reveal_b ..)
+  unfold reset reset1; split
+  · dsimp only
+    split
+    · exact fun _ _ => .inl (ensure_b _)
+    · exact fun _ _ => .inl (show1_b (fun _ _ _ _ h => absorb_b _ _ _ _ _ _ h) _ _ _ _ _)
   · exact hl
 
 theorem handler_live : ∀ (as : List CAct) {w : W}, Live w → Live (handler as w)
@@ -622,8 +1134,8 @@ theorem begin_live (hy : Bool) (h : Src) (S : Sto) (n : Nd) (evs : List Ev) : Li
   refine fun _ _ => .inl ?_
   simp only [begin]
   split
-  · rw [fold_b (fun w b => by split <;> rfl)]; simp [absorb_b]
-  · simp [absorb_b]
+  · exact fold_b (fun w b h => by split <;> exact h) _ (absorb_b _ _ _ _ _ _ (by simp))
+  · exact absorb_b _ _ _ _ _ _ (by simp)
 
 theorem runE_live : ∀ (os : List OpE) {w : W}, WOk true t w → Live w → Live (runE os w).1
   | [], _, _, h => h
@@ -660,18 +1172,29 @@ theorem client_dom {hy thr : Bool} {p : AppY} {w : W} (h : ReachedE hy thr p w) 
   exact ⟨by rw [← g.1]; simp only [W.dom, hd]; rfl, g.2.2⟩
 
 /-- **`unmount`** (conformance.runtime.client): after such a flush it empties the target and calls the teardown functions of all effects for the
-    current values, each once, in the order of the effect tree. -/
+    current values, each once, in the order of the effect tree. `after` runs the statements of those that have some. -/
 theorem client_unmountE {hy thr : Bool} {p : AppY} {w : W} (h : ReachedE hy thr p w) (k : Nat) (hd : (flushSync k w).dead = false)
     (hn : (flushSync k w).halt = none) :
-    ((OpE.op .unmount).run (flushSync k w)).evs = (flushSync k w).evs ++ teardowns ((p.lower hy thr).sem (seeA (flushSync k w).S)).effs ∧
+    ((OpE.op .unmount).run (flushSync k w)).evs = (after false .out (flushSync k w).t (teardowns ((p.lower hy thr).sem (seeA (flushSync k w).S)).effs) { flushSync k w with dead := true }).evs ∧
       ((OpE.op .unmount).run (flushSync k w)).dom = [] := by
   obtain ⟨_, _, g⟩ := client_finished h k hd hn
   have h3 := (settled_source g).2.2
-  have : (OpE.op .unmount).run (flushSync k w) = { (flushSync k w).add (flushSync k w).t.stop with dead := true, batch := false } := by
+  have e : (flushSync k w).t.stop = teardowns ((p.lower hy thr).sem (seeA (flushSync k w).S)).effs := by
+    rw [stop_ends, ran_stop _ fun x hx => (g.ran x hx).1, h3]
+  have : (OpE.op .unmount).run (flushSync k w) = { after false .out (flushSync k w).t (flushSync k w).t.stop { flushSync k w with dead := true } with dead := true, batch := false } := by
     simp [OpE.run, hn, hd]
-  rw [this]
-  refine ⟨?_, rfl⟩
-  show _ ++ (flushSync k w).t.stop = _
-  rw [stop_ends, ran_stop _ fun x hx => (g.ran x hx).1, h3]
+  rw [this, e]
+  exact ⟨rfl, rfl⟩
+
+/-- Side effects that start nothing are only added. -/
+theorem absorb_quiet (hy : Bool) (p : Phase) (k : Nat) (o : Nd) (no : Option Path) {evs : List Ev} (h : loud evs = false) (w : W) : absorb hy p (k + 1) o no evs w = w.add evs := by
+  simp only [absorb, h, Bool.not_false, ite_true]
+
+/-- A component in which no teardown function has statements: the teardown functions only log. -/
+theorem client_unmount_logs {hy thr : Bool} {p : AppY} {w : W} (h : ReachedE hy thr p w) (k : Nat) (hd : (flushSync k w).dead = false)
+    (hn : (flushSync k w).halt = none) (hq : loud (teardowns ((p.lower hy thr).sem (seeA (flushSync k w).S)).effs) = false) :
+    ((OpE.op .unmount).run (flushSync k w)).evs = (flushSync k w).evs ++ teardowns ((p.lower hy thr).sem (seeA (flushSync k w).S)).effs := by
+  rw [(client_unmountE h k hd hn).1]
+  exact congrArg W.evs (absorb_quiet false .out 63 _ none hq _)
 
 end SvelteSSR.Pkg00Front26
