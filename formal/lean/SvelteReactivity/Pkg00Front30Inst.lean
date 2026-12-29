@@ -150,12 +150,15 @@ theorem near_toStr' {p q : Prim} (h : p.strictEq q = true) : bindJ (okJ (some p)
   show primS (some p) = primS (some q)
   simp only [primS, near_toStr h]
 
-/-- [[Equals]] of the signal `s`. -/
-def eqOf (C : Cx) (s : Nat) : SV Prim → SV Prim → Bool := if C.safe s then svSafe else svEq O
+/-- [[Equals]] of the signal `s`. An exception equals nothing: a derived that throws has a new version each time (step 2 of sec-setderivedvalue). -/
+def eqOf (C : Cx) (s : Nat) : SV Prim → SV Prim → Bool
+  | .mem _, _ => false
+  | _, .mem _ => false
+  | a, b => if C.safe s then svSafe a b else svEq O a b
 
 /-- Two values that one of the equalities identifies are the same value, or two zeros. -/
 theorem eqOf_iff {C : Cx} {s : Nat} {a b : XV} (h : eqOf C s (.js a) (.js b) = true) : a = b ∨ ∃ p q, a = .prim p ∧ b = .prim q ∧ p.strictEq q = true := by
-  unfold eqOf at h
+  simp only [eqOf] at h
   split at h
   · cases a <;> cases b <;> simp only [svSafe, safeV, Bool.or_eq_true, decide_eq_true_eq, Bool.false_eq_true] at h
     · exact .inl rfl
@@ -184,6 +187,7 @@ def jsVals (C : Cx) (hH : HostOk C) : Vals (SV Prim) where
   truthy := truthyV
   unchanged := keyEq
   keyed := keyEq
+  raises := raisesV
   eval := fun q => exprP C q.1 q.2
   text := textP C
   attr := attrP C
@@ -230,6 +234,14 @@ theorem tagP_calm {C : Cx} (hH : HostOk C) (e : Ex) (ρ : Scope) {c : SV Prim} (
       have h2 := fine_text hD hG
       fine_auto) h) hc
 
+/-- The collection of an each block only evaluates. -/
+theorem listP_calm {C : Cx} (hH : HostOk C) (e : Ex) (ρ : Scope) {c : SV Prim} (hc : (worlds C).good c) : Calm (worlds C) c c (listP C e ρ) :=
+  inCell_calm (flags_begin _) _ (fun h => fine_reads hH (m := fun D => bindJ (evalN D D.deep e ρ) (itemsJ D (evalN D D.deep)))
+    (fun D ro n hD hG => by
+      have h1 := evalN_fine hD hG D.deep e ρ
+      have h2 := fine_items hD hG
+      fine_auto) h) hc
+
 /-- An event handler or an effect of kind `k` that evaluates `e`. -/
 def doP (C : Cx) (k : Option RK) (e : Ex) (ρ : Scope) : Prg (SV Prim) (Except (Option XV) XV) := actP C k fun D => evalN D D.deep e ρ
 
@@ -242,19 +254,24 @@ theorem doP_acts {C : Cx} (hH : HostOk C) (k : Option RK) (e : Ex) (ρ : Scope) 
     this language. If the evaluation finishes, its recorded dependencies are the tracked reads of a run that the program makes for the
     values that the signals have at its end, in order, and each of them is up to date and has the version that was recorded. -/
 theorem js_reads {C : Cx} (hH : HostOk C) {n : Nat} (e : Ex) (ρ : Scope) {S : Sto (SV Prim)} (hw : Wf (jsVals C hH) S)
-    (hs : (run (jsVals C hH) n (exprP C e ρ) S).1.stuck = false) : EvOk (jsVals C hH) (exprP C e ρ) S.world S (run (jsVals C hH) n (exprP C e ρ) S) :=
+    (hs : (run (jsVals C hH) n (exprP C e ρ) S).1.Done) : EvOk (jsVals C hH) (exprP C e ρ) S.world S (run (jsVals C hH) n (exprP C e ρ) S) :=
   run_ok ((jsVals C hH).eval_calm (e, ρ) hw.good) hw hs
 
 /-- The same for the text of an expression tag. -/
 theorem js_tag {C : Cx} (hH : HostOk C) {n : Nat} (e : Ex) (ρ : Scope) {S : Sto (SV Prim)} (hw : Wf (jsVals C hH) S)
-    (hs : (run (jsVals C hH) n (tagP C e ρ) S).1.stuck = false) : EvOk (jsVals C hH) (tagP C e ρ) S.world S (run (jsVals C hH) n (tagP C e ρ) S) :=
+    (hs : (run (jsVals C hH) n (tagP C e ρ) S).1.Done) : EvOk (jsVals C hH) (tagP C e ρ) S.world S (run (jsVals C hH) n (tagP C e ρ) S) :=
   run_ok (tagP_calm hH e ρ hw.good) hw hs
+
+/-- The same for the items of an each block (sec-each-block). -/
+theorem js_list {C : Cx} (hH : HostOk C) {n : Nat} (e : Ex) (ρ : Scope) {S : Sto (SV Prim)} (hw : Wf (jsVals C hH) S)
+    (hs : (run (jsVals C hH) n (listP C e ρ) S).1.Done) : EvOk (jsVals C hH) (listP C e ρ) S.world S (run (jsVals C hH) n (listP C e ρ) S) :=
+  run_ok (listP_calm hH e ρ hw.good) hw hs
 
 /-- **After an event handler or an effect, everything that does not depend on what it wrote is as it was** (sec-set, sec-markreactions,
     reactivity.inv.no-lost-updates). -/
 theorem js_act {C : Cx} (hH : HostOk C) {n : Nat} (k : Option RK) (e : Ex) (ρ : Scope) {S : Sto (SV Prim)} (hw : Wf (jsVals C hH) S)
     (hs : (run (jsVals C hH) n (doP C k e ρ) S).1.stuck = false) :
     Step (jsVals C hH) (run (jsVals C hH) n (doP C k e ρ) S).2.2.2 S (run (jsVals C hH) n (doP C k e ρ) S).1 :=
-  (acts_ok (bring_ok n) (doP_acts hH k e ρ hw.good) hw hs).1
+  (start_step S).trans hw (acts_ok (bring_ok n) (S := { S with fail := none, trip := false }) (doP_acts hH k e ρ hw.good) ((start_step S).wf hw) rfl hs).1
 
 end SvelteReactivity.Pkg00Front30

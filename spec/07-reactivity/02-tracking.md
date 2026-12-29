@@ -24,8 +24,9 @@ Get(signal)
    a. Let shouldConnect be true if signal.[[Connected]] is false, Untracking is false, ActiveReaction is not null and ActiveReaction is connected; otherwise false.
    b. Let hadRun be signal.[[HasRun]].
    c. If shouldConnect is true, set signal.[[Connected]] to true.
-   d. Perform ? UpdateDerived(signal).
+   d. Let updated be Completion(UpdateDerived(signal)).
    e. If shouldConnect is true and hadRun is true, perform ? Reconnect(signal) ([[ref:sec-reconnect]]).
+   f. Perform ? updated.
 4. If step 1.c was performed, let run be the record of the run of ActiveReaction in progress; if run.[[ReadVersions]] has no entry for signal, set run.[[ReadVersions]][signal] to signal.[[Version]].
 5. If signal.[[IsError]] is true, throw signal.[[Value]].
 6. Return signal.[[Value]].

@@ -513,7 +513,7 @@
 			"SvelteReactivity.XM.assign_get_strict",
 			"SvelteReactivity.Values.DSys.update_keeps_equal"
 		],
-		"note": "Reads from outside and inside effects (base machine), exceptions and assigned values (extended machine), equal results (one derived over sources). The exceptions that the requirement lists for inert owners and async mode are not modelled."
+		"note": "Reads from outside and inside effects (base machine), exceptions and assigned values (extended machine), equal results (one derived over sources). The exceptions that the requirement lists for inert owners and async mode are not modelled. The exception for a connected derived whose function caught the exception of a check is modelled in the store of package 00-front-36 (`SvelteReactivity.Pkg00Front36.clean_keeps`, generated test 90-formal-pkg-00-front-36/caught-stays). Test: 07-reactivity/derived-caught-check-exception-kept."
 	},
 	"reactivity.inv.error-containment": {
 		"kind": "proved",
@@ -571,7 +571,7 @@
 			"SvelteReactivity.XM.flush_returns_clean",
 			"SvelteReactivity.XM.no_lost_updates"
 		],
-		"note": "All sources and deriveds read; self-invalidation included. The extended machine adds nested flushSync() calls, abort listeners, writable deriveds and dynamic creation. Excluded: effects dropped by an earlier flush (held), effects whose last run threw (broader than the exclusion of the requirement when a boundary handled the exception), suspended effects without dependencies, deriveds that return both signed zeros."
+		"note": "All sources and deriveds read; self-invalidation included. The extended machine adds nested flushSync() calls, abort listeners, writable deriveds and dynamic creation. Excluded: effects dropped by an earlier flush (held), effects whose last run threw (broader than the exclusion of the requirement when a boundary handled the exception), suspended effects without dependencies, deriveds that return both signed zeros. The machine has no exception of a check that a function catches, which the requirement excepts too."
 	},
 	"reactivity.inv.teardown-once": {
 		"kind": "proved",

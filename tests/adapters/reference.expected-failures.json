@@ -5966,5 +5966,49 @@
 	{
 		"test": "10-template-tags/html-tag-hydrate-empty-comment-sole [hydrate]",
 		"reason": "html-tag.hydrate.adopt, api.hydrate.adopt: Hydrating an {@html} tag that is the only child of an element and whose value contains an empty comment over its own server output emits hydration_mismatch and mounts the component anew. BUG: The client (dom/blocks/html.js) takes the first empty comment as the end marker of the tag, although the server writes the value unchanged; an implementation must be able to hydrate its own output (sec-hydration-markers). Upstream: no issue found; fails in the same way on main at commit 3e8a77309 (svelte 5.63.0). See sec-annex-f-html-hydrate-empty-comment."
+	},
+	{
+		"test": "07-reactivity/derived-stale-edge-changed-in-flush [client]",
+		"reason": "reactivity.inv.no-spurious-reruns, reactivity.get.dynamic: A derived that is evaluated again while a flush runs its user effects keeps the edges to the signals that it no longer reads. A later user effect that writes one of them runs the blocks that read the derived again, although nothing that they read has changed. BUG: A regression of 5.58.1 (sveltejs/svelte#19030): update_record (runtime.js) prunes edges only for a run that no batch records. No other pending batch is needed. Upstream: the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-model-retained."
+	},
+	{
+		"test": "07-reactivity/derived-stale-edge-changed-in-flush [hydrate]",
+		"reason": "reactivity.inv.no-spurious-reruns, reactivity.get.dynamic: A derived that is evaluated again while a flush runs its user effects keeps the edges to the signals that it no longer reads. A later user effect that writes one of them runs the blocks that read the derived again, although nothing that they read has changed. BUG: A regression of 5.58.1 (sveltejs/svelte#19030): update_record (runtime.js) prunes edges only for a run that no batch records. No other pending batch is needed. Upstream: the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-model-retained."
+	},
+	{
+		"test": "05-derived-effects/derived-error-connected-while-dirty [client]",
+		"reason": "derived.error, reactivity.inv.no-lost-updates: A derived that was evaluated before without a reaction, and whose evaluation throws when an effect reads it for the first time, is marked as connected but not added to the reactions of its dependencies, so their changes do not reach the effect. BUG: in get (runtime.js) the exception of update_derived skips reconnect. Upstream: fixed on main, where a finally clause performs the reconnection; the test passes at commit fc630386f (svelte 5.63.0). See sec-annex-f-derived-error-connect."
+	},
+	{
+		"test": "05-derived-effects/derived-error-connected-while-dirty [hydrate]",
+		"reason": "derived.error, reactivity.inv.no-lost-updates: A derived that was evaluated before without a reaction, and whose evaluation throws when an effect reads it for the first time, is marked as connected but not added to the reactions of its dependencies, so their changes do not reach the effect. BUG: in get (runtime.js) the exception of update_derived skips reconnect. Upstream: fixed on main, where a finally clause performs the reconnection; the test passes at commit fc630386f (svelte 5.63.0). See sec-annex-f-derived-error-connect."
+	},
+	{
+		"test": "05-derived-effects/derived-override-evaluation-throws [client]",
+		"reason": "derived.override: An assignment to a derived whose dependency has changed, and whose evaluation now throws, throws that exception and is lost. BUG: internal_set (sources.js) evaluates the dirty derived only to learn its dependencies (sveltejs/svelte#15592) and does not handle an exception; for a derived without an owner the same assignment holds. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-derived-override-throws."
+	},
+	{
+		"test": "05-derived-effects/derived-override-evaluation-throws [hydrate]",
+		"reason": "derived.override: An assignment to a derived whose dependency has changed, and whose evaluation now throws, throws that exception and is lost. BUG: internal_set (sources.js) evaluates the dirty derived only to learn its dependencies (sveltejs/svelte#15592) and does not handle an exception; for a derived without an owner the same assignment holds. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-derived-override-throws."
+	},
+	{
+		"test": "09-control-flow/if-hydration-mismatch-head [hydrate]",
+		"reason": "if.hydrate.mismatch: The server-rendered head content of a branch that hydration does not select stays in document.head, because the block removes only the nodes between its markers in the body (skip_nodes in dom/hydration.js) and svelte:head (dom/blocks/svelte-head.js) claims its nodes only when it is instantiated. BUG: after mount there are no such nodes; the same omission of a failed boundary is the defect sec-annex-f-boundary-hydrate-head. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-mismatch-hydrate-head."
+	},
+	{
+		"test": "09-control-flow/each-hydration-mismatch-head [hydrate]",
+		"reason": "each.hydrate.mismatch: The server-rendered head content of a branch that hydration does not select stays in document.head, because the block removes only the nodes between its markers in the body (skip_nodes in dom/hydration.js) and svelte:head (dom/blocks/svelte-head.js) claims its nodes only when it is instantiated. BUG: after mount there are no such nodes; the same omission of a failed boundary is the defect sec-annex-f-boundary-hydrate-head. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-mismatch-hydrate-head."
+	},
+	{
+		"test": "09-control-flow/await-hydration-mismatch-head [hydrate]",
+		"reason": "await.hydrate.mismatch: The server-rendered head content of a branch that hydration does not select stays in document.head, because the block removes only the nodes between its markers in the body (skip_nodes in dom/hydration.js) and svelte:head (dom/blocks/svelte-head.js) claims its nodes only when it is instantiated. BUG: after mount there are no such nodes; the same omission of a failed boundary is the defect sec-annex-f-boundary-hydrate-head. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-mismatch-hydrate-head."
+	},
+	{
+		"test": "16-special-elements/head-hydrate-branch-mismatch [hydrate]",
+		"reason": "svelte-head.hydrate, if.hydrate.mismatch: The server-rendered head content of a branch that hydration does not select stays in document.head, because the block removes only the nodes between its markers in the body (skip_nodes in dom/hydration.js) and svelte:head (dom/blocks/svelte-head.js) claims its nodes only when it is instantiated. BUG: after mount there are no such nodes; the same omission of a failed boundary is the defect sec-annex-f-boundary-hydrate-head. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-mismatch-hydrate-head."
+	},
+	{
+		"test": "18-ssr-hydration/hydrate-recover-input-cleanup [hydrate]",
+		"reason": "api.hydrate.mismatch-recover: When the failed attempt has claimed a node that is not an element as an input, hydrate mounts the component correctly, and the next flush throws a TypeError. BUG: remove_input_defaults (dom/elements/attributes.js) defers its work to a task that the failure does not cancel, and the task calls hasAttribute on the claimed node. Upstream: no issue found; the test fails in the same way on main at commit fc630386f (svelte 5.63.0). See sec-annex-f-hydrate-recover-input-task."
 	}
 ]

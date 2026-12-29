@@ -52,9 +52,11 @@ def plain : AppZ := app [.await (.cond (.eq (.var 1) (nu 1)) (.lit (.prom 1)) (n
 #guard hydrates plain ops == some (shows (runZ false true plain ops).2) && (hydrates plain ops).any fun l => l.any fun s => (s.2.1.splitOn "wait").length == 2
 /-- `$effect(() => { log(4, x); if … })` as an effect with statements, which waits for the flush, and an element with `autofocus`. -/
 def stated (pre : Bool) : AppZ := { plain with script := plain.script ++ [.prog pre [.log 4 (.var 1)] []], body := .el "input" [.attr (.attr "autofocus" (.lit (.bool true)))] [] :: plain.body }
--- an effect with statements and an `autofocus` are allowed. A `$effect.pre` with statements is not: hydration claims what is behind it and makes it again after the first run (`W.create`), so
--- the signals have other versions than after `mount`. No difference is allowed, and the run has none; the theorem does not say it
-#guard (stated false).calm true && { stated false with body := (stated false).body.take 1 }.free true && !(stated true).alike true
+-- effects with statements and an `autofocus` are allowed, also a `$effect.pre` behind which the component is created: hydration creates this content as `mount` does (package 00-front-37)
+#guard (stated false).calm true && { stated false with body := (stated false).body.take 1 }.free true && { stated true with body := (stated true).body.take 2 }.free true
+#guard let p := { stated true with body := (stated true).body.take 2 }; hydrates p ops == some (shows (runZ false true p ops).2)
+-- an `{#await}` in this content is created by the function of the effect, so `calm` does not see that its value is no thenable; the run has no difference
+#guard !(stated true).alike true
 #guard hydrates (stated false) ops == some (shows (runZ false true (stated false) ops).2)
 #guard (hydrates (stated true) ops).map (·.map (·.2)) == some ((shows (runZ false true (stated true) ops).2).map (·.2))
 /-- **The hypothesis `alike` is needed**: an `{#await}` that is hydrated shows its pending clause at once (await.hydrate.pending), and `mount` shows nothing of it before the next `flushSync()` or a microtask;

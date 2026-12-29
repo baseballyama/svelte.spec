@@ -277,6 +277,19 @@ import SvelteSSR.Pkg00Front34Start
 import SvelteSSR.Pkg00Front34Command
 import SvelteSSR.Pkg00Front34Examples
 import SvelteSSR.Pkg00Front34Axioms
+import SvelteSSR.Pkg00Front36
+import SvelteSSR.Pkg00Front36Examples
+import SvelteSSR.Pkg00Front36Axioms
+import SvelteSSR.Pkg00Front37
+import SvelteSSR.Pkg00Front37Idle
+import SvelteSSR.Pkg00Front37Title
+import SvelteSSR.Pkg00Front37Cold
+import SvelteSSR.Pkg00Front37Any
+import SvelteSSR.Pkg00Front37Head
+import SvelteSSR.Pkg00Front37Scope
+import SvelteSSR.Pkg00Front37Command
+import SvelteSSR.Pkg00Front37Examples
+import SvelteSSR.Pkg00Front37Axioms
 
 namespace SvelteSSR
 

@@ -3,7 +3,7 @@
 
   The program that `hydrate` runs and the one that `mount` runs differ in the first value of one variable, the flag `AppY.hyVar`, which the first run of an
   `{#await}` and of a boundary with a `pending` snippet read (package 00-front-26). `Sto.off i x` gives the flag, the variable number `i` of the root
-  instance, the value `x`. This file shows that every function of the machine that runs while content is created does the same whatever the flag is, if no expression of
+  instance, the value `x v` in place of `v`. This file shows that every function of the machine that runs while content is created does the same whatever the flag is, if no expression of
   the tree names the flag (`OkN`), and that the tree afterwards does not name it either. `Pkg00Front34Start.lean` draws the conclusions for `hydrate`.
 
   What is needed of the machine are the lemmas `*_off`, one for each function of packages 00-front-22 and 00-front-26: a change of the machine has to repair only these.
@@ -39,19 +39,34 @@ def OkA (i : Nat) : CAct → Prop
   | .set s e => OkS i s ∧ OkE i e
   | .skip => True
 
+/-- The expression is the flag, also as an instance gets it. -/
+def IsF (i : Nat) : CE → Prop
+  | .get s => s = flag i
+  | .prop c => IsF i c
+  | _ => False
+
 /-- The scope has the flag at its place, and nothing else in it names the flag. -/
-def OkV (i : Nat) (env : Env) : Prop := i < env.length ∧ ∀ (j : Nat) (c : CE), j ≠ i → env[j]? = some c → OkE i c
+structure OkV (i : Nat) (env : Env) : Prop where
+  at_ : ∃ c, env[i]? = some c ∧ IsF i c
+  other : ∀ (j : Nat) (c : CE), j ≠ i → env[j]? = some c → OkE i c
+
+theorem OkV.len {i : Nat} {env : Env} (h : OkV i env) : i < env.length := by
+  obtain ⟨c, h, _⟩ := h.at_; exact (List.getElem?_eq_some_iff.mp h).1
 
 theorem get_ne {i : Nat} {s : Src} (h : OkS i s) : CE.get s ≠ .get (flag i) := by
   intro e; cases e; exact absurd (h rfl) (Nat.lt_irrefl _)
 
 /-! ## The flag in the store -/
 
-/-- The store with the value `x` of the flag. The flag is not a signal of the document: nothing else changes, no version and no list of reactions. -/
-def _root_.SvelteSSR.Pkg00Front22.Sto.off (i : Nat) (x : V) (S : Sto) : Sto := { S with val := fun c => if c = .get (flag i) then x else S.val c }
+/-- The store with the value `x v` of the flag in place of `v`. The flag is not a signal of the document: nothing else changes, no version and no list of reactions. -/
+def _root_.SvelteSSR.Pkg00Front22.Sto.off (i : Nat) (x : V → V) (S : Sto) : Sto := { S with val := fun c => if c = .get (flag i) then x (S.val c) else S.val c }
+
+/-- The two values of the flag are both `true` or both something else, which is all that the first value of a staged `$effect.pre` asks (`Pkg00Front26.prgScript`). -/
+class Same (x : V → V) : Prop where
+  same : ∀ v, (x v).v = .bool true ↔ v.v = .bool true
 
 section
-variable {i : Nat} {x : V}
+variable {i : Nat} {x : V → V}
 
 @[simp] theorem off_ver (S : Sto) : (S.off i x).ver = S.ver := rfl
 @[simp] theorem off_dd (S : Sto) : (S.off i x).dd = S.dd := rfl
@@ -86,7 +101,7 @@ theorem commit_off {c : CE} (h : c ≠ .get (flag i)) (S : Sto) (q : V × Deps) 
   split <;> rfl
 
 /-- The operations of the table do not see the flag. -/
-def TblOff (i : Nat) (x : V) (T : Tbl) : Prop := ∀ c S, T.op c (S.off i x) = (T.op c S).off i x
+def TblOff (i : Nat) (x : V → V) (T : Tbl) : Prop := ∀ c S, T.op c (S.off i x) = (T.op c S).off i x
 
 theorem TblOff.eq {T : Tbl} (h : TblOff i x T) (c : CE) (S : Sto) : T.op c (S.off i x) = (T.op c S).off i x := h c S
 
@@ -155,6 +170,36 @@ theorem subs_off : ∀ {e : CE}, OkE i e → TblOff i x (subs e)
 /-- **An evaluation does not see the flag**, if the expression does not name it. -/
 theorem run_off {e : CE} (h : OkE i e) (S : Sto) : Pkg00Front22.run e (S.off i x) = ((Pkg00Front22.run e S).1.off i x, (Pkg00Front22.run e S).2) := ev_off (subs_off h) S h
 
+theorem isF_run {c : CE} (h : IsF i c) (T : Tbl) (S : Sto) : ev T c S = (S, S.val (.get (flag i)), [(.get (flag i), S.ver (.get (flag i)))]) := by
+  induction c with
+  | get s => cases h; rfl
+  | prop c ih => simp only [ev]; exact ih h
+  | _ => cases h
+
+/-- The first value of the cell of a staged `$effect.pre`: whether the flag is `true`. -/
+def stageC : CE → Option CE
+  | .cond (.eq c (.lit (.bool true))) (.lit (.num 3)) (.lit .undef) => some c
+  | _ => none
+
+/-- **It is the same for two flags that are not `true`.** -/
+theorem run_stage [hx : Same x] {e c : CE} (he : stageC e = some c) (h : IsF i c) (S : Sto) :
+    Pkg00Front22.run e (S.off i x) = ((Pkg00Front22.run e S).1.off i x, (Pkg00Front22.run e S).2) := by
+  unfold stageC at he
+  split at he
+  · cases he
+    have h1 : ((S.off i x).val (.get (flag i))) = x (S.val (.get (flag i))) := by simp [Sto.off]
+    have h2 : ∀ a : V, a.same ⟨.bool true, none⟩ = decide (a.v = .bool true) := fun a => by
+      unfold V.same
+      by_cases h : a.v = .bool true
+      · simp [h, Val.isArr]
+      · simp [h]
+    have h3 : (x (S.val (.get (flag i)))).same ⟨.bool true, none⟩ = (S.val (.get (flag i))).same ⟨.bool true, none⟩ := by
+      rw [h2, h2]; exact decide_eq_decide.mpr (hx.same _)
+    unfold Pkg00Front22.run
+    simp only [ev, isF_run h, h1, h3, off_ver]
+    split <;> rfl
+  · cases he
+
 /-! ## Marks and lists of reactions -/
 
 theorem hitT_off (S : Sto) (ws : List CE) : ∀ e : CE, hitT (S.off i x) ws e = hitT S ws e
@@ -212,7 +257,7 @@ theorem freshT_off (S : Sto) : ∀ e : CE, freshT (S.off i x) e = freshT S e
 /-! ## Functions -/
 
 /-- The result of a function with another value of the flag. -/
-def outOff (i : Nat) (x : V) (r : FOut) : FOut := { r with S := r.S.off i x }
+def outOff (i : Nat) (x : V → V) (r : FOut) : FOut := { r with S := r.S.off i x }
 
 theorem runFn_off (t : Option Tag) (w : Bool) : ∀ {as : List CAct} (S : Sto), (∀ a ∈ as, OkA i a) → runFn t w as (S.off i x) = outOff i x (runFn t w as S)
   | [], _, _ => rfl
@@ -234,9 +279,8 @@ theorem fnExp_ok : ∀ {as : List CAct}, (∀ a ∈ as, OkA i a) → OkE i (fnEx
 
 /-! ## Trees that do not name the flag -/
 
-/-- The effect does not name the flag, and is neither the mark of an `{#await}` nor that of a `$effect.pre` behind which the component creates something: what is behind it is made again when a
-    component is hydrated (`Pkg00Front26.W.create`). -/
-def OkX (i : Nat) (s : Spec) : Prop := (s.l ≠ awaitM ∧ ∀ P, toPrg s = some P → P.staged = false) ∧ ∀ a ∈ s.fn, OkA i a
+/-- The effect does not name the flag, and is not the mark of an `{#await}`. -/
+def OkX (i : Nat) (s : Spec) : Prop := s.l ≠ awaitM ∧ ∀ a ∈ s.fn, OkA i a
 
 /-- An expression of a component that does not name the variable number `i`. -/
 def freeE (i : Nat) : Exp → Bool
@@ -251,23 +295,30 @@ def freeA (i : Nat) : Act → Bool
   | .log _ e => freeE i e
   | .set y e => y != i && freeE i e
 
-/-- The function of the mark of an effect with statements says that nothing waits for the first run of the effect (`prgMark`). -/
-def unstaged : List Act → Bool
-  | _ :: _ :: .log _ (.lit .undef) :: _ => true
+/-- The first value of the cell of a staged `$effect.pre` (`Pkg00Front26.prgScript`). -/
+def stageE (i : Nat) : Exp → Bool
+  | .cond (.eq (.var j) (.lit (.bool true))) (.lit (.num 3)) (.lit .undef) => j == i
   | _ => false
 
 /-- A statement of a script. -/
 def freeS (i : Nat) : Stmt → Bool
-  | .state e | .derived e | .log _ e => freeE i e
-  | .eff _ l fn _ => l != awaitM && (l != prgM || unstaged fn) && fn.all (freeA i)
+  | .state e => freeE i e || stageE i e
+  | .derived e | .log _ e => freeE i e
+  | .eff _ l fn _ => l != awaitM && fn.all (freeA i)
+
+/-- The expression is the variable. -/
+def isVar (i : Nat) : Exp → Bool
+  | .var j => j == i
+  | _ => false
 
 /-- The props `ps` from the number `j` on: only the one that hands the flag on names it. -/
 def freeP (i : Nat) : Nat → List (Exp × Bool) → Bool
   | _, [] => true
-  | j, p :: ps => (j == i || freeE i p.1) && freeP i (j + 1) ps
+  | j, p :: ps => (if j = i then isVar i p.1 else freeE i p.1) && freeP i (j + 1) ps
 
 mutual
-/-- **A template that does not name the flag**, the variable number `i`; an instance hands it on. There is then no `{#await}` and no boundary with a `pending` snippet in it. -/
+/-- **A template that does not name the flag**, the variable number `i`; an instance hands it on. There is then no `{#await}` and no boundary with a `pending` snippet in it. A `$effect.pre` behind which the component creates
+    something asks only whether the flag is `true` (`stageE`). -/
 def freeT (i : Nat) : Tm → Bool
   | .text e => freeE i e
   | .el _ as _ kids => as.all (fun a => freeE i a.2) && freeL i kids
@@ -311,7 +362,7 @@ theorem close_ok {env : Env} (hv : OkV i env) : ∀ {e : Exp}, freeE i e = true 
     simp only [Exp.close]
     cases hj : env[j]? with
     | none => trivial
-    | some c => exact hv.2 j c (by simpa [freeE] using h) hj
+    | some c => exact hv.other j c (by simpa [freeE] using h) hj
   | .add a b, h | .cat a b, h | .eq a b, h => by simp only [freeE, Bool.and_eq_true] at h; exact ⟨close_ok hv h.1, close_ok hv h.2⟩
   | .cond c a b, h => by simp only [freeE, Bool.and_eq_true] at h; exact ⟨close_ok hv h.1.1, close_ok hv h.1.2, close_ok hv h.2⟩
   | .un _ e, h => close_ok (e := e) hv h
@@ -323,37 +374,21 @@ theorem act_ok {env : Env} (hv : OkV i env) {a : Act} (h : freeA i a = true) : O
     simp only [freeA, Bool.and_eq_true, bne_iff_ne] at h
     simp only [Act.close]
     split
-    · rename_i s hs; exact ⟨hv.2 y _ h.1 hs, close_ok hv h.2⟩
+    · rename_i s hs; exact ⟨hv.other y _ h.1 hs, close_ok hv h.2⟩
     · trivial
 
 theorem spec_ok {env : Env} (hv : OkV i env) {L : Path} {j : Nat} {k : Kind} {l : Nat} {fn : List Act} {td : Bool} (h : freeS i (.eff k l fn td) = true) : OkX i (specOf L j env k l fn td) := by
-  simp only [freeS, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne] at h
-  refine ⟨⟨h.1.1, fun P hP => ?_⟩, fun a ha => ?_⟩
-  · unfold toPrg at hP
-    split at hP
-    · rename_i hl
-      have hu : unstaged fn = true := h.1.2.resolve_left fun h => h hl
-      have hs : (specOf L j env k l fn td).fn = fn.map (Act.close env) := rfl
-      rw [hs] at hP
-      unfold unstaged at hu
-      split at hu
-      · simp only [List.map_cons, Act.close, Exp.close] at hP
-        split at hP
-        · rename_i he
-          simp only [List.cons.injEq, CAct.log.injEq] at he
-          obtain ⟨-, -, ⟨-, rfl⟩, -⟩ := he
-          cases hP; rfl
-        · cases hP
-      · cases hu
-    · cases hP
+  simp only [freeS, Bool.and_eq_true, bne_iff_ne] at h
+  refine ⟨h.1, fun a ha => ?_⟩
   obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
   exact act_ok hv (List.all_eq_true.mp h.2 b hb)
 
 /-- One more variable. -/
 theorem env_snoc {env : Env} (hv : OkV i env) {c : CE} (hc : OkE i c) : OkV i (env ++ [c]) := by
-  refine ⟨by simp; exact Nat.lt_succ_of_lt hv.1, fun j d hj hd => ?_⟩
+  refine ⟨?_, fun j d hj hd => ?_⟩
+  · obtain ⟨d, h1, h2⟩ := hv.at_; exact ⟨d, by rw [List.getElem?_append_left hv.len]; exact h1, h2⟩
   by_cases h : j < env.length
-  · rw [List.getElem?_append_left h] at hd; exact hv.2 j d hj hd
+  · rw [List.getElem?_append_left h] at hd; exact hv.other j d hj hd
   · rw [List.getElem?_append_right (by omega)] at hd
     have : d = c := by
       cases hk : j - env.length with
@@ -363,7 +398,7 @@ theorem env_snoc {env : Env} (hv : OkV i env) {c : CE} (hc : OkE i c) : OkV i (e
 
 theorem bind_ok {env : Env} (hv : OkV i env) (L : Path) {s : Stmt} (h : freeS i s = true) : OkV i (s.bind L env) := by
   cases s with
-  | state e => exact env_snoc hv fun _ => hv.1
+  | state e => exact env_snoc hv fun _ => hv.len
   | derived e => exact env_snoc hv (close_ok (e := e) hv h)
   | log l e => exact hv
   | eff k l fn td => exact hv
@@ -377,16 +412,55 @@ theorem script_ok (L : Path) : ∀ {ss : List Stmt} {env : Env}, OkV i env → s
 theorem freeP_get : ∀ {ps : List (Exp × Bool)} {j k : Nat} {p : Exp × Bool}, freeP i j ps = true → ps[k]? = some p → j + k ≠ i → freeE i p.1 = true
   | [], _, _, _, _, h, _ => by simp at h
   | q :: ps, j, 0, p, h, hp, hn => by
-    simp only [freeP, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+    simp only [freeP, Bool.and_eq_true] at h
     simp only [List.getElem?_cons_zero, Option.some.injEq] at hp
     subst hp
-    exact h.1.resolve_left hn
+    have h1 := h.1
+    rwa [ite_eq_right (by simpa using hn)] at h1
   | q :: ps, j, k + 1, p, h, hp, hn => by
     simp only [freeP, Bool.and_eq_true] at h
     exact freeP_get h.2 (by simpa using hp) (by omega)
 
+theorem freeP_at : ∀ {ps : List (Exp × Bool)} {j k : Nat} {p : Exp × Bool}, freeP i j ps = true → ps[k]? = some p → j + k = i → isVar i p.1 = true
+  | [], _, _, _, _, h, _ => by simp at h
+  | q :: ps, j, 0, p, h, hp, hn => by
+    simp only [freeP, Bool.and_eq_true] at h
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at hp
+    subst hp
+    have h1 := h.1
+    rwa [ite_eq_left (by simpa using hn)] at h1
+  | q :: ps, j, k + 1, p, h, hp, hn => by
+    simp only [freeP, Bool.and_eq_true] at h
+    exact freeP_at h.2 (by simpa using hp) (by omega)
+
+theorem isVar_eq {e : Exp} (h : isVar i e = true) : e = .var i := by
+  cases e <;> simp_all [isVar]
+
+/-- The flag in the scope. -/
+theorem var_isF {env : Env} (hv : OkV i env) : IsF i ((Exp.var i).close env) := by
+  obtain ⟨c, h1, h2⟩ := hv.at_
+  simp only [Exp.close, h1]; exact h2
+
+/-- The expression that starts the cell of a staged `$effect.pre`, in its scope. -/
+theorem stage_close {env : Env} (hv : OkV i env) {e : Exp} (h : stageE i e = true) : ∃ c, stageC (e.close env) = some c ∧ IsF i c := by
+  unfold stageE at h
+  split at h
+  · rename_i j
+    have : j = i := by simpa using h
+    subst this
+    exact ⟨_, rfl, var_isF hv⟩
+  · cases h
+
 theorem props_ok {env : Env} (hv : OkV i env) {ps : List (Exp × Bool)} (h1 : i < ps.length) (h : freeP i 0 ps = true) : OkV i (propEnv env ps) := by
-  refine ⟨by simpa [propEnv] using h1, fun j c hj hc => ?_⟩
+  refine ⟨?_, fun j c hj hc => ?_⟩
+  · have hp := List.getElem?_eq_getElem h1
+    have h2 := isVar_eq (freeP_at h hp (by omega))
+    refine ⟨_, by simp only [propEnv, List.getElem?_map, hp, Option.map_some]; rfl, ?_⟩
+    have h3 := var_isF hv
+    rw [← h2] at h3
+    split
+    · exact h3
+    · exact h3
   simp only [propEnv, List.getElem?_map, Option.map_eq_some_iff] at hc
   obtain ⟨p, hp, rfl⟩ := hc
   have := close_ok hv (freeP_get h hp (by omega))
@@ -425,7 +499,7 @@ end
 /-! ## Creation -/
 
 /-- What was created with another value of the flag. -/
-def madeOff {α : Type} (i : Nat) (x : V) (r : Made α) : Made α := { r with S := r.S.off i x }
+def madeOff {α : Type} (i : Nat) (x : V → V) (r : Made α) : Made α := { r with S := r.S.off i x }
 
 theorem newRec_off (name : String) {e : CE} (h : OkE i e) (S : Sto) : newRec name e (S.off i x) = ((newRec name e S).1.off i x, (newRec name e S).2) := by
   unfold newRec; rw [run_off h]
@@ -444,7 +518,7 @@ theorem newAs_off {env : Env} (hv : OkV i env) : ∀ {as : List (String × Exp)}
 theorem runP_off {s : Spec} (h : OkX i s) (S : Sto) : runP s (S.off i x) = ((runP s S).1.off i x, (runP s S).2) := by
   unfold runP; rw [runFn_off _ _ _ h.2]; rfl
 
-theorem runSc_off (L : Path) : ∀ {ss : List Stmt} (j : Nat) {env : Env} (S : Sto), OkV i env → ss.all (freeS i) = true →
+theorem runSc_off [Same x] (L : Path) : ∀ {ss : List Stmt} (j : Nat) {env : Env} (S : Sto), OkV i env → ss.all (freeS i) = true →
     runSc L j env ss (S.off i x) = madeOff i x (runSc L j env ss S) ∧ (∀ y ∈ (runSc L j env ss S).n.1, OkX i y.spec) ∧ ∀ y ∈ (runSc L j env ss S).n.2, OkX i y.spec
   | [], _, _, _, _, _ => ⟨rfl, (fun _ h => by cases h), (fun _ h => by cases h)⟩
   | s :: ss, j, env, S, hv, h => by
@@ -452,10 +526,15 @@ theorem runSc_off (L : Path) : ∀ {ss : List Stmt} (j : Nat) {env : Env} (S : S
     have hv' := bind_ok hv L h.1
     cases s with
     | state e =>
-      have he := close_ok hv (e := e) h.1
-      have hs : CE.get (L, env.length) ≠ .get (flag i) := get_ne fun _ => hv.1
+      have he : ∀ S : Sto, Pkg00Front22.run (e.close env) (S.off i x) = ((Pkg00Front22.run (e.close env) S).1.off i x, (Pkg00Front22.run (e.close env) S).2) := fun S => by
+        have h1 := h.1
+        simp only [freeS, Bool.or_eq_true] at h1
+        rcases h1 with h1 | h1
+        · exact run_off (close_ok hv h1) S
+        · obtain ⟨c, hc, hf⟩ := stage_close hv h1; exact run_stage hc hf S
+      have hs : CE.get (L, env.length) ≠ .get (flag i) := get_ne fun _ => hv.len
       have ih := runSc_off L (j + 1) ((Pkg00Front22.run (e.close env) S).1.put (.get (L, env.length)) (Pkg00Front22.run (e.close env) S).2.1) hv' h.2
-      simp only [runSc]; rw [run_off he]; dsimp only; rw [put_off _ hs, ih.1]
+      simp only [runSc]; rw [he]; dsimp only; rw [put_off _ hs, ih.1]
       exact ⟨rfl, ih.2⟩
     | derived e => exact runSc_off L (j + 1) S hv' h.2
     | log l e =>
@@ -489,7 +568,7 @@ theorem var_ne (b : Blk) (L : Path) (e : CE) (k : Nat) : ∀ c, b.var L e k = so
   · cases h
 
 /-- Creation with `f` does not see the flag, and what it creates does not name it. -/
-def Makes (i : Nat) (x : V) (f : Sto → Made Nd) : Prop := ∀ S, f (S.off i x) = madeOff i x (f S) ∧ OkN i (f S).n
+def Makes (i : Nat) (x : V → V) (f : Sto → Made Nd) : Prop := ∀ S, f (S.off i x) = madeOff i x (f S) ∧ OkN i (f S).n
 
 theorem mkKeys_off {f : Nat → Sto → Made Nd} (hf : ∀ k, Makes i x (f k)) : ∀ (ks : List Nat) (S : Sto), mkKeys f ks (S.off i x) = madeOff i x (mkKeys f ks S) ∧ OkL i (mkKeys f ks S).n
   | [], _ => ⟨rfl, trivial⟩
@@ -501,7 +580,7 @@ theorem mkKeys_off {f : Nat → Sto → Made Nd} (hf : ∀ k, Makes i x (f k)) :
 
 mutual
 /-- **Creation does not see the flag** (sec-instantiatefragment). -/
-theorem inst_off : ∀ {t : Tm} (L : Path) {env : Env} (S : Sto), OkV i env → freeT i t = true → inst t L env (S.off i x) = madeOff i x (inst t L env S) ∧ OkN i (inst t L env S).n
+theorem inst_off [Same x] : ∀ {t : Tm} (L : Path) {env : Env} (S : Sto), OkV i env → freeT i t = true → inst t L env (S.off i x) = madeOff i x (inst t L env S) ∧ OkN i (inst t L env S).n
   | .text e, L, env, S, hv, h => by
     have he := close_ok hv (e := e) h
     simp only [inst]; rw [newRec_off _ he]
@@ -546,7 +625,7 @@ theorem inst_off : ∀ {t : Tm} (L : Path) {env : Env} (S : Sto), OkV i env → 
     · intro r hr; obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr; exact h1.2.1 q hq
     · intro r hr; obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hr; exact h1.2.2 q hq
 
-theorem instL_off : ∀ {ts : List Tm} (L : Path) (j : Nat) {env : Env} (S : Sto), OkV i env → freeL i ts = true →
+theorem instL_off [Same x] : ∀ {ts : List Tm} (L : Path) (j : Nat) {env : Env} (S : Sto), OkV i env → freeL i ts = true →
     instL ts L j env (S.off i x) = madeOff i x (instL ts L j env S) ∧ OkL i (instL ts L j env S).n
   | [], _, _, _, _, _, _ => ⟨rfl, trivial⟩
   | t :: ts, L, j, env, S, hv, h => by
@@ -569,7 +648,7 @@ theorem benv_ok {b : Blk} {L : Path} {env : Env} {e : CE} (hv : OkV i env) (he :
   | ifb a b => exact hv
   | each keyed body => exact env_snoc hv (item_ok he k)
 
-theorem mkItem_off {b : Blk} {L : Path} {env : Env} {e : CE} (hb : OkB i b) (hv : OkV i env) (he : OkE i e) (v : V) (sh : Bool) (k : Nat) : Makes i x (mkItem b L env e v sh k) := by
+theorem mkItem_off [Same x] {b : Blk} {L : Path} {env : Env} {e : CE} (hb : OkB i b) (hv : OkV i env) (he : OkE i e) (v : V) (sh : Bool) (k : Nat) : Makes i x (mkItem b L env e v sh k) := by
   intro S
   have h := instL_off (x := x) (ts := b.body k) (L ++ [k]) 0 (env := b.env L env e k) (putVar (b.var L e k) v k S).1 (benv_ok (b := b) (L := L) (env := env) hv he k) (body_ok hb k)
   unfold mkItem
@@ -585,7 +664,7 @@ theorem setVars_off (b : Blk) (L : Path) (e : CE) (v : V) : ∀ (ks : List Nat) 
     | some c => dsimp only; rw [set_off S (var_ne b L e k c hc)]; dsimp only; rw [setVars_off b L e v ks]
 
 /-- A visit with another value of the flag. -/
-def resOff {α : Type} (i : Nat) (x : V) (q : Res α) : Res α := { q with S := q.S.off i x }
+def resOff {α : Type} (i : Nat) (x : V → V) (q : Res α) : Res α := { q with S := q.S.off i x }
 
 theorem pick_ok {ks : List Nat} {ns : List Nd} (h : OkL i ns) : OkL i (pick ks ns) := by
   rw [okL_iff] at *
@@ -599,7 +678,7 @@ theorem okL_append {a b : List Nd} : OkL i (a ++ b) ↔ OkL i a ∧ OkL i b := b
   simp only [okL_iff, List.mem_append]
   exact ⟨fun h => ⟨fun n hn => h n (.inl hn), fun n hn => h n (.inr hn)⟩, fun h n hn => hn.elim (h.1 n) (h.2 n)⟩
 
-theorem runB_off (eager : Bool) (ea : Option Nat) {b : Blk} (L : Path) {env : Env} (born : Nat) {r : Rec} {items : List Nd} (hb : OkB i b) (hv : OkV i env) (he : OkE i r.e) (hi : OkL i items) (S : Sto) :
+theorem runB_off [Same x] (eager : Bool) (ea : Option Nat) {b : Blk} (L : Path) {env : Env} (born : Nat) {r : Rec} {items : List Nd} (hb : OkB i b) (hv : OkV i env) (he : OkE i r.e) (hi : OkL i items) (S : Sto) :
     runB eager ea b L env born r items (S.off i x) = resOff i x (runB eager ea b L env born r items S) ∧ ∀ m, OkM i m → OkN i ((runB eager ea b L env born r items S).n m) := by
   have hk := fun v => mkKeys_off (i := i) (x := x) (f := mkItem b L env r.e v !eager) (fun k => mkItem_off hb hv he v _ k)
   unfold runB
@@ -658,7 +737,7 @@ def Good (i : Nat) (o : Option (Res Nd)) : Prop := ∀ q, o = some q → ∀ m, 
 
 mutual
 /-- **A visit does not see the flag** (sec-traverseeffecttree). -/
-theorem stp_off (g : Option BName) (S : Sto) : ∀ {n : Nd}, OkN i n → stp g (S.off i x) n = (stp g S n).map (resOff i x) ∧ Good i (stp g S n)
+theorem stp_off [Same x] (g : Option BName) (S : Sto) : ∀ {n : Nd}, OkN i n → stp g (S.off i x) n = (stp g S n).map (resOff i x) ∧ Good i (stp g S n)
   | .text r, h => by
     have hr := visR_off (x := x) S h
     simp only [stp]
@@ -738,7 +817,7 @@ theorem stp_off (g : Option BName) (S : Sto) : ∀ {n : Nd}, OkN i n → stp g (
             cases hq; exact ⟨hall hm h.1, mapL_ok hm h.2.1, map_all (P := fun y : ENd => OkX i y.spec) hm.e h.2.2 (h.2.2 y (by simp))⟩⟩
         · exact ⟨rfl, fun q hq => by cases hq⟩
 
-theorem stpL_off (g : Option BName) (S : Sto) : ∀ {ns : List Nd}, OkL i ns → stpL g (S.off i x) ns = (stpL g S ns).map (resOff i x) ∧
+theorem stpL_off [Same x] (g : Option BName) (S : Sto) : ∀ {ns : List Nd}, OkL i ns → stpL g (S.off i x) ns = (stpL g S ns).map (resOff i x) ∧
     ∀ q, stpL g S ns = some q → ∀ m, OkM i m → OkL i (q.n m)
   | [], _ => ⟨rfl, fun q hq => by cases hq⟩
   | n :: ns, h => by

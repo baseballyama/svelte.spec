@@ -345,10 +345,14 @@ export function Get(signal) {
 		const hadRun = signal.HasRun;
 		// c. If shouldConnect is true, set signal.[[Connected]] to true.
 		if (shouldConnect) signal.Connected = true;
-		// d. Perform ? UpdateDerived(signal).
-		UpdateDerived(signal);
-		// e. If shouldConnect is true and hadRun is true, perform ? Reconnect(signal).
-		if (shouldConnect && hadRun) Reconnect(signal);
+		// d. Let updated be Completion(UpdateDerived(signal)).
+		try {
+			UpdateDerived(signal);
+		} finally {
+			// e. If shouldConnect is true and hadRun is true, perform ? Reconnect(signal).
+			if (shouldConnect && hadRun) Reconnect(signal);
+			// f. Perform ? updated.
+		}
 	}
 	// 4. If step 1.c was performed and the run of ActiveReaction in progress has no read version for signal, set it
 	//    to signal.[[Version]] (the version that the first tracked read saw, sec-commitdependencies).

@@ -2,7 +2,7 @@
   Annex D.7 (SvelteSSR), work package 00-front-34: what follows from the side effects of new content does not depend on the flag of hydration
   (conformance.profile.hydration).
 
-  `Rel i x w w'`: the machine `w'` is `w` with the value `x` of the flag, and the tree does not name the flag. `absorb_rel`: `absorb` of package 00-front-26, with all that
+  `Rel i x w w'`: the machine `w'` is `w` with the value `x v` of the flag in place of `v`, and the tree does not name the flag. `absorb_rel`: `absorb` of package 00-front-26, with all that
   it can call (boundaries that take exceptions, effects with statements, `reset()`, teardown functions), keeps this, also if one of the two runs is that of
   `hydrate` and the other that of `mount`.
 -/
@@ -18,7 +18,8 @@ set_option autoImplicit false
 /-! ## The marks of a tree -/
 
 section
-variable {i : Nat} {x : V}
+variable {i : Nat} {x : V → V} [Same x]
+set_option linter.unusedSectionVars false
 
 mutual
 theorem ends_ok : ∀ {n : Nd}, OkN i n → ∀ y ∈ n.ends, OkX i y.spec
@@ -88,18 +89,15 @@ theorem awts_nil {n : Nd} (h : OkN i n) : awts n = [] := by
   rw [List.filterMap_eq_nil_iff]
   intro s hs
   unfold toAwt
-  rw [ite_eq_right (specs_ok h s hs).1.1]
+  rw [ite_eq_right (specs_ok h s hs).1]
 
 /-- The cells and the statements of an effect with statements do not name the flag. -/
 structure OkP (i : Nat) (P : Prg) : Prop where
   c : ∀ j, OkS i (P.cell j)
   code : ∀ a ∈ P.code, OkA i a
   td : ∀ a ∈ P.td, OkA i a
-  /-- nothing waits for the first run of the effect -/
-  flat : P.staged = false
 
 theorem toPrg_ok {s : Spec} (hs : OkX i s) {P : Prg} (h : toPrg s = some P) : OkP i P := by
-  have hf := hs.1.2 P h
   have hs := hs.2
   unfold toPrg at h
   split at h
@@ -108,7 +106,7 @@ theorem toPrg_ok {s : Spec} (hs : OkX i s) {P : Prg} (h : toPrg s = some P) : Ok
       cases h
       rw [he] at hs
       have h1 := target_ok hs (.head _)
-      refine ⟨fun j hj => Nat.lt_of_lt_of_le (h1 hj) (Nat.le_add_right _ _), fun b hb => hs b ?_, fun b hb => hs b ?_, hf⟩
+      refine ⟨fun j hj => Nat.lt_of_lt_of_le (h1 hj) (Nat.le_add_right _ _), fun b hb => hs b ?_, fun b hb => hs b ?_⟩
       · simp [List.mem_of_mem_take hb]
       · simp [List.mem_of_mem_drop hb]
     · cases h
@@ -122,16 +120,16 @@ theorem prgs_ok {n : Nd} (h : OkN i n) : ∀ P ∈ prgs n, OkP i P := by
 /-! ## The machine with another value of the flag -/
 
 /-- The machine with the value `x` of the flag, also in the values from before the batch. -/
-def _root_.SvelteSSR.Pkg00Front26.W.off (i : Nat) (x : V) (w : W) : W := { w with S := w.S.off i x, prev := w.prev.off i x, seen := w.seen.map (Sto.off i x) }
+def _root_.SvelteSSR.Pkg00Front26.W.off (i : Nat) (x : V → V) (w : W) : W := { w with S := w.S.off i x, prev := w.prev.off i x, seen := w.seen.map (Sto.off i x) }
 
 /-- `w'` is `w` with the value `x` of the flag, and no expression of the tree names the flag. -/
-def Rel (i : Nat) (x : V) (w w' : W) : Prop := w' = w.off i x ∧ OkN i w.t
+def Rel (i : Nat) (x : V → V) (w w' : W) : Prop := w' = w.off i x ∧ OkN i w.t
 
 /-- What `f` and `f'` do to such machines is the same. -/
-def Sim (i : Nat) (x : V) (f f' : Nd → List Ev → W → W) : Prop := ∀ o evs w w', OkN i o → Rel i x w w' → Rel i x (f o evs w) (f' o evs w')
+def Sim (i : Nat) (x : V → V) (f f' : Nd → List Ev → W → W) : Prop := ∀ o evs w w', OkN i o → Rel i x w w' → Rel i x (f o evs w) (f' o evs w')
 
 /-- The signals and the tree with another value of the flag. -/
-def mOff (i : Nat) (x : V) (m : M) : M := ⟨m.S.off i x, m.t⟩
+def mOff (i : Nat) (x : V → V) (m : M) : M := ⟨m.S.off i x, m.t⟩
 
 theorem add_rel {w w' : W} (h : Rel i x w w') (evs : List Ev) : Rel i x (w.add evs) (w'.add evs) := by obtain ⟨rfl, h⟩ := h; exact ⟨rfl, h⟩
 
@@ -308,7 +306,9 @@ theorem view_off (w : W) : (w.off i x).view = w.view.off i x := by
     congr 1
     funext c
     show (if q.ver c = 0 then _ else _) = _
-    by_cases h : c = .get (flag i) <;> simp [h, W.off, Sto.off]
+    by_cases h : c = .get (flag i)
+    · simp only [h, W.off, Sto.off, ite_true]; split <;> rfl
+    · simp [h, W.off, Sto.off]
 
 theorem look_off (w : W) (td : Bool) {e : CE} (he : OkE i e) : (w.off i x).look td e = ((w.look td e).1.off i x, (w.look td e).2) := by
   unfold W.look
@@ -374,7 +374,7 @@ theorem assign_rel (p : Phase) (td : Bool) {s : Src} (hs : OkS i s) (v : V) {w w
   exact ⟨rfl, h1.2⟩
 
 /-- The run of a function with another value of the flag. -/
-def RelP (i : Nat) (x : V) (a a' : PS) : Prop := a' = { a with w := a.w.off i x } ∧ OkN i a.w.t
+def RelP (i : Nat) (x : V → V) (a a' : PS) : Prop := a' = { a with w := a.w.off i x } ∧ OkN i a.w.t
 
 theorem caught_rel {a a' : PS} (h : RelP i x a a') : RelP i x a.caught a'.caught := by
   obtain ⟨rfl, ht⟩ := h
@@ -684,18 +684,13 @@ theorem asks_rel {w w' : W} (h : Rel i x w w') (t : Tag) (v : Val) : Rel i x (w.
   · exact push_rel h0 _
   · exact h0
 
-/-- Hydration has claimed no content that a `$effect.pre` still has to make, if none is marked. -/
-theorem early_id {w : W} (h : ∀ P ∈ prgs w.t, P.staged = false) (evs : List Ev) : w.early evs = evs := by
+/-- No content is there that a `$effect.pre` still has to make, if no cell says so. -/
+theorem early_id {w : W} (h : ∀ P ∈ prgs w.t, (w.S.val (.get P.stage)).v ≠ .num 3) (evs : List Ev) : w.early evs = evs := by
   have h1 : (prgs w.t).filter (fun P => P.staged && (w.S.val (.get P.stage)).v = .num 3) = [] := List.filter_eq_nil_iff.mpr fun P hP => by simp [h P hP]
   unfold W.early
   rw [h1]
   refine List.filter_eq_self.mpr fun e _ => ?_
   cases evPath e <;> rfl
-
-theorem early_ok {w : W} (h : OkN i w.t) (hy : Bool) (evs : List Ev) : (if hy then w.early evs else evs) = evs := by
-  split
-  · exact early_id (fun P hP => (prgs_ok h P hP).flat) evs
-  · rfl
 
 /-! ## What follows from side effects -/
 
@@ -834,25 +829,24 @@ theorem close_rel (hf : Sim i x f f') (o : Nd) {u u' w w' : W} (h0 : Rel i x u u
         have h2 := hf w.t (w.newStops o w.left) { w with halt := none } { w.off i x with halt := none } ht ⟨rfl, ht⟩
         exact back_rel hu (or_rel h2 (.threw v))
 
-/-- **What follows from the side effects of new content does not depend on the flag**, and `hy`, which only an `{#await}` reads, does not matter either. -/
-theorem absorb_rel (hy hy' : Bool) (p : Phase) : ∀ (k : Nat) {o : Nd} (no : Option Path) (evs : List Ev) {w w' : W}, OkN i o → Rel i x w w' →
-    Rel i x (absorb hy p k o no evs w) (absorb hy' p k o no evs w')
+/-- **What follows from the side effects of new content does not depend on the flag**, and there is no `{#await}`, which reads `hy`. -/
+theorem absorb_rel (p : Phase) : ∀ (k : Nat) {o : Nd} (no : Option Path) (evs : List Ev) {w w' : W}, OkN i o → Rel i x w w' →
+    Rel i x (absorb false p k o no evs w) (absorb false p k o no evs w')
   | 0, _, _, _, w, _, _, h => by obtain ⟨rfl, ht⟩ := h; exact ⟨rfl, ht⟩
   | k + 1, o, no, evs, w, w', ho, h => by
-    have hf : Sim i x (fun o evs w => absorb hy p k o none evs w) (fun o evs w => absorb hy' p k o none evs w) := fun o evs w w' ho h => absorb_rel hy hy' p k none evs ho h
+    have hf : Sim i x (fun o evs w => absorb false p k o none evs w) (fun o evs w => absorb false p k o none evs w) := fun o evs w w' ho h => absorb_rel p k none evs ho h
     have h0 := h
     obtain ⟨rfl, ht⟩ := h
-    simp only [absorb]
-    rw [early_ok ht hy, early_ok (w := w.off i x) ht hy']
+    simp only [absorb, Bool.false_eq_true, ite_false]
     split
     · exact add_rel h0 _
     · rw [show (w.off i x).t = w.t from rfl, ownEv_off w ho, holders_off w ht]
       have hn : ∀ b ∈ (w.holders w.t).filter fun b => !(bnds o).any (·.L == b.L), OkD i b := fun b hb => holder_ok w ht b (List.mem_filter.mp hb).1
       generalize (w.holders w.t).filter (fun b => !(bnds o).any (·.L == b.L)) = news at hn ⊢
       generalize scan news evs.length [] (evs.map (w.ownEv o)) = r
-      have h1 := deeds_rel (x := x) (g := deed (fun o evs w => absorb hy p k o none evs w) hy p o news) (g' := deed (fun o evs w => absorb hy' p k o none evs w) hy' p o news)
-        (fun w w' e h => deed_rel hf hy hy' p ho hn h e) w.t r.1 none (w := w.start o evs) (w' := (w.off i x).start o evs) ⟨rfl, ht⟩
-      generalize deeds (deed (fun o evs w => absorb hy p k o none evs w) hy p o news) w.t none r.1 (w.start o evs) = u at h1 ⊢
+      have h1 := deeds_rel (x := x) (g := deed (fun o evs w => absorb false p k o none evs w) false p o news) (g' := deed (fun o evs w => absorb false p k o none evs w) false p o news)
+        (fun w w' e h => deed_rel hf false false p ho hn h e) w.t r.1 none (w := w.start o evs) (w' := (w.off i x).start o evs) ⟨rfl, ht⟩
+      generalize deeds (deed (fun o evs w => absorb false p k o none evs w) false p o news) w.t none r.1 (w.start o evs) = u at h1 ⊢
       obtain ⟨h1, ht1⟩ := h1
       rw [h1]
       rw [show (u.off i x).halt = u.halt from rfl]

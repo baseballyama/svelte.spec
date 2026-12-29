@@ -80,6 +80,8 @@ def getK : PKey := .str "get"
 def setK : PKey := .str "set"
 /-- In a scope: the object whose method runs (HomeObject, ECMA-262 10.2). -/
 def homeK : PKey := .str "home"
+/-- In the scope of the function of a derived: whether the derived was created while a reaction ran, which then owns it (sec-createderived). -/
+def ownK : PKey := .str "owner"
 def slotK (s : Nat) : PKey := .sym (2 * s + 4)
 def symK (n : Nat) : PKey := .sym (2 * n + 1)
 /-- `Symbol.toPrimitive` and `Symbol.iterator`. -/
@@ -160,7 +162,7 @@ mutual
     * `letU x b`: a variable in its temporal dead zone, and `iniC x e` its initialization; `cell` and `asgC` throw a ReferenceError before it;
     * `fn f`: a function with the code `f`; `cls c`: a class; `callM o k as`: `o[k](...as)`; `callT f t as`: `f.call(t, ...as)`;
     * `acc g s`: the accessor of an object literal (`get k() {}`, `set k(v) {}`), as the value of the property;
-    * `sup k`: `super[k]`; `supC as`: `super(...as)`; `app`: the call of the function 0 of the scope with the values after it, for calls that the language makes itself;
+    * `sup k`: `super[k]`; `supC as`: `super(...as)`, with the new `this` as its value; `app`: the call of the function 0 of the scope with the values after it, for calls that the language makes itself;
     * `lab l e`: a labelled statement, which `brk l` leaves; `fin a b`: `try { a } finally { b }`;
     * `str`: the conversion of a template literal; `whl`: a loop; `host f as`: a function of the host;
     * `print l e`: `console.log(l, show(e))`. -/
@@ -381,8 +383,17 @@ def setDer (v : Option XV) (w : XV) : J XV := match numOf v with
   | some n => writeD n w
   | none => banJ
 
-/-- A new derived with the function at `a`. -/
-def newDer (code : Nat) (ρ : Scope) : J Nat := lift (allocRec ⟨.fn, code, ρ⟩)
+/-- A new derived. Its record keeps whether it has an owner: an exception of a derived with an owner goes to the code that needs its value
+    (sec-handleerror), and that of another one is only the value of the derived. -/
+def newDer (code : Nat) (ρ : Scope) : J Nat := withH fun h => lift (allocRec ⟨.fn, code, (ownK, .prim (.bool h.rx.isSome)) :: ρ⟩)
+
+/-- An evaluation of the derived `s` for the check of a reaction that ended with an exception throws it there: the derived has an owner, and no boundary is between them
+    (step 4.a.i of sec-isdirty, sec-handleerror). -/
+def raisesV (w : SV Prim) (s : Nat) (v : SV Prim) : Bool := match w, v with
+  | .mem h, .mem _ => decide (s % 2 = 1) && (match recAt h (s / 2) with
+    | some r => decide (propOf r.els ownK = some (.prim (.bool true)))
+    | none => false)
+  | _, _ => false
 
 /-- What a declaration of a signal keeps: the number of the source, or the address of the function of the derived. -/
 def sigV (s : Nat) : XV := .prim (.big s)
@@ -799,26 +810,30 @@ def clsAt (h : HH) (c : XV) : Option (Nat × List (PKey × XV) × Scope) := matc
     | _ => none
   | _ => none
 
-/-- The fields that the class `c` gives to the instance `t`. -/
-def ownF (C : Cx) (ev : Run) (c t : XV) : J Unit := withH fun h => match clsAt h c, t with
-  | some (id, _, ρ), .ext a => fieldsJ C ev a ((.str "this", t) :: ρ) (C.cls id).fields
-  | _, _ => typeErr
+/-- The fields that the class `c` gives to `t`, which is an instance, or what a constructor of a parent returned: the model has fields only for an instance. -/
+def ownF (C : Cx) (ev : Run) (c t : XV) : J Unit := withH fun h => match clsAt h c with
+  | some (id, _, ρ) => match t with
+    | .ext a => match recAt h a with
+      | some ⟨.inst, _, _⟩ => fieldsJ C ev a ((.str "this", t) :: ρ) (C.cls id).fields
+      | _ => if (C.cls id).fields.isEmpty then okJ () else banJ
+    | _ => if (C.cls id).fields.isEmpty then okJ () else banJ
+  | none => typeErr
 
 /-- [[Construct]] of the class `c` on the new instance `t` (ECMA-262 10.2.2): a class without a parent has its fields before its constructor runs, another one when
-    `super()` returns; a class without a constructor passes the arguments on. -/
-def constrJ (C : Cx) (n : Nat) (ev : Run) : Nat → XV → XV → List XV → J Unit
+    `super()` returns; a class without a constructor passes the arguments on. The result is the object that a constructor returned, or `t`. -/
+def constrJ (C : Cx) (n : Nat) (ev : Run) : Nat → XV → XV → List XV → J XV
   | 0, _, _, _ => banJ
   | m + 1, c, t, vs => withH fun h => match clsAt h c with
     | some (id, els, ρ) => match (C.cls id).ctor, propOf els clsK with
-      | some f, none => bindJ (ownF C ev c t) fun _ => bindJ (callF C n ev f ρ t vs) fun _ => okJ ()
-      | some f, some _ => bindJ (callF C n ev f ρ t vs) fun _ => okJ ()
-      | none, none => ownF C ev c t
-      | none, some p => bindJ (constrJ C n ev m p t vs) fun _ => ownF C ev c t
+      | some f, none => bindJ (ownF C ev c t) fun _ => bindJ (callF C n ev f ρ t vs) fun r => okJ (if isObj r then r else t)
+      | some f, some _ => bindJ (callF C n ev f ρ t vs) fun r => okJ (if isObj r then r else t)
+      | none, none => bindJ (ownF C ev c t) fun _ => okJ t
+      | none, some p => bindJ (constrJ C n ev m p t vs) fun t => bindJ (ownF C ev c t) fun _ => okJ t
     | none => typeErr
 
 /-- `new c(...vs)`. -/
 def newV (C : Cx) (n : Nat) (ev : Run) (c : XV) (vs : List XV) : J XV := withH fun h => match clsAt h c with
-  | some (_, els, _) => bindJ (lift (allocRec ⟨.inst, 0, linkL ((propOf els protoK).getD .undef)⟩)) fun a => bindJ (constrJ C n ev C.loops c (.ext a) vs) fun _ => okJ (.ext a)
+  | some (_, els, _) => bindJ (lift (allocRec ⟨.inst, 0, linkL ((propOf els protoK).getD .undef)⟩)) fun a => constrJ C n ev C.loops c (.ext a) vs
   | none => typeErr
 
 /-- The property `k` of the record that `v` refers to. -/
@@ -833,10 +848,10 @@ def supV (C : Cx) (ev : Run) (home this : XV) (k : PKey) : J XV := withH fun h =
     | none => okJ .undef
   | _ => okJ .undef
 
-/-- `super(...vs)` in the constructor of the class of the prototype `home`. -/
+/-- `super(...vs)` in the constructor of the class of the prototype `home`: its value is what `this` is from then on. -/
 def supC (C : Cx) (n : Nat) (ev : Run) (home this : XV) (vs : List XV) : J XV := withH fun h =>
   let c := recP h home conK
-  bindJ (constrJ C n ev C.loops (recP h c clsK) this vs) fun _ => bindJ (ownF C ev c this) fun _ => okJ .undef
+  bindJ (constrJ C n ev C.loops (recP h c clsK) this vs) fun t => bindJ (ownF C ev c t) fun _ => okJ t
 
 /-- A String. -/
 def isStrV : XV → Bool
@@ -998,6 +1013,11 @@ def itemsP (C : Cx) (v : XV) : Prg (SV Prim) (Except (Option XV) (List XV)) :=
     (markup.expression-tag.stringify). -/
 def tagP (C : Cx) (e : Ex) (ρ : Scope) : Prg (SV Prim) (Except (Option XV) String) :=
   inCell (beginRun .effect) (fun h => bindJ (evalN (C.reads h) C.deep e ρ) (textJ (C.reads h) C.deep (evalN (C.reads h) C.deep))) outcome
+
+/-- The items of an each block: the evaluation of its expression and the iteration of the value are one run (step 1 of sec-each-block), which can change an iterator that
+    the expression has made. -/
+def listP (C : Cx) (e : Ex) (ρ : Scope) : Prg (SV Prim) (Except (Option XV) (List XV)) :=
+  inCell (beginRun .effect) (fun h => bindJ (evalN (C.reads h) C.deep e ρ) (itemsJ (C.reads h) (evalN (C.reads h) C.deep))) outcome
 
 /-- An event handler (`k = none`) or an effect: it may write. -/
 def actP (C : Cx) (k : Option RK) (m : Cx → J XV) : Prg (SV Prim) (Except (Option XV) XV) :=

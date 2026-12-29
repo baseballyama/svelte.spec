@@ -150,6 +150,9 @@ structure Vals (C : Type) extends Worlds C where
   truthy : V → Bool
   unchanged : V → V → Bool
   keyed : V → V → Bool
+  /-- An evaluation of the signal, in this world, that gave this content ends with an exception that goes to the code that needs the value, also if that is a
+      check (step 4.a.i of sec-isdirty): the derived has an owner, and no error boundary takes the exception (sec-handleerror). -/
+  raises : C → Nat → C → Bool := fun _ _ _ => false
   eval : Code → Prg C (Except X V)
   text : V → Prg C (Except X String)
   attr : V → Prg C (Except X (Option String))

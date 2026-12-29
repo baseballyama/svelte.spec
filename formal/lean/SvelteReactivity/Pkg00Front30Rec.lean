@@ -40,7 +40,7 @@ structure RcOk (K : Vals C) (S : Sto C) (p : Prg C α) (r : Rc α) : Prop where
   held : r.quiet = true → Held K S r.deps
 
 /-- **A new record** (`newRec_ok`): the run finishes, evaluates the expression, and changes nothing that was up to date (sec-updatereaction). -/
-theorem rec_new {n : Nat} {p : Prg C α} {S : Sto C} (hw : Wf K S) (hc : Calm K.toWorlds S.world S.world p) (hs : (newRc K n p S).1.stuck = false) :
+theorem rec_new {n : Nat} {p : Prg C α} {S : Sto C} (hw : Wf K S) (hc : Calm K.toWorlds S.world S.world p) (hs : (newRc K n p S).1.Done) :
     Step K [] S (newRc K n p S).1 ∧ RcOk K (newRc K n p S).1 p (newRc K n p S).2 := by
   have h := run_ok hc hw hs
   obtain ⟨rs, h1, h2⟩ := h.says

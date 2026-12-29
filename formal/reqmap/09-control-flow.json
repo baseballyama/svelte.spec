@@ -35,9 +35,12 @@
 	"await.hydrate.mismatch": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteSSR.SpecM.hydrate_await_mismatch"
+			"SvelteSSR.SpecM.hydrate_await_mismatch",
+			"SvelteSSR.Pkg00Front37.head_after",
+			"SvelteSSR.Pkg00Front37.unclaimed_last",
+			"SvelteSSR.Pkg00Front37.any_head"
 		],
-		"note": "For every two different branches of the block, so both directions between the pending fragment and the then clause, for all marker texts that satisfy `Markers.Spec`; hydration does not fail and the result, without markers, is the DOM of the client branch. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+		"note": "For every two different branches of the block, so both directions between the pending fragment and the then clause, for all marker texts that satisfy `Markers.Spec`; hydration does not fail and the result, without markers, is the DOM of the client branch. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated. Head content of the content that is removed: `head_after` (package 00-front-37), for any tree of the client, so for every branch and number of items, and any content that the server rendered: `document.head` then has the contents of the `<svelte:head>` elements of the client, each once. `unclaimed_last`: what is removed for that (`headAfter`) is what no element of the client has claimed. `any_head`: the same for `hydrate` of a whole component of `AppZ`. These are about a hydration that succeeds or that is given up and mounts; that head content of the other branch causes no mismatch is proved for one `{#if}` block (`SvelteSSR.Pkg00Front28.if_repaired`), not for a component with more `<svelte:head>` elements after it. svelte 5.59.2 keeps this head content (sec-annex-f-mismatch-hydrate-head). Tests: 09-control-flow/await-hydration-mismatch-head."
 	},
 	"await.non-thenable": {
 		"kind": "proved",
@@ -272,9 +275,12 @@
 		"kind": "proved",
 		"theorems": [
 			"SvelteSSR.SpecM.hydrate_each_mismatch_items",
-			"SvelteSSR.SpecM.hydrate_each_mismatch_else"
+			"SvelteSSR.SpecM.hydrate_each_mismatch_else",
+			"SvelteSSR.Pkg00Front37.head_after",
+			"SvelteSSR.Pkg00Front37.unclaimed_last",
+			"SvelteSSR.Pkg00Front37.any_head"
 		],
-		"note": "Both directions, for all marker texts that satisfy `Markers.Spec`; the result, without markers, is the DOM of the client content and hydration does not fail. A block without an else fragment is the case of an empty one. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+		"note": "Both directions, for all marker texts that satisfy `Markers.Spec`; the result, without markers, is the DOM of the client content and hydration does not fail. A block without an else fragment is the case of an empty one. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated. Head content of the content that is removed: `head_after` (package 00-front-37), for any tree of the client, so for every branch and number of items, and any content that the server rendered: `document.head` then has the contents of the `<svelte:head>` elements of the client, each once. `unclaimed_last`: what is removed for that (`headAfter`) is what no element of the client has claimed. `any_head`: the same for `hydrate` of a whole component of `AppZ`. These are about a hydration that succeeds or that is given up and mounts; that head content of the other branch causes no mismatch is proved for one `{#if}` block (`SvelteSSR.Pkg00Front28.if_repaired`), not for a component with more `<svelte:head>` elements after it. svelte 5.59.2 keeps this head content (sec-annex-f-mismatch-hydrate-head). Tests: 09-control-flow/each-hydration-mismatch-head."
 	},
 	"each.index-identifier": {
 		"kind": "proved",
@@ -521,9 +527,13 @@
 	"if.hydrate.mismatch": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteSSR.SpecM.hydrate_if_mismatch"
+			"SvelteSSR.SpecM.hydrate_if_mismatch",
+			"SvelteSSR.Pkg00Front37.head_after",
+			"SvelteSSR.Pkg00Front37.unclaimed_last",
+			"SvelteSSR.Pkg00Front37.any_head",
+			"SvelteSSR.Pkg00Front28.if_repaired"
 		],
-		"note": "For the two branches of one `ifb`, for all marker texts that satisfy `Markers.Spec`; the DOM is compared without markers. An `{:else if}` chain is a nested `ifb`: a mismatch at its first test is the theorem itself; a mismatch between two later branches is the theorem for the inner `ifb` inside an adopted outer block, a composition that has no named theorem (checked in a scratch proof by the audit). The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+		"note": "For the two branches of one `ifb`, for all marker texts that satisfy `Markers.Spec`; the DOM is compared without markers. An `{:else if}` chain is a nested `ifb`: a mismatch at its first test is the theorem itself; a mismatch between two later branches is the theorem for the inner `ifb` inside an adopted outer block, a composition that has no named theorem (checked in a scratch proof by the audit). The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated. Head content of the content that is removed: `head_after` (package 00-front-37), for any tree of the client, so for every branch and number of items, and any content that the server rendered: `document.head` then has the contents of the `<svelte:head>` elements of the client, each once. `unclaimed_last`: what is removed for that (`headAfter`) is what no element of the client has claimed. `any_head`: the same for `hydrate` of a whole component of `AppZ`. These are about a hydration that succeeds or that is given up and mounts; that head content of the other branch causes no mismatch is proved for one block (`if_repaired`), not for a component with more `<svelte:head>` elements after it. svelte 5.59.2 keeps this head content (sec-annex-f-mismatch-hydrate-head). Tests: 09-control-flow/if-hydration-mismatch-head."
 	},
 	"if.select": {
 		"kind": "proved",

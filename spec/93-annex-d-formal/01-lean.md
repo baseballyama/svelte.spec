@@ -1792,7 +1792,7 @@ An object that an expression makes is a new one in each evaluation, so the resul
 - A String is a list of Unicode scalar values. The arithmetic is that of the `Float` of Lean, and no theorem says more about it than that it is a function.
 - What [[ref:sec-annex-d-lean-pkg-00-front-33]] adds to the language: subclasses, accessors, conversions by the program, iterators, declarations that are not initialized yet, and assignments to deriveds.
 - `$state.snapshot` of an instance of a class is the instance. `$state.eager` is a tracked read, without an effect of its own ([[ref:sec-evaluateeager]]).
-- A derived that throws while [[ref:sec-isdirty]] brings it up to date has the exception as its value ([[ref:reactivity.derived.error-value]]). The model throws it at the next read; step 4.a.i of [[ref:sec-isdirty]] ends the check with it, so the model gives another result than [[ref:derived.read.current]] if the function of the reader catches the exception.
+- The exception of a derived that [[ref:sec-isdirty]] evaluates ends the check ([[ref:sec-annex-d-lean-pkg-00-front-36]]).
 - The nesting of calls and expressions is bounded (2000, `Cx.deep`), as the stack of an engine is: at the bound a RangeError is thrown, which `try` catches. The number of iterations of one loop or iterator is bounded by `Cx.loops` (1000000), and the depth of deriveds by 200; at these bounds an evaluation ends with `ban`, or the store is `stuck`, and the theorems are about evaluations that stay below them.
 - Each signal has its own [[Equals]] ([[ref:sec-safeequals]], [[ref:sec-annex-d-lean-pkg-00-front-33]]).
 - That a second evaluation is equal is a statement about two evaluations and their memories, not yet an invariant of a run: a machine has to show `Two` for its effects, and that no reference of the memory leads nowhere (`Firm`), which `Wf` does not include.
@@ -1845,14 +1845,95 @@ Library: `formal/lean/SvelteReactivity`, modules `Pkg00Front33{Mean,Examples,Axi
 | `value_ok` (27Source) | `means_new` |
 | `newest_le`, `key_eq` (24Reactions) | not needed: a signal and an object have numbers |
 
-`agree` of 27Same is a function that a test can compute; `Both.ok` is a proposition. No generic counterpart exists yet for `dec`, `touchE`, `freshT`, `selfNx`, `alarm`, `sigs_way`, `eager_mem` and `con_ed`, whose statements are about the edges and the schedule of the machine, nor for components, functions and snippets as values of a template.
+`agree` of 27Same is a function that a test can compute; `Both.ok` is a proposition. The counterparts of `dec`, `touchE`, `freshT`, `selfNx`, `alarm`, `sigs_way`, `eager_mem` and `con_ed` are in [[ref:sec-annex-d-lean-pkg-00-front-35]], and components, functions and snippets as values of a template in [[ref:sec-annex-d-lean-pkg-00-front-36]].
 
 **Simplifications.**
 
-- An exception of a derived that is evaluated by a check ([[ref:sec-isdirty]], step 4.a.i) does not end the check: the derived holds it, and the next read throws it. This is wrong for a derived whose function catches the exception: [[ref:derived.read.current]] requires that the first read throws, and the model gives the value of the function. An exception that leaves the flush in the same way ([[ref:reactivity.error.effect-no-boundary-ends-flush]]) is not modelled either. The generated tests have no such program.
-- `Map` and `Set` are programs of the test generator in the language itself. Regular expressions, `Date`, generators and `async` functions are not in the language. `$state.eager` is a tracked read without an effect of its own ([[ref:sec-evaluateeager]]).
-- An accessor that is deleted from a state proxy runs its readers again. The use of a private name on an object without it gives undefined, and `this` can be read before `super()`. A constructor cannot return another object.
+- `Map` and `Set` are programs of the test generator in the language itself. Generators and `Date` are programs of the test generator of [[ref:sec-annex-d-lean-pkg-00-front-36]]. Regular expressions and `async` functions are not in the language. `$state.eager` is a tracked read without an effect of its own ([[ref:sec-evaluateeager]]).
+- An accessor that is deleted from a state proxy runs its readers again. For private names on other objects, `this` before `super()` and constructors that return an object see [[ref:sec-annex-d-lean-pkg-00-front-36]].
 - An expression that has no call shares an effect with other expressions of its fragment in the reference, so what a getter reads in `untrack` can be shown again earlier than in the model.
 - `Kept` is a condition of `ran_*`. That a machine keeps it, and that deriveds which run at a read meet `grF`, is proved for evaluations without a derived (`gr_src`) and as a consequence of one evaluation (`ran_firm`), not as an invariant of a run.
 
 **Command and generated tests.** `js-values` has the new expressions, `safe` for a component in legacy mode, and the two bounds. `tools/lean-packages/00-front-33.js` writes `90-formal-pkg-00-front-33` from it: 10 chosen components and 12 random ones, on the server, after `mount` and after hydration, with the whole log after each handler and after `unmount`. A longer search (`FUZZ`, `SEED`) compared about 3700 more random components with `svelte@5.59.2`; it left out the programs that throw while they are mounted, about one in ten. The differences were these errors, which are corrected: the last digit of a Number that is as close to two decimal numbers; the variable of a `for`-`of` in the expression that it iterates; a logical assignment that short-circuits ([[ref:state.decl.logical-assignment]]; a chosen test also has it for a derived, as [[ref:derived.override]] requires, and for state fields, which it does not write, [[ref:state.field.logical-assignment]]); and `slice` beyond the end and `-0` in a `Set`, which are programs of the generator. The shared effects of the simplification above gave one more, and the generator avoids them. The last 1000 components had no difference. No defect of the reference was found by the search.
+
+## Package 00-front-35: the edges and the schedule of the machine for any values {#sec-annex-d-lean-pkg-00-front-35}
+
+Library: `formal/lean/SvelteReactivity`, modules `Pkg00Front35` and `Pkg00Front35{Flush,Js,Turn,Command,Examples,Axioms}`. The machine for whole components ([[ref:sec-annex-d-ssr-pkg-front-27]]) still runs with its own values, `Val` and `pv`. This package has the parts of it that are about the [[Reactions]] of the signals and about which effects run, on the store of [[ref:sec-annex-d-lean-pkg-00-front-30]]. It does not change the machine, so it closes neither [[ref:conformance.runtime.client]] nor [[ref:conformance.profile.hydration]].
+
+**Definitions.**
+
+- `Rn`, `Edge`: a reaction (a block, another effect or a derived), and a pair of a signal and a reaction in its [[Reactions]]. `con` is [[ref:sec-reconnect]]: it follows the dependencies of the last evaluations and passes through each derived once, so nothing has to be known about the programs. `needs` are all pairs that an effect needs, and `sync` changes the lists after a step ([[ref:sec-commitdependencies]], [[ref:sec-removereaction]]).
+- `walk`, `eager`: the blocks that [[ref:sec-markreactions]] appends to EagerBlocks, in the order of the lists, each once.
+- `dec`, `freshB`, `selfNx`: [[ref:sec-isdirty]] of an effect, whether a signal is up to date, and the status of an effect after its own run (steps 7.c to 7.e of [[ref:sec-updatereaction]]).
+- `Fx`, `Net`: an effect with its program, status, mark for the next batch, dependencies and result; the store, the lists and the effects in tree order. `Fx.mark`, `visit`, `turn`, `eagers`, `batch`, `flush`, `act` and `mount` are [[ref:sec-scheduleeffect]], the visit of the traversal, the turn of a user effect, [[ref:sec-runeagerblocks]], [[ref:sec-processbatch]], [[ref:sec-flushbatch]], an event handler and the creation. `runNet` is a component: the creation, a flush, then handlers with a flush after each.
+- `partsOf`: texts, blocks and user effects with the expressions and statements of [[ref:sec-annex-d-lean-pkg-00-front-33]]. `alarm`: the first block or text whose evaluation ended with an exception.
+
+**Theorems.** They hold for every instance of `Vals`.
+
+- `con_closed`, `con_sound`, `needs_mem`, `sync_mem` ([[ref:sec-reactivity-sources]]): the lists hold exactly the pairs of the signals that an effect read, and of the deriveds that these reach.
+- `eager_iff`, `turn_eager` ([[ref:sec-markreactions]]): a block is in the list of eager blocks after a user effect **if and only if** a write of the effect invalidates a signal that the last run of the block read, itself or through deriveds.
+- `turn_now`, `eagers_now` ([[ref:sec-runusereffects]], [[ref:sec-runeagerblocks]]): when a user effect runs, each of these blocks has run again at the end of its turn, before the next user effect, and holds a value that its expression means in the state then. The last evaluation of every other effect is the one that it had before.
+- `walk_all`: the bound of the walk is never reached, also if deriveds depend on themselves. `eager_nodup`: no block is there twice.
+- `dec_ok`, `fresh_iff`, `self_none`, `self_calm`, `self_dirty` ([[ref:reactivity.derived.maybe-dirty-check]]): an effect that the check lets pass has dependencies that are up to date; one that was only marked `maybe` and runs has a dependency with another version; an effect that its own run does not mark is up to date, and one that is up to date is not marked, if the depth is large enough.
+- `flush_ok`, `net_shows` ([[ref:conformance.runtime.client]], [[ref:reactivity.inv.no-lost-updates]]): if the flushes end and no evaluation is stopped at a bound, then after each step no effect waits, and each block and each template effect holds a result that its program means for the present state (`Means`). The user effects may write any state. `from_shows` has the stronger meaning of `Vals.from`, for effects and handlers that change no object that exists after the script.
+- `net_effects`, `js_effects` ([[ref:reactivity.inv.no-lost-updates]]): under the hypotheses of `net_shows` each effect, also a user effect, has run at least once, and every signal that its last run read is up to date and has the version that the run read.
+- `js_shows`, `js_from`, `script_wf`: `net_shows` and `from_shows` for all scripts, expressions, effects and handlers with the values of ECMAScript.
+- `alarm_none`, `alarm_some`: without an alarm every block and text has a value, and an alarm is an exception that the expression means.
+
+**Old and new names**, in addition to the table of [[ref:sec-annex-d-lean-pkg-00-front-33]]:
+
+| in the machine | for any values |
+| --- | --- |
+| `conT`, `touchE`, `linkE` (22Store, 22) | `con`, `needs`, `link` |
+| `Sto.sync`, `sync_mem`, `sync_split` (22, 24Reactions) | `sync`, `sync_mem`, `sync_split` |
+| `Sto.walk`, `Sto.eager`, `sigs_way`, `eager_mem`, `eager_turn` (22Store, 24Reactions) | `walk`, `eager`, `eager_iff`, `turn_eager` |
+| `con_ed` (24Reactions) | not needed: the store does not contain the lists |
+| `dec`, `freshT`, `freshT_ok`, `selfNx`, `self_ok` (22, 22Run) | `dec`, `freshB`, `fresh_iff`, `selfNx`, `self_none` |
+| `Eff.mark`, `keepNx`, `Eff.next`, `visR`, `turn`, `eloop`, `batch`, `flush` (22) | `Fx.mark`, `keepNx`, `Fx.next`, `visit`, `turn`, `eagers`, `batch`, `flush` |
+| `alarm` (26) | `alarm` |
+
+**Simplifications.**
+
+- What a user effect or a handler writes and logs is what `run` does for its program. No theorem compares it, or the order of the side effects of a flush, with a relation that does not name the machine; the generated tests compare the log.
+- There is no tree. The content of a block is not created or destroyed, and no block is around another one, so step 1.b of [[ref:sec-runeagerblocks]] has nothing to do. There are no `pre` effects, no teardown functions, no writes during a traversal and no boundaries. These need the tree of the machine.
+- A result of a user effect or a handler that is an exception does not end a flush here. The command refuses such a program.
+- A removed reaction leaves the order of the others as it is; `svelte@5.59.2` puts the last one in its place. It also removes a derived from the [[Reactions]] of all signals that it reads after the first one that is new, and appends it again; [[ref:sec-commitdependencies]] removes and appends nothing for a signal that both runs read, and `sync` follows it. The order of eager blocks is implementation-defined once a reaction has been removed, or a derived has run again with other dependencies ([[ref:sec-annex-e-07-reactivity-list]]).
+- A block that is dirty before the write of a user effect runs only in the next batch ([[ref:reactivity.effect.eager-block]]). Here no block is dirty when the user effects run, since there are no `pre` effects, and `turn` does not check it; the machine with the tree must.
+- The simplifications of the values are those of [[ref:sec-annex-d-lean-pkg-00-front-33]].
+
+**Command and generated tests.** `js-schedule` calls `runNet`, the function of the theorems, for the script of a component and each number of its handlers. `tools/lean-packages/00-front-35.js` writes `90-formal-pkg-00-front-35` from it: 4 chosen components and 12 random ones, on the server, after `mount` and after hydration. The expressions of the `{#key}` blocks log each evaluation, and the effects write state that blocks, deriveds and other effects read. The chosen components compare the whole log. In the random ones the consecutive evaluations of blocks are compared without their order, because a reaction can have been removed before, or removed and appended again. The tests do not log in the test of an `{#if}`, since it is implementation-defined whether it is evaluated again ([[ref:sec-createifblock]]). A longer search (`FUZZ`, `SEED`) compared 1200 random components with the order, and three of them differed, only in the order of consecutive block runs. All three agree with the model in a copy of `svelte@5.59.2` without the two differences of the simplification about removed reactions: one needs only that a removal keeps the order of the others, the other two also that a derived stays in the lists of the signals that it still reads. 300 further components, and these three, gave no difference when the order was left out. A second search of 850 components without the order found two that differ (seeds 700161 and 700238): the reference runs a block once more after a write to a signal that a derived no longer reads. This is the defect of [[ref:sec-annex-f-model-retained]]; both agree with the model in a copy of `svelte@5.59.2` that never retains such edges.
+
+## Package 00-front-36: exceptions in a check, more values, and templates as values {#sec-annex-d-lean-pkg-00-front-36}
+
+Library: `formal/lean/SvelteReactivity` and `formal/lean/SvelteSSR`, modules `Pkg00Front36{,Examples,Axioms}` of both. The package also changes the store and the language of [[ref:sec-annex-d-lean-pkg-00-front-30]] and [[ref:sec-annex-d-lean-pkg-00-front-33]]. It does not change the machine for whole components, so it closes neither [[ref:conformance.runtime.client]] nor [[ref:conformance.profile.hydration]].
+
+**Changes of the store.** The theorems of the two sections (`js_reads`, `js_act`, `again_*`, `derived_current`, `means_*`, `ran_*`) are proved again for it.
+
+- `chk` ends with the exception of a derived that it evaluates (step 4.a.i of [[ref:sec-isdirty]]); `Sto.fail` has this exception, and `Vals.raises` says which values are exceptions. The read that asked for the check throws it ([[ref:derived.read.current]]), and a flush ends with it ([[ref:reactivity.error.effect-no-boundary-ends-flush]]).
+- `chkQ`, `Sto.conn`: a derived that is connected is evaluated without a check of its other dependencies when a dependency has changed. `Sto.lost`, `Sto.clean`: step 1 of [[ref:sec-isdirty]]. It can be seen only for a derived whose value comes from an exception of a check that its function caught; [[ref:reactivity.inv.derived-value]] excepts it.
+- `Sto.Done`: the store is not stuck and no exception of a check has left the run. The theorems about one evaluation are for runs that end like this.
+
+**Changes of the language.** A constructor can return an object, also the one of a base class; `this` before `super()` throws a ReferenceError. The list of an `{#each}` is evaluated and iterated in one run (`listP`).
+
+**Definitions.**
+
+- `begun`: the store in which an expression of the template reads its first signal.
+- `Tmpl`, `dynK`: a value as a template, and what `<svelte:component this={e}>`, `<X />` for a variable and `{@render e()}` show ([[ref:sec-isdynamiccomponentelement]], [[ref:render.renders]]): what the value of `e` shows. A nullish value shows nothing where the tag allows it, and has no document otherwise ([[ref:render.optional]], [[ref:render.nullish]]). `dynB` is the relation between two states, as `Both` in [[ref:sec-annex-d-lean-pkg-00-front-33]].
+- `Slot`, `Slot.next`: the block effect, with the value for which its content was made ([[ref:render.callee-change]]).
+
+**Theorems.**
+
+- `js_bring_raised`: if a check evaluated a derived whose value is an exception, this exception is what the check of the reader ends with. `bring_ends` says when this happens, for any values: the dependencies before it have not changed, no source among the dependencies has (or the reader is not connected), and the evaluation of the dependency for the check gives such an exception. `js_catch`: `try { d } catch (x) { x }` in the template then gives the exception of the dependency, not a value of `d`, whatever the function of `d` does with it.
+- `clean_keeps`, `clean_ends`, `clean_stays`: a connected derived keeps such a value until a write reaches it.
+- `dyn_shows`: a block that nothing marked shows what its expression means now. `dyn_congr`, `dyn_none`, `dyn_static` ([[ref:component.dynamic.static]]), `dyn_ifb`; `dyn_cond`: each document of a condition between two components is one of an `{#if}` with these components. `dyn_cond_static`: for two names that are never assigned (`Const`, `js_const`) the documents are the same. For branches that read state the other direction is not proved: `Means` can take the condition and the branch from two evaluations with different values of what they read in `untrack`.
+- `next_keeps`, `next_makes`, `next_shows`, `next_val`: a run of the block keeps its content exactly for the same value, and what is there after it is what the expression means. `next_bench`: `Slot.next` keeps the content exactly when the `{#key}` block of the command `js-values` does.
+
+**Simplifications.**
+
+- Templates as values are for any `Vals`; the machine does not use them, and `f v`, what a component shows, is a parameter. The generated test `templates-as-values` compares when a block makes new content, and its text, for functions that stand for components and snippets without state of their own; `dynK` itself is not executable.
+- That the exception of a check ends a flush is in the command and its tests only; no theorem of this package is about a flush.
+- Generators, `Date` and private names on other objects are translated by the test generator into programs of the language. `yield` is translated only as a statement outside of `try`, and `return()` of a generator does not close an inner iterator.
+- The fields that a derived class puts on an object which is no instance, returned by the constructor of its base class, are not in the language.
+- `Kept` and `Firm` ([[ref:sec-annex-d-lean-pkg-00-front-33]]) stay conditions.
+
+**Command and generated tests.** `js-values` also gives the exception that ends a flush. `tools/lean-packages/00-front-36.js` writes `90-formal-pkg-00-front-36` from it: 10 chosen components and 12 random ones. The random components have deriveds that throw and that catch the exceptions of others, some of them without an owner, private names of another object, and generators; constructors that return an object, `Date`, and components and snippets as values are only in chosen ones. In most random components the handlers read all deriveds before the flush, so that no check of an effect finds one that throws, and expressions with an exception catch it. In every fourth one a check of an effect can end the flush; its template reads no derived, since which expressions share an effect is a detail of the compiler. A random component whose flush ends with an exception is run by one client mode only, because the reference keeps the edges of its deriveds afterwards ([[ref:sec-annex-f-model-retained]]). A longer search compared 2500 more random components with `svelte@5.59.2`. It found four errors of the model, which are corrected: connected deriveds, the state in which a run marks others, the run of an `{#each}`, and step 1 of [[ref:sec-isdirty]]. All other differences are one defect of the reference: if a derived that has run before is read first in a reaction while its evaluation throws, `get` never subscribes it ([[ref:sec-annex-f-derived-error-connect]]). With a copy of the reference in which `reconnect` also runs then, no difference remains.

@@ -15,7 +15,9 @@
   The value of the script is an array of functions: one for each entry of `watch`, then the event handlers.
     kind ::= "text" | "attr" | "key" | "each" | "keyed" | "effect"
     E ::= [constructor of `Ex`, argument...], P ::= [constructor of `Pt`, argument...]
-  Output: {"steps": [{"log": [...], "out": [...]}...]}, for the first run and after each handler, or {"error": ...}. `out` has the text, the
+  Output: {"steps": [{"log": [...], "out": [...], "threw": s?}...]}, for the first run and after each handler, or {"error": ...}. An exception of an effect, or of the
+  check of one, ends the flush (reactivity.error.effect-no-boundary-ends-flush): "threw" shows it, and there are no more steps. If "phase" is 1, the exception is one of a text
+  or an attribute; which of the others of the fragment have been set then is not what a component does, whose effect sets all of them at its end. `out` has the text, the
   attribute, whether the block has a new content, the texts, or for each item the place that it had.
 -/
 import SvelteReactivity.Pkg00Front30Inst
@@ -195,6 +197,8 @@ structure Bench where
   S : Sto (SV Prim)
   ws : List Watch
   acts : List XV
+  /-- The phase that runs. -/
+  ph : Nat := 0
 
 section
 variable (K : Vals (SV Prim))
@@ -202,18 +206,30 @@ variable (K : Vals (SV Prim))
 /-- The depth of deriveds. -/
 def deep : Nat := 200
 
+/-- Why the bench stops: the model cannot run the program, or an exception ends the flush and leaves the bench as it is. -/
+inductive Stop where
+  | err (s : String)
+  | threw (B : Bench) (v : XV)
+
 /-- A result, or the error of the run. -/
 def got {α : Type} : Except (Option XV) α → Except String α
   | .ok a => .ok a
   | .error (some _) => .error "an exception"
   | .error none => .error "ban"
 
+/-- A result, or the exception of the run that left the store `S`. -/
+def gotB {α : Type} (B : Bench) (S : Sto (SV Prim)) : Except (Option XV) α → Except Stop α
+  | .ok a => .ok a
+  | .error (some v) => .error (.threw { B with S := S } v)
+  | .error none => .error (.err "ban")
+
 /-- The call of a function that the script gave. -/
 def callEx (f : XV) : Ex × Scope := (.call (.var 0) [], [(.idx 0, f)])
 
-/-- Marks what a write reaches (sec-markreactions). -/
+/-- Marks what the writes `ws` reach (sec-markreactions), after a run that began in the state of `B` and ended in `S`: through the dependencies that the deriveds had at
+    its start, since a derived that ran in between can have others (`rec_mark`). -/
 def mark (B : Bench) (S : Sto (SV Prim)) (ws : List Nat) : Bench :=
-  { B with S := S, ws := B.ws.map fun w => { w with marked := w.marked || (match w.deps with | some ds => ds.any fun d => hit S ws deep d.1 | none => true) } }
+  { B with S := S, ws := B.ws.map fun w => { w with marked := w.marked || (match w.deps with | some ds => ds.any fun d => hit B.S ws deep d.1 | none => true) } }
 
 /-- The memory of the bench, and its log. -/
 def memOf (S : Sto (SV Prim)) : HH := match S.world with | .mem h => h | _ => mem0
@@ -223,64 +239,78 @@ def memOf (S : Sto (SV Prim)) : HH := match S.world with | .mem h => h | _ => me
 def keptKey (C : Cx) (h : HH) (u v : XV) : Bool := keyEq u v && !(C.safe 0 && typeofV h v == "object" && v != .prim .null)
 
 /-- One run of a watcher, with what it wrote. -/
-def visit (C : Cx) (w : Watch) (S : Sto (SV Prim)) : Except String (Sto (SV Prim) × Watch × List Nat) := do
+def visit (C : Cx) (B : Bench) (w : Watch) (S : Sto (SV Prim)) : Except Stop (Sto (SV Prim) × Watch × List Nat) := do
   if w.kind = "effect" then
     let r := run K deep (doP C (some .effect) (callEx w.fn).1 (callEx w.fn).2) S
-    let _ ← got r.2.1
+    let _ ← gotB B r.1 r.2.1
     pure (r.1, w.commit r.2.2.1, r.2.2.2)
   else if w.kind = "text" then
     let r := run K deep (tagP C (callEx w.fn).1 (callEx w.fn).2) S
-    let s ← got r.2.1
+    let s ← gotB B r.1 r.2.1
     pure (r.1, { w.commit r.2.2.1 with out := .str s }, [])
-  else
-    let r := run K deep (exprP C (callEx w.fn).1 (callEx w.fn).2) S
-    let v ← got r.2.1
+  else if w.kind = "each" || w.kind = "keyed" then
     let one := fun (S : Sto (SV Prim)) (v : XV) => do
       let r := run K deep (textP C v) S
-      pure (r.1, (← got r.2.1), r.2.2.1)
-    match w.kind with
-    | "attr" =>
+      pure (r.1, (← gotB B r.1 r.2.1), r.2.2.1)
+    let q := run K deep (listP C (callEx w.fn).1 (callEx w.fn).2) S
+    let vs ← gotB B q.1 q.2.1
+    if w.kind = "keyed" then
+      if vs.zipIdx.any fun a => vs.zipIdx.any fun b => a.2 < b.2 && keyEq a.1 b.1 then throw (.err "each_key_duplicate")
+      pure (q.1, { w.commit q.2.2.1 with vals := vs, out := .arr (vs.map fun v => match w.vals.findIdx? (keyEq v) with | some i => .num i | none => .num (-1 : Int)).toArray }, [])
+    else
+      let (S, ss, ds) ← vs.foldlM (fun acc v => do let (S, s, ds) ← one acc.1 v; pure (S, acc.2.1 ++ [Json.str s], acc.2.2 ++ ds)) (q.1, [], [])
+      pure (S, { w.commit (q.2.2.1 ++ ds) with out := .arr ss.toArray }, [])
+  else
+    let r := run K deep (exprP C (callEx w.fn).1 (callEx w.fn).2) S
+    let v ← gotB B r.1 r.2.1
+    if w.kind = "attr" then
       -- an attribute is applied again when its value changes: the same object is not converted again (sec-attribute-runtime-client)
       if w.vals.any (strictV v) then pure (r.1, w.commit r.2.2.1, []) else
       let q := run K deep (attrP C v) r.1
-      let s ← got q.2.1
+      let s ← gotB B q.1 q.2.1
       pure (q.1, { w.commit (r.2.2.1 ++ q.2.2.1) with vals := [v], out := match s with | some s => .str s | none => .null }, [])
-    | "key" => pure (r.1, { w.commit r.2.2.1 with vals := [v], out := .bool (w.out == .bool true || (match w.vals with | [u] => !keptKey C (memOf r.1) u v | _ => true)) }, [])
-    | _ =>
-      let q := run K deep (itemsP C v) r.1
-      let vs ← got q.2.1
-      if w.kind = "keyed" then
-        if vs.zipIdx.any fun a => vs.zipIdx.any fun b => a.2 < b.2 && keyEq a.1 b.1 then throw "each_key_duplicate"
-        pure (q.1, { w.commit (r.2.2.1 ++ q.2.2.1) with vals := vs, out := .arr (vs.map fun v => match w.vals.findIdx? (keyEq v) with | some i => .num i | none => .num (-1 : Int)).toArray }, [])
-      else
-        let (S, ss, ds) ← vs.foldlM (fun acc v => do let (S, s, ds) ← one acc.1 v; pure (S, acc.2.1 ++ [Json.str s], acc.2.2 ++ ds)) (q.1, [], [])
-        pure (S, { w.commit (r.2.2.1 ++ q.2.2.1 ++ ds) with out := .arr ss.toArray }, [])
+    else pure (r.1, { w.commit r.2.2.1 with vals := [v], out := .bool (w.out == .bool true || (match w.vals with | [u] => !keptKey C (memOf r.1) u v | _ => true)) }, [])
 
-/-- Whether a marked watcher is dirty (sec-isdirty). -/
+/-- The deriveds of `todo` and those that they depend on. -/
+def reach (S : Sto (SV Prim)) : Nat → List Nat → List Nat → List Nat
+  | 0, _, seen => seen
+  | _, [], seen => seen
+  | n + 1, s :: todo, seen =>
+    if s % 2 = 0 || seen.contains s then reach S n todo seen else reach S n (((S.dd s).getD []).map (·.1) ++ todo) (s :: seen)
+
+/-- The deriveds that the effects depend on are connected (sec-reactivity-connection). -/
+def connect (B : Bench) : Bench :=
+  let l := reach B.S 1000000 (B.ws.flatMap fun w => (w.deps.getD []).map (·.1)) []
+  { B with S := { B.S with conn := l.contains } }
+
+/-- Whether a marked watcher is dirty (sec-isdirty). An effect that a handler schedules is maybe-dirty, whatever was
+    written (step 4 of sec-scheduleeffect). The check can end with an exception (`Sto.fail`). -/
 def dirty (w : Watch) (S : Sto (SV Prim)) : Sto (SV Prim) × Bool := match w.deps with
   | none => (S, true)
-  | some ds => chk (bring K deep) ds S
+  | some ds => chk K (bring K deep) ds { S with fail := none, trip := false }
 
 /-- The phase of a watcher: the blocks of a fragment run before the effect that sets its texts and attributes, and the effects of the script after both. -/
 def phase (kind : String) : Nat := if kind = "effect" then 2 else if kind = "text" || kind = "attr" then 1 else 0
 
 /-- One pass over the watchers of one phase; whether one ran. -/
-def pass (C : Cx) (ph : Nat) (B : Bench) : Except String (Bench × Bool) :=
-  (List.range B.ws.length).foldlM (init := (B, false)) fun acc i => do
+def pass (C : Cx) (ph : Nat) (B : Bench) : Except Stop (Bench × Bool) :=
+  (List.range B.ws.length).foldlM (init := ({ B with ph := ph }, false)) fun acc i => do
     let B := acc.1
-    if B.S.stuck then throw "a derived reads itself"
+    if B.S.stuck then throw (.err "a derived reads itself")
     match B.ws[i]? with
     | none => pure acc
     | some w =>
       if phase w.kind != ph || !w.marked then pure acc else
         let q := dirty K w B.S
-        if !q.2 then pure ({ B with S := q.1, ws := B.ws.set i { w with marked := false } }, acc.2) else
-          let (S, w, ws) ← visit K C w q.1
-          pure (mark { B with ws := B.ws.set i w } S ws, true)
+        if let some x := q.1.fail then
+          throw (match fromSV x with | .error (.thr v) => .threw { B with S := q.1 } v | _ => .err "no exception")
+        else if !q.2 then pure ({ B with S := q.1, ws := B.ws.set i { w with marked := false } }, acc.2) else
+          let (S, w, ws) ← visit K C B w q.1
+          pure (connect (mark { B with ws := B.ws.set i w } S ws), true)
 
 /-- The expressions of the template and then the effects, until none is dirty. -/
-def settle (C : Cx) : Nat → Bench → Except String Bench
-  | 0, _ => throw "effect_update_depth_exceeded"
+def settle (C : Cx) : Nat → Bench → Except Stop Bench
+  | 0, _ => throw (.err "effect_update_depth_exceeded")
   | n + 1, B => do
     let (B, a) ← pass K C 0 B
     let (B, b) ← pass K C 1 B
@@ -288,11 +318,17 @@ def settle (C : Cx) : Nat → Bench → Except String Bench
     if a || b || c then settle C n B else pure B
 
 /-- What a step shows; the log starts anew. A block with a key is new for one step only. -/
-def report (B : Bench) : Except String (Bench × Json) := do
+def report (B : Bench) (threw : Option XV := none) : Except String (Bench × Json) := do
   if B.S.stuck then throw "a derived reads itself"
   let h := memOf B.S
   pure ({ B with S := B.S.move (.mem { h with log := [] }), ws := B.ws.map fun w => if w.kind = "key" then { w with out := .bool false } else w },
-    Json.mkObj [("log", .arr (h.log.map .str).toArray), ("out", .arr ((B.ws.filter (·.kind != "effect")).map (·.out)).toArray)])
+    Json.mkObj [("log", .arr (h.log.map .str).toArray), ("out", .arr ((B.ws.filter (·.kind != "effect")).map (·.out)).toArray)] |>.mergeObj (match threw with | some v => Json.mkObj [("threw", .str (showV h v)), ("phase", .num (B.ph : Int))] | none => Json.mkObj []))
+
+/-- The bench of a part that must not throw: an exception there is one of `mount` or of the handler. -/
+def calm {α : Type} : Except Stop α → Except String α
+  | .ok a => .ok a
+  | .error (.err s) => .error s
+  | .error (.threw _ _) => .error "an exception"
 
 end
 
@@ -301,35 +337,41 @@ def runJson (j : Json) : Except String Json := do
   let C := progOf j
   let K := jsVals C (host_ok j)
   let kinds := (arrOf (field j "watch")).map strOf
-  let S0 : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem mem0 else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
+  let S0 : Sto (SV Prim) := { val := fun s => if s = 0 then .mem mem0 else .unset, ver := fun _ => 0, dd := fun _ => none, over := fun _ => false, now := 0, busy := [], stuck := false }
   let r := run K deep (doP C (some .effect) (exOf (field j "script")) []) S0
-  let v ← got r.2.1
+  let v ← calm (gotB { S := r.1, ws := [], acts := [] } r.1 r.2.1)
   let fs := match v with
     | .ho a => match (memOf r.1).objs[a]? with | some (.ord _ ps _) => ps.map (·.2) | _ => []
     | _ => []
-  let B : Bench := ⟨r.1, (kinds.zip fs).map fun q => { kind := q.1, fn := q.2 }, fs.drop kinds.length⟩
+  let B : Bench := { S := r.1, ws := (kinds.zip fs).map fun q => { kind := q.1, fn := q.2 }, acts := fs.drop kinds.length }
   -- the server shows the expressions before any effect
-  let (B, _) ← pass K C 0 B
-  let (B, _) ← pass K C 1 B
+  let (B, _) ← calm (pass K C 0 B)
+  let (B, _) ← calm (pass K C 1 B)
   let server := (B.ws.filter (·.kind != "effect")).map (·.out)
-  let B ← settle K C 100 B
+  let B ← calm (settle K C 100 B)
   let (B, first) ← report B
-  let (_, steps) ← (arrOf (field j "acts")).foldlM (init := (B, [first])) fun acc a => do
+  let (_, steps, _) ← (arrOf (field j "acts")).foldlM (init := (B, [first], false)) fun acc a => do
     let B := acc.1
+    if acc.2.2 then pure acc else
     match a with
     | .str _ =>
       -- unmount: nothing watches any more
-      let (B, o) ← report { B with ws := [] }
-      pure (B, acc.2 ++ [o])
+      let (B, o) ← report (connect { B with ws := [] })
+      pure (B, acc.2.1 ++ [o], false)
     | a => match B.acts[natOf a]? with
       | none => throw "no such handler"
       | some f =>
         let q := callEx f
         let r := run K deep (doP C none q.1 q.2) B.S
-        let _ ← got r.2.1
-        let B ← settle K C 100 (mark B r.1 r.2.2.2)
-        let (B, o) ← report B
-        pure (B, acc.2 ++ [o])
+        let _ ← calm (gotB B r.1 r.2.1)
+        match settle K C 100 (mark B r.1 r.2.2.2) with
+        | .ok B =>
+          let (B, o) ← report B
+          pure (B, acc.2.1 ++ [o], false)
+        | .error (.err s) => throw s
+        | .error (.threw B v) =>
+          let (B, o) ← report B (some v)
+          pure (B, acc.2.1 ++ [o], true)
   pure (Json.mkObj [("server", .arr server.toArray), ("steps", .arr steps.toArray)])
 
 /-- The commands of the package (sec-annex-d-core-executable). -/

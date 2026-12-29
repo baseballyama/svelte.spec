@@ -44,9 +44,10 @@ variable {K}
 /-- **A signal that is up to date is right** (reactivity.derived.pull). -/
 theorem right_ok {S : Sto C} (hw : Wf K S) {s : Nat} (h : Fresh K S s) : Right K S s := by
   induction h with
-  | src _ h => exact .src h
-  | @der s p ds hk hp hd h1 h2 ih =>
-    obtain ⟨-, -, p', hp', σ, c0, c1, x, rs, e1, e2, e3, e4, e5, e6⟩ := hw.der _ _ hd
+  | src _ h _ => exact .src h
+  | @der s p ds hk hp hd hl h1 h2 ih =>
+    obtain ⟨-, -, p', hp', -, hh⟩ := hw.der _ _ hd
+    obtain ⟨σ, c0, c1, x, rs, e1, e2, e3, e4, e5, e6⟩ := hh hl
     rw [hp] at hp'; cases hp'
     have hm : ∀ r ∈ rs.tracked, ∃ d ∈ ds, d.1 = r := fun r hr => List.mem_map.mp ((e2 r).mp hr)
     refine .der hp e1 e3 e4 e5 (fun r hr => ?_) fun r hr => ?_
@@ -59,7 +60,7 @@ theorem means_ok {S : Sto C} (hw : Wf K S) {p : Prg C α} {r : Rc α} (h : RcOk 
   exact ⟨σ, c0, c1, rs, h1, h2, h3, fun s hs => ⟨(h4 s hs).1, right_ok hw (h4 s hs).2⟩⟩
 
 /-- **A run of the store gives a value of the program** (sec-updatereaction), when it finishes. -/
-theorem means_new {n : Nat} {p : Prg C α} {S : Sto C} (hw : Wf K S) (hc : Calm K.toWorlds S.world S.world p) (hs : (run K n p S).1.stuck = false) :
+theorem means_new {n : Nat} {p : Prg C α} {S : Sto C} (hw : Wf K S) (hc : Calm K.toWorlds S.world S.world p) (hs : (run K n p S).1.Done) :
     Means K (run K n p S).1 p (run K n p S).2.1 :=
   means_ok (r := (newRc K n p S).2) ((rec_new hw hc hs).1.wf hw) (rec_new hw hc hs).2 rfl
 

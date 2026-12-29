@@ -156,7 +156,7 @@ A derived is evaluated by ExecuteDerived ([[ref:sec-executederived]]), which the
 - [[req:derived.inert.paused]] The rule of [[ref:derived.inert]] also applies while the owner of the derived is paused by an outro transition ([[ref:sec-transitions]]) and not yet destroyed: a read, after a dependency changed, returns the last value without evaluating the function and emits `derived_inert`; a read with no such change returns the memoized value without the warning.
 - [[req:derived.inert.teardown]] While a teardown function is being called ([[ref:sec-runteardown]]), a derived whose owner has been destroyed is brought up to date like any other derived: its function is evaluated if a dependency changed, and no `derived_inert` warning is emitted.
 
-> NOTE: In the reference implementation, a derived whose first evaluation happened outside any reaction and threw is not subscribed to its dependencies when an effect reads it later, so its exception stays. This is a defect, corrected on main (Annex F).
+> NOTE: In the reference implementation, a derived whose first evaluation happened outside any reaction and threw is not subscribed to its dependencies when an effect reads it later, so its exception stays. The same holds for a derived that was evaluated outside any reaction and throws when an effect first reads it. These are defects, corrected on main ([[ref:sec-annex-f-derived-error-connect]]).
 
 ### Writes during the evaluation of a derived {#sec-derived-unsafe-mutation}
 
@@ -176,7 +176,7 @@ A derived variable declared with `let` (and a derived field) can be assigned. An
 ```algorithm
 AssignDerived(d, value)
 1. Perform CheckMutation(d).
-2. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), evaluate d ([[ref:sec-evaluatederived]]), so that its dependencies are known and its value is up to date.
+2. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), evaluate d ([[ref:sec-evaluatederived]]), so that its dependencies are known and its value is up to date. An exception of this evaluation becomes the error that d holds ([[ref:reactivity.derived.error-value]]); neither it nor an exception thrown while a dependency is brought up to date leaves this step.
 3. If IsStrictlyEqual(value, current value of d) is true and d does not hold an error, return unused.
 4. Set the value of d to value and mark d as changed.
 5. Return unused.
@@ -188,12 +188,14 @@ AssignDerived(d, value)
 
 The assigned value holds until a dependency of `d` (as determined by its most recent evaluation) changes; `d` is then re-evaluated at its next read, as for any change.
 
-- [[req:derived.override]] Assigning a value to a derived variable declared with `let`, or to a derived field, MUST set the value of the derived to the assigned value, and reactions that depend on the derived MUST be notified as for a change. Assigning a value strictly equal to the current (up-to-date) one notifies nothing. An assignment with the operator `&&=`, `||=` or `??=` evaluates its right operand only when ECMAScript would, and performs `AssignDerived` also when it short-circuits, as [[ref:state.decl.logical-assignment]] specifies for a state variable: the value assigned is then the current one, which is a change only if it is `NaN`, and CheckMutation is still performed.
+- [[req:derived.override]] Assigning a value to a derived variable declared with `let`, or to a derived field, MUST set the value of the derived to the assigned value, and reactions that depend on the derived MUST be notified as for a change. Assigning a value strictly equal to the current (up-to-date) one notifies nothing. When the derived has to be evaluated for the assignment (step 2 of [[ref:sec-assignderived]]) and this evaluation throws, the assignment MUST NOT throw that exception, and MUST set the value. An assignment with the operator `&&=`, `||=` or `??=` evaluates its right operand only when ECMAScript would, and performs `AssignDerived` also when it short-circuits, as [[ref:state.decl.logical-assignment]] specifies for a state variable: the value assigned is then the current one, which is a change only if it is `NaN`, and CheckMutation is still performed.
 - [[req:derived.override.binding]] A write performed by a `bind:` directive whose expression is a derived variable declared with `let` performs `AssignDerived` ([[ref:sec-bind-directive]]): the bound value overrides the derived until one of its dependencies changes, and the binding then reflects the re-evaluated value.
 - [[req:derived.override.reset]] After an assignment, the derived MUST be re-evaluated (discarding the assigned value) once one of its dependencies changes. This holds even if the derived had never been evaluated before the assignment.
 - [[req:derived.override.update]] An update expression on a derived variable evaluates like an update expression on an ordinary variable holding the derived's value (postfix returns the old value, prefix the new one, BigInt values are incremented by `1n`) and assigns the new value with `AssignDerived`.
 
 > NOTE: The reference implementation performs step 2 of AssignDerived only for a derived marked as dirty that holds no assigned value. A derived that no reaction depends on, whose change came through another derived, or that was assigned before keeps the dependencies of its old evaluation, and a change of a dependency that it has now does not reset the value. This is a defect (Annex F).
+
+> NOTE: In the reference implementation, an exception of the evaluation in step 2 leaves the assignment, and the assigned value is lost, if the derived has an owner. This is a defect ([[ref:sec-annex-f-derived-override-throws]]); the test `05-derived-effects/derived-override-evaluation-throws` is an expected failure.
 
 > EXAMPLE Optimistic UI
 >

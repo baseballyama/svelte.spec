@@ -83,12 +83,6 @@ import SvelteReactivity.Pkg00Front30Examples
 /-- info: 'SvelteReactivity.Pkg00Front30.ev_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.ev_ok
 
-/-- info: 'SvelteReactivity.Pkg00Front30.Calm.bring_world' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Calm.bring_world
-
-/-- info: 'SvelteReactivity.Pkg00Front30.busy_step' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.busy_step
-
 /-- info: 'SvelteReactivity.Pkg00Front30.chk_stuck' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chk_stuck
 
@@ -103,6 +97,114 @@ import SvelteReactivity.Pkg00Front30Examples
 
 /-- info: 'SvelteReactivity.Pkg00Front30.bring_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.bring_ok
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Fresh.lost' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Fresh.lost
+
+/-- info: 'SvelteReactivity.Pkg00Front30.flags_step' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.flags_step
+
+/-- info: 'SvelteReactivity.Pkg00Front30.set_flags' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.set_flags
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Ev.flags' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Ev.flags
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Ev.refl' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Ev.refl
+
+/-- info: 'SvelteReactivity.Pkg00Front30.at_trans' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.at_trans
+
+/-- info: 'SvelteReactivity.Pkg00Front30.not_true' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.not_true
+
+/-- info: 'SvelteReactivity.Pkg00Front30.got_stuck' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.got_stuck
+
+/-- info: 'SvelteReactivity.Pkg00Front30.got_trip' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.got_trip
+
+/-- info: 'SvelteReactivity.Pkg00Front30.got_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.got_ok
+
+/-- info: 'SvelteReactivity.Pkg00Front30.force_stuck' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.force_stuck
+
+/-- info: 'SvelteReactivity.Pkg00Front30.force_trip' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.force_trip
+
+/-- info: 'SvelteReactivity.Pkg00Front30.force_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.force_ok
+
+/-- info: 'SvelteReactivity.Pkg00Front30.ev_trip' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.ev_trip
+
+/-- info: 'SvelteReactivity.Pkg00Front30.late_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.late_le
+
+/-- info: 'SvelteReactivity.Pkg00Front30.ev_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.ev_le
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chk_trip' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chk_trip
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chkQ_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chkQ_ok
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chkQ_stuck' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chkQ_stuck
+
+/-- info: 'SvelteReactivity.Pkg00Front30.commit_flags' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.commit_flags
+
+/-- info: 'SvelteReactivity.Pkg00Front30.mem_ends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.mem_ends
+
+/-- info: 'SvelteReactivity.Pkg00Front30.relax_step' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.relax_step
+
+/-- info: 'SvelteReactivity.Pkg00Front30.known_nd' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.known_nd
+
+/-- info: 'SvelteReactivity.Pkg00Front30.read_current' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.read_current
+
+/-- info: 'SvelteReactivity.Pkg00Front30.Raised.mono' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.Raised.mono
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chk_raised' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chk_raised
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chkQ_raised' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chkQ_raised
+
+/-- info: 'SvelteReactivity.Pkg00Front30.bring_raised' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.bring_raised
+
+/-- info: 'SvelteReactivity.Pkg00Front30.get_raises' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.get_raises
+
+/-- info: 'SvelteReactivity.Pkg00Front30.chk_append' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.chk_append
+
+/-- info: 'SvelteReactivity.Pkg00Front30.next_evaluates' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.next_evaluates
+
+/-- info: 'SvelteReactivity.Pkg00Front30.start_step' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.start_step
+
+/-- info: 'SvelteReactivity.Pkg00Front30.run_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.run_le
+
+/-- info: 'SvelteReactivity.Pkg00Front30.listP_calm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.listP_calm
+
+/-- info: 'SvelteReactivity.Pkg00Front30.js_list' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.js_list
+
+/-- info: 'SvelteReactivity.Pkg00Front30.obj_or' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.obj_or
 
 /-- info: 'SvelteReactivity.Pkg00Front30.derived_current' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteReactivity.Pkg00Front30.derived_current

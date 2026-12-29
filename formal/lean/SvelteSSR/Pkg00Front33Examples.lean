@@ -21,7 +21,7 @@ theorem closed : Closed ns := fun c hc h => by cases List.mem_singleton.mp hc; c
 
 /-- The store of the machine, and the state with the same values. -/
 def S' : Pkg00Front22.Sto := { val := fun _ => ⟨.str "x", none⟩, ver := fun _ => 0, dd := fun _ => none, now := 0, ed := [] }
-def S : StoK V := ⟨fun _ => ⟨.str "x", none⟩, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
+def S : StoK V := { val := fun _ => ⟨.str "x", none⟩, ver := fun _ => 0, dd := fun _ => none, over := fun _ => false, now := 0, busy := [], stuck := false }
 
 theorem shows : Shows ns S.val S' := fun _ _ => rfl
 theorem known : ∀ d ∈ SvelteSSR.Pkg00Front30.leaves a, d ∈ ns := fun _ h => h
@@ -45,7 +45,7 @@ def T : StoK (SvelteReactivity.StateExt.SV SvelteReactivity.Pkg00Front30.Prim) :
 
 /-- **All hypotheses of `text_shows` together**: a new effect of a tag, whose text the template shows. -/
 example : (seeK K Unit Unit (newRc K 1 (textK K e) T).1).text (fun t => [.text t.toList]) e ⟨[.text "x".toList], [], fun _ => []⟩ :=
-  text_shows ((rec_new (wf_start hostOk neat _) (textK_calm e _ ⟨h, rfl, neat⟩) rfl).1.wf (wf_start hostOk neat _)) (rec_new (wf_start hostOk neat _) (textK_calm e _ ⟨h, rfl, neat⟩) rfl).2 rfl rfl
+  text_shows ((rec_new (wf_start hostOk neat _) (textK_calm e _ ⟨h, rfl, neat⟩) ⟨rfl, rfl⟩).1.wf (wf_start hostOk neat _)) (rec_new (wf_start hostOk neat _) (textK_calm e _ ⟨h, rfl, neat⟩) ⟨rfl, rfl⟩).2 rfl rfl
 
 /-- The hypothesis of `Both.same`: a state agrees with itself. -/
 example : ((bothK K Unit Unit T T).text (fun t => [.text t.toList]) e).ok := fun _ => .rfl
@@ -64,7 +64,7 @@ def eO : K.Code := ((.get (.var 0) (.lit (.sym 0)) : SvelteReactivity.Pkg00Front
 
 /-- The hypotheses of `text_shows` hold for them too: the text is `x`. -/
 example : (seeK KO Unit Unit (newRc KO 1 (textK KO eO) SO).1).text (fun t => [.text t.toList]) eO ⟨[.text "x".toList], [], fun _ => []⟩ :=
-  text_shows (K := KO) ((rec_new (K := KO) wfO (textK_calm (K := KO) eO _ wfO.good) rfl).1.wf wfO) (rec_new (K := KO) wfO (textK_calm (K := KO) eO _ wfO.good) rfl).2 rfl rfl
+  text_shows (K := KO) ((rec_new (K := KO) wfO (textK_calm (K := KO) eO _ wfO.good) ⟨rfl, rfl⟩).1.wf wfO) (rec_new (K := KO) wfO (textK_calm (K := KO) eO _ wfO.good) ⟨rfl, rfl⟩).2 rfl rfl
 
 /-- With `K` alone the template could show nothing for the same state, so a theorem about a component has to use `Vals.from` (`weak`, `strong`). -/
 example : (seeK K Unit Unit SO).text (fun t => [.text t.toList]) eO ⟨[.text []], [], fun _ => []⟩ := by

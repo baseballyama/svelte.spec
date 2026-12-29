@@ -319,9 +319,10 @@ def bndBody (m : Nat) (k f p : List Sx) : List Sx := [.ifb (isN m 0) k [.ifb (is
 
 /-- The script of a `prog` with `nk` nested effects in a scope with `m` variables: the cells (one that nothing writes, one that says whether there is a
     teardown function, one for each nested effect, one for each statement, one that says whether `rest` is there: `undefined` until the first run is over, then 1; 3 for the
-    content that hydration found, `h` says that the program is hydrated). Only if there is something behind the effect (`staged`) does the program ask whether it is hydrated. -/
+    content that hydration found, `h` says that the program is hydrated). Only if there is something behind the effect (`staged`) does the program ask whether it is hydrated, and it asks
+    for the value `true`: a flag that is truthy in another way hydrates `{#await}` and boundaries, and leaves this content to the first run (package 00-front-37). -/
 def prgScript (h nk : Nat) (code : List Act) (staged : Bool) : List Stmt :=
-  List.replicate (2 + nk + code.length) (.state (.lit .undef)) ++ [.state (if staged then .cond (.var h) (.lit (.num 3)) (.lit .undef) else .lit .undef)]
+  List.replicate (2 + nk + code.length) (.state (.lit .undef)) ++ [.state (if staged then .cond (.eq (.var h) (.lit (.bool true))) (.lit (.num 3)) (.lit .undef) else .lit .undef)]
 
 /-- The mark of a `prog` with the statements, an instance of its own: its teardown function runs after the nested effects are destroyed and before what the component has created later. -/
 def prgMark (m nk : Nat) (code td : List Act) (staged : Bool) : Sx :=

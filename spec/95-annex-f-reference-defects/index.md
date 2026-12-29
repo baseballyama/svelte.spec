@@ -2482,6 +2482,54 @@ Minimal reproduction (test `05-derived-effects/derived-expression-callee-lazy`):
 - Evidence: The documentation says that `$derived(expression)` is equivalent to `$derived.by(() => expression)`. The rewrite (`unthunk` in the builders, since the initial Svelte 5 compiler) was removed from template expressions as a bug by sveltejs/svelte#17938 (commit 32a48ed17, issue sveltejs/svelte#17404); derived declarations still use it on client and server.
 - Upstream: corrected in part: `derived-expression-callee-lazy` and `derived-expression-callee-tdz` pass since sveltejs/svelte#19697, commit 2a6fd9a11, after svelte 5.61.1; `derived-expression-callee-lazy-class-field` still fails.
 
+#### An assignment to a derived is lost when its evaluation throws {#sec-annex-f-derived-override-throws}
+
+Violates [[ref:derived.override]]. When a dependency of a derived with an owner has changed, an assignment first evaluates the derived, so that its dependencies are known. If this evaluation throws, the exception leaves the assignment and the assigned value is lost; later reads throw the exception.
+
+Minimal reproduction (test `05-derived-effects/derived-override-evaluation-throws`):
+
+```svelte
+<script>
+	let x = $state(0);
+	let y = $state(0);
+	let d = $derived.by(() => {
+		if (x) throw 'error ' + x;
+		return y;
+	});
+
+	function read() {
+		try {
+			return d;
+		} catch (e) {
+			return 'threw ' + e;
+		}
+	}
+
+	$effect(() => {
+		console.log('effect ' + read());
+	});
+
+	function assign() {
+		x = 1;
+		try {
+			d = 5;
+		} catch (e) {
+			console.log('assignment threw ' + e);
+		}
+		console.log('read ' + read());
+	}
+</script>
+
+<button onclick={assign}>assign</button>
+<button onclick={() => (x = 0)}>recover</button>
+```
+
+A click on `assign` logs `assignment threw error 1`, `read threw error 1` and `effect threw error 1`; the document requires `read 5` and `effect 5`.
+
+- Expected failures: `05-derived-effects/derived-override-evaluation-throws [client]`, `05-derived-effects/derived-override-evaluation-throws [hydrate]`.
+- Evidence: `internal_set` (`reactivity/sources.js`) calls `execute_derived` only "to track the dependencies" (sveltejs/svelte#15592, commit 966ccfbe74), without handling an exception. The other cases are inconsistent with it: the assignment holds if the derived has no owner (test `05-derived-effects/derived-override-first-evaluation-throws`), if it already holds the exception (the test `writable-derived-assign-after-error` of the reference), and if a derived that it reads throws. With the exception caught at that call, the test passes and no other test of the areas `05-derived-effects` and `07-reactivity` changes. Found by the Lean package 00-front-36.
+- Upstream: no issue found. The test fails in the same way on main at commit fc630386f (svelte 5.63.0).
+
 #### Untracked `$effect.pending()` throws a TypeError {#sec-annex-f-pending-untracked}
 
 Violates [[ref:effect.pending]]. `$effect.pending()` at the top level of the instance script throws a TypeError on the client, because the reactive count is created only for a tracked call.
@@ -2986,7 +3034,7 @@ Minimal reproduction (test `07-reactivity/flushsync-callback-throws-pending-flus
 
 #### Retained edges rerun deriveds {#sec-annex-f-model-retained}
 
-Violates [[ref:reactivity.derived.memo]], [[ref:reactivity.get.dynamic]]. A reaction keeps edges to signals it no longer reads (while another batch is pending) and a write to one of them evaluates it again, although the versions of its recorded dependencies match. Found by the executable model (Annex D.2).
+Violates [[ref:reactivity.derived.memo]], [[ref:reactivity.get.dynamic]], [[ref:reactivity.inv.no-spurious-reruns]]. A reaction keeps edges to signals it no longer reads (while another batch is pending, or when it is a derived that is evaluated while a flush runs its user effects) and a write to one of them evaluates it again, or runs the blocks that read it again, although the versions of its recorded dependencies match. Found by the executable model (Annex D.2), and without another pending batch by the Lean package 00-front-35.
 
 Minimal reproduction (test `07-reactivity/derived-stale-edge-no-rerun`):
 
@@ -3011,9 +3059,11 @@ Minimal reproduction (test `07-reactivity/derived-stale-edge-no-rerun`):
 <button onclick={() => (a = 2)}>a</button>
 ```
 
-- Expected failures: `07-reactivity/derived-stale-edge-no-rerun [client]`.
+No other pending batch is needed (test `07-reactivity/derived-stale-edge-changed-in-flush`): with `const d = $derived(c ? a * 0 : 0)`, a `{#key show(d)}` block, a user effect that sets `c` to `false` and a later user effect that writes `a`, the block calls `show` again after a write of `a`. If an event handler sets `c`, it does not.
+
+- Expected failures: `07-reactivity/derived-stale-edge-no-rerun [client]`, `07-reactivity/derived-stale-edge-changed-in-flush [client]`, `07-reactivity/derived-stale-edge-changed-in-flush [hydrate]`.
 - Evidence: A regression of 5.58.1 (sveltejs/svelte#19030), whose design documents allow extra checks but not extra runs; theorem E'' of [[ref:sec-annex-d-lean-violated]] is violated. After an exception leaves a flush (an effect that throws is enough), a batch stays linked and the edges of every derived are retained for good, without another pending batch ([[ref:sec-annex-d-model-history]]); this consequence was reproduced on 5.58.1, 5.59.2 and main, and not reviewed separately.
-- Upstream: sveltejs/svelte#19461 (issue sveltejs/svelte#19460), commit bdae50e5b, in svelte 5.60.0, is a partial correction; the test still fails.
+- Upstream: sveltejs/svelte#19461 (issue sveltejs/svelte#19460), commit bdae50e5b, in svelte 5.60.0, is a partial correction; both tests still fail (`derived-stale-edge-changed-in-flush` was run on main at commit fc630386f, svelte 5.63.0).
 
 #### Effects are lost after a nested `flushSync` {#sec-annex-f-model-lost-effects}
 
@@ -4876,6 +4926,34 @@ Minimal reproduction (test `09-control-flow/await-sync-thenable`):
 - Expected failures: `09-control-flow/await-sync-thenable [hydrate]`, `09-control-flow/await-sync-reject-thenable-initial [hydrate]`.
 - Evidence: A test of sveltejs/svelte#19030 covers this case on the client; the hydration path omits the check, which it also did before the block was rewritten in sveltejs/svelte#16977.
 - Upstream: no issue found.
+
+#### Server-rendered head content of a branch that hydration does not select stays {#sec-annex-f-mismatch-hydrate-head}
+
+Violates [[ref:if.hydrate.mismatch]], [[ref:each.hydrate.mismatch]], [[ref:await.hydrate.mismatch]], [[ref:svelte-head.hydrate]]. When a block selects another branch during hydration than the server did, the server-rendered nodes of the branch are removed from the target, but the nodes that a `svelte:head` of a component in it rendered stay in `document.head`, and are not removed later either. If the selected branch contains the same component, its head content is in the document twice. The head content of the items that the server rendered and the client list does not have stays as well ([[ref:each.hydrate.count]]).
+
+Minimal reproduction (test `16-special-elements/head-hydrate-branch-mismatch`; `$effect.tracking()` is false on the server and true on the client):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Head from './Head.svelte';
+</script>
+
+{#if $effect.tracking()}<b>client</b><Head />{:else}<i>server</i><Head />{/if}
+```
+
+`Head.svelte`:
+
+```svelte
+<svelte:head><meta name="spec-head" content="x" /></svelte:head>
+```
+
+After hydration `document.head` contains the `meta` element twice.
+
+- Expected failures: `16-special-elements/head-hydrate-branch-mismatch [hydrate]`, `09-control-flow/if-hydration-mismatch-head [hydrate]`, `09-control-flow/each-hydration-mismatch-head [hydrate]`, `09-control-flow/await-hydration-mismatch-head [hydrate]`.
+- Evidence: The blocks remove the nodes between their markers (`skip_nodes`, `dom/hydration.js`), which are in the body. `head` (`dom/blocks/svelte-head.js`) claims the nodes in `document.head` only when a `svelte:head` is instantiated, so nothing owns those of the other branch. That head content must not be there twice is asserted by the test `head-meta-hydrate-duplicate` of the reference and was the subject of sveltejs/svelte#12475. No source was found that speaks of this case. [[ref:sec-annex-f-boundary-hydrate-head]] is the same omission for a boundary that fails. Found by the Lean package 00-front-37.
+- Upstream: no issue found. The tests fail in the same way on main at commit fc630386f (svelte 5.63.0).
 
 #### Effects of a pending fragment that contains another await block never run {#sec-annex-f-await-nested-effects}
 
@@ -8740,6 +8818,26 @@ Minimal reproduction (test `18-ssr-hydration/hydrate-mount-in-script`):
 - Expected failures: `18-ssr-hydration/hydrate-mount-in-script [hydrate]`.
 - Evidence: Without the call of `mount` the same component adopts its elements. `_mount` (`internal/client/render.js`) does not leave hydration mode, so the content of the other target is instantiated with the position of the hydration in progress. `hydrate`, in contrast, saves and restores the hydration state for nested calls (`was_hydrating`, `previous_hydrate_node`).
 - Upstream: no issue searched for; the tests also fail on main at commit b7d22d3f1.
+
+#### A flush throws after `hydrate` recovered from a mismatch at an input {#sec-annex-f-hydrate-recover-input-task}
+
+Violates [[ref:api.hydrate.mismatch-recover]]. When the target has a node that is not an element where the component has an `input` element, hydration fails and `hydrate` mounts the component, but the next `flushSync()` throws `TypeError: element.hasAttribute is not a function`.
+
+Minimal reproduction (test `18-ssr-hydration/hydrate-recover-input-cleanup`): the component
+
+```svelte
+<script>
+	let v = $state('a');
+</script>
+
+<input value={v} /><p>{v}</p>
+```
+
+is hydrated in a target whose server output has the text `text` in the place of the `input` element and an `<hr>` after the `p` element. The component is mounted with the warning `hydration_mismatch`, and `flushSync()` throws.
+
+- Expected failures: `18-ssr-hydration/hydrate-recover-input-cleanup [hydrate]`.
+- Evidence: `remove_input_defaults` (`dom/elements/attributes.js`) queues a task that removes the default attributes of the claimed input later. The task does not belong to an effect, so the destruction of the failed attempt does not cancel it, and it runs with the node that was claimed as the input. After `mount` there is no such task. Found by the Lean package 00-front-37.
+- Upstream: no issue found. The test fails in the same way on main at commit fc630386f (svelte 5.63.0).
 
 #### `onDestroy` callbacks are lost when a component with a binding throws {#sec-annex-f-ondestroy-server-failed-binding}
 
@@ -13173,9 +13271,9 @@ After the click the effect logs `run 1` twice.
 - Evidence: The effect runs once without the `flushSync()` call, without the write, and without `experimental.async`. The cause in the runtime was not traced. The change that corrects the symptom makes `flushSync()` in an effect do nothing in async mode, which differs from [[ref:batch.flushsync.nested]].
 - Upstream: fixed by sveltejs/svelte#19649, commit 2767e7b00, in svelte 5.61.1.
 
-### A derived whose first evaluation threw outside a reaction never updates {#sec-annex-f-derived-error-connect}
+### A derived that throws when an effect first reads it never updates {#sec-annex-f-derived-error-connect}
 
-Violates [[ref:derived.error]]. If the first evaluation of a derived happens outside any reaction (for example in an event handler) and throws, an effect that reads the derived afterwards does not subscribe it to its dependencies. While that effect exists, a change of a dependency neither evaluates the derived again nor runs the effect, and every read throws the old exception.
+Violates [[ref:derived.error]], [[ref:reactivity.inv.no-lost-updates]]. If the first evaluation of a derived happens outside any reaction (for example in an event handler) and throws, an effect that reads the derived afterwards does not subscribe it to its dependencies. While that effect exists, a change of a dependency neither evaluates the derived again nor runs the effect, and every read throws the old exception.
 
 Minimal reproduction (test `05-derived-effects/derived-error-first-read-outside-reaction`):
 
@@ -13213,8 +13311,10 @@ export function run() {
 }
 ```
 
-- Expected failures: `05-derived-effects/derived-error-first-read-outside-reaction`, `90-formal-pkg-05-derived-effects-02/defect-error-connected`.
-- Evidence: Without the first read the derived updates. `get` (`runtime.js`) marks the derived as connected but reconnects its dependencies only if it has the flag `REACTION_RAN`, which `update_reaction` sets only when the function returns.
+The same happens when an earlier evaluation outside a reaction returned a value, a dependency has changed since, and the evaluation that the first read of an effect causes throws (test `05-derived-effects/derived-error-connected-while-dirty`).
+
+- Expected failures: `05-derived-effects/derived-error-first-read-outside-reaction`, `05-derived-effects/derived-error-connected-while-dirty [client]`, `05-derived-effects/derived-error-connected-while-dirty [hydrate]`, `90-formal-pkg-05-derived-effects-02/defect-error-connected`.
+- Evidence: Without the first read the derived updates. `get` (`runtime.js`) marks the derived as connected but reconnects its dependencies only if it has the flag `REACTION_RAN`, which `update_reaction` sets only when the function returns. In the second case the flag is set, but the exception of the evaluation leaves `get` before the call of `reconnect`; with that call in a `finally` clause its test passes. The algorithm [[ref:sec-get]] of this document had the second mistake too, and was corrected.
 - Upstream: fixed by sveltejs/svelte#19732, commit f916714a4, after svelte 5.61.1.
 
 ### A `svelte-ignore` comment in a component applies to all following siblings {#sec-annex-f-ignore-component-children}

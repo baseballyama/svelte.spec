@@ -1180,19 +1180,42 @@ theorem tj_ownF {c c' t t' : XV} (hc : VR T S c c') (ht : VR T S t t') : TJ T Eq
   replace ht := Mono.up l ht
   revert h1
   cases clsAt S'.m c <;> cases clsAt h2 c' <;> intro h1 <;> try exact h1.elim
-  · cases t <;> cases t' <;> first | exact ht.elim | exact .typeErr
+  · exact .typeErr
   rename_i x y
   obtain ⟨id, els, ρ⟩ := x; obtain ⟨id', els', ρ'⟩ := y
   obtain ⟨e, -, h1⟩ := h1
   simp only at e h1
   subst e
+  have key : TJ T EqR S' (if (T.C1.cls id).fields.isEmpty then okJ () else banJ) (if (T.C2.cls id).fields.isEmpty then okJ () else banJ) := by
+    show TJ T EqR S' (if (C.cls id).fields.isEmpty then okJ () else banJ) (if (C.cls id).fields.isEmpty then okJ () else banJ)
+    split
+    · exact .eq rfl
+    · exact .ban
   cases t <;> cases t' <;> try exact ht.elim
-  case ext.ext a b => exact tj_fieldsJ hf hev (C.cls id).fields ht ⟨⟨rfl, ht⟩, h1⟩
-  all_goals exact .typeErr
+  case ext.ext a b =>
+    have h3 := rec_rel q u ht
+    dsimp only
+    revert h3
+    cases recAt S'.m a <;> cases recAt h2 b <;> intro h3 <;> try exact h3.elim
+    · exact key
+    rename_i r1 r2
+    obtain ⟨kd, i, xs⟩ := r1; obtain ⟨kd', i', ys⟩ := r2
+    obtain ⟨e1, e2, -⟩ := h3
+    simp only at e1 e2
+    subst e1 e2
+    cases kd <;> try exact key
+    exact tj_fieldsJ hf hev (C.cls id).fields ht ⟨⟨rfl, ht⟩, h1⟩
+  all_goals exact key
+
+omit hf hev in
+theorem obj_or {v w t t' : XV} (h : VR T S v w) (ht : VR T S t t') : VR T S (if isObj v then v else t) (if isObj w then w else t') := by
+  rw [isObj_rel h]; split
+  · exact h
+  · exact ht
 
 /-- [[Construct]]. -/
-theorem tj_constrJ (f : Nat) {t t' : XV} {vs ws : List XV} : ∀ (m : Nat) {S : St} {c c' : XV}, VR T S c c' → VR T S t t' → Al (VR T) S vs ws →
-    TJ T EqR S (constrJ T.C1 f ev1 m c t vs) (constrJ T.C2 f ev2 m c' t' ws)
+theorem tj_constrJ (f : Nat) {vs ws : List XV} {t t' : XV} : ∀ (m : Nat) {S : St} {c c' : XV}, VR T S c c' → VR T S t t' → Al (VR T) S vs ws →
+    TJ T (VR T) S (constrJ T.C1 f ev1 m c t vs) (constrJ T.C2 f ev2 m c' t' ws)
   | 0, _, _, _, _, _, _ => .ban
   | m + 1, S, c, c', hc, ht, hv => by
     have f1 := fine_ownF (mode1 T) hf; have f2 := fine_callF (mode1 T) hf f; have f3 := fine_constrJ (mode1 T) hf f t vs
@@ -1208,17 +1231,17 @@ theorem tj_constrJ (f : Nat) {t t' : XV} {vs ws : List XV} : ∀ (m : Nat) {S : 
     simp only at e h1 h3
     subst e
     have h4 := propOf_rel h1 clsK
-    show TJ T EqR S' (match (C.cls id).ctor, propOf els clsK with | some f', none => _ | some f', some _ => _ | none, none => _ | none, some p => _)
+    show TJ T (VR T) S' (match (C.cls id).ctor, propOf els clsK with | some f', none => _ | some f', some _ => _ | none, none => _ | none, some p => _)
       (match (C.cls id).ctor, propOf els' clsK with | some f', none => _ | some f', some _ => _ | none, none => _ | none, some p => _)
     revert h4
     cases propOf els clsK <;> cases propOf els' clsK <;> intro h4 <;> try exact h4.elim
     · cases (C.cls id).ctor with
-      | none => exact tj_ownF hf hev hc ht
+      | none => exact .bindJ (fun _ => .ok _) (fun S1 l1 _ _ _ => .ok (A := VR T) (Mono.up l1 ht)) (tj_ownF hf hev hc ht)
       | some g =>
-        exact .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ _ => .bindJ (fun _ => .ok _) (fun _ _ _ _ _ => .eq rfl) (tj_callF hf hev f g (by up) (by up) (by up))) (tj_ownF hf hev hc ht)
+        exact .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ _ => .bindJ (fun _ => .ok _) (fun S2 l2 _ _ h => .ok (A := VR T) (obj_or h (Mono.up (St.trans l1 l2) ht))) (tj_callF hf hev f g (by up) (by up) (by up))) (tj_ownF hf hev hc ht)
     · cases (C.cls id).ctor with
-      | none => exact .bindJ (fun _ => f1 _ _) (fun S1 l1 _ _ _ => tj_ownF hf hev (by up) (by up)) (tj_constrJ f m h4 ht hv)
-      | some g => exact .bindJ (fun _ => .ok _) (fun _ _ _ _ _ => .eq rfl) (tj_callF hf hev f g h3 ht hv)
+      | none => exact .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ h => .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) (Mono.up l2 h)) (tj_ownF hf hev (by up) h)) (tj_constrJ f m h4 ht hv)
+      | some g => exact .bindJ (fun _ => .ok _) (fun S1 l1 _ _ h => .ok (A := VR T) (obj_or h (Mono.up l1 ht))) (tj_callF hf hev f g h3 ht hv)
 
 theorem tj_newV (f : Nat) {c c' : XV} (hc : VR T S c c') {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (newV T.C1 f ev1 c vs) (newV T.C2 f ev2 c' ws) := by
   have f3 := fine_constrJ (mode1 T) hf f
@@ -1230,7 +1253,7 @@ theorem tj_newV (f : Nat) {c c' : XV} (hc : VR T S c c') {vs ws : List XV} (hv :
   rename_i x y
   obtain ⟨id, els, ρ⟩ := x; obtain ⟨id', els', ρ'⟩ := y
   refine .bindJ (fun _ => by fine_auto) (fun S1 l1 a b h => ?_) (tj_fn (linkL_rel (opt_undef (propOf_rel h1.2.1 protoK))))
-  exact .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) (Mono.up (A := VR T) l2 h)) (tj_constrJ hf hev f _ (Mono.up (St.trans l l1) hc) h (Mono.up (St.trans l l1) hv))
+  exact tj_constrJ hf hev f _ (Mono.up (St.trans l l1) hc) h (Mono.up (St.trans l l1) hv)
 
 theorem tj_supC (f : Nat) {o o' t t' : XV} (ho : VR T S o o') (ht : VR T S t t') {vs ws : List XV} (hv : Al (VR T) S vs ws) :
     TJ T (VR T) S (supC T.C1 f ev1 o t vs) (supC T.C2 f ev2 o' t' ws) := by
@@ -1240,8 +1263,8 @@ theorem tj_supC (f : Nat) {o o' t t' : XV} (ho : VR T S o o') (ht : VR T S t t')
   have h3 := recP_rel q u h1 clsK
   have ht := Mono.up l ht
   dsimp only
-  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ _ => ?_) (tj_constrJ hf hev f _ h3 ht (Mono.up l hv))
-  exact .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) trivial) (tj_ownF hf hev (Mono.up l1 h1) (Mono.up l1 ht))
+  refine .bindJ (fun _ => by fine_auto) (fun S1 l1 _ _ h => ?_) (tj_constrJ hf hev f _ h3 ht (Mono.up l hv))
+  exact .bindJ (fun _ => .ok _) (fun S2 l2 _ _ _ => .ok (A := VR T) (Mono.up l2 h)) (tj_ownF hf hev (Mono.up l1 h1) h)
 
 theorem tj_callM (f : Nat) {o o' : XV} (ho : VR T S o o') (k : PKey) {vs ws : List XV} (hv : Al (VR T) S vs ws) : TJ T (VR T) S (callM T.C1 f ev1 o k vs) (callM T.C2 f ev2 o' k ws) := by
   have h4 := fine_callF (mode1 T) hf f; have h5 := fine_callV (mode1 T) hf f

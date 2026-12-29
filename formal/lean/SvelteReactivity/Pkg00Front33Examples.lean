@@ -19,7 +19,7 @@ def ρ : Scope := [(.idx 0, sigV 1), (.idx 1, sigV 2)]
 def p : Prg (SV Prim) (Except (Option XV) String) := tagP C (.sig 0) ρ
 
 /-- The store before and after `b = 7`: another version, and `a` keeps its own. -/
-def S : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem h else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
+def S : Sto (SV Prim) := { val := fun s => if s = 0 then .mem h else .unset, ver := fun _ => 0, dd := fun _ => none, over := fun _ => false, now := 0, busy := [], stuck := false }
 def S' : Sto (SV Prim) := S.asg (src 2) (.js (.prim (.nat 7)))
 
 def r : Rc (Except (Option XV) String) := ⟨.ok "x", [(src 1, 0)], true⟩
@@ -64,7 +64,7 @@ example : ∃ rs G, Says Still S'.val p S'.world rs (.ok "x") G ∧ rs.tracked =
 
 /-- `means_new` and `means_ok`: a run of the store gives a value that the program means. -/
 example : Means (jsVals C hostOk) (run (jsVals C hostOk) 1 p S).1 p (.ok "x") :=
-  means_new (Pkg00Front30.Examples.wf_start hostOk neat _) (tagP_calm hostOk _ _ ⟨h, rfl, neat⟩) rfl
+  means_new (Pkg00Front30.Examples.wf_start hostOk neat _) (tagP_calm hostOk _ _ ⟨h, rfl, neat⟩) ⟨rfl, rfl⟩
 
 /-! ## A meaning with and without the objects of the component
 
@@ -74,7 +74,7 @@ example : Means (jsVals C hostOk) (run (jsVals C hostOk) 1 p S).1 p (.ok "x") :=
 def hO : HH := { mem0 with objs := [.ord false [(symK 0, .prim (.str "x"))] 0] }
 def ρO : Scope := [(.idx 0, .ho 0)]
 def pO : Prg (SV Prim) (Except (Option XV) String) := tagP C (.get (.var 0) (.lit (.sym 0))) ρO
-def SO : Sto (SV Prim) := ⟨fun s => if s = 0 then .mem hO else .unset, fun _ => 0, fun _ => none, fun _ => false, 0, [], false⟩
+def SO : Sto (SV Prim) := { val := fun s => if s = 0 then .mem hO else .unset, ver := fun _ => 0, dd := fun _ => none, over := fun _ => false, now := 0, busy := [], stuck := false }
 
 theorem neatO : Neat hO := ⟨by simp [hO, mem0], fun i r h => by simp [hO, mem0] at h⟩
 theorem lateO : (worlds C).later (.mem hO) (.mem hO) := (worlds C).later_refl _
@@ -107,6 +107,6 @@ theorem wfO : Wf ((jsVals C hostOk).from (.mem hO)) SO := ⟨⟨⟨_, rfl, neatO
 
 /-- The hypotheses of `strong` hold after a run (`means_new` for these values). -/
 example : Means ((jsVals C hostOk).from (.mem hO)) (run ((jsVals C hostOk).from (.mem hO)) 1 pO SO).1 pO (.ok "x") :=
-  means_new (n := 1) (p := pO) wfO (calm_from lateO (tagP_calm hostOk _ _ ⟨_, rfl, neatO⟩)) rfl
+  means_new (n := 1) (p := pO) wfO (calm_from lateO (tagP_calm hostOk _ _ ⟨_, rfl, neatO⟩)) ⟨rfl, rfl⟩
 
 end SvelteReactivity.Pkg00Front33Examples
